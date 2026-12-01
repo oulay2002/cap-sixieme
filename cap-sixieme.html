@@ -4140,6 +4140,67 @@ function startSujetAem(id){const A=SUJETS_AEM.find(a=>a.id===id);if(!A)return;co
 function sujetsAemCard(){return h('section',{class:'card'},h('h3',null,'Sujets d’AEM type CEPE'),h('p',{class:'small muted'},'Comme à la composition : I. Histoire-Géographie, II. EDHC, III. Sciences et technologie, avec un croquis et un schéma à annoter. 1 h.'),
  h('div',{class:'list'},SUJETS_AEM.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETAEM_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetAem(A.id)},best!=null?'Refaire':'Commencer'))})))}
+/* ===== Sujets d’EDHC type CEPE : 1. texte à compléter avec des mots donnés, 2. entoure / vrai ou faux, 3. situation (identifier, conséquence, solution) ===== */
+const SUJETS_EDHC=[
+ {id:'SE1',t:'Sujet 1 · L’impôt et la démocratie',
+  trou:{l:'E1',words:['impôts','contribuable','État','citoyen'],text:'Monsieur Koffi est un bon (1) : chaque année, il paie ses (2) à temps. Grâce à cet argent, l’(3) construit des écoles et des hôpitaux. Payer l’impôt est un devoir de tout (4).',ans:['contribuable','impôts','État','citoyen']},
+  ex2:[['E2','Entoure le principe démocratique.',['la règle de la majorité','le vote acheté','la loi du plus fort'],'La décision revient au plus grand nombre, qui respecte la minorité.'],
+   ['E2','Vrai ou faux ? Dans une démocratie, on peut voter à la place de quelqu’un d’autre.',['Faux','Vrai'],'Le vote est personnel, libre et secret.']],
+  sit:{l:'E2',text:'Lors de l’élection du chef de classe, Ali distribue des bonbons à ses camarades pour qu’ils votent pour lui.',
+   q:[['Identifie le problème posé dans cette situation.',['Ali achète les votes de ses camarades.','Ali partage gentiment ses bonbons.','Les élèves refusent de voter.'],'Donner quelque chose en échange d’un vote, c’est acheter les voix.'],
+    ['Donne une conséquence de ce comportement.',['Le chef de classe élu ne sera pas le choix libre des élèves.','Tout le monde sera plus juste.','L’élection sera plus honnête.'],'Un vote acheté ne respecte pas la volonté des électeurs.'],
+    ['Que dois-tu faire ?',['Voter librement pour le candidat que je trouve le meilleur.','Voter pour Ali pour avoir des bonbons.','Ne jamais voter.'],'Chacun vote selon sa conscience.']]}},
+ {id:'SE2',t:'Sujet 2 · Les institutions et les symboles de la République',
+  trou:{l:'E3',words:['Sénat','Parlement','députés','lois'],text:'L’Assemblée nationale et le (1) forment le (2). Les (3) de l’Assemblée nationale sont élus par le peuple. Le Parlement vote les (4).',ans:['Sénat','Parlement','députés','lois']},
+  ex2:[['E3','Entoure la bonne réponse. Le président de la République est élu pour :',['5 ans','2 ans','10 ans'],'Il est élu au suffrage universel direct.'],
+   ['E3','Vrai ou faux ? Le Conseil constitutionnel vérifie que les lois respectent la Constitution.',['Vrai','Faux'],'Il proclame aussi les résultats définitifs de l’élection présidentielle.']],
+  sit:{l:'E3',text:'En passant devant la mairie, Awa voit des enfants décrocher le drapeau national pour jouer avec.',
+   q:[['Identifie le problème posé dans cette situation.',['Les enfants ne respectent pas le drapeau, symbole de la République.','Les enfants font du sport.','Le drapeau est trop grand.'],'Le drapeau représente la nation : on doit le respecter.'],
+    ['Quelles sont les couleurs du drapeau ivoirien ?',['orange, blanc, vert','bleu, blanc, rouge','rouge, jaune, vert'],'Trois bandes verticales de même largeur.'],
+    ['Que doit faire Awa ?',['Expliquer aux enfants qu’on respecte le drapeau et prévenir un adulte.','Les aider à jouer avec le drapeau.','Se moquer d’eux.'],'Le respect des symboles est un devoir de chaque citoyen.']]}},
+ {id:'SE3',t:'Sujet 3 · Les droits de l’enfant et le DIH',
+  trou:{l:'E5',words:['éducation','santé','exprimer','protéger'],text:'Tout enfant a droit à l’(1) : il doit aller à l’école. Il a aussi droit à la (2) et aux soins. L’enfant a le droit d’(3) son opinion sur les questions qui le concernent. En temps de guerre, le DIH doit (4) les enfants.',ans:['éducation','santé','exprimer','protéger']},
+  ex2:[['E5','Entoure le mot qui est un droit de l’enfant.',['la sécurité','la désobéissance','la tricherie'],'L’enfant a droit à la protection.'],
+   ['E4','Vrai ou faux ? On peut enrôler un enfant de 15 ans dans un groupe armé.',['Faux','Vrai'],'Le DIH interdit d’utiliser des enfants dans les combats.']],
+  sit:{l:'E5',text:'Mariam, 11 ans, ne va plus à l’école : ses parents l’envoient vendre au marché toute la journée.',
+   q:[['Identifie le problème posé dans cette situation.',['Mariam est privée de son droit à l’éducation.','Mariam aime aller au marché.','Mariam est malade.'],'Tout enfant a le droit d’aller à l’école.'],
+    ['Donne une conséquence pour Mariam.',['Elle risque de ne pas savoir lire ni écrire et d’avoir un avenir difficile.','Elle deviendra forcément riche.','Elle aura de meilleures notes.'],'L’école prépare l’avenir.'],
+    ['Que peux-tu faire pour l’aider ?',['En parler au maître ou au directeur pour qu’ils discutent avec ses parents.','Ne rien dire.','Aller vendre avec elle.'],'Les adultes de l’école peuvent convaincre les parents.']]}},
+ {id:'SE4',t:'Sujet 4 · La vie communautaire et la sécurité routière',
+  trou:{l:'E6',words:['hospitalité','accueille','trottoir','passage'],text:'Dans notre village, on pratique l’(1) : on (2) les étrangers avec respect. En ville, le piéton marche sur le (3) et traverse sur le (4) pour piétons.',ans:['hospitalité','accueille','trottoir','passage']},
+  ex2:[['E7','Entoure la bonne réponse. Le feu rouge, pour les véhicules, signifie :',['s’arrêter','accélérer','klaxonner'],'Au feu rouge, tout véhicule s’arrête.'],
+   ['E6','Vrai ou faux ? Le tribalisme renforce la cohésion de la communauté.',['Faux','Vrai'],'Rejeter les autres à cause de leur ethnie divise la communauté.']],
+  sit:{l:'E7',text:'À la sortie de l’école, Yao traverse en courant au milieu du carrefour pour rattraper ses amis.',
+   q:[['Identifie le problème posé dans cette situation.',['Yao ne respecte pas les règles de traversée à une intersection.','Yao fait du sport.','Yao rentre à la maison.'],'Il ne traverse ni au bon endroit ni prudemment.'],
+    ['Donne une conséquence possible de ce comportement.',['Il risque d’être renversé par un véhicule.','Il arrivera plus vite, sans danger.','Il gagnera une course.'],'Le carrefour est l’endroit le plus dangereux de la route.'],
+    ['Quelle règle Yao aurait-il dû respecter ?',['S’arrêter, regarder à gauche, à droite puis à gauche, et traverser sur le passage piéton.','Courir encore plus vite.','Traverser en regardant son téléphone.'],'On ne court jamais pour traverser.']]}},
+ {id:'SE5',t:'Sujet 5 · L’hygiène, les produits toxiques et le cadre de vie',
+  trou:{l:'E9',words:['produits','lave','poubelle','caniveaux'],text:'Pour éviter les intoxications, je range les (1) toxiques hors de portée des enfants et je (2) les fruits avant de les manger. Pour garder notre cadre de vie propre, je jette les ordures dans la (3) et je ne bouche pas les (4).',ans:['produits','lave','poubelle','caniveaux']},
+  ex2:[['E9','Entoure un équipement public.',['la fontaine publique','la maison du voisin','mon cartable'],'Il appartient à tous et doit être entretenu par tous.'],
+   ['E10','Vrai ou faux ? Une grossesse précoce peut obliger une élève à abandonner l’école.',['Vrai','Faux'],'C’est pourquoi il faut parler à un adulte de confiance et se protéger.']],
+  sit:{l:'E8',text:'Après avoir pulvérisé un insecticide dans le champ, Koné mange sans se laver les mains. Le soir, il vomit.',
+   q:[['Identifie le problème posé dans cette situation.',['Koné s’est intoxiqué avec un produit phytosanitaire.','Koné a trop couru.','Koné a trop bien mangé.'],'Le produit est resté sur ses mains.'],
+    ['Que faut-il faire tout de suite ?',['L’emmener au centre de santé le plus proche.','Le laisser dormir.','Lui donner encore à manger.'],'Une intoxication doit être soignée rapidement.'],
+    ['Quelle règle Koné aurait-il dû respecter ?',['Se laver les mains et le corps après avoir utilisé le produit.','Manger dans le champ.','Garder le produit dans la cuisine.'],'On se lave toujours après avoir manipulé un pesticide.']]}},
+ {id:'SE6',t:'Sujet 6 · Les métiers et les activités productives',
+  trou:{l:'E11',words:['métier','apprenti','menuisier','revenus'],text:'Après le CEPE, Moussa veut apprendre un (1). Il devient (2) chez un (3) qui fabrique des portes et des tables. Plus tard, son propre atelier lui procurera des (4).',ans:['métier','apprenti','menuisier','revenus']},
+  ex2:[['E11','Entoure l’outil du maçon.',['la truelle','la machine à coudre','l’enclume'],'La machine à coudre est l’outil du tailleur, l’enclume celui du forgeron.'],
+   ['E11','Vrai ou faux ? Avant de créer une activité, il faut étudier le marché.',['Vrai','Faux'],'Il faut savoir qui achètera et à quel prix.']],
+  sit:{l:'E11',text:'Les élèves du CM2 veulent vendre du jus de bissap pour financer leur sortie de fin d’année, mais ils n’ont pas d’argent pour acheter les fleurs de bissap.',
+   q:[['Identifie le projet des élèves.',['Une activité génératrice de revenus.','Un voyage à l’étranger.','Un match de football.'],'Ils veulent produire et vendre pour gagner de l’argent.'],
+    ['Que peuvent-ils faire pour commencer ?',['Demander une petite avance à la coopérative scolaire et calculer leurs dépenses.','Prendre des fleurs au marché sans payer.','Abandonner le projet.'],'Un projet se prépare : ressources, dépenses, prix de vente.'],
+    ['Donne un avantage de ce projet.',['Ils apprennent à travailler ensemble et à gérer de l’argent.','Ils manquent les cours.','Ils se disputent.'],'Le travail en coopérative développe l’esprit d’équipe.']]}}];
+SUJETS_EDHC.forEach(A=>{AEM_CEPE.EDHC.push(...A.ex2,...A.sit.q.map(([q,ch,e])=>[A.sit.l,'Situation : '+A.sit.text+' '+q,ch,e]))});
+function sujetEdhcQs(A,R){const qs=[];const T=A.trou;const shown=T.text.replace(/\((\d)\)/g,'($1) ……');
+ T.ans.forEach((ans,i)=>qs.push({p:`<b>Exercice 1 · Complète avec les mots qui conviennent</b><br>Mots : <i>${T.words.map(esc).join(' – ')}</i><br>« ${esc(shown)} »<br>Quel mot va à la place du n° ${i+1} ?`,type:'qcm',a:ans,at:ans,ch:R.shuffle(T.words.slice()),e:`(${i+1}) ${ans}. Texte complet : « ${T.text.replace(/\((\d)\)/g,(m,k)=>T.ans[k-1])} »`,l:T.l,m:'edhc'}));
+ A.ex2.forEach(it=>qs.push(aemBankQ('Exercice 2',it,R)));
+ A.sit.q.forEach(([q,ch,e])=>qs.push({p:`<b>Exercice 3 · Situation</b><br><i>${esc(A.sit.text)}</i><br>${esc(q)}`,type:'qcm',a:ch[0],at:ch[0],ch:R.shuffle(ch.slice()),e,l:A.sit.l,m:'edhc'}));
+ return qs}
+function startSujetEdhc(id){const A=SUJETS_EDHC.find(a=>a.id===id);if(!A)return;const qs=sujetEdhcQs(A,newRng());
+ launchQuiz('SUJETEDHC_'+id,qs);if(S.quiz){S.quiz.deadline=Date.now()+30*60000;S.quiz.cbTitle='EDHC · '+A.t;saveDraft();render()}}
+function sujetsEdhcCard(){return h('section',{class:'card'},h('h3',null,'Sujets d’EDHC type CEPE'),h('p',{class:'small muted'},'1. Complète le texte avec les mots donnés. 2. Entoure la bonne réponse ou dis vrai ou faux. 3. Situation : identifie le problème, donne une conséquence, dis ce qu’il faut faire. 30 min.'),
+ h('div',{class:'list'},SUJETS_EDHC.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETEDHC_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
+  return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetEdhc(A.id)},best!=null?'Refaire':'Commencer'))})))}
 function annalesCard(){return h('section',{class:'card'},h('h3',null,'Annales du CEPE'),h('p',{class:'small muted'},'Des sujets complets comme à l’examen : un texte avec ses questions, puis un problème. 1 heure, en conditions réelles.'),
  h('div',{class:'list'},ANNALES.map(A=>{const l=S.entr.filter(e=>e.lecon==='ANNALE_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startAnnale(A.id)},best!=null?'Refaire':'Commencer'))})))}
@@ -6235,7 +6296,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsAemCard);
+  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsAemCard,sujetsEdhcCard);
  }else if(tab==='jeux'){
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
