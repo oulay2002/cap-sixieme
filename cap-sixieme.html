@@ -2649,6 +2649,103 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
    h('button',{class:'btn small',onclick:openBulletinCepe},'📜 Ouvrir / Imprimer le bulletin CEPE'),
    h('button',{class:'btn ghost small',onclick:()=>shareBulletinPng(bulletinStats())},'📲 Partager mon bulletin (PNG)')),
   h('p',{class:'small muted'},'Le barème détaillé par épreuve n’est pas publié : chaque épreuve est notée sur 20 et le total sur 170 est une estimation (seuil d’admission : 85 points).'))}
+
+/* ===== Simulateur Entrée en 6e & Guide pratique CM2 -> 6e ===== */
+const SIXIEME_CHK=['Maîtriser les 4 opérations (+, −, ×, ÷) et les décimaux','Connaître les tableaux de conversion (m, g, L, m², h/min)','Connaître les temps essentiels (présent, futur, imparfait, passé composé)','Vérifier les accords sujet–verbe et nom–adjectif','Résoudre un problème difficile avec un schéma en barres','Tenir une épreuve blanche complète de 45 à 60 min sans stress'];
+function sim6eCalc(v){const t=+v.t||0,e=+v.e||0,o=+v.o||0,m=+v.m||0,cls=v.cls!=null?+v.cls:null;
+ const moy=Math.round((t+e+o+m)/4*10)/10;const pts170=Math.round(moy*8.5);const admis=pts170>=85;
+ const needPts=Math.max(0,85-pts170);const mention=cepeMention(moy);
+ const subs=[{k:'t',lab:'Exploitation de texte',n:t},{k:'e',lab:'Éveil au milieu',n:e},{k:'o',lab:'Orthographe',n:o},{k:'m',lab:'Mathématiques',n:m}];
+ const weak=subs.slice().sort((a,b)=>a.n-b.n)[0];
+ let verdict,tone;
+ if(moy>=14){verdict='🌟 Très fortes chances d’orientation en 6e publique (Lycée ou Collège moderne) !';tone='good'}
+ else if(moy>=12){verdict='✅ Bon dossier pour l’entrée en 6e publique ! Maintiens cet effort.';tone='good'}
+ else if(admis){verdict='🎓 Admis(e) au CEPE ! Vise 12/20+ pour sécuriser ton premier choix d’établissement public.';tone='warn'}
+ else{verdict=`💪 Encore ${needPts} point${needPts>1?'s':''} à gagner pour atteindre les 85/170 du CEPE.`;tone='bad'}
+ return{t,e,o,m,cls,moy,pts170,admis,needPts,mention,weak,verdict,tone}}
+function openSim6e(startTab){playSfx('tap');
+ const ov=gameOverlay('sim6eView','🎓 Simulateur Entrée en 6e & Guide','Estime ton total CEPE sur 170 points et prépare ton passage au collège en Côte d’Ivoire.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#sim6eView .tabs2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#sim6eView .tabs2 button{padding:10px;border-radius:12px;border:2px solid var(--line,#ddd);background:var(--surface,#fff);font-weight:700}#sim6eView .tabs2 button.on{background:var(--green,#0D7A4D);color:#fff;border-color:var(--green,#0D7A4D)}#sim6eView .sl{background:var(--surface-2,#EAF1E8);padding:10px 12px;border-radius:12px;margin-bottom:8px}#sim6eView .sl input[type=range]{width:100%;accent-color:var(--orange,#E8800F)}#sim6eView .gcard{background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin-bottom:10px}</style>');
+ let tab=startTab||'sim';
+ const defaults=()=>{const bs=bulletinStats();const lv=cepeLevel();const fb=lv?Math.round(lv.n*2)/2:11;
+  return{t:bs.rows[0].note!=null?bs.rows[0].note:fb,e:bs.rows[1].note!=null?bs.rows[1].note:fb,o:bs.rows[2].note!=null?bs.rows[2].note:fb,m:bs.rows[3].note!=null?bs.rows[3].note:fb,cls:12,hasReal:bs.doneN>0||!!lv}};
+ const st=defaults();
+ const draw=()=>{
+  const topTabs=h('div',{class:'tabs2'},
+   h('button',{type:'button',class:tab==='sim'?'on':'',onclick:()=>{tab='sim';draw()}},'🧮 Simulateur /170'),
+   h('button',{type:'button',class:tab==='guide'?'on':'',onclick:()=>{tab='guide';draw()}},'🎒 Guide CM2 → 6e'));
+  if(tab==='guide'){
+   let chks=[];try{chks=JSON.parse(localStorage.getItem('cap6:chk6e')||'[]')}catch(e){}
+   const doneN=SIXIEME_CHK.filter((_,i)=>chks.includes(i)).length;
+   const box=h('div',null,
+    h('div',{class:'gcard'},
+     h('h3',null,'🏫 Ce qui change entre le CM2 et la 6e'),
+     h('p',{class:'small'},'En 6e, tu n’as plus un seul maître mais un professeur différent pour chaque matière. Chaque devoir est noté sur 20 et demande de bien organiser ton emploi du temps et ton cahier de textes dès le premier jour.')),
+    h('div',{class:'gcard'},
+     h('h3',null,'📚 Les nouvelles matières au collège'),
+     h('ul',{class:'small',style:'margin:6px 0 0;padding-left:18px'},
+      h('li',null,h('b',null,'Anglais : '),'apprendre à se présenter, compter, poser des questions simples (Hello, My name is…).'),
+      h('li',null,h('b',null,'SVT & Sciences : '),'observations du vivant, expériences et schémas scientifiques rigoureux.'),
+      h('li',null,h('b',null,'Maths & Rédaction : '),'géométrie au compas/rapporteur, problèmes complexes et textes argumentés.'))),
+    h('div',{class:'gcard'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+      h('h3',null,'✅ Checklist « Prêt(e) pour la 6e »'),
+      h('span',{class:'pill '+(doneN===SIXIEME_CHK.length?'good':'info')+' num'},`${doneN}/${SIXIEME_CHK.length}`)),
+     h('div',{style:'display:grid;gap:6px;margin-top:8px'},SIXIEME_CHK.map((txt,idx)=>{const on=chks.includes(idx);
+      const cb=h('input',{type:'checkbox',checked:on||null});
+      cb.onchange=()=>{const nxt=cb.checked?[...new Set([...chks,idx])]:chks.filter(x=>x!==idx);
+       try{localStorage.setItem('cap6:chk6e',JSON.stringify(nxt))}catch(e){}
+       if(cb.checked){playSfx('ok',nxt.length);if(nxt.length===SIXIEME_CHK.length){playSfx('win');burstConfetti(70)}}
+       draw()};
+      return h('label',{style:'display:flex;gap:8px;align-items:center;padding:8px;border-radius:10px;background:var(--surface-2,#EAF1E8);cursor:pointer;font-size:.92rem'},cb,h('span',null,txt))}))));
+   body.replaceChildren(topTabs,box);return}
+  const outBox=h('div');
+  const mkSlider=(key,label)=>{const valEl=h('b',{class:'num',style:'color:var(--green,#0D7A4D)'},`${nf(st[key])}/20`);
+   const rng=h('input',{type:'range',min:'0',max:'20',step:'0.5',value:String(st[key]),'aria-label':label});
+   rng.oninput=()=>{st[key]=+rng.value;valEl.textContent=`${nf(st[key])}/20`;updateRes()};
+   return h('div',{class:'sl'},h('div',{class:'row',style:'justify-content:space-between;margin-bottom:4px'},h('span',{style:'font-weight:700'},label),valEl),rng)};
+  const updateRes=()=>{const r=sim6eCalc(st);const pct170=Math.min(100,Math.round(r.pts170/170*100));
+   const weakAct={t:startMiniCepeFr,e:startMiniCepeEv,o:()=>{ov.remove();startPractice('ORTH')},m:startMiniCepe}[r.weak.k];
+   outBox.replaceChildren(
+    h('div',{class:'fb '+r.tone,style:'margin-top:8px'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+      h('strong',null,`${r.pts170} / 170 points (${nf(r.moy)} / 20)`),
+      h('span',{class:'pill '+(r.admis?'good':'warn')},r.mention)),
+     h('div',{style:'position:relative;height:12px;background:rgba(0,0,0,.1);border-radius:99px;overflow:hidden;margin:6px 0'},
+      h('div',{style:`height:100%;width:${pct170}%;background:${r.admis?'var(--good,#1A9356)':'var(--orange,#E8800F)'}`}),
+      h('div',{title:'Seuil CEPE : 85/170',style:'position:absolute;left:50%;top:0;bottom:0;width:3px;background:#13251B'})),
+     h('p',{style:'font-weight:700;margin:2px 0'},r.verdict),
+     h('p',{class:'small'},`Matière prioritaire à renforcer : ${r.weak.lab} (${nf(r.weak.n)}/20).`),
+     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},
+      h('button',{type:'button',class:'btn small',onclick:()=>{ov.remove();weakAct()}},`🎯 Réviser : ${r.weak.lab}`),
+      h('button',{type:'button',class:'btn orange small',onclick:()=>shareCardPng({
+       title:`Simulation Entrée en 6e · ${prenom()}`,big:`${r.pts170} / 170`,
+       sub:`Moyenne ${nf(r.moy)}/20 · ${r.mention} · Maths ${nf(r.m)} · Français ${nf(Math.round((r.t+r.o)/2*10)/10)} · Éveil ${nf(r.e)}`,
+       badgeText:r.admis?'Admis(e) au CEPE · Cap 6e !':'Objectif 85/170 en cours !',
+       footer:'Cap Sixième · Simulation indicative CM2 Côte d’Ivoire',
+       filename:`simulation-6e-${today()}.png`,
+       waText:`🎓 *Cap Sixième — Simulation Entrée en 6e*\n*${prenom()}* obtient *${r.pts170}/170 points* (${nf(r.moy)}/20 · ${r.mention}) !\n${r.verdict}\nPrépare le CEPE gratuitement 👇\n${publicBaseUrl()}`})},'📲 Partager (PNG)'))),
+    h('p',{class:'small muted',style:'margin-top:6px'},'Estimation indicative basée sur le seuil officiel du CEPE (85/170 = 10/20). L’orientation en 6e dépend aussi des résultats de classe et des décisions de la DECO / DOB.'))};
+  body.replaceChildren(topTabs,
+   h('p',{class:'small muted'},st.hasReal?'Pré-rempli avec tes notes actuelles. Déplace les curseurs pour simuler ta réussite le jour du CEPE :':'Déplace les curseurs pour simuler tes notes au CEPE et voir tes chances pour l’entrée en 6e :'),
+   mkSlider('t','Exploitation de texte (sur 20)'),
+   mkSlider('e','Éveil au milieu (sur 20)'),
+   mkSlider('o','Orthographe (sur 20)'),
+   mkSlider('m','Mathématiques (sur 20)'),
+   mkSlider('cls','Moyenne annuelle de classe CM2 (informative)'),
+   outBox);
+  updateRes()};
+ draw()}
+function sim6eCard(){const lv=cepeLevel();const bs=bulletinStats();const est=lv?Math.round(lv.n*8.5):null;
+ return h('section',{class:'card',style:'border:2px solid var(--sky)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'🎓 Simulateur « Entrée en 6e » & Guide'),
+   est!=null?h('span',{class:'pill '+(est>=85?'good':'warn')+' num'},`≈ ${est}/170`):h('span',{class:'pill info'},'Nouveau')),
+  h('p',{class:'small muted'},'Simule ton total sur 170 points pour le CEPE et découvre le guide pratique de transition vers le collège (6e).'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{class:'btn',onclick:()=>openSim6e('sim')},'🧮 Simuler ma note /170'),
+   h('button',{class:'btn ghost small',onclick:()=>openSim6e('guide')},'🎒 Guide CM2 → 6e')))}
 /* ===== Bilan parent imprimable ===== */
 function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');const d=new Date();const dateTxt=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
  const subj={};st.ans.forEach(r=>{if(!SUBJ[r.m])return;const g=subj[r.m]=subj[r.m]||{n:0,s:0};g.n++;g.s+=r.ok});
@@ -5220,7 +5317,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(goalCard,miniCepeCard,cbCard,annalesCard);
+  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard);
  }else if(tab==='jeux'){
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
