@@ -291,6 +291,15 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .duel-p{padding:8px 10px;border-radius:10px;background:var(--surface);border:2px solid var(--line);text-align:center}
 .duel-p.on{border-color:var(--orange);box-shadow:0 0 0 3px var(--orange-soft)}
 .duel-p.on.p2{border-color:var(--green);box-shadow:0 0 0 3px var(--good-soft)}
+.fl-card{position:relative;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:22px 18px;min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;background:var(--surface);transition:transform .16s ease,border-color .16s ease,background .16s ease;user-select:none}
+.fl-card:active{transform:scale(.98)}
+.fl-card.back{background:linear-gradient(180deg,var(--good-soft),var(--surface));border-color:var(--good)}
+.fl-card .fl-q{font-family:var(--f-display);font-size:1.25rem;font-weight:800;line-height:1.35;margin:8px 0}
+.fl-card .fl-a{font-size:1.12rem;font-weight:700;color:var(--green);line-height:1.45;margin:6px 0}
+.fl-card .fl-tip{background:var(--surface-2);border-radius:11px;padding:8px 12px;font-size:.9rem;margin-top:8px;text-align:left;width:100%}
+.fl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.fl-tab{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.fl-tab.on{border-color:var(--orange);background:var(--orange-soft);color:#8C4704}
 @keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes pulseGlow{0%,100%{box-shadow:0 3px 0 rgba(0,0,0,.18),0 0 0 0 rgba(232,128,15,.45)}50%{box-shadow:0 3px 0 rgba(0,0,0,.18),0 0 0 8px rgba(232,128,15,0)}}
 @keyframes xpFloat{0%{opacity:0;transform:translate(-50%,14px) scale(.8)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.06)}100%{opacity:0;transform:translate(-50%,-46px) scale(.95)}}
@@ -3018,7 +3027,7 @@ function openFiches(lid){const old=document.getElementById('ficheView');if(old)o
  if(!lid){ov.innerHTML=css+`<div class="in"><div class="bar"><b style="font-size:1.2rem">Mes fiches de révision</b><button class="g" data-close>Fermer</button></div><p class="small muted">Une fiche par leçon déjà étudiée : l’essentiel à retenir, 3 questions pour te tester, et tes erreurs à ne plus refaire.</p>${fichesGroups().map(([g,ls])=>ls.length?`<div class="grp">${esc(g)}</div><div class="ls">${ls.map(l=>`<button data-l="${l.id}">${esc(l.t)}</button>`).join('')}</div>`:'').join('')}</div>`}
  else{const l=LBY[lid];ov.innerHTML=css+`<div class="in"><div class="bar"><button class="g" data-back>← Toutes les fiches</button><span><button data-print>Imprimer</button> <button class="g" data-close>Fermer</button></span></div>${ficheHTML(l)}</div>`}
  document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.close!=null)ov.remove();else if(t.dataset.back!=null)openFiches();else if(t.dataset.print!=null){ov.querySelectorAll('details').forEach(d=>d.open=true);try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}else if(t.dataset.l)openFiches(t.dataset.l)})}
-function fichesCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Mes fiches de révision'),h('p',{class:'small muted'},'L’essentiel de chaque leçon, 3 questions pour te tester et tes pièges à éviter.')),h('button',{class:'btn ghost',onclick:()=>openFiches()},'Ouvrir mes fiches')))}
+function fichesCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'Mes fiches & Flashcards CEPE'),h('p',{class:'small muted'},'L’essentiel de chaque leçon et 35 cartes recto-verso à retourner.')),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn ghost',onclick:()=>openFiches()},'Ouvrir mes fiches'),h('button',{class:'btn orange',onclick:()=>openFlashcards()},'🃏 Flashcards CEPE'))))}
 /* ===== Récompenses fixées par le parent (cagnotte d'étoiles = points d'expérience) ===== */
 function recoDoc(){const d=S.recomp||{};return{list:Array.isArray(d.list)?d.list:[],demandes:Array.isArray(d.demandes)?d.demandes:[]}}
 function recoSave(doc){return Store.put('config','recompenses',{list:doc.list,demandes:doc.demandes,maj:Date.now()})}
@@ -3515,13 +3524,120 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
     try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:right,total:Math.max(1,tot),duree:45,xp,reponses:[],ts:Date.now()})}catch(e){}}},1000);
   nextVerb()};
  setup()}
+/* ===== Flashcards recto-verso CEPE (formules, règles, dates, sciences, géo, EDHC) ===== */
+const FLASH_DECK=[
+ {id:'fm1',m:'maths',q:'Comment calcule-t-on l’aire d’un triangle ?',a:'(Base × Hauteur) ÷ 2',tip:'Attention à bien diviser par 2 ! Pour un triangle rectangle, c’est (L × l) ÷ 2.'},
+ {id:'fm2',m:'maths',q:'Quelle est l’aire d’un disque de rayon r ?',a:'π × r × r (avec π ≈ 3,14)',tip:'Périmètre du cercle = 2 × π × r (ou π × Diamètre).'},
+ {id:'fm3',m:'maths',q:'Comment calcule-t-on la vitesse moyenne ?',a:'Vitesse = Distance ÷ Temps',tip:'Inversement : Distance = Vitesse × Temps ; Temps = Distance ÷ Vitesse.'},
+ {id:'fm4',m:'maths',q:'Comment calcule-t-on une remise ou une augmentation de t % ?',a:'Montant = Prix × t ÷ 100',tip:'Remise : Prix initial − Montant. Augmentation : Prix initial + Montant.'},
+ {id:'fm5',m:'maths',q:'Comment calcule-t-on l’intérêt annuel d’un capital placé à t % ?',a:'Intérêt annuel = (Capital × Taux) ÷ 100',tip:'Pour 6 mois, on divise l’intérêt annuel par 2.'},
+ {id:'fm6',m:'maths',q:'Combien vaut 1 hectare (1 ha) en m² ? Et 1 litre en dm³ ?',a:'1 ha = 10 000 m² · 1 L = 1 dm³',tip:'1 are = 100 m² ; 1 m³ = 1 000 L.'},
+ {id:'fm7',m:'maths',q:'Comment calcule-t-on une moyenne ?',a:'Somme des notes ÷ Nombre de notes',tip:'Exemple : (12 + 16 + 14) ÷ 3 = 14.'},
+ {id:'ff1',m:'fr',q:'Comment reconnaît-on le COD et le COI ?',a:'COD : Qui ? ou Quoi ? · COI : À qui ? À quoi ? De qui ? De quoi ?',tip:'Le COI est relié au verbe par une préposition (à, de, pour…).'},
+ {id:'ff2',m:'fr',q:'Avec quels verbes trouve-t-on un attribut du sujet ?',a:'Les verbes d’état : être, paraître, sembler, devenir, rester, demeurer.',tip:'L’attribut du sujet s’accorde avec le sujet (ex. : Elles sont contentes).'},
+ {id:'ff3',m:'fr',q:'Comment s’accorde le participe passé avec être vs avoir ?',a:'Avec être : il s’accorde avec le sujet. Avec avoir : jamais avec le sujet.',tip:'Avec avoir, il ne s’accorde qu’avec le COD s’il est placé AVANT le verbe.'},
+ {id:'ff4',m:'fr',q:'Dans un récit au passé, à quoi sert l’imparfait vs le passé simple ?',a:'Imparfait : décor, description, action qui dure · Passé simple : action brève et soudaine.',tip:'Ex. : Le soleil brillait (imparfait) quand l’orage éclata (passé simple).'},
+ {id:'ff5',m:'fr',q:'Comment distinguer « a / à » et « et / est » ?',a:'« a » = verbe avoir (remplacer par avait). « est » = verbe être (remplacer par était).',tip:'« à » (préposition) et « et » (conjonction = et puis) sont invariables.'},
+ {id:'ff6',m:'fr',q:'Comment distinguer « on / ont » et « son / sont » ?',a:'« ont » (avaient) et « sont » (étaient) sont des verbes au pluriel.',tip:'« on » = pronom sujet (il) ; « son » = déterminant possessif (mon/ton).'},
+ {id:'ff7',m:'fr',q:'Que veut dire le préfixe « re- » et le préfixe « in-/im-/mal- » ?',a:'« re- » = de nouveau · « in-/im-/mal- » = le contraire (négation).',tip:'Devant m, b, p, « in- » devient « im- » (impossible, impatient).'},
+ {id:'fs1',m:'sciences',q:'Où se font les échanges de gaz dans les poumons ?',a:'Dans les alvéoles pulmonaires',tip:'Le sang y prend le dioxygène (O₂) et rejette le gaz carbonique (CO₂).'},
+ {id:'fs2',m:'sciences',q:'Quel est le rôle des globules rouges, globules blancs et plaquettes ?',a:'Rouges : O₂ · Blancs : microbes · Plaquettes : arrêtent les saignements.',tip:'Le liquide du sang s’appelle le plasma.'},
+ {id:'fs3',m:'sciences',q:'Quelle différence entre conducteur et isolant électrique ?',a:'Conducteur (métaux) : laisse passer le courant. Isolant (bois sec, plastique, caoutchouc) : le bloque.',tip:'En série, si une ampoule grille, l’autre s’éteint ; en dérivation, elle reste allumée.'},
+ {id:'fs4',m:'sciences',q:'Quelle différence entre un vaccin et un sérum ?',a:'Vaccin : prévient (avant la maladie). Sérum : soigne tout de suite (anticorps prêts).',tip:'Le BCG protège contre la tuberculose.'},
+ {id:'fs5',m:'sciences',q:'Quel animal transmet le paludisme et comment s’en protéger ?',a:'Le moustique anophèle femelle · Moustiquaire imprégnée et suppression des eaux stagnantes.',tip:'Contre le choléra : eau potable et lavage des mains au savon.'},
+ {id:'fs6',m:'sciences',q:'Quel organe de la fleur produit le pollen et lequel devient le fruit ?',a:'L’étamine (mâle) produit le pollen ; le pistil (femelle) devient le fruit.',tip:'Les pétales colorés attirent les insectes.'},
+ {id:'fs7',m:'sciences',q:'Quel trajet suivent les aliments dans l’appareil digestif ?',a:'Bouche → Œsophage → Estomac → Intestin grêle → Gros intestin.',tip:'Les nutriments passent dans le sang au niveau de l’intestin grêle.'},
+ {id:'fh1',m:'hg',q:'Quand la Côte d’Ivoire est-elle devenue indépendante, et avec quel président ?',a:'Le 7 août 1960 · Félix Houphouët-Boigny',tip:'Le travail forcé a été aboli en 1946 grâce à la loi Houphouët-Boigny.'},
+ {id:'fh2',m:'hg',q:'Depuis quelle année Yamoussoukro est-elle la capitale politique ?',a:'Depuis 1983 (Abidjan reste la capitale économique).',tip:'Premières capitales historiques : Grand-Bassam (1893) puis Bingerville (1900).'},
+ {id:'fh3',m:'hg',q:'Quels sont les 4 grands fleuves de Côte d’Ivoire (d’ouest en est) ?',a:'Le Cavally, le Sassandra, le Bandama et la Comoé.',tip:'Le Bandama est le plus long ; le Cavally marque la frontière avec le Libéria.'},
+ {id:'fh4',m:'hg',q:'Quels sont les 5 pays frontaliers de la Côte d’Ivoire ?',a:'Libéria, Guinée (ouest) · Mali, Burkina Faso (nord) · Ghana (est).',tip:'Au sud, le pays est bordé par le golfe de Guinée (océan Atlantique).'},
+ {id:'fh5',m:'hg',q:'Quel est le point culminant de la Côte d’Ivoire ?',a:'Le Mont Nimba (1 752 m), à l’ouest (région des Dans).',tip:'Les principales aires protégées comprennent le parc de Taï et le parc de la Comoé.'},
+ {id:'fh6',m:'hg',q:'Citez 4 grandes cultures d’exportation et les 2 ports maritimes du pays.',a:'Cacao, café, anacarde (noix de cajou), hévéa · Ports : Abidjan et San-Pédro.',tip:'La Côte d’Ivoire est le 1er producteur mondial de cacao et d’anacarde.'},
+ {id:'fh7',m:'hg',q:'Quelle est la formule pour trouver à quel siècle appartient une année ?',a:'Centaines + 1 (sauf les années en 00, comme 1900 = XIXe siècle).',tip:'Exemple : 1960 → 19 + 1 = XXe siècle.'},
+ {id:'fe1',m:'edhc',q:'Quelle est la définition de la démocratie ?',a:'Le pouvoir du peuple, par le peuple et pour le peuple.',tip:'Principes : élections libres, pluralisme, liberté d’expression, vote de la majorité.'},
+ {id:'fe2',m:'edhc',q:'Quelles sont les deux chambres du Parlement ivoirien ?',a:'L’Assemblée nationale (députés) et le Sénat (créé en 2016).',tip:'Les députés sont élus pour 5 ans au suffrage universel direct ; ils votent les lois.'},
+ {id:'fe3',m:'edhc',q:'À quoi sert l’impôt payé par les citoyens ?',a:'À financer les services publics : écoles, hôpitaux, routes, sécurité.',tip:'Exemples : la TVA, la taxe de marché. Payer ses impôts est un devoir civique.'},
+ {id:'fe4',m:'edhc',q:'Quelles sont les couleurs du drapeau de Côte d’Ivoire et leur sens ?',a:'Orange (la savane/terre), Blanc (la paix), Vert (la forêt/l’espérance).',tip:'Devise nationale : Union · Discipline · Travail.'},
+ {id:'fe5',m:'edhc',q:'Que protège le Droit international humanitaire (DIH) pendant une guerre ?',a:'Ceux qui ne combattent pas : enfants, civils, blessés et prisonniers.',tip:'Recruter un enfant de moins de 18 ans comme soldat est strictement interdit.'},
+ {id:'fe6',m:'edhc',q:'Si quelqu’un s’électrise à la maison, quel est le tout premier geste ?',a:'Couper immédiatement le courant au disjoncteur avant de toucher la personne.',tip:'Ne jamais toucher avec les mains mouillées ni jeter d’eau.'},
+ {id:'fe7',m:'edhc',q:'Comment traverser une rue en sécurité à une intersection ?',a:'S’arrêter, regarder à gauche puis à droite, puis traverser au passage protégé.',tip:'Toujours respecter le feu tricolore.'}
+];
+const FLASH_SUBJ=[['all','Toutes'],['maths','Maths'],['fr','Français'],['sciences','Sciences'],['hg','Histoire-Géo'],['edhc','EDHC']];
+function flashGet(){try{return JSON.parse(localStorage.getItem('cap6:flash:'+(KID||''))||'{}')}catch(e){return{}}}
+function flashSet(m){try{localStorage.setItem('cap6:flash:'+(KID||''),JSON.stringify(m))}catch(e){}}
+function flashFilter(deck,subj,onlyRev,state){
+ return deck.filter(c=>(subj==='all'||c.m===subj)&&(!onlyRev||(state&&state[c.id]==='rev')));
+}
+function openFlashcards(startOnlyRev){
+ const t0=Date.now();const ov=gameOverlay('flashView','🃏 Flashcards recto-verso CEPE','Retourne chaque carte pour vérifier ta réponse, puis marque « Je sais ✅ » ou « À revoir 🔁 ».');
+ const body=ov.querySelector('.gbody');
+ let subj='all',onlyRev=!!startOnlyRev,idx=0,flipped=false,order=[];const sess=[];
+ const build=(shuffle)=>{
+  const st=flashGet();
+  let list=flashFilter(FLASH_DECK,subj,onlyRev,st);
+  if(!list.length&&onlyRev){onlyRev=false;list=flashFilter(FLASH_DECK,subj,false,st)}
+  if(shuffle){const R=newRng();order=R.shuffle(list.slice())}else order=list.slice();
+  idx=0;flipped=false;sess.length=0;draw();
+ };
+ const draw=()=>{
+  const st=flashGet();
+  const revTot=FLASH_DECK.filter(c=>st[c.id]==='rev').length;
+  const okTot=FLASH_DECK.filter(c=>st[c.id]==='ok').length;
+  const tabs=h('div',{class:'fl-tabs'},
+   FLASH_SUBJ.map(([k,lbl])=>h('button',{class:'fl-tab'+(subj===k?' on':''),onclick:()=>{subj=k;playSfx('tap');build(true)}},lbl)),
+   revTot?h('button',{class:'fl-tab'+(onlyRev?' on':''),onclick:()=>{onlyRev=!onlyRev;playSfx('tap');build(true)}},`🔁 À revoir (${revTot})`):null
+  );
+  const summaryBar=h('div',{class:'row small muted',style:'justify-content:space-between;margin-bottom:6px'},
+   h('span',null,`Maîtrisées : ${okTot}/${FLASH_DECK.length} · À revoir : ${revTot}`),
+   h('span',{class:'num'},order.length?`${Math.min(idx+1,order.length)} / ${order.length}`:'0'));
+  if(!order.length){
+   body.replaceChildren(tabs,summaryBar,h('div',{class:'end'},h('p',null,'Aucune carte dans ce filtre.'),h('button',{class:'go',onclick:()=>{subj='all';onlyRev=false;build(true)}},'Tout afficher')));return;
+  }
+  if(idx>=order.length){
+   const nOk=sess.filter(r=>r.ok===1).length,nRev=sess.length-nOk;
+   const rNow=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
+   body.replaceChildren(tabs,
+    h('div',{class:'end'},
+     h('b',{style:'font-size:1.15rem'},`Série terminée ! 🎉`),
+     h('p',null,`✅ ${nOk} carte${nOk>1?'s':''} sue${nOk>1?'s':''} · 🔁 ${nRev} à revoir (${rNow} au total à revoir)`),
+     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
+      rNow?h('button',{class:'go',onclick:()=>{onlyRev=true;build(true)}},`🔁 Revoir les ${rNow} cartes à travailler`):null,
+      h('button',{class:'cl',onclick:()=>{onlyRev=false;build(true)}},'Mélanger et recommencer'),
+      h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));
+   gameSave('FLASHCARDS',sess,Math.round((Date.now()-t0)/1000),1);
+   playSfx(nOk>=Math.ceil(sess.length*.7)?'win':'good');if(nOk>=Math.ceil(sess.length*.7))burstConfetti();return;
+  }
+  const c=order[idx];const curStat=st[c.id];
+  const card=h('div',{class:'fl-card'+(flipped?' back':''),role:'button',tabindex:'0','aria-label':'Retourner la carte',onclick:()=>{flipped=!flipped;playSfx('tap');draw()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipped=!flipped;playSfx('tap');draw()}}},
+   h('div',{class:'row',style:'justify-content:space-between;width:100%;margin-bottom:6px'},
+    h('span',{class:'pill info'},(FLASH_SUBJ.find(x=>x[0]===c.m)||['',c.m])[1]),
+    h('span',{class:'pill '+(curStat==='ok'?'good':curStat==='rev'?'warn':'')},curStat==='ok'?'✅ Déjà sue':curStat==='rev'?'🔁 À revoir':'✨ Nouvelle')),
+   !flipped?h('div',null,h('p',{class:'fl-q'},c.q),h('p',{class:'small muted'},'Touche la carte pour voir la réponse')):
+    h('div',{style:'width:100%'},h('p',{class:'fl-a'},c.a),c.tip?h('div',{class:'fl-tip'},h('b',null,'Astuce CEPE : '),c.tip):null)
+  );
+  const mark=res=>{
+   const cur=flashGet();cur[c.id]=res;flashSet(cur);
+   sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,q:c.q.slice(0,140),r:res,c:c.a.slice(0,140)});
+   playSfx(res==='ok'?'good':'tap');idx++;flipped=false;draw();
+  };
+  const acts=h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px'},
+   h('button',{class:'cl',onclick:()=>{flipped=!flipped;playSfx('tap');draw()}},flipped?'↩️ Voir la question':'🔄 Retourner la carte'),
+   S.tts?h('button',{class:'cl',onclick:e=>{e.stopPropagation();say(flipped?`${c.a}. ${c.tip||''}`:c.q,0.95)}},'🔊 Écouter'):null,
+   flipped?h('button',{class:'cl',style:'border-color:var(--orange,#E8800F);color:#8C4704',onclick:()=>mark('rev')},'🔁 À revoir'):null,
+   flipped?h('button',{class:'go',onclick:()=>mark('ok')},'✅ Je sais'):null
+  );
+  body.replaceChildren(tabs,summaryBar,card,acts);
+ };
+ build(true)}
 function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
    h('div',{class:'row',style:'gap:6px;align-items:center'},h('b',null,title),badge?h('span',{class:'pill warn'},badge):null),
    h('div',{class:'small muted'},sub)));
+ const flRev=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
  const items=[
+  tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 35 notions clés`:'35 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards(),'Nouveau'),
   tile('⚔️','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
   tile('⚡','var(--sky-soft)','Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
   tile('🧭','var(--good-soft)','Carte Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Nouveau'),
@@ -5126,6 +5242,7 @@ const ATELIERS=[
  ['maths','AIRES','✂️','Aires en manipulant','Découper pour comprendre les formules.',()=>openAiresM()],
  ['maths','VOLUMES','🧊','Volumes et solides','Cubes, volumes, litres, patrons.',()=>openVolumes()],
  ['maths','GRAPHIQUE','📈','Lire un graphique','Diagrammes, courbes et tableaux.',()=>openGraphique()],
+ ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','35 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
  ['fr','ACCORDS','🔗','Atelier des accords','Le nom commande, les mots s’accordent.',()=>openAccords()],
