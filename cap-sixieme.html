@@ -3289,22 +3289,30 @@ function progChart(){const weeks=progWeeks();const G=['Mathématiques','Françai
 
 /* ===== Sauvegarde et restauration des données (espace parent) ===== */
 let DLNS;let DLP=null;function dlReady(){if(!DLP)DLP=(async()=>{try{DLNS=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null}catch(e){DLNS=null}return DLNS})();return DLP}
-function backupObj(){return{app:'cap-sixieme',version:1,date:new Date().toISOString(),profil:S.profil,recompenses:S.recomp||null,jours:S.jours,entrainements:S.entr,aides:S.aides,messages:S.messages,redactions:S.redacs}}
+/* Copie complète du stockage de l’appareil (tous les enfants, avatar, records, brouillons) : sert à transférer l’app d’une adresse à une autre */
+function backupLsDump(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('cap6:')===0&&k!=='cap6:enfant')o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function backupObj(){const o={app:'cap-sixieme',version:2,date:new Date().toISOString(),profil:S.profil,recompenses:S.recomp||null,jours:S.jours,entrainements:S.entr,aides:S.aides,messages:S.messages,redactions:S.redacs};if(Store.mode==='local')o.ls=backupLsDump();return o}
 async function backupSave(msg){const data=JSON.stringify(backupObj());const name=`cap-sixieme-sauvegarde-${today()}.json`;
  const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:name,data});msg.textContent='Sauvegarde enregistrée sur votre appareil.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Sauvegarde annulée.';return}}}
+ try{const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=h('a',{href:url,download:name,style:'display:none'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);
+  msg.textContent=`Fichier « ${name} » téléchargé (dossier Téléchargements). Gardez-le précieusement : il permet de tout restaurer sur un autre appareil ou une autre adresse.`;return}catch(e){}
  const ta=h('textarea',{rows:6,readonly:true,style:'width:100%;font-size:.75rem'},data);msg.replaceChildren(h('span',null,'Le téléchargement n’est pas possible ici. Copiez ce texte et gardez-le dans un fichier ou un e-mail :'),ta);ta.select()}
-async function backupRestore(obj,msg){let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=Object.assign({},d);delete x.id;await Store.put(c,String(id),x);n++};
+function backupRestoreLs(ls){let n=0;for(const k of Object.keys(ls)){if(k.indexOf('cap6:')!==0||k==='cap6:enfant')continue;const src=ls[k];let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=JSON.parse(src)}catch(e){}
+  const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  try{localStorage.setItem(k,isMap(cur)&&isMap(nv)?JSON.stringify(Object.assign({},cur,nv)):src);n++}catch(e){throw new Error('quota')}}return n}
+async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const n=backupRestoreLs(obj.ls);msg.textContent=`Restauration terminée : ${n} ensembles de données rétablis. L’application redémarre…`;setTimeout(()=>location.reload(),1500)}catch(e){msg.textContent='Restauration impossible : l’espace de stockage du navigateur est plein.'}return}
+ let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=Object.assign({},d);delete x.id;await Store.put(c,String(id),x);n++};
  try{if(obj.profil)await put('config','profil',obj.profil);if(obj.recompenses)await put('config','recompenses',obj.recompenses);
   for(const [k,c] of [['jours','jours'],['entrainements','entrainements'],['aides','aides'],['messages','messages'],['redactions','redactions']])for(const d of (obj[k]||[]))await put(c,d.id,d);
   msg.textContent=`Restauration terminée : ${n} éléments rétablis.`}catch(e){msg.textContent=`Restauration interrompue après ${n} éléments. Vérifiez la connexion et réessayez.`}}
-function backupCard(){dlReady();const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
+function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
  const confirmBox=h('div',{style:'margin-top:8px'});
  file.onchange=async()=>{const f=file.files&&file.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!obj||obj.app!=='cap-sixieme')throw new Error('x');pending=obj;
    confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séances, ${(obj.entrainements||[]).length} entraînements. Les éléments de la sauvegarde remplaceront ceux qui portent le même identifiant ; rien d’autre ne sera effacé.`),
     h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{confirmBox.replaceChildren();await backupRestore(pending,msg)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>{pending=null;confirmBox.replaceChildren()}},'Annuler'))))}
   catch(e){msg.textContent='Ce fichier n’est pas une sauvegarde Cap Sixième.'}file.value=''};
- return h('section',{class:'card'},h('h3',null,'Sauvegarde des données'),h('p',{class:'small muted'},'Téléchargez tout l’historique (séances, notes, erreurs, rédactions, messages, récompenses) dans un fichier, pour le garder en sécurité ou le restaurer plus tard.'),
-  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn',onclick:()=>backupSave(msg)},'Télécharger la sauvegarde'),h('button',{class:'btn ghost',onclick:()=>file.click()},'Restaurer une sauvegarde'),file),confirmBox,msg)}
+ return h('section',{class:'card'},h('h3',null,ro?'Vous avez déjà une sauvegarde ?':'Sauvegarde des données'),h('p',{class:'small muted'},ro?'Si votre enfant utilisait Cap Sixième sur un autre appareil ou à une autre adresse, choisissez ici le fichier de sauvegarde (.json) : sa progression, ses notes, son avatar et votre code parent seront repris.':'Téléchargez tout l’historique (séances, notes, erreurs, rédactions, messages, récompenses, avatar, records) dans un fichier, pour le garder en sécurité ou le restaurer sur un autre appareil ou une autre adresse.'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},ro?null:h('button',{class:'btn',onclick:()=>backupSave(msg)},'Télécharger la sauvegarde'),h('button',{class:ro?'btn':'btn ghost',onclick:()=>file.click()},'Restaurer une sauvegarde'),file),confirmBox,msg)}
 
 /* ===== Félicitations automatiques après une séance ===== */
 function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pick=a=>a[hashStr(today()+d.lecon+d.score)%a.length];
@@ -6715,7 +6723,7 @@ function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p
  wrap.append(h('section',{class:'card'},h('div',{class:'grid2'},fld('Prénom de l’enfant','sPrenom',f.prenom),fld('Signature de vos messages','sDe',f.de),fld('Date de la rentrée scolaire','sRent',f.rentree),h('div'),fld('Code parent','sPin',f.pin),fld('Confirmer le code','sPin2',f.pin2)),err,
   h('button',{class:'btn',onclick:async()=>{if(!f.prenom.value.trim()){err.textContent='Indiquez le prénom.';return}if(!/^\d{4}$/.test(f.pin.value)){err.textContent='Le code doit faire 4 chiffres.';return}if(f.pin.value!==f.pin2.value){err.textContent='Les deux codes sont différents.';return}
    const salt=Math.random().toString(36).slice(2,10);const doc={prenom:f.prenom.value.trim().slice(0,30),de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,salt,pin:await sha(salt+f.pin.value),cree:Date.now()};
-   try{await Store.put('config','profil',doc);S.parentOk=true;toast('Cap Sixième est prêt !')}catch(e){err.textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}}},'Enregistrer')));return wrap}
+   try{await Store.put('config','profil',doc);S.parentOk=true;toast('Cap Sixième est prêt !')}catch(e){err.textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}}},'Enregistrer')));try{wrap.append(backupCard({restoreOnly:true}))}catch(e){}return wrap}
 function fld(l,id,inp){return h('div',{class:'field'},h('label',{for:id},l),inp)}
 function pinView(wrap){wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Entrez votre code à 4 chiffres.')));
  const boxes=[0,1,2,3].map(i=>h('input',{inputmode:'numeric',maxlength:1,type:'password','aria-label':'Chiffre '+(i+1),id:'pin'+i}));const err=h('p',{class:'small',style:'color:var(--bad);min-height:1.4em'});
