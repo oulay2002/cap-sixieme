@@ -2574,7 +2574,7 @@ function bulletinWaText(bs){const nom=prenom();const lines=[`🇨🇮 *Cap Sixi�
  if(bs.moy4!=null)lines.push(`🏆 Moyenne officielle (4 épreuves) : *${nf(bs.moy4)}/20* (${bs.pts170}/170 pts · ${bs.mention}) — ${bs.admis?'✅ ADMIS(E)':'💪 À consolider'}`);
  else if(bs.fullNote!=null)lines.push(`⏱️ Simulation complète : *${nf(bs.fullNote)}/20* (≈ ${Math.round(bs.fullNote*8.5)}/170 pts · ${bs.mention})`);
  bs.rows.forEach(r=>lines.push(`• ${r.c.t} : ${r.note!=null?`*${nf(r.note)}/20*`:'non passée'}`));
- const url=location.href.split(/[?#]/)[0];lines.push(`Prépare le CEPE CM2 sur Cap Sixième 👇\n${url}`);return lines.join('\n')}
+ const url=publicBaseUrl();lines.push(`Prépare le CEPE CM2 sur Cap Sixième 👇\n${url}`);return lines.join('\n')}
 function shareBulletinPng(bs){try{const W=800,H=520,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
  c.fillStyle='#FFFDF6';c.fillRect(0,0,W,H);
  c.strokeStyle='#0D7A4D';c.lineWidth=10;c.strokeRect(16,16,W-32,H-32);
@@ -4688,7 +4688,7 @@ function diplomaHTML(d){const name=esc(prenom()),dt=new Date().toLocaleDateStrin
 function openDiplome(d){const D=diplomaHTML(d);const old=document.getElementById('dipView');if(old)old.remove();const ov=document.createElement('div');ov.id='dipView';
  ov.innerHTML=`<style>#dipView{position:fixed;inset:0;z-index:10000;background:#fff;overflow:auto;padding:12px}#dipView .bar{max-width:760px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}#dipView .bar button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 14px}#dipView .go{background:#0D7A4D;color:#fff;border:0}#dipView .cl{background:transparent;border:1px solid #0D7A4D;color:#0D7A4D}#dipView .msg{max-width:760px;margin:6px auto;font-size:.9rem}${D.css.replace(/body\{[^}]*\}/,'').replace(/\.dip/g,'#dipView .dip')}@media print{body>*:not(#dipView){display:none!important}#dipView{position:static;padding:0}#dipView .bar,#dipView .msg{display:none}}</style><div class="bar"><button class="go" data-p>🖨️ Imprimer</button><button class="go" style="background:#E8800F;color:#1E1306" data-s>📲 Partager</button><button class="go" data-d>Télécharger</button><button class="cl" data-c>Fermer</button></div><p class="msg"></p>${D.inner}`;
  document.body.appendChild(ov);const msg=ov.querySelector('.msg');ov.querySelector('[data-c]').onclick=()=>ov.remove();ov.querySelector('[data-p]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilise « Télécharger », puis imprime le fichier.'};
- ov.querySelector('[data-s]').onclick=()=>{const url=location.href.split(/[?#]/)[0];shareCardPng({title:d.t,big:'🎓 '+prenom(),sub:d.why,badgeText:'Diplôme obtenu · Cap Sixième',footer:'Rejoins-moi pour préparer le CEPE sur Cap Sixième !',filename:`diplome-${d.id}-${today()}.png`,gold:true,waText:`🎓 *Cap Sixième — ${d.t} !*\n${prenom()} vient d’obtenir son diplôme (${d.why}).\nPrépare le CEPE gratuitement ici 👇\n${url}`})};
+ ov.querySelector('[data-s]').onclick=()=>{const url=publicBaseUrl();shareCardPng({title:d.t,big:'🎓 '+prenom(),sub:d.why,badgeText:'Diplôme obtenu · Cap Sixième',footer:'Rejoins-moi pour préparer le CEPE sur Cap Sixième !',filename:`diplome-${d.id}-${today()}.png`,gold:true,waText:`🎓 *Cap Sixième — ${d.t} !*\n${prenom()} vient d’obtenir son diplôme (${d.why}).\nPrépare le CEPE gratuitement ici 👇\n${url}`})};
  ov.querySelector('[data-d]').onclick=async()=>{const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:`diplome-${d.id}-${today()}.html`,data:D.doc});msg.textContent='Diplôme enregistré : ouvre-le puis imprime-le.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise « Imprimer ».'}}
 function openDiplomes(){const ov=gameOverlay('dipsView','🎓 Mes diplômes','Gagne des diplômes en travaillant bien. Touche un diplôme gagné pour l’afficher et l’imprimer.');const body=ov.querySelector('.gbody');const L=diplomas();
  body.replaceChildren(h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px'},L.map(d=>{const b=h('button',{style:`text-align:left;border:2px ${d.ok?'solid #B8860B':'dashed var(--line,#ccc)'};background:${d.ok?'#FFF6DA':'var(--surface,#fff)'};color:var(--ink,#111);border-radius:14px;padding:12px;cursor:${d.ok?'pointer':'default'}`},h('div',{style:'font-size:1.8rem'},d.ok?'🎓':'🔒'),h('b',null,d.t),h('div',{class:'small muted'},d.ok?'Gagné ! Touche pour l’imprimer.':`À gagner : ${d.prog}`));if(d.ok)b.onclick=()=>openDiplome(d);return b})))}
@@ -5461,7 +5461,9 @@ function buildDefiQs(mode,seed){const R=makeRng((seed||1)>>>0);const fIds=new Se
  else if(mode==='EVEIL'){for(let i=0;i<5;i++)add(qSciHg);for(let i=0;i<3;i++)add(qEdhc)}
  else{for(let i=0;i<2;i++)add(qMaths);for(let i=0;i<2;i++)add(qFr);for(let i=0;i<2;i++)add(qSciHg);for(let i=0;i<2;i++)add(qEdhc)}
  return qs}
-function defiShareUrl(payload){const base=location.href.split(/[?#]/)[0];return `${base}?defi=${b64uEnc(payload)}`}
+const PUBLIC_URL='https://oulay2002.github.io/cap-sixieme/';
+function publicBaseUrl(){try{if(!/^https?:$/i.test(location.protocol)||/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname))return PUBLIC_URL;return location.href.split(/[?#]/)[0]}catch(e){return PUBLIC_URL}}
+function defiShareUrl(payload){return `${publicBaseUrl()}?defi=${b64uEnc(payload)}`}
 function openWhatsApp(text){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
 async function copyShare(text,okMsg){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast(okMsg||'Lien copié !');return}}catch(e){}
  try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Lien copié !')}catch(e){toast('Copie impossible sur cet appareil.')}}
@@ -5554,7 +5556,7 @@ function buildDevoirQs(d){const R=makeRng(((d&&d.s)||1)>>>0);const fIds=new Set(
 function startDevoir(d){const qs=buildDevoirQs(d);if(!qs.length){toast('Impossible de préparer ce devoir.');return}
  S.quiz={mode:'entr',lecon:devoirId(d),date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[],seed:(d.s||1)>>>0,devoir:d};
  S.route='aujourdhui';render();window.scrollTo(0,0)}
-function devoirShareUrl(d){const base=location.href.split(/[?#]/)[0];return `${base}?devoir=${b64uEnc(d)}`}
+function devoirShareUrl(d){return `${publicBaseUrl()}?devoir=${b64uEnc(d)}`}
 function devoirWaText(d){const url=devoirShareUrl(d);const labs=(d.ls||[]).map(id=>(LBY[id]||{}).t||id).join(', ');
  return `🇨🇮 *Cap Sixième — Devoir CM2 !*\n${d.m?`👩‍🏫 *${d.m}*`+(d.e?` (${d.e})`:''):d.e?`🏫 *${d.e}*`:'👩‍🏫 Devoir de la classe'} propose : *${d.t||'Devoir de révision'}*\n📚 Leçons : ${labs} (${(d.ls||[]).length*d.n} questions).\n👉 Ouvre ce lien pour faire le devoir (même hors-ligne ensuite) :\n${url}`}
 function incomingDevoirCard(){const d=S.pendingDevoir;if(!d)return null;
