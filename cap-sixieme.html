@@ -2876,20 +2876,31 @@ try{LBY.ECR=ECRL}catch(e){}
 function startEcriture(){const R=newRng();const qs=R.shuffle(ECR.slice()).slice(0,6).map(it=>({p:esc(it[0]),type:'qcm',a:it[1][0],at:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2],l:'ECR',m:'fr'}));launchQuiz('ECRITURE',qs)}
 function ecritureCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Exercices d’écriture'),h('p',{class:'small muted'},'6 petits exercices pour préparer ta rédaction : le plan, l’introduction, enrichir une phrase, les mots de liaison.')),h('button',{class:'btn ghost',onclick:startEcriture},'S’entraîner')))}
 
-/* ===== Tableau d'honneur hebdomadaire et diplôme ===== */
+/* ===== Tableau d'honneur hebdomadaire, Ligue & Statut WhatsApp ===== */
+const LEAGUES=[{id:'bronze',nom:'Ligue Bronze',ico:'🥉',min:0,col:'#B5733A'},{id:'argent',nom:'Ligue Argent',ico:'🥈',min:120,col:'#9AA6B2'},{id:'or',nom:'Ligue Or',ico:'🥇',min:260,col:'#D9A714'},{id:'diamant',nom:'Ligue Diamant',ico:'💎',min:450,col:'#1C76AE'},{id:'legende',nom:'Ligue Légende',ico:'👑',min:700,col:'#E8800F'}];
+function leagueOf(xp){let cur=LEAGUES[0],nxt=null;LEAGUES.forEach((l,i)=>{if(xp>=l.min){cur=l;nxt=LEAGUES[i+1]||null}});return{cur,nxt}}
+function shareWeeklyStatusPng(w){const lg=leagueOf(w.xp);const subs=[`${w.seances} séance${w.seances>1?'s':''}`,`${w.ok}/${w.n} justes`];if(w.best)subs.push(`Top : ${w.best.mat}`);
+ const wa=`🇨🇮 *Cap Sixième — Bilan de la semaine !*\n${lg.cur.ico} *${prenom()}* est en *${lg.cur.nom}* avec *${w.xp} ⭐* cette semaine !\n📚 ${subs.join(' · ')}\nPrépare le CEPE sur Cap Sixième 👇\n${publicBaseUrl()}`;
+ shareCardPng({title:`${lg.cur.ico} ${lg.cur.nom} · ${prenom()}`,big:`${w.xp} ⭐`,sub:subs.join(' · '),badgeText:w.acc!=null?`${w.acc} % de réussite cette semaine !`:'En route vers le CEPE !',footer:'Cap Sixième · Tableau d’honneur CM2 Côte d’Ivoire',filename:`bilan-semaine-${w.mon}.png`,gold:lg.cur.id==='or'||lg.cur.id==='legende',waText:wa})}
 function weekMon(ds){const d=pYmd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
 function weekStats(mon){const end=srAddDays(mon,6);const inW=ds=>ds&&ds>=mon&&ds<=end;
  const js=S.jours.filter(j=>j.fini&&inW(j.date)),es=S.entr.filter(e=>inW(e.date));const xp=js.reduce((a,j)=>a+(j.xp||0),0)+es.reduce((a,e)=>a+(e.xp||0),0);
  const ans=stats().ans.filter(r=>inW(r.date));const g={};ans.forEach(r=>{const k=SEC_OF(r.m);const c=g[k]=g[k]||{n:0,s:0};c.n++;c.s+=r.ok});
  const best=Object.entries(g).filter(([k,c])=>c.n>=5).sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n)[0];
  return{mon,end,seances:js.length,entr:es.length,xp,n:ans.length,ok:ans.filter(r=>r.ok===1).length,acc:ans.length?Math.round(ans.reduce((a,r)=>a+r.ok,0)/ans.length*100):null,best:best?{mat:best[0],acc:Math.round(best[1].s/best[1].n*100)}:null,defis:es.filter(e=>e.lecon==='DEFI'&&e.score>=1).length}}
-function honneurCard(){const w=weekStats(weekMon(today())),pw=weekStats(srAddDays(weekMon(today()),-7));
- const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Mon tableau d’honneur'),h('span',{class:'small muted'},`semaine du ${shortDate(w.mon)}`)));
- if(!w.n&&!w.seances){sec.append(h('p',{class:'small'},'Fais une séance cette semaine pour remplir ton tableau d’honneur !'));return sec}
- const li=[];li.push(`⭐ ${w.xp} étoiles gagnées`);li.push(`📚 ${w.seances} séance${w.seances>1?'s':''} et ${w.entr} entraînement${w.entr>1?'s':''}`);li.push(`✅ ${w.ok} bonnes réponses sur ${w.n}`);
+function honneurCard(){const w=weekStats(weekMon(today())),pw=weekStats(srAddDays(weekMon(today()),-7));const lg=leagueOf(w.xp);
+ const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('h3',null,'🏆 Ligue & Tableau d’honneur'),h('span',{class:'pill info'},`${lg.cur.ico} ${lg.cur.nom}`)));
+ const pct=lg.nxt?Math.min(100,Math.round((w.xp-lg.cur.min)/Math.max(1,lg.nxt.min-lg.cur.min)*100)):100;
+ sec.append(h('p',{class:'small muted',style:'margin:0'},`Semaine du ${shortDate(w.mon)} au ${shortDate(w.end)} · `,lg.nxt?`encore ${Math.max(0,lg.nxt.min-w.xp)} ⭐ pour ${lg.nxt.ico} ${lg.nxt.nom}`:'ligue maximale atteinte !'),
+  h('div',{class:'bar'+(lg.cur.id==='or'||lg.cur.id==='legende'?' orange':'')},h('i',{style:`width:${pct}%`})));
+ if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},'Fais une séance, un quiz ou un jeu cette semaine pour monter dans la Ligue !'));return sec}
+ const li=[];li.push(`⭐ ${w.xp} étoiles gagnées cette semaine`);li.push(`📚 ${w.seances} séance${w.seances>1?'s':''} et ${w.entr} entraînement${w.entr>1?'s':''}`);li.push(`✅ ${w.ok} bonnes réponses sur ${w.n}`);
  if(w.best)li.push(`🏅 Meilleure matière : ${w.best.mat} (${w.best.acc} %)`);if(w.defis)li.push(`🏆 ${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
  if(pw.acc!=null&&w.acc!=null)li.push(w.acc>pw.acc?`📈 Réussite en hausse : ${w.acc} % (contre ${pw.acc} % la semaine dernière)`:`📊 Réussite : ${w.acc} % (${pw.acc} % la semaine dernière)`);
- sec.append(h('ul',{style:'margin:6px 0 10px;padding-left:4px;list-style:none'},li.map(t=>h('li',{style:'margin:4px 0'},t))),h('button',{class:'btn orange small',onclick:()=>openDiplome(w)},'Voir mon diplôme de la semaine'));return sec}
+ sec.append(h('ul',{style:'margin:6px 0 10px;padding-left:4px;list-style:none'},li.map(t=>h('li',{style:'margin:4px 0'},t))),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{class:'btn orange small',onclick:()=>shareWeeklyStatusPng(w)},'📲 Bilan Statut WhatsApp (PNG)'),
+   h('button',{class:'btn ghost small',onclick:()=>openDiplome(w)},'🎓 Diplôme de la semaine')));return sec}
 function openDiplome(w){const old=document.getElementById('diplomeView');if(old)old.remove();const ov=document.createElement('div');ov.id='diplomeView';const n=esc(prenom());const sig=esc((S.profil&&S.profil.de)||'Tes parents');
  const lines=[`${w.xp} étoiles gagnées`,`${w.seances} séance${w.seances>1?'s':''} terminée${w.seances>1?'s':''}`,`${w.ok} bonnes réponses`];if(w.best)lines.push(`Meilleure matière : ${esc(w.best.mat)}`);if(w.defis)lines.push(`${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
  ov.innerHTML=`<style>#diplomeView{position:fixed;inset:0;z-index:9999;background:#fff;color:#13251B;overflow:auto;padding:16px}#diplomeView .bar{display:flex;gap:8px;justify-content:flex-end;max-width:720px;margin:0 auto 10px}#diplomeView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#diplomeView .bar button.g{background:#fff;color:#0D7A4D}
@@ -3019,7 +3030,7 @@ async function claimDailyChest(){const q=questsState();if(!q.allDone||q.chest)re
  playSfx('chest');burstConfetti(95);floatPop('+50 ⭐ Coffre ouvert !');
  try{await Store.put('entrainements',today()+'-coffre-'+Date.now().toString(36),{date:today(),lecon:'COFFRE_JOUR',score:1,total:1,duree:0,xp:50,reponses:[],ts:Date.now()});toast('🎁 +50 étoiles ajoutées à ta cagnotte !')}catch(e){toast('Coffre ouvert !')}
  render()}
-function questsCard(){const q=questsState();
+function questsCard(){const q=questsState();const w=weekStats(weekMon(today()));const lg=leagueOf(w.xp);
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎯 Défis du jour & Coffre surprise'),
@@ -3029,7 +3040,10 @@ function questsCard(){const q=questsState();
    h('span',{class:'pill '+(it.done?'good':'neutral')+' num'},it.prog)))),
   q.chest?h('div',{class:'fb good'},h('strong',null,'🎁 Coffre du jour ouvert (+50 ⭐) !'),h('p',{class:'small'},'Bravo champion(ne), reviens demain pour un nouveau coffre !'))
    :q.allDone?h('button',{class:'btn orange block chest-glow',onclick:claimDailyChest},'🎁 Ouvrir mon Coffre surprise (+50 ⭐) !')
-   :h('p',{class:'small muted'},'Termine les 3 défis du jour pour débloquer ton Coffre surprise de +50 ⭐ !'))}
+   :h('p',{class:'small muted'},'Termine les 3 défis du jour pour débloquer ton Coffre surprise de +50 ⭐ !'),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--line)'},
+   h('span',{class:'small'},h('b',null,`${lg.cur.ico} ${lg.cur.nom}`),` · ${w.xp} ⭐ cette semaine`,lg.nxt?` (${Math.max(0,lg.nxt.min-w.xp)} ⭐ avant ${lg.nxt.ico})`:''),
+   h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');go('badges')}},'Ligue')))}
 function arcadePool(theme){const R=newRng();const fIds=new Set(FR.map(l=>l.id));
  const mPools=[...MATHS.map(l=>l.id),'PP','AP','NUM'];
  const ePools=[...SCI,...HG,...EDHC];
@@ -5163,21 +5177,37 @@ function startPractice(id){if(id==='VOC')return startVoc();if(id==='GRAM')return
 function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set('cap6:draft:'+S.quiz.date,S.quiz)}
 
 /* ----- Vue : quiz ----- */
+function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,' ').replace(/<svg[\s\S]*?<\/svg>/gi,' ').replace(/<figure[\s\S]*?<\/figure>/gi,' ');
+ const t=stripHtml(raw).replace(/___+/g,' blanc ');
+ return Array.isArray(q.ch)&&q.ch.length?`${t}. Choix possibles : ${q.ch.map(c=>stripHtml(String(c))).join(' ; ')}.`:t}
 function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('div',{class:'wrap'});
  wrap.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
   h('span',{class:'row',style:'gap:8px;align-items:center'},
    h('span',{class:'eyebrow'},Q.examMode?`Copie d’examen · ${Q.i+1}/${Q.qs.length}`:Q.mode==='jour'?`Séance du jour · question ${Q.i+1}/${Q.qs.length}`:`Entraînement · ${Q.i+1}/${Q.qs.length}`),
    (!Q.examMode&&(Q.combo||0)>=2)?h('span',{class:'combo-pill'},`🔥 Série ×${Q.combo}`):null),
-  h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');saveDraft();S.quiz=null;render()}},'Pause')));
+  h('button',{class:'btn ghost small',onclick:()=>{try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();S.quiz=null;render()}},'Pause')));
  wrap.append(h('div',{class:'segs'},Q.qs.map((_,k)=>h('i',{class:'seg '+(k<Q.res.length?(Q.examMode?'ok':Q.res[k].ok===1?'ok':Q.res[k].ok>0?'half':'ko'):k===Q.i?'cur':'')}))));
- const card=h('section',{class:'card'});if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}card.append(h('span',{class:'subj m-'+q.m},h('i'),`${SUBJ[q.m]} · ${L?L.t:''}`),h('div',{class:'qtext',html:q.p}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
+ const card=h('section',{class:'card'});if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}
+ const headRow=h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+  h('span',{class:'subj m-'+q.m},h('i'),`${SUBJ[q.m]} · ${L?L.t:''}`));
+ if(S.tts){const alChk=h('input',{type:'checkbox',checked:!!LS.get('cap6:autoListen')||null});
+  alChk.onchange=()=>{LS.set('cap6:autoListen',alChk.checked?1:0);if(alChk.checked)say(qSpeakText(q),0.92);else try{S.tts.stop().catch(()=>{})}catch(e){}};
+  headRow.append(h('span',{class:'row',style:'gap:6px;align-items:center'},
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.92)},'🔊 Écouter'),
+   !Q.examMode?h('label',{class:'small muted',style:'display:inline-flex;align-items:center;gap:4px;cursor:pointer'},alChk,'Auto'):null));
+  if(!Q.examMode&&LS.get('cap6:autoListen')&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.92),180)}}
+ card.append(headRow,h('div',{class:'qtext',html:q.p}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
  const fb=h('div');let locked=Q.locked||false;
  function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(q.p).slice(0,170),r:String(given).slice(0,40),c:String(q.at),exp:q.e||undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
   if(ok>=1){Q.combo=(Q.combo||0)+1;playSfx('ok',Q.combo);if(Q.combo>=3&&Q.combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${Q.combo} !`)}else floatPop(Q.mode==='jour'?'+10 ⭐':'+5 ⭐')}
   else{Q.combo=0;if(ok>0)playSfx('ok',1);else playSfx('ko')}
   Q.locked=true;saveDraft();showFb(ok)}
- function showFb(ok){fb.replaceChildren(h('div',{class:'fb '+(ok>0?'good':'bad')},h('strong',null,ok===1?R_OK():ok>0?'Bien rattrapé !':'Pas cette fois.'),ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
+ function showFb(ok){fb.replaceChildren(h('div',{class:'fb '+(ok>0?'good':'bad')},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+    h('strong',null,ok===1?R_OK():ok>0?'Bien rattrapé !':'Pas cette fois.'),
+    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+(stripHtml(String(q.e||''))),0.92)},'🔊 Écouter'):null),
+   ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus()},50)}
  function wrongFirst(given,btn){Q.tries=1;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
@@ -5194,7 +5224,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
 const R_OK=()=>['Bravo !','Excellent !','Super, c’est juste !','Bien joué !','Parfait !'][Math.floor(Math.random()*5)];
 function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis bien la question.';const words=String(q.a).toLowerCase().split(/[^a-zàâçéèêëîïôûùüÿœ0-9]+/).filter(w=>w.length>3);
  let best=L.cours[0],sc=-1;L.cours.forEach(c=>{const lc=c.toLowerCase();const s=words.filter(w=>lc.includes(w)).length;if(s>sc){sc=s;best=c}});return 'Une réponse est barrée. Rappel du cours : '+best}
-function nextQ(){const Q=S.quiz;Q.i++;Q.tries=0;Q.elim=[];Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
+function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
 async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok,0),total=Q.qs.filter(q=>q.type!=='lecture').length,duree=Math.round((Date.now()-Q.start)/1000);
  const before=stats();let doc,col,id,newB=[],newStade=null;
  if(Q.mode==='jour'){col='jours';id=Q.date;doc={date:Q.date,fini:true,score,total,duree,heure:new Date().getHours(),reponses:Q.res,ts:Date.now()};
@@ -5275,10 +5305,27 @@ function dictDiff(c){const exp=h('p',{class:'dict'},c.a.map((w,k)=>h('span',{cla
  return h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('span',{class:'small muted'},'Ce que tu as écrit (en rouge : les mots fautifs ou en trop) :'),mine,h('span',{class:'small muted'},'Le texte correct (en rouge : les mots que tu as manqués ou mal écrits) :'),exp)}
 function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),`Dictée · ${(LBY[q.l]||{}).t||'Français'}`),h('p',{class:'qtext'},'Écoute bien, puis écris la dictée.'));{const dp=q.pic||(typeof dictPic==='function'?dictPic(q.text):'');if(dp)card.append(h('div',{class:'hgpic',html:dp}))}
- const chunks=dictChunks(q.text);
- if(S.tts){card.append(h('p',{class:'small muted'},'1. Écoute tout le texte. 2. Écoute chaque morceau (il est lu deux fois, avec la ponctuation) et écris-le. 3. Écoute la relecture et corrige-toi.'),
+ const chunks=dictChunks(q.text);const sk=typedKey+'_step';if(Q[sk]==null)Q[sk]=0;
+ if(S.tts){const guide=h('div',{class:'card soft',id:'dictGuide',style:'padding:12px'});
+  const drawGuide=()=>{const st=Math.max(0,Math.min(chunks.length-1,Q[sk]||0));const cur=chunks[st]||'';const wc=cur.trim().split(/\s+/).filter(Boolean).length;
+   const hintOut=h('span',{class:'small muted'});
+   guide.replaceChildren(
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
+     h('b',null,`🎧 Dictée guidée · Morceau ${st+1} / ${chunks.length}`),
+     h('span',{class:'pill info num'},`${wc} mot${wc>1?'s':''}`)),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{const s=spoken(cur);say([{text:s},{text:s}],0.72)}},'🔊 Écouter lentement'),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>say(spoken(cur),0.92)},'🔊 Normal'),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${cur.trim().split(/\s+/)[0]}… »`}},'👁️ Indice')),
+    hintOut,
+    h('div',{class:'row',style:'justify-content:space-between;gap:6px'},
+     h('button',{type:'button',class:'btn ghost small',disabled:st<=0||null,onclick:()=>{Q[sk]=st-1;drawGuide();say(spoken(chunks[Q[sk]]),0.76)}},'← Précédent'),
+     h('button',{type:'button',class:'btn small',disabled:st>=chunks.length-1||null,onclick:()=>{Q[sk]=st+1;drawGuide();say([{text:spoken(chunks[Q[sk]])},{text:spoken(chunks[Q[sk]])}],0.76)}},'Morceau suivant →')))};
+  drawGuide();
+  card.append(h('p',{class:'small muted'},'1. Écoute tout le texte. 2. Avance pas à pas avec la dictée guidée (chaque morceau est lu deux fois avec la ponctuation). 3. Écoute la relecture et corrige-toi.'),
    h('div',{class:'row'},h('button',{class:'btn orange small',onclick:()=>say(q.text,0.9)},'1. Écouter tout le texte'),h('button',{class:'btn ghost small',onclick:()=>S.tts&&S.tts.stop().catch(()=>{})},'Stop')),
-   h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{const s=spoken(c);say([{text:s},{text:s}],0.8)}},`Morceau ${k+1}`))),
+   guide,
+   h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{Q[sk]=k;drawGuide();const s=spoken(c);say([{text:s},{text:s}],0.8)}},`Morceau ${k+1}`))),
    h('div',null,h('button',{class:'btn ghost small',onclick:()=>say(chunks.map(spoken).join(' '),0.85)},'3. Relecture avec la ponctuation')))}
  else{const box=h('p',{class:'dict',hidden:true},q.text);card.append(h('div',{class:'fb hint'},h('p',null,'La lecture à voix haute n’est pas disponible sur cet appareil. Demande à un adulte de te lire la dictée lentement.'),
    h('div',null,h('button',{class:'btn ghost small',onclick:e=>{box.hidden=!box.hidden;e.target.textContent=box.hidden?'Afficher le texte pour l’adulte':'Masquer le texte'}},'Afficher le texte pour l’adulte')),box))}
@@ -5289,6 +5336,8 @@ function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')))};
  if(done){show(corrigeDictee(q.text,Q[typedKey]||''));return}
  card.append(h('button',{class:'btn',onclick:()=>{const typed=ta.value.trim();if(!typed){ta.focus();return}const c=corrigeDictee(q.text,typed);const ok=c.fautes===0?1:c.fautes<=2?0.5:0;
+   if(ok>=1)playSfx('ok',2);else playSfx('ko');
+   if(S.tts&&LS.get('cap6:autoListen'))say(c.fautes===0?'Zéro faute, bravo !':`${c.fautes} faute${c.fautes>1?'s':''} à relire.`,0.92);
    Q.res.push({l:q.l,m:'fr',ok,d:1,q:('Dictée : '+q.text).slice(0,170),r:(`${c.fautes} faute${c.fautes>1?'s':''}`+(c.wrong.length?' : '+c.wrong.slice(0,8).join(', '):'')).slice(0,140),c:q.text.slice(0,170)});
    Q.locked=true;ta.disabled=true;saveDraft();show(c);setTimeout(()=>{const b=$('#nextBtn');b&&b.focus()},50)}},'Corriger ma dictée'))}
 function startDictee(){const P=plan(today());const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const l=pickWeak(seen(FR,P.f),R);
