@@ -2909,18 +2909,18 @@ function srCard(){let due=[],all=[];try{all=srState();due=all.filter(e=>e.box<3&
   h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} en attente`),
   due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),`Revoir mes erreurs (${Math.min(due.length,8)})`):null)}
 /* ===== CEPE blanc chronométré (format officiel : 4 épreuves, total sur 170, admission à 85) ===== */
-const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75},{id:'CEPEB_E',t:'Éveil au milieu',min:60},{id:'CEPEB_O',t:'Orthographe (dictée)',min:45},{id:'CEPEB_M',t:'Mathématiques',min:60}];
+const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75},{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60},{id:'CEPEB_O',t:'Orthographe (dictée)',min:45},{id:'CEPEB_M',t:'Mathématiques',min:60}];
 function cepeMention(n){if(n>=16)return 'Très Bien';if(n>=14)return 'Bien';if(n>=12)return 'Assez Bien';if(n>=10)return 'Passable';return 'À consolider'}
 function cbExamMode(){return !!LS.get('cap6:cbExam')}
 function cbQs(id,R){const P=plan(today());const fs=seen(FR,P.f);const fids=new Set(fs.map(l=>l.id));const qs=[];const add=f=>{for(let k=0;k<8;k++){let q=null;try{q=f()}catch(e){}if(q&&!qs.some(x=>x.p===q.p)){qs.push(q);return}}};
  if(id==='CEPEB_T'){const A=R.pick(SUJETS_FR);const sq=sujetFrQs(A,R);qs.push({p:'Lecture : '+esc(A.t),type:'lecture',title:A.t,text:A.text,l:A.l,m:'fr',at:'',e:'',nq:sq.length},...sq)}
- else if(id==='CEPEB_E'){const E=eveilPools();for(let i=0;i<4;i++)add(()=>makeQ(R.pick(E.ss),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.hist.length?E.hist:E.hs),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.geo.length?E.geo:E.hs),R));for(let i=0;i<2;i++)add(()=>croqQ(R,E.ids))}
+ else if(id==='CEPEB_E'){qs.push(...cepeAemQs(R))}
  else if(id==='CEPEB_O'){add(()=>dictQ(R.pick(fs),R));for(let i=0;i<4;i++)add(()=>makeQ(LBY.ORTH,R))}
  else if(id==='CEPEB_FULL'){const ms=seen(MATHS,P.m),E=eveilPools(),cs=seen(EDHC,P.c);
   for(let i=0;i<2;i++)add(()=>gramQ(R,fids));for(let i=0;i<2;i++)add(()=>conjQ(R,fids));for(let i=0;i<2;i++)add(()=>vocQ(R,fids));
   for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.ss),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.hs),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(cs),R));
   for(let i=0;i<4;i++)add(()=>makeQ(LBY.ORTH,R));
-  qs.push(...cepeMathsQs(R))}
+  qs.push(...cepeMathsQs(R,true))}
  else{qs.push(...cepeMathsQs(R))}
  return qs}
 function startCB(id){const ep=CB.find(c=>c.id===id);const qs=cbQs(id,newRng());if(!qs.length){toast('Rien à proposer pour le moment.');return}launchQuiz(id,qs);if(S.quiz){S.quiz.deadline=Date.now()+ep.min*60000;S.quiz.cbTitle=ep.t;S.quiz.examMode=cbExamMode();saveDraft();render()}}
@@ -4004,14 +4004,61 @@ function sujetsFrCard(){return h('section',{class:'card'},h('h3',null,'Exploitat
  h('div',{class:'list'},SUJETS_FR.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETFR_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li',style:'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,h('span',{class:'small muted'},` · ${A.genre}`+(best!=null?` · meilleure note ${nf(best)}/20`:''))),
    h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetFr(A.id)},best!=null?'Refaire':'Commencer'),h('button',{class:'btn small ghost',onclick:()=>startSujetFrRedac(A.id)},'Rédaction (8 lignes)')))})))}
-/* ===== Épreuve de mathématiques type CEPE : calcul mental, les 4 opérations, un problème ===== */
+/* ===== Épreuve de mathématiques type CEPE (modèle de composition : calcul mental, 4 opérations, conversions, périmètres, problème) ===== */
 function cepeOps(R){const H='Pose l’opération en colonnes, virgule sous virgule.';
- const a1=R.int(10000,99999),b1=R.int(1000,9999);const add=num(`Opération 1 · Addition : pose et calcule ${nf(a1/100)} + ${nf(b1/10)}`,(a1+b1*10)/100,H,`${nf(a1/100)} + ${nf(b1/10)} = ${nf((a1+b1*10)/100)}.`);
- const a2=R.int(20000,99999),b2=R.int(1000,a2-1000);const sub=num(`Opération 2 · Soustraction : pose et calcule ${nf(a2/100)} − ${nf(b2/100)}`,(a2-b2)/100,H+' Pense aux retenues.',`${nf(a2/100)} − ${nf(b2/100)} = ${nf((a2-b2)/100)}. Vérification : ${nf((a2-b2)/100)} + ${nf(b2/100)} = ${nf(a2/100)}.`);
- const a3=R.int(1001,9999),b3=R.int(12,98);const mul=num(`Opération 3 · Multiplication : pose et calcule ${nf(a3/100)} × ${b3}`,a3*b3/100,'Multiplie sans la virgule, puis remets 2 chiffres après la virgule.',`${a3} × ${b3} = ${nf(a3*b3)}, donc ${nf(a3/100)} × ${b3} = ${nf(a3*b3/100)}.`);
- const d=R.f()<.5?R.int(3,9):R.int(12,25),q=R.int(1001,9999);const div=num(`Opération 4 · Division : pose et calcule ${nf(q*d/100)} ÷ ${d}`,q/100,'Divise la partie entière, place la virgule au quotient, puis continue avec les décimales.',`${nf(q*d/100)} ÷ ${d} = ${nf(q/100)}, car ${nf(q/100)} × ${d} = ${nf(q*d/100)}.`);
+ const a1=R.int(10000,99999),b1=R.int(100,999),c1=R.int(1000,9999)*1000+R.int(101,999);const s1=a1*10+b1*1000+c1;
+ const add=num(`Exercice 1 · Pose et effectue : ${nf(a1/100)} + ${b1} + ${nf(c1/1000)}`,s1/1000,H+' Complète avec des zéros pour avoir le même nombre de chiffres après la virgule.',`${nf(a1/100)} + ${b1} + ${nf(c1/1000)} = ${nf(s1/1000)}.`);
+ const a2=R.int(2000,9999);let b2=R.int(1001,a2*10-1000);if(b2%10===0)b2+=1;const sub=num(`Exercice 1 · Pose et effectue : ${nf(a2)} − ${nf(b2/10)}`,(a2*10-b2)/10,'Écris '+nf(a2)+' sous la forme '+nf(a2)+',0 puis soustrais avec les retenues.',`${nf(a2)},0 − ${nf(b2/10)} = ${nf((a2*10-b2)/10)}. Vérification : ${nf((a2*10-b2)/10)} + ${nf(b2/10)} = ${nf(a2)}.`);
+ const a3=R.int(1001,9999),b3=R.int(101,999);const mul=num(`Exercice 1 · Pose et effectue : ${nf(a3)} × ${nf(b3/100)}`,a3*b3/100,'Multiplie sans la virgule, puis place 2 chiffres après la virgule dans le résultat.',`${nf(a3)} × ${b3} = ${nf(a3*b3)}, donc ${nf(a3)} × ${nf(b3/100)} = ${nf(a3*b3/100)}.`);
+ const D=R.int(1001,9999),dd=R.int(2,9);const qt=Math.floor(D*10/dd)/100;
+ const div=num(`Exercice 1 · Pose et effectue : ${nf(D/100)} : ${nf(dd/10)} (quotient au centième près)`,qt,`Multiplie le dividende et le diviseur par 10 pour que le diviseur soit un nombre entier : ${nf(D/10)} : ${dd}. Puis divise jusqu’au chiffre des centièmes.`,`${nf(D/100)} : ${nf(dd/10)} = ${nf(D/10)} : ${dd} ≈ ${nf(qt)} (au centième près, par défaut).`);
  return [add,sub,mul,div].map(x=>Object.assign(x,{l:'OP',m:'maths'}))}
-function cepeMathsQs(R){return [mentalQ(R),...cepeOps(R),pbQ(R)]}
+function cepeConvs(R){const T=[
+  ()=>{const x=R.int(2,60);return num(`Exercice 2 · Complète : ${x} ha = ___ m²`,x*10000,'1 ha = 1 hm² = 10 000 m².',`${x} × 10 000 = ${nf(x*10000)} m².`,'m²')},
+  ()=>{const hh=R.int(1,9),mm=R.int(1,59);return num(`Exercice 2 · Complète : ${hh} h ${mm} min = ___ min`,hh*60+mm,'1 h = 60 min. Attention : on ne convertit pas le temps avec le tableau des dizaines.',`${hh} × 60 + ${mm} = ${hh*60+mm} min.`,'min')},
+  ()=>{const x=R.int(101,999);return num(`Exercice 2 · Complète : ${nf(x/100)} kg = ___ cg`,x*1000,'kg → hg → dag → g → dg → cg : on multiplie par 100 000.',`${nf(x/100)} × 100 000 = ${nf(x*1000)} cg.`,'cg')},
+  ()=>{const k=R.int(1,8);return num(`Exercice 2 · Complète : ${3*k} mois = ___ trimestre${k>1?'s':''}`,k,'1 trimestre = 3 mois.',`${3*k} ÷ 3 = ${k} trimestre${k>1?'s':''}.`,'trimestre'+(k>1?'s':''))},
+  ()=>{const x=R.int(101,9999);return num(`Exercice 2 · Complète : ${nf(x/10)} hm² = ___ dm²`,x*100000,'Mesures d’aire : 2 chiffres par unité. hm² → dam² → m² → dm² : on multiplie par 1 000 000.',`${nf(x/10)} × 1 000 000 = ${nf(x*100000)} dm².`,'dm²')}];
+ return R.shuffle(T.slice()).slice(0,3).map(f=>Object.assign(f(),{l:'CONV',m:'maths'}))}
+function cepePerim(R){const L=R.int(15,40),l=R.int(8,L-2),c=R.int(6,20);
+ const P={t:'L’espace de jeu de l’école',x:`L’espace de jeu dégagé par le directeur est composé d’un terrain rectangulaire de ${L} m de long et ${l} m de large, et d’un carré de ${c} m de côté.`,steps:[
+  st_('Calcule le périmètre du terrain rectangulaire.',2*(L+l),'Périmètre du rectangle = (longueur + largeur) × 2.',`(${L} + ${l}) × 2 = ${2*(L+l)} m.`,'m'),
+  st_('Calcule le périmètre du carré.',4*c,'Périmètre du carré = côté × 4.',`${c} × 4 = ${4*c} m.`,'m'),
+  st_('Calcule l’aire du carré.',c*c,'Aire du carré = côté × côté.',`${c} × ${c} = ${c*c} m².`,'m²')],rep:`Rectangle : ${2*(L+l)} m de tour ; carré : ${4*c} m de tour et ${c*c} m².`};
+ return{p:'Exercice 3 · '+esc(P.t),type:'probleme',pb:P,l:'AP',m:'maths',at:P.rep,e:''}}
+function cepeMathsQs(R,light){const pb=pbQ(R);pb.p=pb.p.replace(/^Problème : /,'Exercice 4 · Problème : ');
+ return light?[mentalQ(R),...cepeOps(R),pb]:[mentalQ(R),...cepeOps(R),...cepeConvs(R),cepePerim(R),pb]}
+/* ===== Épreuve d’AEM type CEPE (modèle de composition : I. Histoire-Géographie, II. EDHC, III. Sciences et technologie) ===== */
+const AEM_CEPE={
+ HG:[['G3','Définis le climat. Le climat, c’est :',['l’ensemble des températures, des pluies et des vents d’une région sur une longue période','le temps qu’il fait aujourd’hui','la quantité de pluie tombée en un jour'],'Le temps change chaque jour ; le climat se mesure sur de nombreuses années.'],
+  ['G3','Le climat équatorial (attiéen), avec 4 saisons, se rencontre :',['au sud de la Côte d’Ivoire','au nord de la Côte d’Ivoire','dans les montagnes de l’ouest'],'Au sud : 2 saisons sèches et 2 saisons des pluies.'],
+  ['G3','Le climat tropical (soudanais), avec 2 saisons, se rencontre :',['au nord de la Côte d’Ivoire','au sud, sur le littoral','à Abidjan'],'Au nord : une saison sèche et une saison des pluies.'],
+  ['G3','Le climat de montagne se rencontre :',['dans la région de Man, à l’ouest','à Abidjan','à Korhogo'],'L’ouest montagneux est frais et très arrosé.'],
+  ['G3','Combien de saisons compte le climat équatorial du sud ?',['4 : deux sèches et deux pluvieuses','2 : une sèche et une pluvieuse','1 seule'],'Grande et petite saison sèche, grande et petite saison des pluies.'],
+  ['G1','Complète avec la cause juste. La population ivoirienne augmente vite à cause :',['des progrès de la médecine','de la végétation','des partis politiques'],'Moins de décès et beaucoup de naissances (et l’immigration).'],
+  ['H3','Entoure la bonne réponse. La Côte d’Ivoire est devenue colonie française en :',['1893','1983','1839'],'Le 10 mars 1893.'],
+  ['H2','Dis ce qu’est le commerce triangulaire.',['un commerce entre l’Europe, l’Afrique et l’Amérique, avec la traite des esclaves','un commerce de sel entre trois villages','la vente de tissus à Grand-Bassam seulement'],'Les navires partaient d’Europe, prenaient des esclaves en Afrique et les vendaient en Amérique.'],
+  ['H3','Relie. La révolte des Abbey contre la colonisation a eu lieu en :',['1910','1893','1960'],'En 1910, les Abbey se révoltent contre le travail forcé, notamment sur le chantier du chemin de fer.']],
+ EDHC:[['E1','Complète avec le mot qui convient. Adou est commerçant ; il paie ses impôts : il est donc un bon :',['contribuable','consommateur','électeur'],'Le contribuable est celui qui paie l’impôt.'],
+  ['E1','Complète avec le mot qui convient. Grâce à l’argent des impôts, ___ peut développer le pays.',['l’État','le commerçant','le voisin'],'L’État construit des écoles, des routes et des hôpitaux.'],
+  ['E5','Entoure le mot qui est un droit de l’enfant.',['l’éducation','la désobéissance','la tricherie'],'Tout enfant a le droit d’aller à l’école.'],
+  ['E5','Dans cette liste, lequel est aussi un droit de l’enfant ?',['la santé','la tricherie','la paresse'],'L’enfant a droit aux soins.']],
+ SCI:[['S3','Complète avec : un régime alimentaire ou une ration alimentaire. La quantité minimale et équilibrée d’aliments dont l’organisme a besoin chaque jour est :',['une ration alimentaire','un régime alimentaire','un repas de fête'],'La ration alimentaire couvre les besoins d’une journée.'],
+  ['S4','Définis la digestion. La digestion, c’est :',['la transformation des aliments en nutriments que le sang peut absorber','la respiration des aliments','le rejet des déchets par la peau'],'Les nutriments passent dans le sang à travers l’intestin grêle.'],
+  ['S4','Cite une sécrétion des glandes digestives. Les glandes salivaires produisent :',['la salive','la bile','le sang'],'La salive humecte les aliments dans la bouche.'],
+  ['S4','Le foie produit une sécrétion digestive appelée :',['la bile','la salive','le suc gastrique'],'La bile est stockée dans la vésicule biliaire.'],
+  ['S4','L’estomac produit une sécrétion digestive appelée :',['le suc gastrique','la salive','la bile'],'Le suc gastrique aide à digérer les aliments dans l’estomac.'],
+  ['S4','Ton voisin a mangé sans retenue à un anniversaire et il a mal au ventre. Que lui conseilles-tu ?',['manger en quantité raisonnable et bien mâcher','manger encore plus de gâteaux','courir juste après le repas'],'Trop manger surcharge l’appareil digestif.'],
+  ['S5','Relie. La condensation, c’est :',['la transformation de la vapeur d’eau en gouttelettes d’eau','la transformation de l’eau en vapeur sous l’effet de la chaleur','la transformation de l’eau en glace'],'La vapeur se refroidit et forme des gouttelettes : nuages, buée.'],
+  ['S5','Relie. L’évaporation, c’est :',['la transformation de l’eau en vapeur sous l’effet de la chaleur','la transformation de la vapeur d’eau en gouttelettes','la chute de la pluie'],'Le soleil chauffe l’eau des mers et des rivières, qui devient vapeur.']]};
+function aemBankQ(sec,it,R){const [l,qq,ch,e]=it;return{p:`<b>${sec}</b> · ${esc(qq)}`,type:'qcm',a:ch[0],at:ch[0],ch:R.shuffle(ch.slice()),e,l,m:LBY[l].m}}
+function cepeAemQs(R){const E=eveilPools();const qs=[];const take=(n,pool,sec)=>R.shuffle(pool.slice()).slice(0,n).forEach(it=>qs.push(aemBankQ(sec,it,R)));
+ const add=(f,sec)=>{for(let k=0;k<8;k++){let q=null;try{q=f()}catch(e){}if(q&&!qs.some(x=>x.p.endsWith(q.p))){q.p=`<b>${sec}</b> · `+q.p;qs.push(q);return}}};
+ const S1='I · Histoire-Géographie',S2='II · EDHC',S3='III · Sciences et technologie';
+ take(3,AEM_CEPE.HG,S1);add(()=>makeQ(R.pick(E.hist.length?E.hist:E.hs),R),S1);add(()=>makeQ(R.pick(E.geo.length?E.geo:E.hs),R),S1);
+ take(2,AEM_CEPE.EDHC,S2);add(()=>makeQ(R.pick(E.cs),R),S2);
+ take(3,AEM_CEPE.SCI,S3);add(()=>makeQ(R.pick(E.ss),R),S3);add(()=>croqQ(R,new Set([...E.ids,'S4']),'sci'),S3);
+ return qs}
 function annalesCard(){return h('section',{class:'card'},h('h3',null,'Annales du CEPE'),h('p',{class:'small muted'},'Des sujets complets comme à l’examen : un texte avec ses questions, puis un problème. 1 heure, en conditions réelles.'),
  h('div',{class:'list'},ANNALES.map(A=>{const l=S.entr.filter(e=>e.lecon==='ANNALE_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startAnnale(A.id)},best!=null?'Refaire':'Commencer'))})))}
