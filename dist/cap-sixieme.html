@@ -5260,42 +5260,41 @@ function pwaCard(){const items=[];
  return items.length?items:null}
 function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz();if(S.redacOpen)return viewRedac();
  const ds=today();const P=plan(ds);const st=stats();const doneToday=S.jours.find(j=>j.date===ds&&j.fini);const dow=pYmd(ds).getDay();const wrap=h('div',{class:'wrap'});
- const addSafe=(...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&wrap.append(x));else if(c)wrap.append(c)}catch(e){}});
- if(!S.profil)wrap.append(h('div',{class:'card soft'},h('b',null,'Première visite ?'),h('p',{class:'muted'},'Demande à ton parent d’ouvrir l’onglet « Parent » pour configurer Cap Sixième (ton prénom, la date de rentrée et son code).')));
+ const addTo=(target,...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&target.append(x));else if(c)target.append(c)}catch(e){}});
+ const addSafe=(...fns)=>addTo(wrap,...fns);
  addSafe(pwaCard,incomingDevoirCard,incomingDefiCard,parentNote,newDiplomaCard);
  const hasNewPQ=(()=>{try{return pqNew().length>0}catch(e){return false}})();
  if(hasNewPQ)addSafe(parentQCard);
- if(dow===0||dow===6)addSafe(honneurCard);
  const nx=nextStade(st.cur);
  const lvlSpan=Math.max(1,st.lvlTo-st.lvlFrom),lvlHave=Math.max(0,st.xp-st.lvlFrom),lvlPct=Math.min(100,Math.round(lvlHave/lvlSpan*100));
- const talk=doneToday?'Séance validée ! Va ouvrir ton Coffre ou jouer à l’Arcade 🎮':st.cur>=3?`Incroyable série de ${st.cur} jours ! On garde le cap ! 🔥`:`Prêt(e) pour gagner des ⭐ et passer Niveau ${st.lvl+1} ? 🚀`;
+ const talk=doneToday?'Bravo ! Va ouvrir ton Coffre ou jouer à l’Arcade 🎮':st.cur>=3?`Super série de ${st.cur} jours ! On continue ! 🔥`:'Une petite séance ludique à ton rythme, c’est parti ! 🚀';
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
    h('div',{class:'mascot-box',title:'Personnaliser mon avatar et ma boutique',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),82)}),
    h('div',{style:'flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px'},
-    h('span',{class:'eyebrow',style:'color:inherit;opacity:.85'},longDate(ds)+(P.vac?' · vacances':'')+` · semaine ${P.week}`),
-    h('h1',null,doneToday?`Bravo ${prenom()}, séance terminée !`:(P.revision?'Révision du jour':'Ta séance du jour')),
+    h('span',{class:'eyebrow',style:'color:inherit;opacity:.85'},longDate(ds)+` · semaine ${P.week}`),
+    h('h1',null,doneToday?`Bravo ${prenom()} !`:`Salut ${prenom()} !`),
     h('div',{class:'mascot-talk'},'💬 ',talk))),
-  doneToday?h('p',null,`Score : ${nf(doneToday.score)}/${doneToday.total} · +${doneToday.xp} points. Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour garder ta série de ${st.cur} jour${st.cur>1?'s':''}.`)
-   :h('p',null,P.revision?'Aujourd’hui on révise pour le CEPE : on revient sur les leçons déjà vues, surtout celles qui sont difficiles.':`Maths : ${P.m.t}, une opération posée, ${{CONV:'une conversion',NUM:'une question de numération',FD:'une question sur les fractions et les décimaux',PP:'une question de proportionnalité ou de pourcentage',AP:'une question d’aire ou de périmètre'}[rotSlot(ds)]}, un problème${[1,3,5].includes(dow)?', une figure à tracer':''} et le défi calcul mental. Français : ${[1,3,5].includes(dow)?'dictée du jour':[2,4].includes(dow)?'lecture et compréhension':P.f.t} et ${{CONJ:'conjugaison',ORTH:'orthographe',GRAM:'grammaire',VOC:'vocabulaire'}[['CONJ','ORTH','GRAM','VOC'][Math.round(pYmd(ds)/864e5)%4]]}. ${SUBJ[P.e.m]} : ${P.e.t}. EDHC : ${P.c.t}. Environ 13 minutes.`),
+  doneToday?h('p',null,`Séance du jour terminée (${nf(doneToday.score)}/${doneToday.total} · +${doneToday.xp} ⭐). Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour ta série !`)
+   :h('p',null,P.revision?'Aujourd’hui : révisions tranquilles avant le CEPE (~10 min).':`Au menu du jour : ${P.m.t}, ${P.f.t}, ${P.e.t} et ${P.c.t} (~13 min).`),
   h('div',null,
    h('div',{class:'row',style:'justify-content:space-between;font-size:.82rem;opacity:.92'},
-    h('span',null,`${rankTitle(st.lvl)} · Niveau ${st.lvl}`),
-    h('span',{class:'num'},`⭐ ${cagnotte()} en cagnotte · ${lvlHave}/${lvlSpan} XP`)),
+    h('span',null,`${rankTitle(st.lvl)} · Niv. ${st.lvl}`),
+    h('span',{class:'num'},`⭐ ${cagnotte()} · ${lvlHave}/${lvlSpan} XP`)),
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
-  nx?h('p',{class:'small',style:'opacity:.9'},`Série actuelle : ${st.cur} jour${st.cur>1?'s':''}. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour le stade ${nx.nom}.`):null,
-  h('div',{class:'row'},doneToday?h('button',{class:'btn light',onclick:()=>go('progres')},'Voir ma progression')
-   :h('button',{class:'btn light',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance':'Commencer'),
+  nx?h('p',{class:'small',style:'opacity:.9'},`🔥 Série : ${st.cur} jour${st.cur>1?'s':''} · encore ${nx.j-st.cur} j pour le stade ${nx.nom}.`):null,
+  h('div',{class:'row'},doneToday?h('button',{class:'btn light',onclick:()=>go('progres')},'Voir mes progrès')
+   :h('button',{class:'btn light',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance':'Commencer ma séance'),
    h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.todayTab='jeux';render()}},'🎮 Arcade & Duel')));
  wrap.append(hero);
  const revCount=(()=>{try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}})();
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
  const tab=S.todayTab||'jour';
  const TABS=[
-  ['jour','Ma journée',revCount>0?String(revCount):null],
-  ['entrainer','S’entraîner',null],
-  ['cepe','Examens CEPE',dow===6&&!satDone?'Samedi':null],
-  ['jeux','Jeux & Mots',null]
+  ['jour','🌟 Ma journée',revCount>0?String(revCount):null],
+  ['entrainer','📚 S’entraîner',null],
+  ['cepe','🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null],
+  ['jeux','🎮 Jeux & Mots',null]
  ];
  wrap.append(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,lab,badge])=>h('button',{
   class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
@@ -5303,13 +5302,26 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  },lab,badge?h('span',{class:'dot'},badge):null))));
  if(tab==='jour'){
   if(dow===6){const done=S.entr.filter(e=>e.lecon==='CEPEX'&&e.date===ds).sort((x,y)=>(y.ts||0)-(x.ts||0))[0];
-   wrap.append(h('section',{class:'card',style:'border:2px solid var(--orange)'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'C’est samedi : mini-CEPE complet !'),done?h('span',{class:'pill good'},`Fait · ${nf(Math.round(done.score/done.total*40)/2)}/20`):h('span',{class:'pill warn'},'À faire aujourd’hui')),
-    h('p',{class:'small muted'},'Maths, français, éveil et EDHC, comme un vrai examen. Environ 30 minutes au calme.'),
-    h('div',{class:'row'},h('button',{class:'btn orange',onclick:startCepeComplet},ico('medal'),done?'Refaire un mini-CEPE complet':'Commencer mon mini-CEPE complet'),h('button',{class:'btn ghost small',onclick:()=>{S.todayTab='cepe';render()}},'Tous les examens CEPE'))))}
-  addSafe(questsCard,expressCard,defiCard,srCard,ranCard,pbNRCard,erreursCard);
-  if(!hasNewPQ)addSafe(parentQCard);
-  addSafe(journalCardMaybe,programmeCard);
-  if(!doneToday&&!P.revision){wrap.append(h('h2',null,'L’essentiel à retenir'),lessonCard(P.m,true),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false))}
+   wrap.append(h('section',{class:'card',style:'border:2px solid var(--orange)'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'🏅 Défi du samedi : Mini-CEPE !'),done?h('span',{class:'pill good'},`Fait · ${nf(Math.round(done.score/done.total*40)/2)}/20`):h('span',{class:'pill warn'},'Optionnel')),
+    h('p',{class:'small muted'},'Un mini-examen complet de 30 min quand tu es prêt(e).'),
+    h('div',{class:'row'},h('button',{class:'btn orange',onclick:startCepeComplet},ico('medal'),done?'Refaire le mini-CEPE':'Lancer le mini-CEPE'),h('button',{class:'btn ghost small',onclick:()=>{S.todayTab='cepe';render()}},'Voir les examens'))))}
+  addSafe(questsCard,journalCardMaybe);
+  const moreBox=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:8px'});
+  addTo(moreBox,expressCard,defiCard,srCard,ranCard,pbNRCard,erreursCard);
+  if(!hasNewPQ)addTo(moreBox,parentQCard);
+  addTo(moreBox,programmeCard);
+  if(!doneToday&&!P.revision)moreBox.append(lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false));
+  if(moreBox.children.length){
+   wrap.append(h('details',{class:'card lesson',id:'homeMore'},
+    h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center'},
+     h('span',null,'📖 Leçons du jour & révisions rapides'),
+     revCount>0?h('span',{class:'pill warn'},`${revCount} à revoir`):null)),
+    moreBox));
+  }
+  if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+    h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
+    h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
  }else if(tab==='entrainer'){
   addSafe(practiceCard,devoirMaitreCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
  }else if(tab==='cepe'){
