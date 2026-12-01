@@ -1,0 +1,233 @@
+/* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
+const CACHE_NAME = 'cap6-offline-v2';
+const FONTS_CACHE = 'cap6-fonts-v1';
+
+const CORE_ASSETS = [
+  "./cap-sixieme.html",
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./thumb.png"
+];
+const OPTIONAL_HTML = ["./", "./index.html"];
+const IMAGE_ASSETS = [
+  "./croquis/agouti.jpg",
+  "./croquis/algues.jpg",
+  "./croquis/atlantique.jpg",
+  "./croquis/carte_ci.jpg",
+  "./croquis/chenille.jpg",
+  "./croquis/digestif.jpg",
+  "./croquis/feuilles.jpg",
+  "./croquis/grospoisson.jpg",
+  "./croquis/herbe.jpg",
+  "./croquis/mais.jpg",
+  "./croquis/oiseau.jpg",
+  "./croquis/panthere.jpg",
+  "./croquis/petitpoisson.jpg",
+  "./croquis/rat.jpg",
+  "./croquis/respiratoire.jpg",
+  "./croquis/serpent.jpg",
+  "./images_ap/ap_damier.jpg",
+  "./images_conj/c_chanter.jpg",
+  "./images_conj/c_danser.jpg",
+  "./images_conv/cv_horloge.jpg",
+  "./images_conv/cv_metre.jpg",
+  "./images_edhc/e_casque.jpg",
+  "./images_edhc/e_communaute.jpg",
+  "./images_edhc/e_croix_logo.jpg",
+  "./images_edhc/e_croix_vol.jpg",
+  "./images_edhc/e_feu.jpg",
+  "./images_edhc/e_forgeron.jpg",
+  "./images_edhc/e_hopital.jpg",
+  "./images_edhc/e_menuisier.jpg",
+  "./images_edhc/e_ordures.jpg",
+  "./images_edhc/e_passage.jpg",
+  "./images_edhc/e_pesticide.jpg",
+  "./images_edhc/e_tailleur.jpg",
+  "./images_edhc/e_toxique.jpg",
+  "./images_edhc/e_urne.jpg",
+  "./images_fd/fd_orange.jpg",
+  "./images_fr/f_biblio.jpg",
+  "./images_fr/f_classe.jpg",
+  "./images_fr/f_foot.jpg",
+  "./images_fr/f_man.jpg",
+  "./images_fr/f_phone.jpg",
+  "./images_fr/f_puits.jpg",
+  "./images_geo/g_cylindre.jpg",
+  "./images_geo/g_instruments.jpg",
+  "./images_geo/g_pyramide.jpg",
+  "./images_hg/g_abidjan.jpg",
+  "./images_hg/g_anacarde.jpg",
+  "./images_hg/g_barrage.jpg",
+  "./images_hg/g_betail.jpg",
+  "./images_hg/g_bois.jpg",
+  "./images_hg/g_cacao.jpg",
+  "./images_hg/g_coton.jpg",
+  "./images_hg/g_foret.jpg",
+  "./images_hg/g_hevea.jpg",
+  "./images_hg/g_igname.jpg",
+  "./images_hg/g_industrie.jpg",
+  "./images_hg/g_marche.jpg",
+  "./images_hg/g_peche.jpg",
+  "./images_hg/g_population.jpg",
+  "./images_hg/g_port.jpg",
+  "./images_hg/g_savane.jpg",
+  "./images_hg/g_yamoussoukro.jpg",
+  "./images_hg/h_assemblee.jpg",
+  "./images_hg/h_assinie.jpg",
+  "./images_hg/h_bassam.jpg",
+  "./images_hg/h_binger.jpg",
+  "./images_hg/h_bingerville.jpg",
+  "./images_hg/h_chemin_fer.jpg",
+  "./images_hg/h_houphouet.jpg",
+  "./images_hg/h_marche_femmes.jpg",
+  "./images_hg/h_samory.jpg",
+  "./images_hg/h_traite.jpg",
+  "./images_hg/h_vridi.jpg",
+  "./images_maths/m_bissap.jpg",
+  "./images_maths/m_gateaux.jpg",
+  "./images_maths/m_macon.jpg",
+  "./images_maths/m_miel.jpg",
+  "./images_maths/m_pieces.jpg",
+  "./images_maths/m_riz.jpg",
+  "./images_maths/m_volailles.jpg",
+  "./images_sci/s_ampoule.jpg",
+  "./images_sci/s_attieke.jpg",
+  "./images_sci/s_balance.jpg",
+  "./images_sci/s_cerveau.jpg",
+  "./images_sci/s_champignons.jpg",
+  "./images_sci/s_coeur.jpg",
+  "./images_sci/s_compteur.jpg",
+  "./images_sci/s_dents.jpg",
+  "./images_sci/s_don_sang.jpg",
+  "./images_sci/s_elephant.jpg",
+  "./images_sci/s_globules.jpg",
+  "./images_sci/s_interrupteur.jpg",
+  "./images_sci/s_moustiquaire.jpg",
+  "./images_sci/s_moustique.jpg",
+  "./images_sci/s_oeil.jpg",
+  "./images_sci/s_papaye.jpg",
+  "./images_sci/s_pile.jpg",
+  "./images_sci/s_pylone.jpg",
+  "./images_sci/s_roberval.jpg",
+  "./images_sci/s_vaccin.jpg",
+  "./images_voc/v_girafe.jpg",
+  "./images_voc/v_ver.jpg",
+  "./images_voc/v_verre.jpg"
+];
+
+async function cacheBatch(cache, urls) {
+  const CONCURRENCY = 8;
+  let idx = 0;
+  let okCount = 0;
+  async function worker() {
+    while (idx < urls.length) {
+      const url = urls[idx++];
+      try {
+        const req = new Request(url, { cache: 'reload' });
+        const res = await fetch(req);
+        if (res && res.ok) {
+          await cache.put(url, res);
+          okCount++;
+        }
+      } catch (e) {}
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, urls.length) }, worker));
+  return okCount;
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(CORE_ASSETS);
+    await cacheBatch(cache, [...OPTIONAL_HTML, ...IMAGE_ASSETS]);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((k) => k !== CACHE_NAME && k !== FONTS_CACHE).map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === 'CACHE_STATUS') {
+    event.waitUntil((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const keys = await cache.keys();
+      const port = event.ports && event.ports[0];
+      if (port) port.postMessage({ cached: keys.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length });
+    })());
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+
+  // Polices Google en runtime cache (meilleur effort, jamais bloquant hors-ligne)
+  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+    event.respondWith((async () => {
+      const cache = await caches.open(FONTS_CACHE);
+      const cached = await cache.match(req);
+      const fetchPromise = fetch(req).then((res) => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => null);
+      return cached || (await fetchPromise) || new Response('', { status: 504 });
+    })());
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+
+  // Pages HTML / navigation : réseau d'abord avec repli immédiat sur le cache hors-ligne
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const net = await fetch(req);
+        if (net && net.ok) {
+          cache.put(req, net.clone());
+          return net;
+        }
+      } catch (e) {}
+      return (
+        (await cache.match(req, { ignoreSearch: true })) ||
+        (await cache.match('./index.html')) ||
+        (await cache.match('./cap-sixieme.html')) ||
+        new Response('Hors-ligne : ouvre Cap Sixième une première fois avec Internet.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        })
+      );
+    })());
+    return;
+  }
+
+  // Images et ressources statiques locales : cache d'abord pour zéro consommation de data
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cached) return cached;
+    try {
+      const net = await fetch(req);
+      if (net && net.ok) cache.put(req, net.clone());
+      return net;
+    } catch (e) {
+      return new Response('', { status: 404 });
+    }
+  })());
+});
