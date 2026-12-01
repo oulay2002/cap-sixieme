@@ -3405,15 +3405,42 @@ function annalesCard(){return h('section',{class:'card'},h('h3',null,'Annales du
 
 /* ===== 5. Avatar à personnaliser ===== */
 const AV_ITEMS=[{id:'teint',lab:'Teint',opts:[['#8d5524','Brun'],['#c68642','Caramel'],['#5c3317','Ébène']]},{id:'tenue',lab:'Tenue',opts:[['#0D7A4D','Vert',0],['#E8800F','Orange',0],['#1C76AE','Bleu',3],['#9b2c6e','Pagne violet',5],['#D9A714','Or',15]]},{id:'tete',lab:'Sur la tête',opts:[['','Rien',0],['noeud','Nœud',0],['foulard','Foulard',3],['casquette','Casquette',5],['couronne','Couronne',30]]},{id:'acc',lab:'Accessoire',opts:[['','Rien',0],['lunettes','Lunettes',0],['livre','Livre',300],['medaille','Médaille',1000],['trophee','Trophée',3000]]}];
-function avGet(){const d=S.avatar||{};return{teint:d.teint||'#8d5524',tenue:d.tenue||'#0D7A4D',tete:d.tete||'',acc:d.acc||'',bg:d.bg||'',achats:Array.isArray(d.achats)?d.achats:[]}}
+function avGet(){const d=S.avatar||{};const ph=typeof d.photo==='string'&&/^data:image\//.test(d.photo)?d.photo:'';
+ return{teint:d.teint||'#8d5524',tenue:d.tenue||'#0D7A4D',tete:d.tete||'',acc:d.acc||'',bg:d.bg||'',achats:Array.isArray(d.achats)?d.achats:[],photo:ph,usePhoto:ph?(d.usePhoto!==false):false}}
 function avUnlocked(it,o){const st=stats();const need=o[2]||0;if(it.id==='tenue'||it.id==='tete')return st.best>=need;if(it.id==='acc')return st.xp>=need;return true}
 function avNeed(it,o){return it.id==='acc'?`${o[2]} ⭐`:`série de ${o[2]} jours`}
-function avSVG(a,size){const T=a.tete==='noeud'?'<path d="M52 18 l-12 -8 v16z M52 18 l12 -8 v16z" fill="#E8800F"/><circle cx="52" cy="18" r="4" fill="#c0392b"/>':a.tete==='foulard'?'<path d="M24 34 Q50 4 76 34 Q50 26 24 34z" fill="#9b2c6e"/>':a.tete==='casquette'?'<path d="M26 32 Q50 8 74 32z" fill="#1C76AE"/><rect x="60" y="28" width="22" height="6" rx="3" fill="#1C76AE"/>':a.tete==='couronne'?'<path d="M30 26 l6 -14 l8 10 l6 -14 l6 14 l8 -10 l6 14z" fill="#D9A714" stroke="#a07a00" stroke-width="1.5"/>':'';
+function avSVG(a,size){if(a&&a.photo&&a.usePhoto!==false){const sz=size||82;return `<img src="${a.photo}" alt="Photo de ${esc(prenom())}" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:16px;display:block">`}
+ const T=a.tete==='noeud'?'<path d="M52 18 l-12 -8 v16z M52 18 l12 -8 v16z" fill="#E8800F"/><circle cx="52" cy="18" r="4" fill="#c0392b"/>':a.tete==='foulard'?'<path d="M24 34 Q50 4 76 34 Q50 26 24 34z" fill="#9b2c6e"/>':a.tete==='casquette'?'<path d="M26 32 Q50 8 74 32z" fill="#1C76AE"/><rect x="60" y="28" width="22" height="6" rx="3" fill="#1C76AE"/>':a.tete==='couronne'?'<path d="M30 26 l6 -14 l8 10 l6 -14 l6 14 l8 -10 l6 14z" fill="#D9A714" stroke="#a07a00" stroke-width="1.5"/>':'';
  const A=a.acc==='lunettes'?'<g fill="none" stroke="#13251B" stroke-width="2.5"><circle cx="41" cy="44" r="6"/><circle cx="59" cy="44" r="6"/><path d="M47 44h6"/></g>':a.acc==='livre'?'<rect x="64" y="78" width="20" height="16" rx="2" fill="#c0392b"/><path d="M74 78v16" stroke="#fff"/>':a.acc==='medaille'?'<path d="M44 66 l6 10 l6 -10" stroke="#1C76AE" stroke-width="3" fill="none"/><circle cx="50" cy="80" r="6" fill="#D9A714"/>':a.acc==='trophee'?'<path d="M66 74h16v6a8 8 0 0 1 -16 0z" fill="#D9A714"/><rect x="72" y="86" width="4" height="6" fill="#a07a00"/><rect x="68" y="92" width="12" height="3" fill="#a07a00"/>':a.acc==='ballon'?'<circle cx="78" cy="94" r="9" fill="#fff" stroke="#13251B" stroke-width="1.5"/><path d="M78 88l4 3-1.5 5h-5L74 91z" fill="#13251B"/>':a.acc==='cartable'?'<rect x="62" y="76" width="22" height="20" rx="4" fill="#1C76AE"/><rect x="66" y="72" width="14" height="6" rx="3" fill="none" stroke="#1C76AE" stroke-width="2.5"/>':'';
  const BG=a.bg==='bg_plage'?'<rect width="100" height="110" fill="#bfe3f5"/><rect y="80" width="100" height="30" fill="#f3d9a4"/>':a.bg==='bg_savane'?'<rect width="100" height="110" fill="#fbe7b0"/><rect y="84" width="100" height="26" fill="#b9c96a"/><circle cx="84" cy="18" r="9" fill="#f5a623"/>':a.bg==='bg_etoiles'?'<rect width="100" height="110" fill="#1d2b53"/><g fill="#fff"><circle cx="12" cy="14" r="1.6"/><circle cx="88" cy="20" r="1.8"/><circle cx="20" cy="60" r="1.3"/><circle cx="84" cy="62" r="1.5"/><circle cx="50" cy="8" r="1.2"/></g>':a.bg==='bg_drapeau'?'<rect width="34" height="110" fill="#F77F00"/><rect x="33" width="34" height="110" fill="#fff"/><rect x="66" width="34" height="110" fill="#009E60"/>':'';const TF=a.tenue==='tenue_drapeau'?'url(#avfl)':a.tenue;
  return `<svg viewBox="0 0 100 110" width="${size}" height="${size*1.1}" role="img" aria-label="Mon avatar"><defs><linearGradient id="avfl" x1="0" x2="1"><stop offset="0" stop-color="#F77F00"/><stop offset=".33" stop-color="#F77F00"/><stop offset=".33" stop-color="#fff"/><stop offset=".66" stop-color="#fff"/><stop offset=".66" stop-color="#009E60"/><stop offset="1" stop-color="#009E60"/></linearGradient></defs>${BG}<path d="M20 108 Q20 70 50 68 Q80 70 80 108z" fill="${TF}"/><circle cx="50" cy="44" r="22" fill="${a.teint}"/><path d="M28 40 Q30 18 50 18 Q70 18 72 40 Q64 28 50 28 Q36 28 28 40z" fill="#1a0f08"/><circle cx="42" cy="44" r="2.6" fill="#13251B"/><circle cx="58" cy="44" r="2.6" fill="#13251B"/><path d="M43 54 Q50 60 57 54" stroke="#13251B" stroke-width="2.4" fill="none" stroke-linecap="round"/>${T}${A}</svg>`}
-function avatarCard(){const a=avGet();const sec=h('section',{class:'card'},h('h3',null,'Mon avatar'),h('div',{class:'row',style:'gap:14px;align-items:flex-start;flex-wrap:wrap'},h('div',{html:avSVG(a,110)}),h('div',{style:'flex:1;min-width:200px'},...AV_ITEMS.map(it=>h('div',{style:'margin-bottom:8px'},h('p',{class:'small',style:'margin:0 0 4px'},h('b',null,it.lab)),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},it.opts.map(o=>{const un=avUnlocked(it,o),on=a[it.id]===o[0];
-  return h('button',{class:'btn small '+(on?'':'ghost'),disabled:!un||null,title:un?'':'Débloqué avec '+avNeed(it,o),onclick:async()=>{const n=Object.assign({},avGet(),{[it.id]:o[0]});S.avatar=n;render();try{await Store.put('config','avatar',n)}catch(e){}}},(un?'':'🔒 ')+o[1])})))))),h('p',{class:'small muted'},'Les tenues et chapeaux se débloquent avec tes meilleures séries de jours, les accessoires avec tes étoiles gagnées.'));return sec}
+function avCropPhoto(file){return new Promise((res,rej)=>{if(!file||!/^image\//.test(file.type||''))return rej(new Error('not_image'));
+ const url=URL.createObjectURL(file);const img=new Image();
+ img.onload=()=>{try{const S2=220,cv=document.createElement('canvas');cv.width=S2;cv.height=S2;const c=cv.getContext('2d');
+  const side=Math.min(img.width,img.height),sx=(img.width-side)/2,sy=(img.height-side)/2;
+  c.drawImage(img,sx,sy,side,side,0,0,S2,S2);URL.revokeObjectURL(url);res(cv.toDataURL('image/jpeg',0.82))}catch(e){URL.revokeObjectURL(url);rej(e)}};
+ img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode'))};img.src=url})}
+function avatarCard(){const a=avGet();const sec=h('section',{class:'card'},h('h3',null,'Mon avatar ou ma photo'));
+ const fileIn=h('input',{type:'file',accept:'image/*',id:'avPhotoIn',hidden:true});
+ const saveAv=async n=>{S.avatar=n;render();try{await Store.put('config','avatar',n)}catch(e){toast('Enregistrement impossible.')}};
+ fileIn.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const dataUrl=await avCropPhoto(f);playSfx('win');burstConfetti(55);toast('Photo enregistrée ! 📸');
+   await saveAv(Object.assign({},avGet(),{photo:dataUrl,usePhoto:true}))}catch(err){toast('Choisis une image valide (JPG, PNG, WebP).')}};
+ const photoBtns=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:8px'},
+  fileIn,
+  h('button',{type:'button',class:'btn small orange',onclick:()=>fileIn.click()},a.photo?'📷 Changer ma photo':'📷 Mettre ma photo'),
+  a.photo?h('button',{type:'button',class:'btn small ghost',onclick:()=>saveAv(Object.assign({},avGet(),{usePhoto:!a.usePhoto}))},a.usePhoto?'🎨 Utiliser l’avatar dessiné':'📷 Utiliser ma photo'):null,
+  a.photo?h('button',{type:'button',class:'btn small ghost',onclick:()=>{if(confirm('Supprimer la photo de profil ?'))saveAv(Object.assign({},avGet(),{photo:'',usePhoto:false}))}},'🗑️ Supprimer'):null);
+ sec.append(
+  h('div',{class:'row',style:'gap:14px;align-items:flex-start;flex-wrap:wrap'},
+   h('div',{style:'display:flex;flex-direction:column;align-items:center;gap:6px'},h('div',{html:avSVG(a,110)})),
+   h('div',{style:'flex:1;min-width:200px'},
+    h('p',{class:'small muted',style:'margin:0 0 8px'},'Tu peux importer ta vraie photo ou personnaliser ton personnage avec tes badges et étoiles.'),
+    photoBtns,
+    h('hr',{style:'margin:10px 0'}),
+    ...AV_ITEMS.map(it=>h('div',{style:'margin-bottom:8px'},h('p',{class:'small',style:'margin:0 0 4px'},h('b',null,it.lab)),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},it.opts.map(o=>{const un=avUnlocked(it,o),on=a[it.id]===o[0];
+     return h('button',{class:'btn small '+(on?'':'ghost'),disabled:!un||null,title:un?'':'Débloqué avec '+avNeed(it,o),onclick:()=>saveAv(Object.assign({},avGet(),{[it.id]:o[0],usePhoto:false}))},(un?'':'🔒 ')+o[1])})))))));
+ sec.append(h('p',{class:'small muted'},'La photo est recadrée automatiquement en carré et reste enregistrée sur ton profil. Les tenues et chapeaux se débloquent avec tes séries de jours et étoiles.'));return sec}
 
 /* ===== 6. Carte de progression du programme ===== */
 function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths',MATHS,P.m],['Français',FR,P.f],['Sciences',SCI,P.sc],['Histoire-Géo',HG,P.hg],['EDHC',EDHC,P.c]];let mast=0,tot=0;
@@ -5270,7 +5297,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const talk=doneToday?'Bravo ! Va ouvrir ton Coffre ou jouer à l’Arcade 🎮':st.cur>=3?`Super série de ${st.cur} jours ! On continue ! 🔥`:'Une petite séance ludique à ton rythme, c’est parti ! 🚀';
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
-   h('div',{class:'mascot-box',title:'Personnaliser mon avatar et ma boutique',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),82)}),
+   h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),82)}),
    h('div',{style:'flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px'},
     h('span',{class:'eyebrow',style:'color:inherit;opacity:.85'},longDate(ds)+` · semaine ${P.week}`),
     h('h1',null,doneToday?`Bravo ${prenom()} !`:`Salut ${prenom()} !`),
