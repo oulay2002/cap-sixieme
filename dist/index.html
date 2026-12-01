@@ -2913,16 +2913,15 @@ const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75},{id:'CEPEB_E',t:'Évei
 function cepeMention(n){if(n>=16)return 'Très Bien';if(n>=14)return 'Bien';if(n>=12)return 'Assez Bien';if(n>=10)return 'Passable';return 'À consolider'}
 function cbExamMode(){return !!LS.get('cap6:cbExam')}
 function cbQs(id,R){const P=plan(today());const fs=seen(FR,P.f);const fids=new Set(fs.map(l=>l.id));const qs=[];const add=f=>{for(let k=0;k<8;k++){let q=null;try{q=f()}catch(e){}if(q&&!qs.some(x=>x.p===q.p)){qs.push(q);return}}};
- if(id==='CEPEB_T'){try{qs.push(...lectQs(R.pick(fs),R))}catch(e){}for(let i=0;i<3;i++)add(()=>gramQ(R,fids));for(let i=0;i<2;i++)add(()=>vocQ(R,fids));for(let i=0;i<2;i++)add(()=>conjQ(R,fids))}
+ if(id==='CEPEB_T'){const A=R.pick(SUJETS_FR);const sq=sujetFrQs(A,R);qs.push({p:'Lecture : '+esc(A.t),type:'lecture',title:A.t,text:A.text,l:A.l,m:'fr',at:'',e:'',nq:sq.length},...sq)}
  else if(id==='CEPEB_E'){const E=eveilPools();for(let i=0;i<4;i++)add(()=>makeQ(R.pick(E.ss),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.hist.length?E.hist:E.hs),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.geo.length?E.geo:E.hs),R));for(let i=0;i<2;i++)add(()=>croqQ(R,E.ids))}
  else if(id==='CEPEB_O'){add(()=>dictQ(R.pick(fs),R));for(let i=0;i<4;i++)add(()=>makeQ(LBY.ORTH,R))}
  else if(id==='CEPEB_FULL'){const ms=seen(MATHS,P.m),E=eveilPools(),cs=seen(EDHC,P.c);
   for(let i=0;i<2;i++)add(()=>gramQ(R,fids));for(let i=0;i<2;i++)add(()=>conjQ(R,fids));for(let i=0;i<2;i++)add(()=>vocQ(R,fids));
   for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.ss),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.hs),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(cs),R));
   for(let i=0;i<4;i++)add(()=>makeQ(LBY.ORTH,R));
-  for(const k of ['OP','NUM','FD','PP','AP','CONV'])add(()=>qFor(k,R));
-  if(ms.length)add(()=>qFor(R.pick(ms).id,R));add(()=>pbQ(R))}
- else{add(()=>pbQ(R));for(const k of ['OP','OP','NUM','FD','CONV','PP','AP'])add(()=>qFor(k,R));const ms=seen(MATHS,P.m).filter(l=>['M7','M8','M9','M13','M14'].includes(l.id));if(ms.length)add(()=>qFor(R.pick(ms).id,R))}
+  qs.push(...cepeMathsQs(R))}
+ else{qs.push(...cepeMathsQs(R))}
  return qs}
 function startCB(id){const ep=CB.find(c=>c.id===id);const qs=cbQs(id,newRng());if(!qs.length){toast('Rien à proposer pour le moment.');return}launchQuiz(id,qs);if(S.quiz){S.quiz.deadline=Date.now()+ep.min*60000;S.quiz.cbTitle=ep.t;S.quiz.examMode=cbExamMode();saveDraft();render()}}
 function startCepeBlancComplet(){const qs=cbQs('CEPEB_FULL',newRng());if(!qs.length){toast('Rien à proposer pour le moment.');return}launchQuiz('CEPEB_FULL',qs);if(S.quiz){S.quiz.deadline=Date.now()+45*60000;S.quiz.cbTitle='Simulation CEPE blanc complet (45 min)';S.quiz.examMode=cbExamMode();saveDraft();render()}}
@@ -3011,7 +3010,7 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
   h('p',{class:'small muted'},'Les 4 épreuves du CEPE, chacune avec son temps réel. Le chrono continue même si tu fais une pause, comme le jour de l’examen.'),
   h('label',{style:'display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.9rem;cursor:pointer'},chk,h('span',null,'Mode copie d’examen réel (1 seul essai par question, correction détaillée à la fin)')),
   h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-   h('div',null,h('b',null,'⏱️ Simulation CEPE complet (45 min · 24 questions)'),h('div',{class:'small muted'},fullLast?`Dernière note : ${nf(fullLast.note)}/20 · record ${nf(fullLast.best)}/20`:'Toutes les matières d’affilée en conditions d’examen.')),
+   h('div',null,h('b',null,'⏱️ Simulation CEPE complet (45 min · 22 questions)'),h('div',{class:'small muted'},fullLast?`Dernière note : ${nf(fullLast.note)}/20 · record ${nf(fullLast.best)}/20`:'Toutes les matières d’affilée en conditions d’examen.')),
    h('button',{class:'btn orange small',onclick:startCepeBlancComplet},fullLast?'Refaire':'Lancer')),
   h('div',{class:'list'},rows.map(r=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('span',null,h('b',null,r.c.t),h('span',{class:'small muted'},` · ${r.c.min>=60?Math.floor(r.c.min/60)+' h'+(r.c.min%60?' '+(r.c.min%60)+' min':''):r.c.min+' min'}`)),
@@ -3878,106 +3877,141 @@ function startAnnale(id){const A=ANNALES.find(a=>a.id===id);const R=newRng();con
  const qs=A.q.map(it=>({p:`<details class="ltext"><summary>Relire le texte</summary><p>${esc(A.text)}</p></details>${esc(it[0])}`,type:'qcm',a:it[1][0],at:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2],l:'F1',m:'fr'}));
  const P=A.pb();const pq={p:'Problème : '+esc(P.t),type:'probleme',pb:P,l:'PB',m:'maths',at:P.rep,e:''};
  launchQuiz('ANNALE_'+id,[read,...qs,pq]);if(S.quiz){S.quiz.deadline=Date.now()+60*60000;S.quiz.cbTitle='Annale · '+A.t;saveDraft();render()}}
-/* ===== Sujets de français type CEPE : un texte, des questions toutes tirées du texte, puis une dictée ===== */
+/* ===== Sujets d’exploitation de texte type CEPE (modèle officiel : I. Compréhension, II. Maniement de la langue, III. Expression écrite) ===== */
+/* Format d’une question : [partie, consigne, choix (le 1er est juste) ou null si réponse à écrire, explication, réponses acceptées si à écrire] */
 const SUJETS_FR=[
  {id:'SF1',t:'Sujet 1 · La kermesse sous l’orage',genre:'texte narratif',l:'F1',
   text:'Ce samedi-là, l’EPP Koumassi Centre organisait sa grande kermesse. Dès sept heures, les élèves de CM2 installaient les stands sous les manguiers de la cour. Moussa et Adjoua tenaient le stand des jeux ; Koffi vendait du jus de gingembre que sa mère avait préparé la veille.\nVers dix heures, un orage éclata brusquement. Les parents coururent se mettre à l’abri sous le préau, et les cartons de jeux furent trempés. Les enfants, découragés, voulaient tout ranger. Mais le directeur rassembla tout le monde : « Une pluie ne doit pas gâcher notre fête ! »\nAussitôt, chacun se mit au travail. Les mamans essuyèrent les tables, les papas déplacèrent les stands sous les salles de classe. À midi, le soleil revint. La kermesse reprit dans la bonne humeur et rapporta assez d’argent pour acheter des livres à la bibliothèque. Ce jour-là, les élèves comprirent qu’ensemble, on vient à bout de toutes les difficultés.',
-  q:[['Compréhension','Où se déroule la kermesse ?',['dans la cour de l’EPP Koumassi Centre','au marché de Koumassi','au stade municipal'],'« les élèves installaient les stands sous les manguiers de la cour ».'],
-   ['Compréhension','Quel événement vient troubler la fête ?',['un orage','une bagarre','une panne de courant'],'« Vers dix heures, un orage éclata brusquement. »'],
-   ['Compréhension','Qui encourage tout le monde à continuer ?',['le directeur','Koffi','les mamans'],'« le directeur rassembla tout le monde ».'],
-   ['Compréhension','Quelle leçon les élèves retiennent-ils ?',['Ensemble, on vient à bout des difficultés.','Il ne faut jamais organiser de fête.','La pluie gâche toujours tout.'],'C’est la dernière phrase du texte.'],
-   ['Vocabulaire','Dans le texte, « brusquement » signifie :',['soudainement','lentement','doucement'],'L’orage arrive d’un coup, sans prévenir.'],
-   ['Vocabulaire','Le contraire de « découragés » est :',['motivés','tristes','fatigués'],'Découragé = qui n’a plus envie d’agir ; motivé = qui a envie d’agir.'],
-   ['Grammaire','« Les parents coururent se mettre à l’abri. » Le sujet de « coururent » est :',['Les parents','l’abri','se mettre'],'Qui est-ce qui courut ? Les parents.'],
-   ['Grammaire','Dans « du jus de gingembre », « de gingembre » est :',['un complément du nom','un complément d’objet direct','un sujet'],'Il complète le nom « jus ».'],
-   ['Grammaire','« Une pluie ne doit pas gâcher notre fête ! » est à la forme :',['négative','affirmative','interrogative'],'« ne… pas » marque la forme négative.'],
-   ['Conjugaison','« éclata » est conjugué au :',['passé simple de l’indicatif','imparfait de l’indicatif','passé composé'],'Éclater au passé simple : il éclata.'],
-   ['Conjugaison','« installaient » est conjugué :',['à l’imparfait de l’indicatif','au présent de l’indicatif','au futur simple'],'Terminaison -aient : imparfait, 3e personne du pluriel.'],
-   ['Orthographe','« Les cartons de jeux furent trempés » : « trempés » s’accorde avec :',['cartons','jeux','orage'],'Avec l’auxiliaire être, le participe passé s’accorde avec le sujet « les cartons ».']],
-  dict:'Dès sept heures, les élèves installaient les stands sous les manguiers de la cour. Vers dix heures, un orage éclata. Les parents coururent sous le préau et les cartons furent trempés. Mais chacun se mit au travail, et la fête reprit dans la bonne humeur.'},
+  q:[['I','Entoure la bonne réponse. Le stand des jeux est tenu par :',['Moussa et Adjoua','Koffi et sa mère','le directeur'],'« Moussa et Adjoua tenaient le stand des jeux ».'],
+   ['I','Dis de quel type est ce texte.',['un texte narratif','un texte descriptif','un texte injonctif'],'Il raconte une histoire avec des personnages et des événements.'],
+   ['I','Relève la phrase qui montre que les enfants voulaient abandonner.',['« Les enfants, découragés, voulaient tout ranger. »','« À midi, le soleil revint. »','« Aussitôt, chacun se mit au travail. »'],'« découragés » et « tout ranger » montrent qu’ils voulaient arrêter.'],
+   ['I','Donne un titre à ce texte.',['Une kermesse sauvée par la solidarité','Le jus de gingembre de Koffi','Les manguiers de la cour'],'Le titre doit résumer l’idée principale du texte.'],
+   ['I','Souligne la bonne réponse. « brusquement » :',['soudainement','lentement','joyeusement'],'L’orage arrive d’un coup.'],
+   ['I','Souligne la bonne réponse. « se mettre à l’abri » :',['se protéger','se cacher pour jouer','s’asseoir'],'On se met à l’abri de la pluie.'],
+   ['I','Souligne la racine du mot « découragés ».',['courage','dé-','-és'],'dé- est un préfixe, -és une terminaison ; la racine est « courage ».'],
+   ['II','Donne la nature et la fonction de « les stands » dans « les élèves installaient les stands ».',['groupe nominal, COD du verbe « installaient »','groupe nominal, sujet du verbe « installaient »','pronom, complément d’objet indirect'],'Les élèves installaient quoi ? les stands.'],
+   ['II','Donne la nature et la fonction de « le directeur » dans « le directeur rassembla tout le monde ».',['groupe nominal, sujet du verbe « rassembla »','groupe nominal, COD du verbe « rassembla »','adjectif, épithète'],'Qui est-ce qui rassembla ? le directeur.'],
+   ['II','« À midi, le soleil revint. » Réécris cette phrase à la forme interro-négative.',['À midi, le soleil ne revint-il pas ?','À midi, le soleil revint-il ?','À midi, le soleil ne revint pas.'],'Interro-négative = question (inversion du sujet, « ? ») + négation (ne… pas).'],
+   ['II','« Aussitôt, chacun se mit au travail. » Relève le verbe de cette phrase.',['se mit','chacun','travail'],'Le verbe pronominal est « se mit ».'],
+   ['II','Donne l’infinitif du verbe « se mit ».',null,'Se mit → se mettre (3e groupe).',['se mettre','mettre']],
+   ['II','Donne le temps du verbe « se mit ».',['passé simple de l’indicatif','imparfait de l’indicatif','présent de l’indicatif'],'il se mit : passé simple.'],
+   ['II','Réécris le verbe au présent de l’indicatif : « Aussitôt, chacun ___ au travail. »',null,'Chacun se met au travail.',['se met','chacun se met']],
+   ['II','Réécris le verbe au futur simple : « Aussitôt, chacun ___ au travail. »',null,'Chacun se mettra au travail.',['se mettra','chacun se mettra']]],
+  red:['récit avec dialogue','Raconte une fête de ton école qui a été gâchée par un imprévu, puis sauvée grâce à tout le monde. Ajoute un petit dialogue. (8 lignes)'],redType:['un texte narratif (un récit)','un texte injonctif','un texte descriptif']},
  {id:'SF2',t:'Sujet 2 · La lettre de Yao',genre:'texte épistolaire',l:'F4',
   text:'Bouaflé, le 15 mars 2026\nCher Kouamé,\nJe t’écris depuis la ferme de mon oncle, où je passe mes congés de Pâques. Ici, la journée commence très tôt. À cinq heures, nous donnons du maïs aux poulets et de l’eau propre aux moutons. Ensuite, nous allons au champ d’ignames. Mon oncle m’a appris à reconnaître les plants malades et à arroser sans gaspiller l’eau. Le soir, je suis fatigué, mais je suis fier de mon travail.\nMon oncle dit que l’élevage et l’agriculture nourrissent tout le pays. Il voudrait que je devienne ingénieur agronome pour aider les paysans à produire davantage. Je crois que j’aimerais ce métier.\nEt toi, comment se passent tes vacances à Abidjan ? Écris-moi vite pour me raconter.\nTon ami qui pense à toi,\nYao',
-  q:[['Compréhension','Qui écrit cette lettre ?',['Yao','Kouamé','l’oncle'],'La lettre est signée « Yao ».'],
-   ['Compréhension','Où Yao passe-t-il ses congés ?',['à la ferme de son oncle, à Bouaflé','à Abidjan','à l’école'],'« Je t’écris depuis la ferme de mon oncle » ; la lettre est datée de Bouaflé.'],
-   ['Compréhension','Que fait Yao à cinq heures du matin ?',['il nourrit les poulets et les moutons','il va à l’école','il dort encore'],'« nous donnons du maïs aux poulets et de l’eau propre aux moutons ».'],
-   ['Compréhension','Quel métier l’oncle souhaite-t-il pour Yao ?',['ingénieur agronome','médecin','commerçant'],'« Il voudrait que je devienne ingénieur agronome ».'],
-   ['Vocabulaire','« Cher Kouamé, » est :',['la formule d’appel','la formule de politesse','la signature'],'Elle salue le destinataire au début de la lettre.'],
-   ['Vocabulaire','Un ingénieur agronome est un spécialiste :',['de l’agriculture','des ordinateurs','des routes'],'Agronome vient du grec « agros », le champ.'],
-   ['Vocabulaire','Quel mot appartient au champ lexical de l’élevage ?',['les moutons','le champ d’ignames','la lettre'],'Les moutons et les poulets sont des animaux d’élevage.'],
-   ['Grammaire','Dans « nous donnons du maïs aux poulets », « aux poulets » est :',['un complément d’objet second (COS)','un complément d’objet direct (COD)','le sujet'],'Donner quelque chose (COD : du maïs) à quelqu’un (COS : aux poulets).'],
-   ['Grammaire','Dans « Mon oncle m’a appris », le pronom « m’ » désigne :',['Yao','Kouamé','l’oncle'],'C’est Yao qui écrit : « m’ » = à moi, Yao.'],
-   ['Conjugaison','« Écris-moi vite » : le verbe est conjugué :',['à l’impératif présent','au présent de l’indicatif','au futur simple'],'Il donne un ordre, sans pronom sujet.'],
-   ['Conjugaison','« j’aimerais » est conjugué au :',['présent du conditionnel','futur simple','imparfait de l’indicatif'],'Radical du futur (aimer-) + terminaison de l’imparfait (-ais).'],
-   ['Orthographe','Pourquoi écrit-on « Ton ami » et non « Ton amie » ?',['parce que Yao est un garçon','parce que c’est une lettre','parce que « ami » est invariable'],'Au féminin, une fille écrirait « Ton amie ».']],
-  dict:'À cinq heures, nous donnons du maïs aux poulets et de l’eau propre aux moutons. Ensuite, nous allons au champ d’ignames. Le soir, je suis fatigué, mais je suis fier de mon travail.'},
+  q:[['I','Entoure la bonne réponse. Cette lettre est écrite à :',['Kouamé','l’oncle de Yao','ses parents'],'« Cher Kouamé, »'],
+   ['I','Dis de quel type est ce texte.',['un texte épistolaire (une lettre)','un texte narratif','un texte injonctif'],'Lieu et date, formule d’appel, signature : c’est une lettre.'],
+   ['I','Relève l’élément qui indique le lieu et la date de la lettre.',['« Bouaflé, le 15 mars 2026 »','« Cher Kouamé, »','« Ton ami qui pense à toi »'],'Ils se placent en haut à droite.'],
+   ['I','Donne un titre à ce texte.',['Des vacances à la ferme','Le voyage à Abidjan','La fête de Pâques à l’école'],'Yao raconte ses congés à la ferme de son oncle.'],
+   ['I','Souligne la bonne réponse. « les congés » :',['les vacances','les travaux','les cadeaux'],'Yao est en congés de Pâques.'],
+   ['I','Souligne la bonne réponse. « gaspiller » :',['dépenser inutilement','économiser','boire'],'Arroser sans gaspiller = sans perdre d’eau.'],
+   ['I','Souligne la racine du mot « reconnaître ».',['connaître','re-','reconnais'],'re- est un préfixe ; la racine est « connaître ».'],
+   ['II','Donne la nature et la fonction de « du maïs » dans « nous donnons du maïs aux poulets ».',['groupe nominal, COD du verbe « donnons »','groupe nominal, sujet du verbe « donnons »','adverbe, complément circonstanciel'],'Nous donnons quoi ? du maïs.'],
+   ['II','Donne la nature et la fonction de « aux poulets » dans la même phrase.',['groupe nominal, complément d’objet second (COS)','groupe nominal, COD','adjectif, attribut'],'Donner quelque chose (COD) à quelqu’un (COS).'],
+   ['II','« Je suis fier de mon travail. » Réécris cette phrase à la forme interro-négative.',['Ne suis-je pas fier de mon travail ?','Suis-je fier de mon travail ?','Je ne suis pas fier de mon travail.'],'Question + négation : Ne suis-je pas… ?'],
+   ['II','« Ensuite, nous allons au champ d’ignames. » Relève le verbe de cette phrase.',['allons','nous','champ'],'Le verbe conjugué est « allons ».'],
+   ['II','Donne l’infinitif du verbe « allons ».',null,'Allons → aller (3e groupe).',['aller']],
+   ['II','Donne le temps du verbe « allons ».',['présent de l’indicatif','futur simple','imparfait de l’indicatif'],'nous allons : présent.'],
+   ['II','Réécris le verbe à l’imparfait de l’indicatif : « Ensuite, nous ___ au champ d’ignames. »',null,'Nous allions.',['allions','nous allions']],
+   ['II','Réécris le verbe au futur simple : « Ensuite, nous ___ au champ d’ignames. »',null,'Nous irons.',['irons','nous irons']]],
+  red:['lettre personnelle','Tu es Kouamé. Réponds à la lettre de Yao : raconte-lui tes vacances à Abidjan et pose-lui des questions sur la ferme. (8 lignes)'],redType:['un texte épistolaire (une lettre)','un texte informatif','un texte injonctif']},
  {id:'SF3',t:'Sujet 3 · Le centre de santé de Kossou',genre:'texte descriptif',l:'F7',
   text:'Le nouveau centre de santé de Kossou se dresse à l’entrée du village, au bord de la route goudronnée. C’est un long bâtiment blanc aux volets bleus, entouré d’un petit jardin où poussent des fleurs rouges et des citronniers. Devant la porte, un grand robinet permet à chacun de se laver les mains avant d’entrer.\nÀ l’intérieur, la salle d’attente est claire et propre ; des bancs en bois s’alignent le long des murs, sous des affiches qui expliquent comment éviter le paludisme et le choléra. Au fond du couloir se trouvent la salle de consultation et la petite maternité.\nL’infirmière, madame Bamba, est une femme grande et souriante. Elle porte une blouse blanche toujours bien repassée. Patiente et douce, elle rassure les enfants qui ont peur des piqûres. Depuis l’ouverture du centre, les habitants n’ont plus besoin de marcher jusqu’à la ville pour se soigner.',
-  q:[['Compréhension','Où se trouve le centre de santé ?',['à l’entrée du village, au bord de la route goudronnée','au centre de la ville','près du marigot'],'C’est écrit dans la première phrase.'],
-   ['Compréhension','De quelle couleur sont les volets ?',['bleus','rouges','blancs'],'« un long bâtiment blanc aux volets bleus ».'],
-   ['Compréhension','À quoi sert le grand robinet devant la porte ?',['à se laver les mains avant d’entrer','à arroser le jardin','à remplir les bidons'],'C’est une règle d’hygiène.'],
-   ['Compréhension','Pourquoi le centre est-il utile aux habitants ?',['ils n’ont plus besoin d’aller en ville pour se soigner','on y vend des fleurs','c’est une nouvelle école'],'C’est la dernière phrase du texte.'],
-   ['Vocabulaire','Ce texte est surtout :',['descriptif','injonctif','épistolaire'],'Il décrit un lieu et une personne.'],
-   ['Vocabulaire','Dans le texte, « patiente » signifie :',['qui sait attendre sans s’énerver','qui est malade','qui est pressée'],'Ici c’est un adjectif. Le nom « une patiente » désigne une malade.'],
-   ['Vocabulaire','Quel mot appartient au champ lexical de la santé ?',['la consultation','les volets','la route'],'On consulte un infirmier ou un médecin.'],
-   ['Grammaire','Dans « un long bâtiment blanc », les adjectifs « long » et « blanc » qualifient :',['bâtiment','volets','centre'],'Ils sont épithètes du nom « bâtiment ».'],
-   ['Grammaire','« Elle rassure les enfants. » Le COD de « rassure » est :',['les enfants','elle','les piqûres'],'Elle rassure qui ? Les enfants.'],
-   ['Conjugaison','« se dresse » et « s’alignent » sont conjugués au :',['présent de l’indicatif','imparfait de l’indicatif','futur simple'],'La description est écrite au présent.'],
-   ['Conjugaison','« s’aligner » est un verbe :',['pronominal du 1er groupe','du 2e groupe','du 3e groupe'],'Il se conjugue avec « se » et se termine par -er.'],
-   ['Orthographe','« une blouse blanche toujours bien repassée » : « repassée » s’accorde avec :',['blouse','elle','blanche'],'C’est la blouse (féminin singulier) qui est repassée.']],
-  dict:'Le centre de santé est un long bâtiment blanc aux volets bleus. Devant la porte, un grand robinet permet à chacun de se laver les mains. L’infirmière, grande et souriante, rassure les enfants qui ont peur des piqûres.'},
+  q:[['I','Entoure la bonne réponse. Le bâtiment du centre de santé est :',['blanc aux volets bleus','rouge aux volets blancs','bleu aux volets verts'],'« un long bâtiment blanc aux volets bleus ».'],
+   ['I','Dis de quel type est ce texte.',['un texte descriptif','un texte narratif','un texte épistolaire'],'Il décrit un lieu et une personne.'],
+   ['I','Relève un élément qui donne le portrait physique de l’infirmière.',['« une femme grande et souriante »','« Patiente et douce »','« elle rassure les enfants »'],'Le portrait physique décrit l’aspect du corps.'],
+   ['I','Relève un élément qui donne le portrait moral de l’infirmière.',['« Patiente et douce »','« une femme grande »','« une blouse blanche »'],'Le portrait moral décrit le caractère.'],
+   ['I','Donne un titre à ce texte.',['Un centre de santé au service du village','La route goudronnée','Les vacances de madame Bamba'],'Le texte décrit le centre et son utilité.'],
+   ['I','Souligne la bonne réponse. « se dresse » :',['s’élève, se tient debout','se cache','s’écroule'],'Le bâtiment se dresse à l’entrée du village.'],
+   ['I','Souligne la bonne réponse. « rassure » :',['redonne confiance','fait peur','soigne la jambe'],'Elle calme les enfants qui ont peur.'],
+   ['I','Souligne la racine du mot « goudronnée ».',['goudron','-née','gou-'],'goudronnée = goudron + terminaison.'],
+   ['II','Donne la nature et la fonction de « une blouse blanche » dans « Elle porte une blouse blanche ».',['groupe nominal, COD du verbe « porte »','groupe nominal, sujet du verbe « porte »','adverbe, complément circonstanciel de lieu'],'Elle porte quoi ? une blouse blanche.'],
+   ['II','Donne la nature et la fonction de « claire » dans « la salle d’attente est claire ».',['adjectif qualificatif, attribut du sujet','adjectif qualificatif, épithète','verbe, COD'],'Placé après le verbe « être », il est attribut du sujet « la salle d’attente ».'],
+   ['II','« Elle porte une blouse blanche. » Réécris cette phrase à la forme interro-négative.',['Ne porte-t-elle pas une blouse blanche ?','Porte-t-elle une blouse blanche ?','Elle ne porte pas une blouse blanche.'],'Question + négation, avec le -t- de liaison.'],
+   ['II','« Elle rassure les enfants. » Relève le verbe de cette phrase.',['rassure','elle','enfants'],'Le verbe conjugué est « rassure ».'],
+   ['II','Donne l’infinitif du verbe « rassure ».',null,'Rassure → rassurer (1er groupe).',['rassurer']],
+   ['II','Donne le temps du verbe « rassure ».',['présent de l’indicatif','imparfait de l’indicatif','passé simple'],'elle rassure : présent.'],
+   ['II','Réécris le verbe à l’imparfait de l’indicatif : « Elle ___ les enfants. »',null,'Elle rassurait.',['rassurait','elle rassurait']],
+   ['II','Réécris le verbe au passé simple : « Elle ___ les enfants. »',null,'Elle rassura.',['rassura','elle rassura']]],
+  red:['portrait d’une personne en action','Fais le portrait d’une personne de ton quartier qui soigne ou aide les autres (infirmier, sage-femme, pharmacien…) en train de travailler : son aspect physique et son caractère. (8 lignes)'],redType:['un texte descriptif (un portrait)','un texte narratif','un texte injonctif']},
  {id:'SF4',t:'Sujet 4 · Le tournoi interscolaire',genre:'texte informatif',l:'F10',
   text:'TOURNOI INTERSCOLAIRE : L’EPP HABITAT REMPORTE LA COUPE\nSamedi dernier, au stade municipal de Yamoussoukro, huit écoles primaires se sont affrontées lors du tournoi de football organisé par l’inspection.\nLe tournoi a commencé à huit heures en présence du préfet et de nombreux parents. Chaque match durait deux mi-temps de quinze minutes. En finale, l’EPP Habitat a battu l’EPP Morofé par deux buts à un. Le capitaine des vainqueurs, Ibrahim Traoré, a reçu la coupe des mains de l’inspecteur. Le prix du meilleur joueur a été attribué à une fille, Aminata Koné, qui a marqué cinq buts pendant la journée.\nSelon les organisateurs, ce tournoi a pour but de développer l’esprit d’équipe et le respect de l’adversaire. Aucun carton rouge n’a d’ailleurs été distribué. La prochaine édition aura lieu à Toumodi, en juin.',
-  q:[['Compréhension','Où s’est déroulé le tournoi ?',['au stade municipal de Yamoussoukro','à Toumodi','dans la cour de l’EPP Habitat'],'Toumodi accueillera la prochaine édition.'],
-   ['Compréhension','Quel est le score de la finale ?',['2 buts à 1','1 but à 0','5 buts à 1'],'« l’EPP Habitat a battu l’EPP Morofé par deux buts à un ».'],
-   ['Compréhension','Qui a reçu le prix du meilleur joueur ?',['Aminata Koné','Ibrahim Traoré','le préfet'],'Elle a marqué cinq buts.'],
-   ['Compréhension','Quel est le but du tournoi selon les organisateurs ?',['développer l’esprit d’équipe et le respect de l’adversaire','gagner de l’argent','choisir l’équipe nationale'],'C’est écrit dans le dernier paragraphe.'],
-   ['Vocabulaire','Ce texte est :',['un article de journal (texte informatif)','un poème','une lettre'],'Il a un titre, un chapeau et donne des informations vraies.'],
-   ['Vocabulaire','Dans le texte, « se sont affrontées » signifie :',['ont joué les unes contre les autres','se sont aidées','se sont reposées'],'Affronter = se mesurer à un adversaire.'],
-   ['Vocabulaire','Un adversaire est :',['celui contre qui on joue','un coéquipier','l’arbitre'],'Le coéquipier joue dans la même équipe.'],
-   ['Grammaire','« L’EPP Habitat a battu l’EPP Morofé. » À la voix passive, on écrit :',['L’EPP Morofé a été battue par l’EPP Habitat.','L’EPP Habitat a été battue par l’EPP Morofé.','L’EPP Morofé bat l’EPP Habitat.'],'Le COD devient sujet ; le sujet devient complément d’agent (par…).'],
-   ['Grammaire','« Le prix a été attribué à une fille » est à la voix :',['passive','active','pronominale'],'Être + participe passé : voix passive.'],
-   ['Conjugaison','« La prochaine édition aura lieu à Toumodi » : « aura » est conjugué au :',['futur simple','conditionnel présent','passé composé'],'Avoir au futur : il aura.'],
-   ['Conjugaison','« a commencé » est conjugué au :',['passé composé','plus-que-parfait','passé simple'],'Auxiliaire avoir au présent + participe passé.'],
-   ['Orthographe','« Huit écoles se sont affrontées » : pourquoi « affrontées » se termine-t-il par -ées ?',['il s’accorde avec « écoles », féminin pluriel','il s’accorde avec « huit »','il ne s’accorde jamais'],'Les écoles se sont affrontées les unes les autres.']],
-  dict:'Samedi dernier, huit écoles primaires se sont affrontées au stade municipal. En finale, l’EPP Habitat a battu l’EPP Morofé par deux buts à un. Aminata a reçu le prix du meilleur joueur.'},
+  q:[['I','Entoure la bonne réponse. Le tournoi a été organisé par :',['l’inspection','le préfet','les parents'],'« le tournoi de football organisé par l’inspection ».'],
+   ['I','Dis de quel type est ce texte.',['un texte informatif (un article de journal)','un poème','un texte injonctif'],'Un titre, des faits précis : c’est un article.'],
+   ['I','Relève la phrase qui montre que les joueurs ont respecté les règles.',['« Aucun carton rouge n’a d’ailleurs été distribué. »','« Chaque match durait deux mi-temps de quinze minutes. »','« La prochaine édition aura lieu à Toumodi, en juin. »'],'Pas de carton rouge : pas de faute grave.'],
+   ['I','Donne un autre titre à ce texte.',['Belle fête du football scolaire à Yamoussoukro','La vie de l’inspecteur','Les vacances à Toumodi'],'Le titre résume l’événement raconté.'],
+   ['I','Souligne la bonne réponse. « les vainqueurs » :',['ceux qui ont gagné','ceux qui ont perdu','les arbitres'],'L’EPP Habitat a gagné la finale.'],
+   ['I','Souligne la bonne réponse. « se sont affrontées » :',['ont joué les unes contre les autres','se sont aidées','se sont reposées'],'Affronter = se mesurer à un adversaire.'],
+   ['I','Souligne le préfixe du mot « interscolaire ».',['inter-','scolaire','-aire'],'inter- (= entre) : un tournoi entre plusieurs écoles.'],
+   ['II','Donne la nature et la fonction de « la coupe » dans « Ibrahim a reçu la coupe ».',['groupe nominal, COD du verbe « a reçu »','groupe nominal, sujet du verbe « a reçu »','adjectif, attribut du sujet'],'Il a reçu quoi ? la coupe.'],
+   ['II','Donne la nature et la fonction de « Samedi dernier ».',['groupe nominal, complément circonstanciel de temps','groupe nominal, sujet','groupe nominal, COD'],'Il répond à la question « quand ? ».'],
+   ['II','« Le capitaine a reçu la coupe. » Réécris cette phrase à la forme interro-négative.',['Le capitaine n’a-t-il pas reçu la coupe ?','Le capitaine a-t-il reçu la coupe ?','Le capitaine n’a pas reçu la coupe.'],'Question + négation : n’a-t-il pas… ?'],
+   ['II','« Chaque match durait deux mi-temps. » Relève le verbe de cette phrase.',['durait','match','mi-temps'],'Le verbe conjugué est « durait ».'],
+   ['II','Donne l’infinitif du verbe « durait ».',null,'Durait → durer (1er groupe).',['durer']],
+   ['II','Donne le temps du verbe « durait ».',['imparfait de l’indicatif','passé simple','futur simple'],'Terminaison -ait : imparfait.'],
+   ['II','Réécris le verbe au présent de l’indicatif : « Chaque match ___ deux mi-temps. »',null,'Chaque match dure.',['dure','chaque match dure']],
+   ['II','Réécris le verbe au futur simple : « Chaque match ___ deux mi-temps. »',null,'Chaque match durera.',['durera','chaque match durera']]],
+  red:['texte d’information','Écris un court article pour le journal de ton école sur une compétition ou une fête qui s’y est déroulée : qui, quoi, où, quand. (8 lignes)'],redType:['un texte informatif (un article)','un texte injonctif','un poème']},
  {id:'SF5',t:'Sujet 5 · L’acte de naissance',genre:'texte explicatif',l:'F13',
   text:'Pourquoi l’acte de naissance est-il si important ?\nDans certains villages, des parents oublient encore de déclarer la naissance de leur enfant à la mairie ou à la sous-préfecture. Pourtant, chaque enfant a droit à un nom et à une nationalité dès sa naissance. L’acte de naissance est le document qui prouve ce droit.\nSans acte de naissance, un enfant ne peut pas s’inscrire au CEPE, car le dossier d’examen l’exige. Plus tard, il aura des difficultés pour obtenir une carte d’identité, voter ou trouver un emploi. C’est pourquoi l’État organise des audiences foraines : des juges se déplacent dans les villages pour établir les actes de naissance des enfants qui n’en ont pas.\nLes parents ont le devoir de déclarer leur enfant dans les trois mois qui suivent sa naissance. Quant aux enfants, ils doivent garder précieusement ce document, car il les accompagnera toute leur vie.',
-  q:[['Compréhension','Selon le texte, l’acte de naissance prouve que l’enfant a droit :',['à un nom et à une nationalité','à un vélo','à des vacances'],'« chaque enfant a droit à un nom et à une nationalité ».'],
-   ['Compréhension','Pourquoi un enfant sans acte de naissance ne peut-il pas passer le CEPE ?',['le dossier d’examen l’exige','il est trop jeune','l’école est fermée'],'« car le dossier d’examen l’exige ».'],
-   ['Compréhension','Qu’est-ce qu’une audience foraine ?',['des juges viennent dans les villages établir les actes de naissance','une fête de village','un grand marché'],'C’est expliqué après les deux points.'],
-   ['Compréhension','Dans quel délai les parents doivent-ils déclarer la naissance ?',['trois mois','trois ans','une semaine'],'« dans les trois mois qui suivent sa naissance ».'],
-   ['Vocabulaire','Ce texte est surtout :',['explicatif','narratif','poétique'],'Il répond à la question « Pourquoi ? ».'],
-   ['Vocabulaire','« Précieusement » signifie :',['avec beaucoup de soin','rapidement','avec colère'],'On garde précieusement ce qui a de la valeur.'],
-   ['Vocabulaire','Quel mot est de la même famille que « naissance » ?',['naître','nager','nature'],'Naissance, naître, renaître : même radical.'],
-   ['Grammaire','« car le dossier d’examen l’exige » exprime :',['la cause','le but','le temps'],'« car » = parce que.'],
-   ['Grammaire','« C’est pourquoi » introduit :',['une conséquence','une cause','une question'],'L’État organise des audiences foraines à cause de ce problème.'],
-   ['Conjugaison','« il aura des difficultés » : le verbe avoir est conjugué au :',['futur simple','présent de l’indicatif','imparfait de l’indicatif'],'Avoir au futur : il aura.'],
-   ['Conjugaison','L’infinitif de « doivent » est :',['devoir','doiver','devenir'],'Devoir : ils doivent (présent).'],
-   ['Orthographe','« Quant aux enfants » : on écrit « quant » avec un t car il signifie :',['« en ce qui concerne »','« à quel moment »','« combien »'],'Quant à = en ce qui concerne ; quand = à quel moment.']],
-  dict:'Chaque enfant a droit à un nom et à une nationalité dès sa naissance. L’acte de naissance est le document qui prouve ce droit. Les parents ont le devoir de déclarer leur enfant à la mairie.'},
+  q:[['I','Entoure la bonne réponse. On déclare la naissance d’un enfant :',['à la mairie ou à la sous-préfecture','à l’école','au marché'],'C’est écrit dans la première phrase.'],
+   ['I','Dis de quel type est ce texte.',['un texte explicatif','un texte narratif','un texte épistolaire'],'Il répond à la question « Pourquoi ? ».'],
+   ['I','Relève une conséquence de l’absence d’acte de naissance.',['« un enfant ne peut pas s’inscrire au CEPE »','« des juges se déplacent dans les villages »','« chaque enfant a droit à un nom »'],'Sans acte de naissance, pas d’inscription au CEPE.'],
+   ['I','Donne un autre titre à ce texte.',['L’acte de naissance, un document indispensable','La fête du village','Les juges en vacances'],'Le texte explique l’importance de ce document.'],
+   ['I','Souligne la bonne réponse. « exige » :',['demande obligatoirement','refuse','oublie'],'Le dossier exige l’acte de naissance : il est obligatoire.'],
+   ['I','Souligne la bonne réponse. « précieusement » :',['avec beaucoup de soin','rapidement','avec colère'],'On garde précieusement ce qui a de la valeur.'],
+   ['I','Souligne la racine du mot « nationalité ».',['nation','-alité','nat-'],'nationalité vient de « nation ».'],
+   ['II','Donne la nature et la fonction de « ce document » dans « ils doivent garder précieusement ce document ».',['groupe nominal, COD du verbe « garder »','groupe nominal, sujet','groupe nominal, complément circonstanciel de lieu'],'Garder quoi ? ce document.'],
+   ['II','Donne la nature et la fonction de « précieusement » dans la même phrase.',['adverbe, complément circonstanciel de manière','adjectif qualificatif, épithète','nom, COD'],'Il répond à la question « comment ? ».'],
+   ['II','« Les parents oublient de déclarer la naissance. » Réécris cette phrase à la forme interro-négative.',['Les parents n’oublient-ils pas de déclarer la naissance ?','Les parents oublient-ils de déclarer la naissance ?','Les parents n’oublient pas de déclarer la naissance.'],'Question + négation : n’oublient-ils pas… ?'],
+   ['II','« L’État organise des audiences foraines. » Relève le verbe de cette phrase.',['organise','État','audiences'],'Le verbe conjugué est « organise ».'],
+   ['II','Donne l’infinitif du verbe « organise ».',null,'Organise → organiser (1er groupe).',['organiser']],
+   ['II','Donne le temps du verbe « organise ».',['présent de l’indicatif','imparfait de l’indicatif','futur simple'],'l’État organise : présent.'],
+   ['II','Réécris le verbe à l’imparfait de l’indicatif : « L’État ___ des audiences foraines. »',null,'L’État organisait.',['organisait','l’état organisait','l\'état organisait']],
+   ['II','Réécris le verbe au futur simple : « L’État ___ des audiences foraines. »',null,'L’État organisera.',['organisera','l’état organisera','l\'état organisera']]],
+  red:['texte d’explication','Explique à un camarade pourquoi il est important d’aller à l’école jusqu’au bout. Donne des raisons et des exemples. (8 lignes)'],redType:['un texte explicatif','un texte narratif','un poème']},
  {id:'SF6',t:'Sujet 6 · Bien utiliser le téléphone portable',genre:'texte injonctif',l:'F16',
   text:'Cinq conseils pour bien utiliser le téléphone portable\nLe téléphone portable rend de grands services : il permet d’appeler un parent éloigné, d’envoyer de l’argent ou de s’informer. Mais il peut aussi devenir dangereux. Voici quelques règles à respecter.\n1. Ne communique jamais ton mot de passe ni ton code secret, même à un camarade.\n2. N’accepte pas les messages ou les appels d’inconnus qui te promettent des cadeaux : ce sont souvent des escrocs.\n3. Ne publie pas la photo d’une autre personne sans lui demander son accord.\n4. Limite ton temps d’écran : après une heure de jeu, pose le téléphone, sors jouer et fais tes devoirs.\n5. Si un message te fait peur ou te met mal à l’aise, parles-en tout de suite à tes parents ou à ton maître.\nBien utilisé, le téléphone est un outil de développement ; mal utilisé, il devient un piège.',
-  q:[['Compréhension','Selon le texte, à quoi sert le téléphone portable ?',['à appeler, envoyer de l’argent et s’informer','seulement à jouer','à remplacer l’école'],'C’est écrit dans la première phrase.'],
-   ['Compréhension','Que faut-il faire si un message te fait peur ?',['en parler tout de suite à ses parents ou à son maître','répondre au message','le garder secret'],'C’est le conseil numéro 5.'],
-   ['Compréhension','Après combien de temps de jeu faut-il poser le téléphone ?',['une heure','cinq heures','toute la nuit'],'C’est le conseil numéro 4.'],
-   ['Compréhension','Les inconnus qui promettent des cadeaux sont souvent :',['des escrocs','des amis','des maîtres'],'C’est le conseil numéro 2.'],
-   ['Vocabulaire','Ce texte est :',['injonctif : il donne des conseils','narratif : il raconte une histoire','descriptif : il décrit un lieu'],'Il donne des règles numérotées.'],
-   ['Vocabulaire','Un escroc est :',['une personne qui trompe les autres pour les voler','un policier','un vendeur honnête'],'Il ment pour obtenir de l’argent.'],
-   ['Vocabulaire','Le contraire de « dangereux » est :',['inoffensif','terrible','risqué'],'Inoffensif = qui ne fait pas de mal.'],
-   ['Grammaire','« Ne publie pas la photo d’une autre personne. » est une phrase :',['impérative à la forme négative','interrogative à la forme affirmative','exclamative à la forme affirmative'],'Elle donne un ordre et contient « ne… pas ».'],
-   ['Grammaire','Dans « un parent éloigné », « éloigné » est :',['un adjectif qualificatif épithète','un verbe conjugué','un nom'],'Il qualifie le nom « parent » et se place à côté de lui.'],
-   ['Conjugaison','« Limite ton temps d’écran » : « Limite » est conjugué :',['à l’impératif présent, 2e personne du singulier','au futur simple, 3e personne du singulier','à l’imparfait, 1re personne du singulier'],'C’est un conseil adressé à « tu », sans pronom.'],
-   ['Conjugaison','« Ne communique jamais » : à la 2e personne du pluriel, on écrit :',['Ne communiquez jamais','Ne communiquons jamais','Ne communiques jamais'],'Impératif : communique, communiquons, communiquez.'],
-   ['Orthographe','Pourquoi écrit-on « parles-en » avec un s ?',['pour faire la liaison devant « en »','parce que le sujet est « nous »','c’est une faute d’orthographe'],'Devant « en » et « y », l’impératif en -e prend un s : parles-en, vas-y.']],
-  dict:'Ne communique jamais ton mot de passe, même à un camarade. Si un message te fait peur, parles-en à tes parents. Bien utilisé, le téléphone est un outil de développement.'}];
+  q:[['I','Entoure la bonne réponse. Il ne faut jamais donner son mot de passe :',['même à un camarade','sauf à un inconnu','sauf sur Internet'],'C’est le conseil numéro 1.'],
+   ['I','Dis de quel type est ce texte.',['un texte injonctif (des conseils)','un texte narratif','un texte descriptif'],'Il donne des conseils numérotés, avec des verbes à l’impératif.'],
+   ['I','Relève le conseil qui concerne le temps passé sur le téléphone.',['« Limite ton temps d’écran »','« Ne publie pas la photo d’une autre personne »','« N’accepte pas les messages d’inconnus »'],'C’est le conseil numéro 4.'],
+   ['I','Donne un autre titre à ce texte.',['Le téléphone : un outil, pas un piège','L’histoire d’un escroc','La boutique de téléphones'],'Le titre reprend l’idée de la dernière phrase.'],
+   ['I','Souligne la bonne réponse. « des escrocs » :',['des personnes qui trompent pour voler','des vendeurs','des policiers'],'Ils promettent des cadeaux pour tromper.'],
+   ['I','Souligne la bonne réponse. « mal à l’aise » :',['gêné, inquiet','très content','en bonne santé'],'Un message qui met mal à l’aise inquiète.'],
+   ['I','Souligne la racine du mot « éloigné ».',['loin','é-','-gné'],'éloigné = mis loin : la racine est « loin ».'],
+   ['II','Donne la nature et la fonction de « ton mot de passe » dans « Ne communique jamais ton mot de passe ».',['groupe nominal, COD du verbe « communique »','groupe nominal, sujet','groupe nominal, complément circonstanciel de temps'],'Ne communique jamais quoi ? ton mot de passe.'],
+   ['II','Donne la nature et la fonction de « dangereux » dans « il peut aussi devenir dangereux ».',['adjectif qualificatif, attribut du sujet « il »','adjectif qualificatif, épithète','adverbe, complément circonstanciel'],'Après le verbe « devenir », l’adjectif est attribut du sujet.'],
+   ['II','« Le téléphone rend de grands services. » Réécris cette phrase à la forme interro-négative.',['Le téléphone ne rend-il pas de grands services ?','Le téléphone rend-il de grands services ?','Le téléphone ne rend pas de grands services.'],'Question + négation : ne rend-il pas… ?'],
+   ['II','« Le téléphone rend de grands services. » Relève le verbe de cette phrase.',['rend','téléphone','services'],'Le verbe conjugué est « rend ».'],
+   ['II','Donne l’infinitif du verbe « rend ».',null,'Rend → rendre (3e groupe).',['rendre']],
+   ['II','Donne le temps du verbe « rend ».',['présent de l’indicatif','passé simple','imparfait de l’indicatif'],'il rend : présent.'],
+   ['II','Réécris le verbe à l’imparfait de l’indicatif : « Le téléphone ___ de grands services. »',null,'Le téléphone rendait.',['rendait','le téléphone rendait']],
+   ['II','Réécris le verbe au futur simple : « Le téléphone ___ de grands services. »',null,'Le téléphone rendra.',['rendra','le téléphone rendra']]],
+  red:['texte de recommandations','Rédige des conseils pour garder la cour et les classes de ton école propres. (8 lignes)'],redType:['un texte injonctif (des conseils)','un texte narratif','un texte épistolaire']}];
+const SF_PART={I:'I · Compréhension',II:'II · Maniement de la langue',III:'III · Expression écrite'};
+SUJETS_FR.forEach(A=>{RD[A.id]=A.red});
+function sujetFrQs(A,R){const box=`<details class="ltext"><summary>Relire le texte</summary><p>${esc(A.text)}</p></details>`;
+ const qs=A.q.map(([part,qq,ch,e,acc])=>{const p=`${box}<b>${SF_PART[part]}</b> · ${esc(qq)}`;
+  return ch?{p,type:'qcm',a:ch[0],at:ch[0],ch:R.shuffle(ch.slice()),e,l:A.l,m:'fr'}:{p,type:'conj',acc,a:acc[0],at:acc[0],u:'',e,h:'Écris seulement ce qui est demandé.',l:A.l,m:'fr'}});
+ qs.push({p:`${box}<b>${SF_PART.III}</b> · Sujet : « ${esc(A.red[1])} »<br>Dis le type de texte que tu dois produire.`,type:'qcm',a:A.redType[0],at:A.redType[0],ch:R.shuffle(A.redType.slice()),e:'Ensuite, écris ton texte en 8 lignes : bouton « Rédaction (8 lignes) » sur la carte du sujet.',l:A.l,m:'fr'});
+ return qs}
 function startSujetFr(id){const A=SUJETS_FR.find(a=>a.id===id);if(!A)return;const R=newRng();
- const read={p:'Lecture : '+esc(A.t),type:'lecture',title:A.t,text:A.text,l:A.l,m:'fr',at:'',e:'',nq:A.q.length};
- const qs=A.q.map(([sec,qq,ch,e])=>({p:`<details class="ltext"><summary>Relire le texte</summary><p>${esc(A.text)}</p></details><b>${esc(sec)}</b> · ${esc(qq)}`,type:'qcm',a:ch[0],at:ch[0],ch:R.shuffle(ch.slice()),e,l:A.l,m:'fr'}));
- const dq={p:'Dictée : '+esc(A.dict),type:'dictee',text:A.dict,l:A.l,m:'fr',at:A.dict,e:''};
- launchQuiz('SUJETFR_'+id,[read,...qs,dq]);if(S.quiz){S.quiz.deadline=Date.now()+75*60000;S.quiz.cbTitle='Français CEPE · '+A.t;saveDraft();render()}}
-function sujetsFrCard(){return h('section',{class:'card'},h('h3',null,'Sujets de français type CEPE'),h('p',{class:'small muted'},'Un texte, puis 12 questions sur ce texte : compréhension, vocabulaire, grammaire, conjugaison et orthographe. Pour finir, une dictée. 1 h 15, comme à l’examen.'),
+ const qs=sujetFrQs(A,R);const read={p:'Lecture : '+esc(A.t),type:'lecture',title:A.t,text:A.text,l:A.l,m:'fr',at:'',e:'',nq:qs.length};
+ launchQuiz('SUJETFR_'+id,[read,...qs]);if(S.quiz){S.quiz.deadline=Date.now()+75*60000;S.quiz.cbTitle='Exploitation de texte · '+A.t;saveDraft();render()}}
+function startSujetFrRedac(id){S.redacId=id;S.redacStep=1;S.redacErr='';openRedacAtelier()}
+function sujetsFrCard(){return h('section',{class:'card'},h('h3',null,'Exploitation de texte type CEPE'),h('p',{class:'small muted'},'Comme à l’examen : I. Compréhension, II. Maniement de la langue, III. Expression écrite. Lis le texte, réponds aux questions, puis écris ton texte en 8 lignes. 1 h 15.'),
  h('div',{class:'list'},SUJETS_FR.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETFR_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
-  return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,h('span',{class:'small muted'},` · ${A.genre}`+(best!=null?` · meilleure note ${nf(best)}/20`:''))),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetFr(A.id)},best!=null?'Refaire':'Commencer'))})))}
+  return h('div',{class:'li',style:'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,h('span',{class:'small muted'},` · ${A.genre}`+(best!=null?` · meilleure note ${nf(best)}/20`:''))),
+   h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetFr(A.id)},best!=null?'Refaire':'Commencer'),h('button',{class:'btn small ghost',onclick:()=>startSujetFrRedac(A.id)},'Rédaction (8 lignes)')))})))}
+/* ===== Épreuve de mathématiques type CEPE : calcul mental, les 4 opérations, un problème ===== */
+function cepeOps(R){const H='Pose l’opération en colonnes, virgule sous virgule.';
+ const a1=R.int(10000,99999),b1=R.int(1000,9999);const add=num(`Opération 1 · Addition : pose et calcule ${nf(a1/100)} + ${nf(b1/10)}`,(a1+b1*10)/100,H,`${nf(a1/100)} + ${nf(b1/10)} = ${nf((a1+b1*10)/100)}.`);
+ const a2=R.int(20000,99999),b2=R.int(1000,a2-1000);const sub=num(`Opération 2 · Soustraction : pose et calcule ${nf(a2/100)} − ${nf(b2/100)}`,(a2-b2)/100,H+' Pense aux retenues.',`${nf(a2/100)} − ${nf(b2/100)} = ${nf((a2-b2)/100)}. Vérification : ${nf((a2-b2)/100)} + ${nf(b2/100)} = ${nf(a2/100)}.`);
+ const a3=R.int(1001,9999),b3=R.int(12,98);const mul=num(`Opération 3 · Multiplication : pose et calcule ${nf(a3/100)} × ${b3}`,a3*b3/100,'Multiplie sans la virgule, puis remets 2 chiffres après la virgule.',`${a3} × ${b3} = ${nf(a3*b3)}, donc ${nf(a3/100)} × ${b3} = ${nf(a3*b3/100)}.`);
+ const d=R.f()<.5?R.int(3,9):R.int(12,25),q=R.int(1001,9999);const div=num(`Opération 4 · Division : pose et calcule ${nf(q*d/100)} ÷ ${d}`,q/100,'Divise la partie entière, place la virgule au quotient, puis continue avec les décimales.',`${nf(q*d/100)} ÷ ${d} = ${nf(q/100)}, car ${nf(q/100)} × ${d} = ${nf(q*d/100)}.`);
+ return [add,sub,mul,div].map(x=>Object.assign(x,{l:'OP',m:'maths'}))}
+function cepeMathsQs(R){return [mentalQ(R),...cepeOps(R),pbQ(R)]}
 function annalesCard(){return h('section',{class:'card'},h('h3',null,'Annales du CEPE'),h('p',{class:'small muted'},'Des sujets complets comme à l’examen : un texte avec ses questions, puis un problème. 1 heure, en conditions réelles.'),
  h('div',{class:'list'},ANNALES.map(A=>{const l=S.entr.filter(e=>e.lecon==='ANNALE_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startAnnale(A.id)},best!=null?'Refaire':'Commencer'))})))}
