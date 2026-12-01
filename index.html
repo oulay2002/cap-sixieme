@@ -3692,6 +3692,108 @@ function openSchema(){const R=newRng();const ov=gameOverlay('schemaView','📊 J
   body.replaceChildren(h('p',{class:'big'},`Problème ${k+1} sur ${N}`),h('div',{class:'sit'},P.x),h('p',{style:'font-weight:700;margin:6px 0'},'Quel schéma représente ce problème ?'),grid,fb,zone)};
  next()}
 
+/* ===== Atelier visuel : Schémas en barres CEPE (problèmes difficiles en manipulant les barres) ===== */
+function barresCepeGen(R,kind){
+ const NOMS=[['Awa','Koffi','Yao'],['Fanta','Ibrahim','Mariam'],['Aya','Kouassi','Bintou']];
+ const [n1,n2,n3]=R.pick(NOMS);
+ if(kind==='fractionReste'){const den=R.pick([4,5]),num=R.int(1,den-2),part=R.int(4,16)*500,tot=part*den,reste=tot-part*num;
+  return{kind,title:'Fraction d’une somme (le reste)',
+   sit:`${n1} a ${nf(tot)} F. Elle dépense les ${num}/${den} de cette somme pour acheter des livres scolaires. Combien lui reste-t-il ?`,
+   viz:'cells',cellsN:den,cellsNeed:num,cellsCap:`${nf(tot)} F au total (${den} parts égales)`,unitLab:`Chaque case vaut 1/${den} de ${nf(tot)} F`,
+   actionTxt:`Colorie ${num} part${num>1?'s':''} sur ${den} (ce qui est dépensé)`,
+   afterTxt:`Bien vu ! Les ${den-num} case${den-num>1?'s':''} verte${den-num>1?'s':''} représentent ce qui reste.`,
+   steps:[
+    {lab:`Valeur d’une part (${nf(tot)} ÷ ${den}) :`,a:part,u:'F',h:`Partage le total (${nf(tot)} F) en ${den} parts égales.`,h2:`${nf(tot)} ÷ ${den} = ${nf(part)} F.`},
+    {lab:`Montant dépensé (${num} part${num>1?'s':''}) :`,a:part*num,u:'F',h:`Multiplie la valeur d’une part par ${num}.`,h2:`${nf(part)} × ${num} = ${nf(part*num)} F.`},
+    {lab:`Somme restante (${den-num} part${den-num>1?'s':''}) :`,a:reste,u:'F',h:`Enlève la dépense au total (ou ${nf(part)} × ${den-num}).`,h2:`${nf(tot)} − ${nf(part*num)} = ${nf(reste)} F.`}],
+   rep:`Il reste ${nf(reste)} F à ${n1}.`}}
+ if(kind==='remisePct'){const pct=R.pick([20,30]),p10=R.int(6,25)*100,prix=p10*10,rem=p10*(pct/10),pay=prix-rem;
+  return{kind,title:'Pourcentage / Réduction en magasin',
+   sit:`Un cartable coûte ${nf(prix)} F. Pendant les soldes de rentrée, le libraire fait une remise de ${pct} %. Combien paie-t-on le cartable ?`,
+   viz:'cells',cellsN:10,cellsNeed:pct/10,cellsCap:`Prix complet = 100 % = ${nf(prix)} F (10 cases de 10 %)`,unitLab:'Chaque case représente 10 % du prix',
+   actionTxt:`Clique sur ${pct/10} cases de 10 % pour retirer la remise de ${pct} %`,
+   afterTxt:`Parfait ! Il reste ${(100-pct)/10} cases à payer (${100-pct} %).`,
+   steps:[
+    {lab:`Valeur de 10 % (${nf(prix)} ÷ 10) :`,a:p10,u:'F',h:'10 %, c’est un dixième du prix (divise par 10).',h2:`${nf(prix)} ÷ 10 = ${nf(p10)} F.`},
+    {lab:`Montant de la remise (${pct} %) :`,a:rem,u:'F',h:`Multiplie 10 % par ${pct/10}.`,h2:`${nf(p10)} × ${pct/10} = ${nf(rem)} F.`},
+    {lab:'Prix à payer après remise :',a:pay,u:'F',h:'Prix de départ − remise.',h2:`${nf(prix)} − ${nf(rem)} = ${nf(pay)} F.`}],
+   rep:`On paie le cartable ${nf(pay)} F.`}}
+ if(kind==='rectDemiP'){const l=R.int(15,45),d=R.int(6,18),L=l+d,dp=L+l,P=dp*2;
+  return{kind,title:'Périmètre & dimensions d’un terrain',
+   sit:`Un jardin rectangulaire a un périmètre de ${P} m. Sa longueur mesure ${d} m de plus que sa largeur. Quelles sont sa largeur et sa longueur ?`,
+   viz:'bars',rows:[{name:'Largeur (l)',parts:1},{name:'Longueur (L)',parts:1,extra:d+' m'}],totalLab:`Demi-périmètre = ${P} ÷ 2 = ?`,
+   actionTxt:'✂️ Je coupe le morceau « en plus » après avoir trouvé le demi-périmètre',
+   afterTxt:`Sur le demi-périmètre, il reste 2 largeurs égales après avoir retiré ${d} m !`,
+   steps:[
+    {lab:`Demi-périmètre (L + l = ${P} ÷ 2) :`,a:dp,u:'m',h:'Un demi-périmètre = périmètre ÷ 2.',h2:`${P} ÷ 2 = ${dp} m.`},
+    {lab:`J’enlève la différence (${dp} − ${d}) :`,a:dp-d,u:'m',h:`Enlève les ${d} m orange : il reste 2 largeurs égales.`,h2:`${dp} − ${d} = ${dp-d} m.`},
+    {lab:'Largeur (l) :',a:l,u:'m',h:'Divise ce qu’il reste par 2.',h2:`${dp-d} ÷ 2 = ${l} m.`},
+    {lab:'Longueur (L = l + différence) :',a:L,u:'m',h:`Ajoute ${d} m à la largeur.`,h2:`${l} + ${d} = ${L} m.`}],
+   rep:`Largeur : ${l} m · Longueur : ${L} m.`}}
+ if(kind==='multipleSurplus'){const f=R.pick([2,3]),base=R.int(6,22)*100,extra=R.int(2,9)*100,tot=base*(f+1)+extra;
+  return{kind,title:'Partage inégal (multiple + surplus)',
+   sit:`${n1} et ${n2} ont ensemble ${nf(tot)} F. ${n1} a ${f} fois la somme de ${n2} plus ${nf(extra)} F. Combien a chacun ?`,
+   viz:'bars',rows:[{name:n2,parts:1},{name:n1,parts:f,extra:nf(extra)+' F'}],totalLab:nf(tot)+' F',
+   actionTxt:`✂️ Retirer les ${nf(extra)} F en plus pour voir les parts égales`,
+   afterTxt:`Il reste exactement ${f+1} parts égales !`,
+   steps:[
+    {lab:`Somme sans le surplus (${nf(tot)} − ${nf(extra)}) :`,a:tot-extra,u:'F',h:`Retire le bloc orange de ${nf(extra)} F du total.`,h2:`${nf(tot)} − ${nf(extra)} = ${nf(tot-extra)} F.`},
+    {lab:'Nombre total de parts égales :',a:f+1,h:`Compte les cases vertes : 1 pour ${n2} et ${f} pour ${n1}.`,h2:`1 + ${f} = ${f+1} parts.`},
+    {lab:`Part de ${n2} (1 part) :`,a:base,u:'F',h:`Divise par ${f+1}.`,h2:`${nf(tot-extra)} ÷ ${f+1} = ${nf(base)} F.`},
+    {lab:`Part de ${n1} (${f} parts + ${nf(extra)} F) :`,a:base*f+extra,u:'F',h:`Calcule ${f} × ${nf(base)} + ${nf(extra)}.`,h2:`${nf(base*f)} + ${nf(extra)} = ${nf(base*f+extra)} F.`}],
+   rep:`${n2} a ${nf(base)} F et ${n1} a ${nf(base*f+extra)} F.`}}
+ const b=R.int(8,25)*100,d1=R.int(2,6)*100,d2=R.int(3,8)*100,tot=3*b+d1+d2;
+ return{kind:'partage3',title:'Partage entre 3 personnes',
+  sit:`On partage ${nf(tot)} F entre ${n1}, ${n2} et ${n3}. ${n2} a ${nf(d1)} F de plus que ${n1}, et ${n3} a ${nf(d2)} F de plus que ${n1}. Quelle est la part de chacun ?`,
+  viz:'bars',rows:[{name:n1,parts:1},{name:n2,parts:1,extra:nf(d1)+' F'},{name:n3,parts:1,extra:nf(d2)+' F'}],totalLab:nf(tot)+' F',
+  actionTxt:'✂️ Retirer tous les morceaux en plus pour avoir 3 parts égales',
+  afterTxt:`En enlevant ${nf(d1)} F + ${nf(d2)} F = ${nf(d1+d2)} F, il reste 3 parts égales à celle de ${n1} !`,
+  steps:[
+   {lab:`Total des morceaux en plus (${nf(d1)} + ${nf(d2)}) :`,a:d1+d2,u:'F',h:'Additionne les deux blocs orange.',h2:`${nf(d1)} + ${nf(d2)} = ${nf(d1+d2)} F.`},
+   {lab:`Reste pour les 3 parts égales (${nf(tot)} − ${nf(d1+d2)}) :`,a:tot-d1-d2,u:'F',h:'Enlève le total en plus de la somme globale.',h2:`${nf(tot)} − ${nf(d1+d2)} = ${nf(tot-d1-d2)} F.`},
+   {lab:`Part de ${n1} (1 part) :`,a:b,u:'F',h:'Il reste 3 parts égales : divise par 3.',h2:`${nf(tot-d1-d2)} ÷ 3 = ${nf(b)} F.`},
+   {lab:`Part de ${n3} (${n1} + ${nf(d2)} F) :`,a:b+d2,u:'F',h:`Ajoute ${nf(d2)} F à la part de ${n1}.`,h2:`${nf(b)} + ${nf(d2)} = ${nf(b+d2)} F.`}],
+  rep:`${n1} : ${nf(b)} F · ${n2} : ${nf(b+d1)} F · ${n3} : ${nf(b+d2)} F.`}}
+function openBarresCepe(){markArcadePlay();playSfx('tap');
+ const R=newRng();const order=R.shuffle(['fractionReste','remisePct','rectDemiP','multipleSurplus','partage3']);
+ let k=0;const reps=[];const t0=Date.now();
+ const ov=gameOverlay('barresView','🧱 Schémas en barres CEPE','Manipule d’abord le schéma en barres pour voir la solution, puis calcule étape par étape !');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#barresView .sit{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;font-size:1.06rem;margin:8px 0}#barresView .viz{background:var(--surface,#fff);border:2px solid var(--line,#ddd);border-radius:14px;padding:12px;margin:8px 0;text-align:center}#barresView .cells{display:grid;gap:6px;margin:10px auto;max-width:480px}#barresView .cell{min-height:46px;border-radius:10px;border:2px solid var(--line,#ccc);background:var(--surface-2,#EAF1E8);font-weight:800;cursor:pointer;transition:transform .1s ease,background .15s ease}#barresView .cell.sel{background:#E8800F;border-color:#B35F00;color:#fff;transform:scale(.97)}#barresView .cell.rem{background:#1A9356;border-color:#0D7A4D;color:#fff}#barresView .st{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}#barresView input.n{font-size:1.1rem;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);width:130px}#barresView input.n.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#barresView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#barresView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}</style>');
+ const next=()=>{if(k>=order.length){const ok=reps.filter(r=>r.ok===1).length;if(ok>=3){playSfx('win');burstConfetti(80)}else playSfx('ok',2);
+   body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.15rem'},`🏆 ${ok} problème${ok>1?'s':''} sur ${order.length} réussi${ok>1?'s':''} du premier coup !`),h('div',{class:'meth'},'Méthode CEPE : 1) Dessine les parts égales ; 2) Retire ce qui dépasse ou calcule 1 part ; 3) Remonte aux grandeurs demandées.'),h('div',{class:'row',style:'gap:8px;margin-top:10px'},h('button',{class:'go',onclick:openBarresCepe},'Nouvelle série'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));
+   gameSave('BARRES_CEPE',reps,Math.round((Date.now()-t0)/1000),3);return}
+  const P=barresCepeGen(R,order[k]);let errs=0;
+  const vizBox=h('div',{class:'viz'});const phase2=h('div');const fb1=h('div');
+  const showSteps=()=>{let si=0;const fb2=h('div');
+   const rows=P.steps.map(d=>{const inp=h('input',{class:'n',inputmode:'decimal',autocomplete:'off','aria-label':d.lab});return{d,inp,row:h('div',{class:'st'},h('span',null,d.lab),inp,h('span',null,d.u||''))}});
+   const go=()=>{const r=rows[si];if(!r||r.inp.disabled)return;const v=parseAns(r.inp.value);if(isNaN(v))return;
+    if(Math.abs(v-r.d.a)<1e-6){playSfx('ok',si+1);r.inp.classList.add('ok');r.inp.disabled=true;fb2.replaceChildren();si++;
+     if(si<rows.length){rows[si].row.style.display='';rows[si].inp.focus()}
+     else{btn.remove();reps.push({l:'PB',m:'maths',ok:errs===0?1:0,q:P.title+' : '+P.sit.slice(0,120),r:errs?errs+' erreur(s)':'juste',c:P.rep});k++;
+      fb2.replaceChildren(h('div',{class:'end'},h('b',null,'Bravo ! '),P.rep),h('button',{class:'go',style:'margin-top:8px',onclick:next},k<order.length?'Problème suivant':'Voir mon bilan'))}}
+    else{errs++;playSfx('ko');fb2.replaceChildren(h('div',{class:errs>=2?'meth':'tip'},errs>=2?r.d.h2:r.d.h));r.inp.select()}};
+   rows.forEach((r,i)=>{if(i)r.row.style.display='none';r.inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+   const btn=h('button',{class:'go',onclick:go},'Vérifier');
+   phase2.replaceChildren(h('p',{style:'font-weight:700;margin:8px 0 4px'},'Étape 2 · Calcule grâce au schéma :'),...rows.map(r=>r.row),btn,fb2);
+   setTimeout(()=>rows[0].inp.focus(),30)};
+  if(P.viz==='cells'){const picked=new Set();const grid=h('div',{class:'cells',style:`grid-template-columns:repeat(${Math.min(5,P.cellsN)},minmax(0,1fr))`});
+   const btns=Array.from({length:P.cellsN},(_,i)=>{const b=h('button',{type:'button',class:'cell'},P.cellsN===10?'10 %':`Part ${i+1}`);
+    b.onclick=()=>{if(b.disabled)return;playSfx('tap');if(picked.has(i))picked.delete(i);else picked.add(i);b.classList.toggle('sel',picked.has(i))};return b});
+   grid.append(...btns);
+   const val=h('button',{class:'go',onclick:()=>{if(picked.size!==P.cellsNeed){errs++;playSfx('ko');fb1.replaceChildren(h('div',{class:'tip'},`Tu as colorié ${picked.size} case${picked.size>1?'s':''}. Il en faut exactement ${P.cellsNeed} !`));return}
+    playSfx('combo');val.remove();btns.forEach((b,i)=>{b.disabled=true;if(!picked.has(i))b.classList.add('rem')});
+    fb1.replaceChildren(h('div',{class:'meth'},'✅ ',P.afterTxt));showSteps()}},'Valider mon schéma');
+   vizBox.replaceChildren(h('p',{style:'font-weight:700;margin:0'},'Étape 1 · ',P.actionTxt),h('p',{class:'small muted'},P.cellsCap),grid,val,fb1)}
+  else{const svgWrap=h('div',{html:partSvg(P.rows,P.totalLab)});
+   const act=h('button',{class:'go',onclick:()=>{playSfx('combo');act.remove();
+    const xs=svgWrap.querySelectorAll('rect[fill="#E8800F"],text');
+    svgWrap.querySelectorAll('rect[fill="#E8800F"]').forEach(el=>{el.style.transition='transform .5s ease,opacity .5s ease';el.style.transform='translateX(26px)';el.style.opacity='.35'});
+    fb1.replaceChildren(h('div',{class:'meth'},'✅ ',P.afterTxt));showSteps()}},P.actionTxt);
+   vizBox.replaceChildren(h('p',{style:'font-weight:700;margin:0 0 6px'},'Étape 1 · Manipule le schéma'),svgWrap,act,fb1)}
+  body.replaceChildren(h('p',{class:'small muted'},`Défi ${k+1} sur ${order.length} · ${P.title}`),h('div',{class:'sit'},P.sit),vizBox,phase2)};
+ next()}
+
 /* ===== Carnet de mots : les mots nouveaux, leur sens, une phrase, et des révisions espacées ===== */
 const CARNET_INT=[0,1,3,7,15,30];
 function carnetId(){return KID?'carnet-'+KID:'carnet'}
@@ -4456,6 +4558,7 @@ const ATELIERS=[
  ['maths','POSEE','✏️','Opérations posées','Poser +, −, ×, ÷ en colonnes, avec les retenues.',()=>openPosee('mix')],
  ['maths','MALIN','🧮','Calcule malin','Les astuces du calcul réfléchi.',()=>openMalin()],
  ['maths','SCHEMA','📊','Je dessine le problème','Le schéma en barres pour choisir l’opération.',()=>openSchema()],
+ ['maths','BARRES_CEPE','🧱','Schémas en barres CEPE','Problèmes difficiles (partages, fractions, périmètre, %) en manipulant les barres.',()=>openBarresCepe()],
  ['maths','INVENTE','✍️','Invente ton problème','Écrire et résoudre son propre problème.',()=>openInvente()],
  ['maths','FRACTIONS','🍕','Les fractions','Colorier, lire, comparer, fractions égales.',()=>openFractions()],
  ['maths','POURCENT','💯','Pourcentages','Grille de 100, remise, augmentation, intérêt.',()=>openPourcent()],
@@ -5034,6 +5137,7 @@ function practiceCard(){const P=plan(today());const opts=[['Mathématiques',OPSL
     h('button',{class:'btn ghost small',onclick:startMaths},'Mélange maths'),
     h('button',{class:'btn ghost small',onclick:startMental},'Calcul mental'),
     h('button',{class:'btn ghost small',onclick:startProblems},'Problèmes'),
+    h('button',{class:'btn ghost small',onclick:openBarresCepe},'🧱 Schémas en barres CEPE'),
     h('button',{class:'btn ghost small',onclick:startTrace},'Tracer des figures')
    ]),
    grp('Français',[
