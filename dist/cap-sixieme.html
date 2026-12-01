@@ -3139,23 +3139,110 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
     h('button',{class:'btn orange',onclick:openBlitz60},'Rejouer maintenant')));
    try{await Store.put('entrainements',today()+'-blitz-'+Date.now().toString(36),{date:today(),lecon:'BLITZ_60',score:right,total:Math.max(1,tot),duree:60,xp:xpGain,reponses:[],ts:Date.now()})}catch(e){}}},1000);
  showQ()}
-function gamesCard(){const n=gamePool().length;let blitzBest=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0)}catch(e){}
+const GEO_CI_SPOTS={
+ cavally:{cat:'Fleuve',lab:'🌊 Le fleuve Cavally',tip:'Il marque la frontière ouest entre la Côte d’Ivoire et le Liberia.',pts:RIV2['le Cavally'],col:'#1565C0'},
+ sassandra:{cat:'Fleuve',lab:'🌊 Le fleuve Sassandra',tip:'Il traverse l’ouest forestier et alimente le barrage de Buyo.',pts:RIV2['le Sassandra'],col:'#1565C0'},
+ bandama:{cat:'Fleuve',lab:'🌊 Le fleuve Bandama',tip:'Le plus long fleuve ivoirien ; il traverse le lac de Kossou au centre.',pts:RIV2['le Bandama'],col:'#1565C0'},
+ comoe:{cat:'Fleuve',lab:'🌊 Le fleuve Comoé',tip:'Il coule à l’est du pays jusqu’à la lagune et l’océan près de Grand-Bassam.',pts:RIV2['la Comoé'],col:'#1565C0'},
+ nimba:{cat:'Relief',lab:'⛰️ Le Mont Nimba (1 752 m)',tip:'Point culminant de la Côte d’Ivoire, à l’extrême ouest.',p:[-8.41,7.62],col:'#795548'},
+ dans:{cat:'Relief',lab:'⛰️ Le Massif des Dans (Man)',tip:'Chaîne montagneuse de l’Ouest célèbre pour la Dent de Man et ses cascades.',p:[-7.55,7.41],col:'#795548'},
+ tai:{cat:'Parc',lab:'🐘 Le Parc national de Taï',tip:'Une des plus grandes forêts protégées d’Afrique de l’Ouest, au Sud-Ouest.',p:[-7.10,5.85],col:'#2E7D32'},
+ coton:{cat:'Production',lab:'🧶 Coton & Mangues (Nord)',tip:'La région des savanes (Korhogo) est le grand bassin du coton et des mangues.',p:[-5.63,9.46],col:'#E8800F'},
+ anacarde:{cat:'Production',lab:'🥜 Anacarde / Cajou (Nord-Est)',tip:'Autour de Bondoukou et dans le Nord-Est, la Côte d’Ivoire produit énormément d’anacarde.',p:[-2.80,8.04],col:'#E8800F'},
+ cacao:{cat:'Production',lab:'🍫 Cacao & Café (Boucle du cacao)',tip:'Daloa, Soubré et le Centre-Ouest produisent la majeure partie du cacao ivoirien.',p:[-6.45,6.35],col:'#8D4925'},
+ sanpedro:{cat:'Port',lab:'🚢 Port de San-Pédro',tip:'Deuxième port du pays et premier port exportateur de cacao au monde.',p:[-6.64,4.82],col:'#00838F'},
+ abidjan:{cat:'Port',lab:'🚢 Port autonome d’Abidjan',tip:'Premier port de Côte d’Ivoire, ouvert sur l’océan par le canal de Vridi.',p:[-4.02,5.28],col:'#00838F'}};
+function openGameGeoCI(){markArcadePlay();playSfx('tap');
+ const R=newRng();const ids=R.shuffle(Object.keys(GEO_CI_SPOTS)).slice(0,8);
+ const ov=gameOverlay('geoCiView','🧭 Productions, Fleuves & Reliefs CI','Touche directement le fleuve, le relief, la zone agricole ou le port demandé sur la carte !');
+ const body=ov.querySelector('.gbody');let k=0,errs=0;const errMap={};const t0=Date.now();
+ const svgInner=Object.entries(GEO_CI_SPOTS).map(([id,sp])=>{
+  if(sp.pts){const pts=sp.pts.map(prjR);const mid=pts[2];
+   return `<polyline data-geo="${id}" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${sp.col}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" style="cursor:pointer;opacity:.88"/><circle data-geo="${id}" cx="${mid[0].toFixed(1)}" cy="${mid[1].toFixed(1)}" r="22" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}
+  const [x,y]=prjR(sp.p);
+  return `<circle data-geo="${id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}).join('');
+ body.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><span class="pill info cat"></span><span class="small muted prog"></span></div><p class="big q"></p><div class="map">${ciMap(svgInner)}</div><p class="small fb" style="min-height:2.4em;font-weight:600"></p><div class="endBox"></div>`;
+ const qEl=body.querySelector('.q'),catEl=body.querySelector('.cat'),progEl=body.querySelector('.prog'),fb=body.querySelector('.fb');
+ const show=()=>{const sp=GEO_CI_SPOTS[ids[k]];catEl.textContent=sp.cat;qEl.textContent=`Repère : ${sp.lab}`;progEl.textContent=`${k+1} / ${ids.length} · erreurs : ${errs}`};show();
+ body.addEventListener('click',async e=>{const tgt=e.target.closest('[data-geo]');if(!tgt||k>=ids.length)return;
+  const pickId=tgt.dataset.geo,curId=ids[k],cur=GEO_CI_SPOTS[curId];
+  const marks=body.querySelectorAll(`[data-geo="${pickId}"]`);
+  if(pickId===curId){playSfx('ok',k+1);marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#1A9356');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',cur.col)},450)});
+   fb.textContent=`✅ Bravo ! ${cur.tip}`;k++;
+   if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord('cap6:jeuGeoCI',{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
+    if(errs<=1||rec){playSfx('win');burstConfetti(80)}
+    const reps=ids.map(id=>({l:'G3',m:'geo',ok:errMap[id]?0:1,q:'Carte CI : '+GEO_CI_SPOTS[id].lab,r:errMap[id]?'erreur':'juste',c:GEO_CI_SPOTS[id].lab}));
+    qEl.textContent='Carte maîtrisée !';progEl.textContent='';
+    body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Sans faute ! 🌟':'Bravo !'}</b> ${ids.length} repères en ${secs} s, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Record : ${best.secs} s, ${best.errs} err.`:''}<br><button class="cl" data-again style="margin-top:8px">Rejouer</button></div>`;
+    body.querySelector('[data-again]').onclick=openGameGeoCI;await gameSave('JEU_GEOCI',reps,secs,3)}
+   else show()}
+  else{errs++;errMap[curId]=1;playSfx('ko');marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#555');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',GEO_CI_SPOTS[pickId].col)},450)});
+   fb.textContent=`❌ Ce point correspond à : ${GEO_CI_SPOTS[pickId].lab}. Cherche encore ${cur.lab} !`;show()}})}
+function conjSprintItem(R,mode){const tMap={ALL:['pr','fut','imp','pc','cond','ps'],BASE:['pr','fut'],PASSE:['imp','pc','ps']};const tenses=tMap[mode]||tMap.ALL;
+ for(let g=0;g<30;g++){const t=R.pick(tenses);const pool=R.f()<.55?Object.keys(CJ_IRR):R.f()<.55?CJ_V1:CJ_V2;const v=R.pick(pool);
+  const p=t==='ps'?R.pick([2,5]):R.int(0,5);const acc=cjForms(v,t,p,false);if(!acc)continue;const ans=acc[0];
+  const pron=cjPron(p,ans,t,false);const badSet=new Set();
+  for(let k=0;k<40&&badSet.size<3;k++){const ot=R.f()<.5?t:R.pick(tenses);const op=ot===t?R.int(0,5):p;const f=cjForms(v,ot,op,false);if(f&&f[0]!==ans)badSet.add(f[0])}
+  if(badSet.size<3)continue;
+  return{v,t,tLab:CJ_T[t],pron,a:ans,ch:R.shuffle([ans,...badSet])}}
+ return{v:'aller',t:'fut',tLab:'futur simple',pron:'nous ',a:'irons',ch:R.shuffle(['irons','allons','allions','irions'])}}
+function openGameConjSprint(){markArcadePlay();playSfx('tap');
+ const ov=gameOverlay('conjSprintView','⏱️ Sprint Conjugaison CM2','Choisis vite la bonne forme du verbe ! Chaque bonne réponse ajoute +2 s et monte ton multiplicateur jusqu’à ×4.');
+ const body=ov.querySelector('.gbody');let mode='ALL';
+ const setup=()=>{let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
+  const sel=h('select',null,[['ALL','Tous les temps CM2'],['BASE','Présent & Futur simple'],['PASSE','Imparfait, Passé composé & Passé simple']].map(([v,t])=>h('option',{value:v,selected:v===mode||null},t)));
+  const goBtn=h('button',{class:'btn orange block'},'⏱️ Démarrer le Sprint (45 s)');
+  goBtn.onclick=()=>{mode=sel.value;playSfx('combo');run()};
+  body.replaceChildren(best?h('p',{class:'small'},h('b',null,`🏆 Ton record : ${best} pts`)):h('p',{class:'small muted'},'Aucun record encore : fais le meilleur score en 45 secondes !'),
+   h('div',{class:'field'},h('label',null,'Temps travaillés'),sel),goBtn)};
+ const run=()=>{const R=newRng();let pts=0,combo=0,bestC=0,right=0,tot=0,left=45,done=false,tick=null;
+  ov._stop=()=>{if(tick)clearInterval(tick)};
+  const clk=h('span',{class:'pill info num'},'⏱️ 45 s'),cmb=h('span',{class:'combo-pill'},'🔥 ×1'),ptsEl=h('span',{class:'pill good num'},'0 pts'),stage=h('div');
+  const nextVerb=()=>{if(done)return;const it=conjSprintItem(R,mode);const mult=Math.min(4,1+Math.floor(combo/3));
+   cmb.textContent=`🔥 Série ${combo} (×${mult})`;
+   const ch=h('div',{class:'choices'},it.ch.map(c=>{const b=h('button',{class:'choice'},(it.pron+c).replace('’ ','’'));
+    b.onclick=()=>{if(done)return;tot++;
+     if(c===it.a){right++;combo++;if(combo>bestC)bestC=combo;const m=Math.min(4,1+Math.floor(combo/3));pts+=10*m;left=Math.min(60,left+2);
+      b.classList.add('right');playSfx('ok',combo);if(combo>0&&combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${m} !`)}
+     }else{combo=0;left=Math.max(1,left-1);b.classList.add('wrong');playSfx('ko')}
+     ptsEl.textContent=`${pts} pts`;clk.textContent=`⏱️ ${left} s`;setTimeout(nextVerb,140)};return b}));
+   stage.replaceChildren(h('div',{class:'row',style:'gap:8px;align-items:center;margin:6px 0'},h('span',{class:'pill info'},it.tLab.toUpperCase()),h('b',{style:'font-size:1.1rem'},`Verbe : ${it.v}`)),
+    h('p',{class:'big',style:'margin:6px 0'},`« ${it.pron}___ »`),ch)};
+  body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},clk,cmb,ptsEl),stage);
+  tick=setInterval(async()=>{if(done)return;left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;
+   if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
+    const rec=pts>best;if(rec)try{localStorage.setItem('cap6:jeuConjSprint',String(pts))}catch(e){}
+    const xp=Math.min(45,Math.max(5,right*3+5));if((rec&&pts>0)||pts>=80){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
+    floatPop(`+${xp} ⭐`);
+    stage.replaceChildren(h('div',{class:'card soft center',style:'padding:18px;margin-top:8px'},
+     h('h2',null,rec&&pts>0?'🏆 Nouveau record !':'⏱️ Sprint terminé !'),
+     h('p',{style:'font-size:1.45rem;font-weight:800;color:var(--orange)'},`${pts} points`),
+     h('p',null,`${right}/${tot} verbes justes · Meilleure série : ${bestC} · Record : ${Math.max(best,pts)} pts`),
+     h('p',{class:'small muted'},`+${xp} étoiles gagnées !`),
+     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px'},h('button',{class:'btn orange',onclick:run},'Rejouer'),h('button',{class:'btn ghost',onclick:setup},'Changer de temps'))));
+    try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:right,total:Math.max(1,tot),duree:45,xp,reponses:[],ts:Date.now()})}catch(e){}}},1000);
+  nextVerb()};
+ setup()}
+function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
    h('div',{class:'row',style:'gap:6px;align-items:center'},h('b',null,title),badge?h('span',{class:'pill warn'},badge):null),
    h('div',{class:'small muted'},sub)));
+ const items=[
+  tile('⚔️','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
+  tile('⚡','var(--sky-soft)','Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
+  tile('🧭','var(--good-soft)','Carte Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Nouveau'),
+  tile('⏱️','var(--orange-soft)','Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint,'Nouveau'),
+  n>=4?tile('📅','var(--good-soft)','Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates):null,
+  tile('🗺️','var(--warn-soft)','Jeu des villes','Repère les villes sur la carte',openGameVilles),
+  tile('🧮','var(--surface-2)','Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul),
+  tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau CM2',()=>openOie())
+ ].filter(Boolean);
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🎮 Arcade CM2'),h('span',{class:'pill info'},'6 jeux')),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🎮 Arcade CM2'),h('span',{class:'pill info'},`${items.length} jeux`)),
   h('p',{class:'small muted'},'Joue, bats tes records et gagne des étoiles pour la boutique de ton avatar !'),
-  h('div',{class:'arcade-grid'},[
-   tile('⚔️','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'Nouveau'),
-   tile('⚡','var(--sky-soft)','Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
-   n>=4?tile('📅','var(--good-soft)','Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates):null,
-   tile('🗺️','var(--warn-soft)','Jeu des villes','Repère les villes sur la carte',openGameVilles),
-   tile('🧮','var(--surface-2)','Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul),
-   tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau CM2',()=>openOie())
-  ].filter(Boolean)))}
+  h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
 function kidApplyConfig(list){S.famille=list.find(d=>d.id==='famille')||null;S.avatar=list.find(d=>d.id===(KID?'avatar-'+KID:'avatar'))||null;const main=list.find(d=>d.id==='profil')||null;S.mainProfil=main;const en=list.find(d=>d.id==='enfants');S.enfants=(en&&Array.isArray(en.list))?en.list:[];
