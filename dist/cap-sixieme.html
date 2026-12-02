@@ -260,7 +260,8 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .mascot-talk{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:7px 12px;font-size:.9rem;font-weight:700}
 .zeze-row{display:flex;align-items:center;gap:10px}.zeze{flex-shrink:0;line-height:0;animation:zezeBob 2.8s ease-in-out infinite}.zeze.hop{animation:zezeHop .7s ease 3}
 @keyframes zezeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes zezeHop{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-14px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}}
-.zeze-card{border:2px solid var(--green-soft,#cfe9dc)}@media (prefers-reduced-motion: reduce){.zeze,.zeze.hop{animation:none}}
+.zeze-card{border:2px solid var(--green-soft,#cfe9dc)}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.acard{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;border:2px solid var(--fam);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;min-height:96px}.acard .e{font-size:2rem;line-height:1}.acard .nm{font-size:.74rem;font-weight:700;text-align:center;line-height:1.15}.acard.lock{border-style:dashed;opacity:.6;filter:grayscale(1)}.acard.new{box-shadow:0 0 0 3px var(--orange);animation:zezeHop .7s ease 2}.acard .tag{position:absolute;top:-8px;right:-6px;background:var(--orange);color:#fff;font-size:.62rem;font-weight:800;padding:2px 6px;border-radius:8px}@media (prefers-reduced-motion: reduce){.acard.new{animation:none}}@media (prefers-reduced-motion: reduce){.zeze,.zeze.hop{animation:none}}
 .xp-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:4px}
 .xp-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFD166,#FF9F1C);transition:width .4s ease}
 .combo-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#FF9F1C,#E8800F);color:#1E1306;font-family:var(--f-display);font-weight:800;font-size:.9rem;box-shadow:0 2px 8px rgba(232,128,15,.32);animation:pop .35s ease}
@@ -6481,8 +6482,90 @@ function zezeResultCard(r){try{const d=r.doc,p=d.score/d.total,a=r.after||stats(
  if(grew){lines.push(h('p',{style:'margin:0'},`🎉 J’ai grandi ! Je deviens ${st.nom}.`));setTimeout(()=>{try{burstConfetti(80);playSfx('levelup')}catch(e){}},700)}
  if(r.mode==='jour'&&(a.repos||0)>(b0.repos||0))lines.push(h('p',{style:'margin:0'},'🛡️ Tu as gagné un jour de repos ! Si un jour tu ne peux pas venir, il protégera ta série.'));
  if(r.mode==='jour')lines.push(h('p',{style:'margin:0'},'📅 '+zezeDemain()));
+ {let gain=false;const k0=routeIdx(b0.mt||0),k1=routeIdx(maitrises(a));if(k1>k0){gain=true;lines.push(h('p',{style:'margin:0'},`🗺️ Nouvelle étape sur ta route : ${ROUTE6[k1].n} !`))}
+  const na=(r.alb1||0)-(b0.alb||0);if(na>0){gain=true;const ord=albumOrder();const cards=ord.slice(r.alb1-na,r.alb1).map(i=>ALBUM[i]);lines.push(h('p',{style:'margin:0'},`🃏 Nouvelle carte pour ton album : ${cards.map(c=>c.e+' '+c.n).join(', ')} !`))}
+  if(gain)lines.push(h('div',null,h('button',{class:'btn small orange',onclick:()=>{S.result=null;S.todayTab='aventure';S.routeSel=null;S.route='aujourdhui';render();window.scrollTo(0,0)}},'🗺️ Voir mon aventure')))}
  if(nx)lines.push(h('p',{class:'small muted',style:'margin:0'},`Encore ${nx.min-(a.sessions||0)} séance${nx.min-(a.sessions||0)>1?'s':''} pour que je devienne ${nx.nom}.`));
  return h('section',{class:'card zeze-card'},h('div',{class:'zeze-row'},h('div',{class:'zeze'+(p>=.8||grew?' hop':''),html:zezeSVG(76,st.acc,p>=.5)}),h('div',{style:'display:flex;flex-direction:column;gap:6px'},h('b',null,'Zézé'),...lines)))}catch(e){return null}}
+/* ===== Aventure : la route vers la 6e (carte de Côte d’Ivoire) et l’album à collectionner ===== */
+/* Tout est calculé à partir de la progression enregistrée : rien de plus à sauvegarder, la sauvegarde/restauration reste valable. */
+const CI_OUT=[[-7.36,4.42],[-6.64,4.75],[-6.08,4.95],[-5.57,5.08],[-5.0,5.13],[-4.0,5.25],[-3.3,5.13],[-2.93,5.1],[-2.75,5.6],[-3.2,6.4],[-3.0,7.2],[-2.6,8.0],[-2.7,9.0],[-2.9,9.6],[-3.6,9.9],[-4.3,9.6],[-4.8,10.2],[-5.5,10.4],[-6.2,10.2],[-6.9,10.3],[-7.5,10.4],[-8.0,10.2],[-8.2,9.5],[-7.9,8.6],[-8.2,8.2],[-8.5,7.6],[-8.3,7.0],[-7.6,6.4],[-7.5,5.8],[-7.6,5.1]];
+const CI_PJ=(lon,lat)=>[Math.round((lon+8.8)*60),Math.round((10.8-lat)*60)];
+const ROUTE6=[
+ {n:'Abidjan',lat:5.36,lon:-4.01,need:0,lx:13,ly:4,la:'start',f:'Point de départ ! La capitale économique, au bord de la lagune Ébrié, avec le grand port.'},
+ {n:'Grand-Bassam',lat:5.21,lon:-3.74,need:2,lx:4,ly:22,la:'middle',f:'Première capitale de la colonie (1893). Son quartier ancien est inscrit au patrimoine mondial de l’UNESCO.'},
+ {n:'Dabou',lat:5.32,lon:-4.38,need:4,lx:-13,ly:4,la:'end',f:'Ville du peuple adioukrou, entourée de palmeraies, au bord de la lagune.'},
+ {n:'Divo',lat:5.84,lon:-5.36,need:7,f:'Grande région de cacao, entre la forêt et les lagunes.'},
+ {n:'Gagnoa',lat:6.13,lon:-5.95,need:10,f:'Au cœur du pays bété, grande zone de café et de cacao.'},
+ {n:'Daloa',lat:6.88,lon:-6.45,need:14,f:'Capitale du Haut-Sassandra, l’une des grandes villes de l’ouest.'},
+ {n:'Man',lat:7.41,lon:-7.55,need:18,f:'La ville aux 18 montagnes, avec la Dent de Man et ses cascades.'},
+ {n:'Odienné',lat:9.51,lon:-7.56,need:23,f:'Au nord-ouest, près de la Guinée et du Mali, dans la savane.'},
+ {n:'Korhogo',lat:9.46,lon:-5.63,need:28,f:'Capitale du pays sénoufo, célèbre pour ses toiles peintes.'},
+ {n:'Bouaké',lat:7.69,lon:-5.03,need:34,f:'Deuxième ville du pays, grand carrefour du commerce au centre.'},
+ {n:'Yamoussoukro',lat:6.82,lon:-5.28,need:40,f:'Capitale politique depuis 1983, avec la basilique Notre-Dame-de-la-Paix. Arrivée : en route pour la 6e ! 🎓'}];
+function maitrises(st){return Object.values((st&&st.by)||{}).filter(b=>b.n>=3&&b.s/b.n>=0.7).length}
+function routeIdx(m){let k=0;ROUTE6.forEach((s,i)=>{if(m>=s.need)k=i});return k}
+function routeCard(){const st=stats(),m=maitrises(st),k=routeIdx(m),nx=ROUTE6[k+1]||null;let sel=S.routeSel!=null?S.routeSel:Math.min(k+1,ROUTE6.length-1);
+ const pts=ROUTE6.map(s=>CI_PJ(s.lon,s.lat));const out=CI_OUT.map(p=>CI_PJ(p[0],p[1]).join(',')).join(' ');
+ const path=pts.map(p=>p.join(',')).join(' '),done=pts.slice(0,k+1).map(p=>p.join(',')).join(' ');
+ const z=pts[k];const stops=ROUTE6.map((s,i)=>{const [x,y]=pts[i];const ok=i<=k;const cur=i===k;
+  return `<g data-i="${i}" style="cursor:pointer">${cur?'':`<circle cx="${x}" cy="${y}" r="${i===sel?11:9}" style="fill:${ok?'var(--green)':'#c9ced4'};stroke:#fff;stroke-width:2.5"/>`}${ok&&!cur?`<text x="${x}" y="${y+4}" text-anchor="middle" style="font:800 11px sans-serif;fill:#fff">✓</text>`:''}${!ok?`<text x="${x}" y="${y+4}" text-anchor="middle" style="font:700 10px sans-serif;fill:#5b6570">${i+1}</text>`:''}<text x="${x+(s.lx||0)}" y="${y+(s.ly!=null?s.ly:-14)}" text-anchor="${s.la||'middle'}" style="font:700 12px sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--surface,#fff);stroke-width:3px">${esc(s.n)}</text></g>`}).join('');
+ const svg=`<svg viewBox="0 0 390 400" style="width:100%;max-width:440px;display:block;margin:0 auto" role="img" aria-label="Carte de Côte d’Ivoire : la route vers la 6e"><polygon points="${out}" style="fill:var(--green-soft,#e3f2ea);stroke:var(--green);stroke-width:2"/><polyline points="${path}" style="fill:none;stroke:#b5bcc4;stroke-width:3;stroke-dasharray:6 6"/><polyline points="${done}" style="fill:none;stroke:var(--orange);stroke-width:4;stroke-linecap:round"/>${stops}<g transform="translate(${z[0]-17},${z[1]-44})" data-i="${k}" style="cursor:pointer">${zezeSVG(34,zezeStade(st).acc,true)}</g></svg>`;
+ const map=h('div',{html:svg});map.onclick=e=>{const g=e.target.closest('[data-i]');if(g){S.routeSel=+g.getAttribute('data-i');playSfx('tap');render()}};
+ const s=ROUTE6[sel];const ok=sel<=k;
+ const info=h('div',{class:'fb '+(ok?'good':'hint'),style:'margin-top:8px'},h('b',null,`${sel+1}. ${s.n}`),h('p',{style:'margin:4px 0 0'},ok?s.f:`🔒 Encore ${s.need-m} leçon${s.need-m>1?'s':''} maîtrisée${s.need-m>1?'s':''} pour arriver ici.`));
+ const pct=nx?Math.round((m-ROUTE6[k].need)/(nx.need-ROUTE6[k].need)*100):100;
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🗺️ Ma route vers la 6e'),h('span',{class:'pill info'},`Étape ${k+1}/${ROUTE6.length}`)),
+  h('p',{class:'small muted'},nx?`Tu es à ${ROUTE6[k].n}. Prochaine étape : ${nx.n}, dans ${nx.need-m} leçon${nx.need-m>1?'s':''} maîtrisée${nx.need-m>1?'s':''}.`:'Bravo ! Tu es arrivé à Yamoussoukro : tu es prêt pour la 6e !'),
+  h('div',{class:'xp-bar',style:'background:var(--surface-2)'},h('i',{style:`width:${Math.max(4,pct)}%`})),map,info,
+  h('p',{class:'small muted',style:'margin-top:6px'},`${m} leçon${m>1?'s':''} maîtrisée${m>1?'s':''}. Une leçon est maîtrisée quand tu réussis au moins 70 % de ses questions (3 questions au minimum). Touche une ville pour la découvrir.`))}
+const ALBUM=[
+ {f:'Héros',e:'👑',n:'Aniaba',t:'Jeune prince d’Assinie emmené en France en 1687 et reçu à la cour du roi Louis XIV.'},
+ {f:'Héros',e:'⚔️',n:'Samory Touré',t:'Grand chef qui résista longtemps à la conquête française ; il fut arrêté en 1898.'},
+ {f:'Héros',e:'🇨🇮',n:'Félix Houphouët-Boigny',t:'Premier président de la Côte d’Ivoire (1960-1993), fondateur du PDCI-RDA.'},
+ {f:'Héros',e:'✊',n:'Marie Koré',t:'Elle conduisit la marche des femmes sur Grand-Bassam en décembre 1949.'},
+ {f:'Héros',e:'🕊️',n:'Anne-Marie Raggi',t:'Militante de l’indépendance, l’une des femmes de la marche sur Grand-Bassam.'},
+ {f:'Héros',e:'🤝',n:'Ouezzin Coulibaly',t:'Compagnon de lutte d’Houphouët-Boigny et dirigeant du RDA ; il est mort en 1958.'},
+ {f:'Héros',e:'📖',n:'Bernard Dadié',t:'Grand écrivain ivoirien, auteur de « Climbié » et de contes africains.'},
+ {f:'Héros',e:'🎤',n:'Ernesto Djédjé',t:'Chanteur, créateur du ziglibithy dans les années 1970.'},
+ {f:'Animaux',e:'🐘',n:'L’éléphant',t:'Emblème de la Côte d’Ivoire : il figure sur les armoiries du pays.'},
+ {f:'Animaux',e:'🦛',n:'L’hippopotame pygmée',t:'Petit hippopotame rare qui vit dans la forêt de Taï.'},
+ {f:'Animaux',e:'🐒',n:'Le chimpanzé de Taï',t:'Les chimpanzés de Taï cassent des noix avec des pierres : ils utilisent des outils !'},
+ {f:'Animaux',e:'🌊',n:'Le lamantin',t:'Grand mammifère aquatique herbivore des lagunes et des fleuves.'},
+ {f:'Animaux',e:'🐢',n:'La tortue marine',t:'Elle vient pondre ses œufs sur les plages ivoiriennes ; elle est protégée.'},
+ {f:'Animaux',e:'🐦',n:'Le calao',t:'Oiseau au grand bec, symbole important chez les Sénoufo.'},
+ {f:'Animaux',e:'🦔',n:'Le pangolin',t:'Couvert d’écailles, il mange des fourmis et des termites ; il est menacé.'},
+ {f:'Animaux',e:'🦜',n:'Le perroquet gris',t:'Perroquet à queue rouge, champion de l’imitation des sons.'},
+ {f:'Merveilles',e:'⛪',n:'La basilique de Yamoussoukro',t:'Notre-Dame-de-la-Paix, l’une des plus grandes églises du monde, consacrée en 1990.'},
+ {f:'Merveilles',e:'⛰️',n:'La Dent de Man',t:'Montagne en forme de dent qui domine la ville de Man.'},
+ {f:'Merveilles',e:'🌳',n:'Le parc national de Taï',t:'Grande forêt tropicale de l’ouest, inscrite au patrimoine mondial de l’UNESCO.'},
+ {f:'Merveilles',e:'🦁',n:'Le parc de la Comoé',t:'Immense parc de savanes et de forêts au nord-est, patrimoine mondial de l’UNESCO.'},
+ {f:'Merveilles',e:'🏛️',n:'Grand-Bassam historique',t:'Ancienne capitale coloniale, inscrite au patrimoine mondial de l’UNESCO en 2012.'},
+ {f:'Merveilles',e:'🏔️',n:'Le mont Nimba',t:'Point culminant de la Côte d’Ivoire (1 752 m), près de la Guinée et du Liberia.'},
+ {f:'Merveilles',e:'💧',n:'Le lac de Kossou',t:'Grand lac créé par le barrage hydroélectrique de Kossou, sur le Bandama.'},
+ {f:'Merveilles',e:'🕌',n:'La mosquée de Kong',t:'Mosquée en terre de style soudanais, dans le nord du pays.'},
+ {f:'Culture',e:'🎨',n:'Les toiles de Korhogo',t:'Toiles de coton peintes de motifs sénoufo : animaux, masques, scènes de vie.'},
+ {f:'Culture',e:'🎭',n:'Le masque zaouli',t:'Masque de danse des Gouro, aux couleurs vives.'},
+ {f:'Culture',e:'🧵',n:'Le pagne kita',t:'Pagne tissé aux couleurs vives, fierté des tisserands baoulé.'},
+ {f:'Culture',e:'🎶',n:'Le balafon',t:'Instrument à percussion à lames de bois, très joué chez les Sénoufo.'},
+ {f:'Culture',e:'🍚',n:'L’attiéké',t:'Semoule de manioc fermenté, plat emblématique de la Côte d’Ivoire.'},
+ {f:'Culture',e:'🎧',n:'Le zouglou',t:'Musique née à Abidjan dans les années 1990, qui raconte la vie des jeunes.'},
+ {f:'Culture',e:'🎉',n:'L’Abissa',t:'Grande fête traditionnelle du peuple N’zima, à Grand-Bassam.'},
+ {f:'Culture',e:'🥁',n:'Le tambour parleur',t:'L’attoungblan transmettait des messages d’un village à l’autre.'}];
+const ALBUM_FAM={Héros:'#C2410C',Animaux:'#15803D',Merveilles:'#1D4ED8',Culture:'#7E22CE'};
+function albumOrder(){const R=makeRng(hashStr('album|'+((S.profil&&S.profil.prenom)||'cap6')+'|'+(KID||'')));return R.shuffle(ALBUM.map((_,i)=>i))}
+function albumCount(sessions,entr){const ex=(entr||[]).filter(e=>/^(SUJET|CEPE|ANNALE_)/.test(e.lecon||'')&&e.total&&e.score/e.total>=0.7).length;return Math.min(ALBUM.length,(sessions||0)+ex)}
+const albumSeenKey=()=>'cap6:albumVu'+(KID?'-'+KID:'');
+function albumNew(){try{const c=albumCount(stats().sessions,S.entr);return Math.max(0,c-(LS.get(albumSeenKey())||0))}catch(e){return 0}}
+function albumCard(){const c=albumCount(stats().sessions,S.entr),ord=albumOrder(),owned=new Set(ord.slice(0,c)),seen=LS.get(albumSeenKey())||0,fresh=new Set(ord.slice(seen,c));
+ const info=h('div',{class:'fb hint',style:'margin-top:8px'},h('p',{style:'margin:0'},c?'Touche une carte pour lire son secret.':'Termine ta séance du jour pour gagner ta première carte !'));
+ const tile=i=>{const a=ALBUM[i],has=owned.has(i);return h('button',{class:'acard'+(has?'':' lock')+(fresh.has(i)?' new':''),style:`--fam:${ALBUM_FAM[a.f]}`,'aria-label':has?a.n:'Carte à découvrir',
+  onclick:()=>{playSfx('tap');info.className='fb '+(has?'good':'hint');info.replaceChildren(has?h('b',null,`${a.e} ${a.n}`):h('b',null,'❔ Carte à découvrir'),h('p',{style:'margin:4px 0 0'},has?a.t:`Une carte de la famille « ${a.f} ». Gagne-la en terminant tes séances du jour ou en réussissant un sujet CEPE (14/20 ou plus).`))}},
+  h('span',{class:'e'},has?a.e:'❔'),h('span',{class:'nm'},has?a.n:a.f),fresh.has(i)?h('span',{class:'tag'},'Nouveau !'):null)};
+ const fams=Object.keys(ALBUM_FAM).map(f=>{const idx=ALBUM.map((a,i)=>i).filter(i=>ALBUM[i].f===f);return h('div',null,h('h4',{style:`margin:10px 0 6px;color:${ALBUM_FAM[f]}`},`${f} · ${idx.filter(i=>owned.has(i)).length}/${idx.length}`),h('div',{class:'album-grid'},idx.map(tile)))});
+ try{if(c>seen)setTimeout(()=>{LS.set(albumSeenKey(),c)},1500)}catch(e){}
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🃏 Mon album de Côte d’Ivoire'),h('span',{class:'pill '+(c===ALBUM.length?'good':'info')},`${c}/${ALBUM.length} cartes`)),
+  h('p',{class:'small muted'},'1 carte par séance du jour terminée, et 1 carte par sujet CEPE réussi (14/20 ou plus). Chaque carte cache un secret à apprendre !'),...fams,info)}
 function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz();if(S.redacOpen)return viewRedac();
  const ds=today();const P=plan(ds);const st=stats();const doneToday=S.jours.find(j=>j.date===ds&&j.fini);const dow=pYmd(ds).getDay();const wrap=h('div',{class:'wrap'});
  const addTo=(target,...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&target.append(x));else if(c)target.append(c)}catch(e){}});
@@ -6519,7 +6602,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   ['jour','🌟 Ma journée',revCount>0?String(revCount):null],
   ['entrainer','📚 S’entraîner',null],
   ['cepe','🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null],
-  ['jeux','🎮 Jeux & Mots',null]
+  ['jeux','🎮 Jeux & Mots',null],
+  ['aventure','🗺️ Aventure',(()=>{const n=albumNew();return n>0?'+'+n:null})()]
  ];
  wrap.append(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,lab,badge])=>h('button',{
   class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
@@ -6555,6 +6639,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
   addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
+ }else if(tab==='aventure'){
+  addSafe(routeCard,albumCard);
  }else if(tab==='jeux'){
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
@@ -6655,7 +6741,7 @@ async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).red
   const s0=stadeOf(before.best),s1=stadeOf(after.best);if(s1&&(!s0||s1.j>s0.j))newStade=s1;S.result={doc,after,newB,newStade,mode:'jour'}}
  else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:Math.round(score*(Q.lecon==='DEFI'?25:5)),reponses:Q.res,ts:Date.now()};
   const after=stats(S.jours,S.entr.concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));S.result={doc,after,newB,mode:'entr'}}
- S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0};S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.devoir||null;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
+ S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.devoir||null;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
 async function saveResult(){const r=S.result;if(!r)return;try{await Store.put(r.col,r.id,r.doc);r.saved=true;if(r.mode==='jour')LS.del('cap6:draft:'+r.doc.date)}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(p*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
