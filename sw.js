@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v44';
+const CACHE_NAME = 'cap6-offline-v45';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -113,7 +113,13 @@ const IMAGE_ASSETS = [
   "./images_sci/s_vaccin.jpg",
   "./images_voc/v_girafe.jpg",
   "./images_voc/v_ver.jpg",
-  "./images_voc/v_verre.jpg"
+  "./images_voc/v_verre.jpg",
+  "./worlds/plage.jpg",
+  "./worlds/savane.jpg",
+  "./worlds/foret.jpg",
+  "./worlds/drapeau.jpg",
+  "./worlds/etoiles.jpg",
+  "./worlds/galaxie.jpg"
 ];
 
 async function cacheBatch(cache, urls) {
