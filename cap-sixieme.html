@@ -4147,6 +4147,110 @@ function cepePerim(R){const L=R.int(15,40),l=R.int(8,L-2),c=R.int(6,20);
  return{p:'Exercice 3 · '+esc(P.t),type:'probleme',pb:P,l:'AP',m:'maths',at:P.rep,e:''}}
 function cepeMathsQs(R,light){const pb=pbQ(R);pb.p=pb.p.replace(/^Problème : /,'Exercice 4 · Problème : ');
  return light?[mentalQ(R),...cepeOps(R),pb]:[mentalQ(R),...cepeOps(R),...cepeConvs(R),cepePerim(R),pb]}
+/* ===== Sujets de mathématiques type CEPE (comme la composition : calcul mental, 4 opérations, conversions, géométrie, problème) ===== */
+/* Les réponses sont calculées à partir des nombres de l’énoncé : aucune réponse n’est écrite à la main. */
+function smOp(op,ns){const dec=x=>(String(x).split('.')[1]||'').length;const T=ns.map(nf);
+ if(op==='+'){const r=r8(ns.reduce((a,b)=>a+b,0));return num(`Exercice 1 · Pose et effectue : ${T.join(' + ')}`,r,'Pose les nombres en colonnes, virgule sous virgule ; complète avec des zéros si besoin.',`${T.join(' + ')} = ${nf(r)}.`)}
+ if(op==='−'){const r=r8(ns[0]-ns[1]);return num(`Exercice 1 · Pose et effectue : ${T[0]} − ${T[1]}`,r,'Virgule sous virgule ; ajoute des zéros au premier nombre si besoin, puis soustrais avec les retenues.',`${T[0]} − ${T[1]} = ${nf(r)}. Vérification : ${nf(r)} + ${T[1]} = ${T[0]}.`)}
+ if(op==='×'){const r=r8(ns[0]*ns[1]);return num(`Exercice 1 · Pose et effectue : ${T[0]} × ${T[1]}`,r,`Multiplie sans les virgules, puis place ${dec(ns[0])+dec(ns[1])} chiffre(s) après la virgule dans le résultat.`,`${T[0]} × ${T[1]} = ${nf(r)}.`)}
+ const k=Math.pow(10,dec(ns[1])),q=Math.floor(r8(ns[0]/ns[1])*100+1e-7)/100;
+ return num(`Exercice 1 · Pose et effectue : ${T[0]} : ${T[1]} (quotient au centième près)`,q,`Multiplie le dividende et le diviseur par ${k} : ${nf(r8(ns[0]*k))} : ${nf(r8(ns[1]*k))}. Puis divise jusqu’au chiffre des centièmes.`,`${T[0]} : ${T[1]} = ${nf(r8(ns[0]*k))} : ${nf(r8(ns[1]*k))} ≈ ${nf(q)} (au centième près).`)}
+function smConv(txt,ans,u,e){return num(`Exercice 2 · Complète : ${txt}`,ans,'Utilise le tableau des unités ; pour le temps, 1 h = 60 min et 1 min = 60 s.',e,u)}
+const SUJETS_MATHS=[
+ {id:'SM1',t:'Sujet 1 · La représentation de théâtre',
+  ops:[['+',[946.09,327,3861.657]],['−',[8944,566.4]],['×',[2681,4.54]],[':',[17.46,0.9]]],
+  conv:[['17 ha = ___ m²',170000,'m²','1 ha = 10 000 m² : 17 × 10 000 = 170 000 m².'],['5 h 13 min = ___ min',313,'min','5 × 60 + 13 = 313 min.'],['8,05 kg = ___ cg',805000,'cg','8,05 × 100 000 = 805 000 cg.'],['9 mois = ___ trimestres',3,'trimestres','1 trimestre = 3 mois : 9 ÷ 3 = 3.']],
+  geo:()=>({t:'L’espace de jeu de l’école',x:'L’espace de jeu dégagé par le directeur est composé d’un terrain rectangulaire de 25 m de long et de 13 m de large, et d’un carré de 12 m de côté.',steps:[
+   st_('Calcule le périmètre du terrain rectangulaire.',(25+13)*2,'(longueur + largeur) × 2.','(25 + 13) × 2 = 76 m.','m'),
+   st_('Calcule le périmètre du carré.',12*4,'côté × 4.','12 × 4 = 48 m.','m'),
+   st_('Calcule l’aire du carré.',12*12,'côté × côté.','12 × 12 = 144 m².','m²')],rep:'Rectangle : 76 m ; carré : 48 m et 144 m².'}),
+  pb:()=>{const a=63*1000,b=112*500,c=221*300,T=a+b+c,p=T*20/100,re=T-p,be=re-43000;return{t:'La représentation de théâtre',x:'Une salle de spectacle enregistre, au cours d’une représentation de théâtre de la coopérative scolaire, 63 entrées à 1 000 F le ticket, 112 entrées à 500 F et 221 entrées à 300 F le ticket. Les propriétaires de la salle demandent 20 % de la recette. Les frais d’organisation s’élèvent à 43 000 F.',steps:[
+   st_('Calcule le montant des entrées à 1 000 F.',a,'Nombre d’entrées × prix du ticket.',`63 × 1 000 = ${nf(a)} F.`,'F'),
+   st_('Calcule le montant des entrées à 500 F.',b,'Nombre d’entrées × prix du ticket.',`112 × 500 = ${nf(b)} F.`,'F'),
+   st_('Calcule le montant des entrées à 300 F.',c,'Nombre d’entrées × prix du ticket.',`221 × 300 = ${nf(c)} F.`,'F'),
+   st_('Quelle est la recette totale ?',T,'Additionne les trois montants.',`${nf(a)} + ${nf(b)} + ${nf(c)} = ${nf(T)} F.`,'F'),
+   st_('Calcule ce qui revient aux propriétaires de la salle (20 %).',p,'Recette × 20 ÷ 100.',`${nf(T)} × 20 ÷ 100 = ${nf(p)} F.`,'F'),
+   st_('Quel montant reste-t-il après avoir payé les propriétaires ?',re,'Recette − part des propriétaires.',`${nf(T)} − ${nf(p)} = ${nf(re)} F.`,'F'),
+   st_('Quel est le bénéfice réalisé par la coopérative scolaire ?',be,'Montant restant − frais d’organisation.',`${nf(re)} − 43 000 = ${nf(be)} F.`,'F')],rep:`La coopérative réalise un bénéfice de ${nf(be)} F.`}}},
+ {id:'SM2',t:'Sujet 2 · Le voyage scolaire',
+  ops:[['+',[1208.5,96.75,4030]],['−',[10000,3457.28]],['×',[3706,2.35]],[':',[45.8,0.6]]],
+  conv:[['3,5 km = ___ m',3500,'m','3,5 × 1 000 = 3 500 m.'],['2 h 45 min = ___ min',165,'min','2 × 60 + 45 = 165 min.'],['12,5 L = ___ cL',1250,'cL','12,5 × 100 = 1 250 cL.'],['4 t = ___ kg',4000,'kg','1 t = 1 000 kg : 4 × 1 000 = 4 000 kg.']],
+  geo:()=>({t:'Le jardin scolaire',x:'Le jardin de l’école est un carré de 15 m de côté. On veut l’entourer d’un grillage qui coûte 750 F le mètre.',steps:[
+   st_('Calcule le périmètre du jardin.',15*4,'côté × 4.','15 × 4 = 60 m.','m'),
+   st_('Combien coûte le grillage ?',60*750,'Périmètre × prix d’un mètre.','60 × 750 = 45 000 F.','F'),
+   st_('Calcule l’aire du jardin.',15*15,'côté × côté.','15 × 15 = 225 m².','m²')],rep:'Le grillage coûte 45 000 F ; le jardin mesure 225 m².'}),
+  pb:()=>{const e=48*2500,m=4*3000,T=e+m,rep=52*600,D=95000+rep,R=T-D;return{t:'Le voyage scolaire',x:'Pour le voyage de fin d’année, 48 élèves versent chacun 2 500 F et 4 maîtres versent chacun 3 000 F. La location du car coûte 95 000 F. Le repas de midi coûte 600 F par personne.',steps:[
+   st_('Combien les élèves versent-ils en tout ?',e,'Nombre d’élèves × somme versée.',`48 × 2 500 = ${nf(e)} F.`,'F'),
+   st_('Combien les maîtres versent-ils en tout ?',m,'Nombre de maîtres × somme versée.',`4 × 3 000 = ${nf(m)} F.`,'F'),
+   st_('Quelle est la somme totale récoltée ?',T,'Additionne les deux sommes.',`${nf(e)} + ${nf(m)} = ${nf(T)} F.`,'F'),
+   st_('Combien coûtent les repas de toutes les personnes ?',rep,'48 élèves + 4 maîtres = 52 personnes.',`52 × 600 = ${nf(rep)} F.`,'F'),
+   st_('Quelles sont les dépenses totales ?',D,'Car + repas.',`95 000 + ${nf(rep)} = ${nf(D)} F.`,'F'),
+   st_('Combien d’argent reste-t-il après le voyage ?',R,'Somme récoltée − dépenses.',`${nf(T)} − ${nf(D)} = ${nf(R)} F.`,'F')],rep:`Il reste ${nf(R)} F après le voyage.`}}},
+ {id:'SM3',t:'Sujet 3 · La boutique de la coopérative',
+  ops:[['+',[72.409,1850,637.6]],['−',[5030.6,2948.75]],['×',[1975,6.08]],[':',[103.5,0.45]]],
+  conv:[['2 dam = ___ cm',2000,'cm','1 dam = 1 000 cm : 2 × 1 000 = 2 000 cm.'],['3 h 20 min = ___ min',200,'min','3 × 60 + 20 = 200 min.'],['0,75 t = ___ kg',750,'kg','0,75 × 1 000 = 750 kg.'],['45 a = ___ m²',4500,'m²','1 a = 100 m² : 45 × 100 = 4 500 m².']],
+  geo:()=>({t:'La parcelle triangulaire',x:'Une parcelle a la forme d’un triangle isocèle : sa base mesure 18 m, ses deux autres côtés 15 m chacun, et sa hauteur 12 m.',steps:[
+   st_('Calcule le périmètre de la parcelle.',18+15+15,'Additionne les trois côtés.','18 + 15 + 15 = 48 m.','m'),
+   st_('Calcule l’aire de la parcelle.',18*12/2,'(base × hauteur) ÷ 2.','(18 × 12) ÷ 2 = 108 m².','m²')],rep:'Périmètre : 48 m ; aire : 108 m².'}),
+  pb:()=>{const a=150*250,b=80*100,c=45*150,T=a+b+c,B=T-38000,L=B*40/100;return{t:'La boutique de la coopérative',x:'La coopérative scolaire a vendu 150 cahiers à 250 F l’un, 80 stylos à 100 F l’un et 45 règles à 150 F l’une. Elle avait acheté toutes ces fournitures 38 000 F. Elle donne 40 % du bénéfice à la bibliothèque.',steps:[
+   st_('Combien rapporte la vente des cahiers ?',a,'Nombre de cahiers × prix d’un cahier.',`150 × 250 = ${nf(a)} F.`,'F'),
+   st_('Combien rapporte la vente des stylos ?',b,'Nombre de stylos × prix d’un stylo.',`80 × 100 = ${nf(b)} F.`,'F'),
+   st_('Combien rapporte la vente des règles ?',c,'Nombre de règles × prix d’une règle.',`45 × 150 = ${nf(c)} F.`,'F'),
+   st_('Quelle est la recette totale ?',T,'Additionne les trois ventes.',`${nf(a)} + ${nf(b)} + ${nf(c)} = ${nf(T)} F.`,'F'),
+   st_('Quel est le bénéfice ?',B,'Recette − prix d’achat.',`${nf(T)} − 38 000 = ${nf(B)} F.`,'F'),
+   st_('Quelle somme la bibliothèque reçoit-elle ?',L,'40 % du bénéfice = bénéfice × 40 ÷ 100.',`${nf(B)} × 40 ÷ 100 = ${nf(L)} F.`,'F')],rep:`La bibliothèque reçoit ${nf(L)} F.`}}},
+ {id:'SM4',t:'Sujet 4 · Le champ de cacao',
+  ops:[['+',[4096.8,59.07,812]],['−',[7000.5,1864.79]],['×',[485,12.6]],[':',[92.4,0.7]]],
+  conv:[['2 jours = ___ h',48,'h','1 jour = 24 h : 2 × 24 = 48 h.'],['6,2 m = ___ cm',620,'cm','6,2 × 100 = 620 cm.'],['3,6 hL = ___ L',360,'L','1 hL = 100 L : 3,6 × 100 = 360 L.'],['2,5 ha = ___ a',250,'a','1 ha = 100 a : 2,5 × 100 = 250 a.']],
+  geo:()=>({t:'Le rond-point',x:'Un rond-point a la forme d’un disque de 6 m de rayon. (On prendra π = 3,14.)',steps:[
+   st_('Calcule le périmètre du rond-point.',r8(6*2*3.14),'Périmètre du cercle = diamètre × 3,14.','6 × 2 × 3,14 = 37,68 m.','m'),
+   st_('Calcule l’aire du rond-point.',r8(6*6*3.14),'Aire du disque = rayon × rayon × 3,14.','6 × 6 × 3,14 = 113,04 m².','m²')],rep:'Périmètre : 37,68 m ; aire : 113,04 m².'}),
+  pb:()=>{const A=120*85,ha=A/10000,kg=r8(ha*600),v=r8(kg*1800),q=v/4,re=v-q;return{t:'Le champ de cacao',x:'Monsieur Gnahoré possède un champ de cacao rectangulaire de 120 m de long et 85 m de large. Il récolte 600 kg de cacao par hectare et vend le kilogramme 1 800 F. Il donne le quart de la vente au manœuvre qui l’a aidé.',steps:[
+   st_('Calcule l’aire du champ en m².',A,'longueur × largeur.',`120 × 85 = ${nf(A)} m².`,'m²'),
+   st_('Exprime cette aire en hectares.',ha,'1 ha = 10 000 m².',`${nf(A)} m² = ${nf(ha)} ha.`,'ha'),
+   st_('Quelle masse de cacao récolte-t-il ?',kg,'Aire en ha × 600 kg.',`${nf(ha)} × 600 = ${nf(kg)} kg.`,'kg'),
+   st_('Combien la vente lui rapporte-t-elle ?',v,'Masse × prix d’un kg.',`${nf(kg)} × 1 800 = ${nf(v)} F.`,'F'),
+   st_('Combien donne-t-il au manœuvre ?',q,'Le quart = vente ÷ 4.',`${nf(v)} ÷ 4 = ${nf(q)} F.`,'F'),
+   st_('Combien lui reste-t-il ?',re,'Vente − part du manœuvre.',`${nf(v)} − ${nf(q)} = ${nf(re)} F.`,'F')],rep:`Il lui reste ${nf(re)} F.`}}},
+ {id:'SM5',t:'Sujet 5 · La bicyclette et l’épargne',
+  ops:[['+',[615.48,2300,89.9]],['−',[9412,5627.35]],['×',[3052,0.85]],[':',[58.2,0.8]]],
+  conv:[['4 h 05 min = ___ min',245,'min','4 × 60 + 5 = 245 min.'],['7 500 g = ___ kg',7.5,'kg','7 500 ÷ 1 000 = 7,5 kg.'],['3 500 mL = ___ L',3.5,'L','3 500 ÷ 1 000 = 3,5 L.'],['2 semestres = ___ mois',12,'mois','1 semestre = 6 mois : 2 × 6 = 12 mois.']],
+  geo:()=>({t:'Le terrain de sport',x:'Le terrain de sport de l’école est un rectangle de 32 m de long et 18 m de large. On veut y semer du gazon qui coûte 500 F le m².',steps:[
+   st_('Calcule le périmètre du terrain.',(32+18)*2,'(longueur + largeur) × 2.','(32 + 18) × 2 = 100 m.','m'),
+   st_('Calcule l’aire du terrain.',32*18,'longueur × largeur.','32 × 18 = 576 m².','m²'),
+   st_('Combien coûte le gazon ?',576*500,'Aire × prix d’un m².','576 × 500 = 288 000 F.','F')],rep:'Le gazon coûte 288 000 F.'}),
+  pb:()=>{const P=85000,rem=P*20/100,pr=P-rem,reste=70000-pr,i=50000*6/100*2;return{t:'La bicyclette et l’épargne',x:'Dans un magasin, une bicyclette coûte 85 000 F ; une remise de 20 % est accordée. Papa dispose de 70 000 F. Le même mois, il place 50 000 F à la banque au taux de 6 % par an, pendant 2 ans.',steps:[
+   st_('Calcule le montant de la remise.',rem,'Prix × 20 ÷ 100.',`85 000 × 20 ÷ 100 = ${nf(rem)} F.`,'F'),
+   st_('Quel est le prix réel de la bicyclette ?',pr,'Prix affiché − remise.',`85 000 − ${nf(rem)} = ${nf(pr)} F.`,'F'),
+   st_('Combien reste-t-il à Papa après l’achat ?',reste,'Somme de Papa − prix réel.',`70 000 − ${nf(pr)} = ${nf(reste)} F.`,'F'),
+   st_('Quel intérêt rapporte son placement en 1 an ?',50000*6/100,'Capital × taux ÷ 100.','50 000 × 6 ÷ 100 = 3 000 F.','F'),
+   st_('Quel intérêt rapporte-t-il en 2 ans ?',i,'Intérêt d’un an × 2.',`3 000 × 2 = ${nf(i)} F.`,'F'),
+   st_('De quelle somme disposera-t-il à la banque au bout de 2 ans ?',50000+i,'Capital + intérêts.',`50 000 + ${nf(i)} = ${nf(50000+i)} F.`,'F')],rep:`La bicyclette coûte ${nf(pr)} F ; au bout de 2 ans, Papa aura ${nf(50000+i)} F à la banque.`}}},
+ {id:'SM6',t:'Sujet 6 · La facture des tables-bancs',
+  ops:[['+',[3507.25,48,760.135]],['−',[6300,2485.6]],['×',[1248,7.05]],[':',[26.55,0.9]]],
+  conv:[['1 h 50 min = ___ min',110,'min','60 + 50 = 110 min.'],['0,6 km = ___ m',600,'m','0,6 × 1 000 = 600 m.'],['2,5 q = ___ kg',250,'kg','1 quintal = 100 kg : 2,5 × 100 = 250 kg.'],['5 m² = ___ dm²',500,'dm²','1 m² = 100 dm² : 5 × 100 = 500 dm².']],
+  geo:()=>({t:'Le champ de la coopérative',x:'Le champ de la coopérative est formé d’un rectangle de 30 m sur 20 m, accolé à un triangle dont la base est la largeur du rectangle (20 m) et la hauteur 15 m.',steps:[
+   st_('Calcule l’aire de la partie rectangulaire.',30*20,'longueur × largeur.','30 × 20 = 600 m².','m²'),
+   st_('Calcule l’aire de la partie triangulaire.',20*15/2,'(base × hauteur) ÷ 2.','(20 × 15) ÷ 2 = 150 m².','m²'),
+   st_('Calcule l’aire totale du champ.',600+150,'Additionne les deux aires.','600 + 150 = 750 m².','m²')],rep:'Le champ mesure 750 m².'}),
+  pb:()=>{const a=6*18000,b=2*45000,HT=a+b,tva=HT*18/100,net=HT+tva,v=net/3;return{t:'La facture des tables-bancs',x:'Le comité de gestion de l’école achète 6 tables-bancs à 18 000 F l’une et 2 armoires à 45 000 F l’une. Le menuisier ajoute la TVA de 18 %. Le comité paiera la facture en 3 versements égaux.',steps:[
+   st_('Combien coûtent les tables-bancs ?',a,'Nombre × prix d’une table-banc.',`6 × 18 000 = ${nf(a)} F.`,'F'),
+   st_('Combien coûtent les armoires ?',b,'Nombre × prix d’une armoire.',`2 × 45 000 = ${nf(b)} F.`,'F'),
+   st_('Quel est le montant hors taxe ?',HT,'Additionne les deux montants.',`${nf(a)} + ${nf(b)} = ${nf(HT)} F.`,'F'),
+   st_('Quel est le montant de la TVA ?',tva,'Montant hors taxe × 18 ÷ 100.',`${nf(HT)} × 18 ÷ 100 = ${nf(tva)} F.`,'F'),
+   st_('Quel est le montant à payer (TVA comprise) ?',net,'Hors taxe + TVA.',`${nf(HT)} + ${nf(tva)} = ${nf(net)} F.`,'F'),
+   st_('Quel est le montant de chaque versement ?',v,'Montant à payer ÷ 3.',`${nf(net)} ÷ 3 = ${nf(v)} F.`,'F')],rep:`Chaque versement est de ${nf(v)} F.`}}}];
+function sujetMathsQs(A,R){const qs=[mentalQ(R)];
+ A.ops.forEach(([op,ns])=>qs.push(Object.assign(smOp(op,ns),{l:'OP',m:'maths'})));
+ A.conv.forEach(c=>qs.push(Object.assign(smConv(...c),{l:'CONV',m:'maths'})));
+ const G=A.geo();qs.push({p:'Exercice 3 · '+esc(G.t),type:'probleme',pb:G,l:'AP',m:'maths',at:G.rep,e:''});
+ const P=A.pb();qs.push({p:'Exercice 4 · Problème : '+esc(P.t),type:'probleme',pb:P,l:'PB',m:'maths',at:P.rep,e:''});
+ return qs}
+function startSujetMaths(id){const A=SUJETS_MATHS.find(a=>a.id===id);if(!A)return;const qs=sujetMathsQs(A,newRng());
+ launchQuiz('SUJETMATHS_'+id,qs);if(S.quiz){S.quiz.deadline=Date.now()+60*60000;S.quiz.cbTitle='Maths · '+A.t;saveDraft();render()}}
+function sujetsMathsCard(){return h('section',{class:'card'},h('h3',null,'Sujets de maths type CEPE'),h('p',{class:'small muted'},'Comme à la composition : calcul mental, exercice 1 (pose et effectue 4 opérations), exercice 2 (conversions), exercice 3 (géométrie), exercice 4 (problème). 1 h.'),
+ h('div',{class:'list'},SUJETS_MATHS.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETMATHS_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
+  return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetMaths(A.id)},best!=null?'Refaire':'Commencer'))})))}
 /* ===== Épreuve d’AEM type CEPE (modèle de composition : I. Histoire-Géographie, II. EDHC, III. Sciences et technologie) ===== */
 const AEM_CEPE={
  HG:[['G3','Définis le climat. Le climat, c’est :',['l’ensemble des températures, des pluies et des vents d’une région sur une longue période','le temps qu’il fait aujourd’hui','la quantité de pluie tombée en un jour'],'Le temps change chaque jour ; le climat se mesure sur de nombreuses années.'],
@@ -6415,7 +6519,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsAemCard,sujetsEdhcCard);
+  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
  }else if(tab==='jeux'){
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
