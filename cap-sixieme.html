@@ -8094,15 +8094,39 @@ function corrigeDictee(text,typed){const a=dictTokens(text),b=dictTokens(typed),
  const extra=b.filter((w,k)=>!okB[k]).length-(n-L[0][0]);const fautes=(n-L[0][0])+Math.max(0,Math.floor(extra/2));return{a,b,okA,okB,fautes,wrong:a.filter((w,k)=>!okA[k])}}
 function dictChunks(t){return (t.match(/[^,.;:!?]+[,.;:!?]+\s*»?|[^,.;:!?]+$/g)||[t]).map(s=>s.trim()).filter(Boolean)}
 function spoken(c){return c.replace(/«\s*/g,' ouvrez les guillemets, ').replace(/\s*»/g,', fermez les guillemets').replace(/\?(?=[^?]*$)/,", point d’interrogation").replace(/!(?=[^!]*$)/,", point d’exclamation").replace(/\.(?=[^.]*$)/,', point').replace(/,\s*$/,', virgule').replace(/;\s*$/,', point-virgule').replace(/:\s*$/,', deux-points')}
-/* Voix de secours : synthèse vocale du navigateur (téléphone, tablette, ordinateur) */
+/* Voix de synthèse améliorée (tri intelligent des meilleures voix françaises + choix manuel) et lecteur MP3 HD */
+function webVoiceScore(v){let sc=0;const n=String(v.name||''),lg=String(v.lang||'');
+ if(/natural|neural|online|premium|enhanced|google/i.test(n))sc+=50;
+ if(/denise|henri|am[eé]lie|thomas|audrey|hortense|virginie|google fran/i.test(n))sc+=25;
+ if(/fr[-_]FR/i.test(lg))sc+=10;else if(/^fr/i.test(lg))sc+=4;
+ if(v.localService)sc+=6;
+ return sc}
+function dictAudioUrl(q){try{if(!q||!q.text)return'';for(const [lid,arr] of Object.entries(DICT)){const idx=arr.indexOf(q.text);if(idx>=0)return `./audio/dict/${lid}_${idx}.mp3`}}catch(e){}return''}
+function stopDictAudio(){try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S.tts)S.tts.stop().catch(()=>{})}catch(e){}}
+async function playDictAudio(url,rate,fallbackText){
+ stopDictAudio();
+ if(!url){if(fallbackText&&S.tts)return say(fallbackText,rate);return}
+ try{
+  const a=S._dictAud&&S._dictAud._u===url?S._dictAud:new Audio(url);
+  a._u=url;S._dictAud=a;a.currentTime=0;a.playbackRate=Math.max(0.6,Math.min(1.25,rate||0.85));
+  await a.play();
+ }catch(e){if(fallbackText&&S.tts)return say(fallbackText,rate);toast('Audio indisponible pour le moment.')}
+}
 function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.SpeechSynthesisUtterance!=='function')return null;
- let voice=null;const pick=()=>{const vs=ss.getVoices()||[];const fr=vs.filter(v=>/^fr/i.test(v.lang));voice=fr.find(v=>/fr[-_]FR/i.test(v.lang)&&v.localService)||fr.find(v=>/fr[-_]FR/i.test(v.lang))||fr[0]||null};
+ let voice=null,frList=[];
+ const pick=()=>{const vs=ss.getVoices()||[];frList=vs.filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a));
+  const saved=LS.get('cap6:voiceName')||'';
+  voice=(saved&&frList.find(v=>v.name===saved))||frList[0]||null};
  pick();try{ss.addEventListener('voiceschanged',pick)}catch(e){}
  const parts=what=>{const arr=Array.isArray(what)?what.map(x=>typeof x==='string'?x:(x&&x.text)||''):[String(what)];const out=[];
   arr.forEach(t=>{String(t).split(/(?<=[.!?;:])\s+/).forEach(seg=>{seg=seg.trim();while(seg.length>180){let k=seg.lastIndexOf(',',180);if(k<60)k=seg.lastIndexOf(' ',180);if(k<1)k=180;out.push(seg.slice(0,k+1));seg=seg.slice(k+1).trim()}if(seg)out.push(seg)})});return out};
  let gen=0;
- return {web:true,stop(){gen++;try{ss.cancel()}catch(e){}return Promise.resolve()},
-  speak(what,opt){const my=++gen;try{ss.cancel()}catch(e){}const list=parts(what);const rate=(opt&&opt.rate)||0.85;
+ return {web:true,
+  voices(){pick();return frList},
+  getVoice(){pick();return voice?voice.name:''},
+  setVoice(name){LS.set('cap6:voiceName',name||'');pick()},
+  stop(){gen++;try{ss.cancel()}catch(e){}return Promise.resolve()},
+  speak(what,opt){const my=++gen;try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{ss.cancel()}catch(e){}const list=parts(what);const rate=(opt&&opt.rate)||0.85;
    return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){const e=new Error('stopped');e.code='stopped';rej(e);return}if(i>=list.length){res();return}
      const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=1;
      u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){const e=new Error('stopped');e.code='stopped';rej(e)}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
@@ -8142,32 +8166,42 @@ function dictDiff(c){
 function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),`Dictée · ${(LBY[q.l]||{}).t||'Français'}`),h('p',{class:'qtext'},'Écoute bien, puis écris la dictée.'));{const dp=q.pic||(typeof dictPic==='function'?dictPic(q.text):'');if(dp)card.append(h('div',{class:'hgpic',html:dp}))}
  const chunks=dictChunks(q.text);const sk=typedKey+'_step';if(Q[sk]==null)Q[sk]=0;
- if(!S.dictRate)S.dictRate=0.78;
- if(S.tts){const guide=h('div',{class:'card soft',id:'dictGuide',style:'padding:12px'});
+ if(!S.dictRate)S.dictRate=0.86;
+ const audUrl=dictAudioUrl(q);
+ if(S.tts||audUrl){const guide=h('div',{class:'card soft',id:'dictGuide',style:'padding:12px'});
   const drawGuide=()=>{const st=Math.max(0,Math.min(chunks.length-1,Q[sk]||0));const cur=chunks[st]||'';const words=cur.trim().split(/\s+/).filter(Boolean);const wc=words.length;
    const hintOut=h('span',{class:'small muted'});
-   const speeds=[['🐢 Lent',0.66],['🚶 Normal',0.86],['🐇 Rapide',1.04]];
+   const speeds=[['🐢 Lent',0.72],['🚶 Normal',0.88],['🐇 Rapide',1.06]];
+   const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];
+   const voiceRow=frVs.length>1?h('div',{class:'row',style:'gap:6px;align-items:center;flex-wrap:wrap'},
+    h('span',{class:'small muted'},'🗣️ Voix :'),
+    h('select',{style:'flex:1;min-width:140px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:.82rem',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix enregistrée !')}},
+     frVs.map(v=>h('option',{value:v.name,selected:S.tts.getVoice()===v.name||null},v.name.replace(/Microsoft |Google /i,'')))),
+    h('button',{type:'button',class:'btn ghost small',style:'min-height:30px;padding:3px 9px',onclick:()=>say('Bonjour, je suis prêt pour ta dictée !',S.dictRate)},'🔊 Tester')):null;
    guide.replaceChildren(
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
      h('b',null,`🎧 Dictée vocale guidée · Morceau ${st+1} / ${chunks.length}`),
-     h('span',{class:'pill info num'},`${wc} mot${wc>1?'s':''}`)),
+     h('span',{class:'row',style:'gap:4px'},audUrl?h('span',{class:'pill good'},'Audio HD'):null,h('span',{class:'pill info num'},`${wc} mot${wc>1?'s':''}`))),
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;align-items:center'},
      h('span',{class:'small muted'},'Vitesse :'),
-     ...speeds.map(([lb,rt])=>h('button',{type:'button',class:'btn small '+(Math.abs(S.dictRate-rt)<.05?'':'ghost'),style:'min-height:32px;padding:4px 10px',onclick:()=>{S.dictRate=rt;drawGuide()}},lb))),
-    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+     ...speeds.map(([lb,rt])=>h('button',{type:'button',class:'btn small '+(Math.abs(S.dictRate-rt)<.05?'':'ghost'),style:'min-height:32px;padding:4px 10px',onclick:()=>{S.dictRate=rt;if(S._dictAud)S._dictAud.playbackRate=rt;drawGuide()}},lb))),
+    voiceRow,
+    S.tts?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
      h('button',{type:'button',class:'btn orange small',onclick:()=>{const s=spoken(cur);say([{text:s},{text:s}],S.dictRate)}},'🔊 Écouter le morceau (×2)'),
      h('button',{type:'button',class:'btn ghost small',onclick:()=>say(words.map(w=>({text:w})),Math.max(0.62,S.dictRate-0.1))},'🔤 Mot par mot'),
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${words[0]}… »`}},'👁️ Indice')),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${words[0]}… »`}},'👁️ Indice')):null,
     hintOut,
-    h('div',{class:'row',style:'justify-content:space-between;gap:6px'},
+    S.tts?h('div',{class:'row',style:'justify-content:space-between;gap:6px'},
      h('button',{type:'button',class:'btn ghost small',disabled:st<=0||null,onclick:()=>{Q[sk]=st-1;drawGuide();say(spoken(chunks[Q[sk]]),S.dictRate)}},'← Précédent'),
-     h('button',{type:'button',class:'btn small',disabled:st>=chunks.length-1||null,onclick:()=>{Q[sk]=st+1;drawGuide();say([{text:spoken(chunks[Q[sk]])},{text:spoken(chunks[Q[sk]])}],S.dictRate)}},'Morceau suivant →')))};
+     h('button',{type:'button',class:'btn small',disabled:st>=chunks.length-1||null,onclick:()=>{Q[sk]=st+1;drawGuide();say([{text:spoken(chunks[Q[sk]])},{text:spoken(chunks[Q[sk]])}],S.dictRate)}},'Morceau suivant →')):null)};
   drawGuide();
-  card.append(h('p',{class:'small muted'},'1. Écoute tout le texte. 2. Avance morceau par morceau (ou mot par mot). 3. Écoute la relecture et corrige-toi.'),
-   h('div',{class:'row'},h('button',{class:'btn orange small',onclick:()=>say(q.text,S.dictRate)},'1. Écouter tout le texte'),h('button',{class:'btn ghost small',onclick:()=>S.tts&&S.tts.stop().catch(()=>{})},'Stop')),
+  card.append(h('p',{class:'small muted'},'1. Écoute tout le texte (audio naturel HD). 2. Avance morceau par morceau (ou mot par mot). 3. Écoute la relecture et corrige-toi.'),
+   h('div',{class:'row'},
+    h('button',{class:'btn orange small',onclick:()=>audUrl?playDictAudio(audUrl,S.dictRate,q.text):say(q.text,S.dictRate)},audUrl?'1. 🎧 Écouter tout le texte (Audio HD)':'1. Écouter tout le texte'),
+    h('button',{class:'btn ghost small',onclick:stopDictAudio},'Stop')),
    guide,
-   h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{Q[sk]=k;drawGuide();const s=spoken(c);say([{text:s},{text:s}],S.dictRate)}},`Morceau ${k+1}`))),
-   h('div',null,h('button',{class:'btn ghost small',onclick:()=>say(chunks.map(spoken).join(' '),S.dictRate)},'3. Relecture avec la ponctuation')))}
+   S.tts?h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{Q[sk]=k;drawGuide();const s=spoken(c);say([{text:s},{text:s}],S.dictRate)}},`Morceau ${k+1}`))):null,
+   S.tts?h('div',null,h('button',{class:'btn ghost small',onclick:()=>say(chunks.map(spoken).join(' '),S.dictRate)},'3. Relecture avec la ponctuation')):null)}
  else{const box=h('p',{class:'dict',hidden:true},q.text);card.append(h('div',{class:'fb hint'},h('p',null,'La lecture à voix haute n’est pas disponible sur cet appareil. Demande à un adulte de te lire la dictée lentement.'),
    h('div',null,h('button',{class:'btn ghost small',onclick:e=>{box.hidden=!box.hidden;e.target.textContent=box.hidden?'Afficher le texte pour l’adulte':'Masquer le texte'}},'Afficher le texte pour l’adulte')),box))}
  const ta=h('textarea',{id:'dictIn',rows:5,placeholder:'Écris la dictée ici…',spellcheck:'false',autocorrect:'off',autocapitalize:'sentences',disabled:done||null},Q[typedKey]||'');ta.oninput=()=>{Q[typedKey]=ta.value};
