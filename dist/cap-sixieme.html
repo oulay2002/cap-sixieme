@@ -3375,7 +3375,11 @@ function ecritureCard(){return h('section',{class:'card'},h('div',{class:'row',s
 /* ===== Tableau d'honneur hebdomadaire, Ligue & Statut WhatsApp ===== */
 const LEAGUES=[{id:'bronze',nom:'Ligue Bronze',ico:'🥉',min:0,col:'#B5733A'},{id:'argent',nom:'Ligue Argent',ico:'🥈',min:120,col:'#9AA6B2'},{id:'or',nom:'Ligue Or',ico:'🥇',min:260,col:'#D9A714'},{id:'diamant',nom:'Ligue Diamant',ico:'💎',min:450,col:'#1C76AE'},{id:'legende',nom:'Ligue Légende',ico:'👑',min:700,col:'#E8800F'}];
 function leagueOf(xp){let cur=LEAGUES[0],nxt=null;LEAGUES.forEach((l,i)=>{if(xp>=l.min){cur=l;nxt=LEAGUES[i+1]||null}});return{cur,nxt}}
-function shareWeeklyStatusPng(w){const lg=leagueOf(w.xp);const subs=[`${w.seances} séance${w.seances>1?'s':''}`,`${w.ok}/${w.n} justes`];if(w.best)subs.push(`Top : ${w.best.mat}`);
+/* Ligue sans humiliation : elle se fonde sur la meilleure semaine de l’enfant (son record) et ne descend donc jamais ; on ne se compare qu’à soi-même. */
+function weeksXp(){const m={};(S.jours||[]).filter(j=>j.fini&&j.date).forEach(j=>{const k=weekMon(j.date);m[k]=(m[k]||0)+(j.xp||0)});(S.entr||[]).filter(e=>e.date).forEach(e=>{const k=weekMon(e.date);m[k]=(m[k]||0)+(e.xp||0)});return m}
+function ligueRecord(w){const W=weeksXp();return Math.max((w&&w.xp)||0,0,...Object.values(W))}
+function ligueDe(w){return leagueOf(ligueRecord(w))}
+function shareWeeklyStatusPng(w){const lg=ligueDe(w);const subs=[`${w.seances} séance${w.seances>1?'s':''}`,`${w.ok}/${w.n} justes`];if(w.best)subs.push(`Top : ${w.best.mat}`);
  const wa=`🇨🇮 *Cap Sixième — Bilan de la semaine !*\n${lg.cur.ico} *${prenom()}* est en *${lg.cur.nom}* avec *${w.xp} ⭐* cette semaine !\n📚 ${subs.join(' · ')}\nPrépare le CEPE sur Cap Sixième 👇\n${publicBaseUrl()}`;
  shareCardPng({title:`${lg.cur.ico} ${lg.cur.nom} · ${prenom()}`,big:`${w.xp} ⭐`,sub:subs.join(' · '),badgeText:w.acc!=null?`${w.acc} % de réussite cette semaine !`:'En route vers le CEPE !',footer:'Cap Sixième · Tableau d’honneur CM2 Côte d’Ivoire',filename:`bilan-semaine-${w.mon}.png`,gold:lg.cur.id==='or'||lg.cur.id==='legende',waText:wa})}
 function weekMon(ds){const d=pYmd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
@@ -3384,15 +3388,22 @@ function weekStats(mon){const end=srAddDays(mon,6);const inW=ds=>ds&&ds>=mon&&ds
  const ans=stats().ans.filter(r=>inW(r.date));const g={};ans.forEach(r=>{const k=SEC_OF(r.m);const c=g[k]=g[k]||{n:0,s:0};c.n++;c.s+=r.ok});
  const best=Object.entries(g).filter(([k,c])=>c.n>=5).sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n)[0];
  return{mon,end,seances:js.length,entr:es.length,xp,n:ans.length,ok:ans.filter(r=>r.ok===1).length,acc:ans.length?Math.round(ans.reduce((a,r)=>a+r.ok,0)/ans.length*100):null,best:best?{mat:best[0],acc:Math.round(best[1].s/best[1].n*100)}:null,defis:es.filter(e=>e.lecon==='DEFI'&&e.score>=1).length}}
-function honneurCard(){const w=weekStats(weekMon(today())),pw=weekStats(srAddDays(weekMon(today()),-7));const lg=leagueOf(w.xp);
- const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('h3',null,'🏆 Ligue & Tableau d’honneur'),h('span',{class:'pill info'},`${lg.cur.ico} ${lg.cur.nom}`)));
- const pct=lg.nxt?Math.min(100,Math.round((w.xp-lg.cur.min)/Math.max(1,lg.nxt.min-lg.cur.min)*100)):100;
- sec.append(h('p',{class:'small muted',style:'margin:0'},`Semaine du ${shortDate(w.mon)} au ${shortDate(w.end)} · `,lg.nxt?`encore ${Math.max(0,lg.nxt.min-w.xp)} ⭐ pour ${lg.nxt.ico} ${lg.nxt.nom}`:'ligue maximale atteinte !'),
-  h('div',{class:'bar'+(lg.cur.id==='or'||lg.cur.id==='legende'?' orange':'')},h('i',{style:`width:${pct}%`})));
- if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},'Fais une séance, un quiz ou un jeu cette semaine pour monter dans la Ligue !'));return sec}
- const li=[];li.push(`⭐ ${w.xp} étoiles gagnées cette semaine`);li.push(`📚 ${w.seances} séance${w.seances>1?'s':''} et ${w.entr} entraînement${w.entr>1?'s':''}`);li.push(`✅ ${w.ok} bonnes réponses sur ${w.n}`);
- if(w.best)li.push(`🏅 Meilleure matière : ${w.best.mat} (${w.best.acc} %)`);if(w.defis)li.push(`🏆 ${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
- if(pw.acc!=null&&w.acc!=null)li.push(w.acc>pw.acc?`📈 Réussite en hausse : ${w.acc} % (contre ${pw.acc} % la semaine dernière)`:`📊 Réussite : ${w.acc} % (${pw.acc} % la semaine dernière)`);
+function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(srAddDays(mon,-7));const W=weeksXp();const rec=ligueRecord(w);const lg=leagueOf(rec);
+ const prev=[1,2,3,4].map(k=>W[srAddDays(mon,-7*k)]||0);const moy=Math.round(prev.reduce((x,y)=>x+y,0)/4);const recAvant=Math.max(0,...Object.entries(W).filter(([k])=>k!==mon).map(([,v])=>v));
+ const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('h3',null,'🏆 Ma ligue & mon tableau d’honneur'),h('span',{class:'pill info'},`${lg.cur.ico} ${lg.cur.nom}`)));
+ sec.append(h('p',{class:'small muted',style:'margin:0'},'Ta ligue ne descend jamais : elle récompense ta meilleure semaine. Ici, tu ne te compares qu’à toi-même.'));
+ if(lg.nxt){const pct=Math.min(100,Math.round(w.xp/lg.nxt.min*100));sec.append(h('p',{class:'small',style:'margin:6px 0 2px'},`Pour monter en ${lg.nxt.ico} ${lg.nxt.nom} : une semaine à ${lg.nxt.min} ⭐. Cette semaine : ${w.xp} ⭐.`),h('div',{class:'bar'},h('i',{style:`width:${Math.max(3,pct)}%`})))}
+ else sec.append(h('p',{class:'small',style:'margin:6px 0'},'👑 Tu as atteint la ligue la plus haute. Bravo !'));
+ if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},'Une nouvelle semaine commence : chaque séance, chaque quiz et chaque jeu te rapporte des étoiles ⭐'));return sec}
+ const li=[];
+ if(w.xp>recAvant&&recAvant>0)li.push(`🎉 Nouveau record personnel : ${w.xp} ⭐ cette semaine (ton ancien record : ${recAvant} ⭐) !`);
+ else if(moy>0&&w.xp>moy)li.push(`📈 ${w.xp} ⭐ cette semaine : c’est ${w.xp-moy} ⭐ de plus que ta moyenne habituelle !`);
+ else li.push(`⭐ ${w.xp} étoiles déjà gagnées cette semaine. Chaque séance compte !`);
+ li.push(`📚 ${w.seances} séance${w.seances>1?'s':''} et ${w.entr} entraînement${w.entr>1?'s':''}`);
+ li.push(`✅ ${w.ok} bonne${w.ok>1?'s':''} réponse${w.ok>1?'s':''} cette semaine`);
+ if(w.best)li.push(`🏅 Ta matière la plus solide : ${w.best.mat} (${w.best.acc} %)`);
+ if(w.defis)li.push(`🏆 ${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
+ if(pw.acc!=null&&w.acc!=null&&w.acc>pw.acc)li.push(`📈 Ta réussite progresse : ${w.acc} % (contre ${pw.acc} % la semaine dernière)`);
  sec.append(h('ul',{style:'margin:6px 0 10px;padding-left:4px;list-style:none'},li.map(t=>h('li',{style:'margin:4px 0'},t))),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{class:'btn orange small',onclick:()=>shareWeeklyStatusPng(w)},'📲 Bilan Statut WhatsApp (PNG)'),
@@ -3612,7 +3623,7 @@ async function claimDailyChest(){const q=questsState();if(!q.allDone||q.chest)re
  playSfx('chest');burstConfetti(95);floatPop('+50 ⭐ Coffre ouvert !');
  try{await Store.put('entrainements',today()+'-coffre-'+Date.now().toString(36),{date:today(),lecon:'COFFRE_JOUR',score:1,total:1,duree:0,xp:50,reponses:[],ts:Date.now()});toast('🎁 +50 étoiles ajoutées à ta cagnotte !')}catch(e){toast('Coffre ouvert !')}
  render()}
-function questsCard(){const q=questsState();const w=weekStats(weekMon(today()));const lg=leagueOf(w.xp);
+function questsCard(){const q=questsState();const w=weekStats(weekMon(today()));const lg=ligueDe(w);
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎯 Défis du jour & Coffre surprise'),
@@ -7293,7 +7304,7 @@ function startAmiDefi(mode,seed,incoming){const s=(seed>>>0)||((Date.now()^Math.
 function incomingDefiCard(){const d=S.pendingDefi;if(!d)return null;const modeLab=AMI_MODES[d.m]||AMI_MODES.MIX;
  const hasSc=d.sc!=null&&d.tot>0;
  return h('section',{class:'card',style:'border:2px solid var(--orange);background:var(--orange-soft)'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,`🤝 Défi reçu de ${d.n||'un ami'} !`),hasSc?h('span',{class:'pill warn num'},`À battre : ${nf(d.sc)}/${d.tot}`):null),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,`🤝 Défi reçu de ${d.n||'un ami'} !`),hasSc?h('span',{class:'pill warn num'},`Score de ${d.n||'ton ami'} : ${nf(d.sc)}/${d.tot}`):null),
   h('p',{class:'small'},`${modeLab}. Tu vas répondre exactement aux mêmes questions pour comparer vos résultats !`),
   h('div',{class:'row',style:'gap:8px'},
    h('button',{class:'btn orange',onclick:()=>startAmiDefi(d.m,d.s,d)},ico('bolt'),'Relever le défi'),
@@ -7319,8 +7330,8 @@ function resultShareCard(r){const d=r.doc,p=d.score/d.total;const dv=r.devoir;co
  let duel=null;
  if(r.defi&&r.defi.sc!=null&&r.defi.tot>0){const myP=d.score/d.total,hisP=r.defi.sc/r.defi.tot;
   const win=myP>hisP+1e-6,tie=Math.abs(myP-hisP)<=1e-6;
-  duel=h('div',{class:'fb '+(win?'good':tie?'hint':'bad')},
-   h('strong',null,win?`🏆 Tu as battu ${r.defi.n} !`:tie?`🤝 Égalité parfaite avec ${r.defi.n} !`:`💪 ${r.defi.n} garde l’avantage !`),
+  duel=h('div',{class:'fb '+(win?'good':'hint')},
+   h('strong',null,win?`🏆 Bravo, tu as fait mieux que ${r.defi.n} cette fois !`:tie?`🤝 Égalité parfaite avec ${r.defi.n} !`:`👏 Bien joué ! ${r.defi.n} a eu un peu plus cette fois. Une revanche ?`),
    h('p',null,`Toi : ${nf(d.score)}/${d.total} · ${r.defi.n} : ${nf(r.defi.sc)}/${r.defi.tot}.`))}
  return h('section',{class:'card'},
   h('h3',null,dv?'📲 Envoyer ma note au maître ou au parent':'📲 Partager et défier un ami'),
