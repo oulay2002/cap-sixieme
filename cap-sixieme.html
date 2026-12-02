@@ -2935,7 +2935,7 @@ function cbExamMode(){return !!LS.get('cap6:cbExam')}
 function cbQs(id,R){const P=plan(today());const fs=seen(FR,P.f);const fids=new Set(fs.map(l=>l.id));const qs=[];const add=f=>{for(let k=0;k<8;k++){let q=null;try{q=f()}catch(e){}if(q&&!qs.some(x=>x.p===q.p)){qs.push(q);return}}};
  if(id==='CEPEB_T'){const A=R.pick(SUJETS_FR);const sq=sujetFrQs(A,R);qs.push({p:'Lecture : '+esc(A.t),type:'lecture',title:A.t,text:A.text,l:A.l,m:'fr',at:'',e:'',nq:sq.length},...sq)}
  else if(id==='CEPEB_E'){qs.push(...cepeAemQs(R))}
- else if(id==='CEPEB_O'){add(()=>dictQ(R.pick(fs),R));for(let i=0;i<4;i++)add(()=>makeQ(LBY.ORTH,R))}
+ else if(id==='CEPEB_O'){qs.push(...sujetDictQs(R.pick(SUJETS_DICT),R))}
  else if(id==='CEPEB_FULL'){const ms=seen(MATHS,P.m),E=eveilPools(),cs=seen(EDHC,P.c);
   for(let i=0;i<2;i++)add(()=>gramQ(R,fids));for(let i=0;i<2;i++)add(()=>conjQ(R,fids));for(let i=0;i<2;i++)add(()=>vocQ(R,fids));
   for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.ss),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(E.hs),R));for(let i=0;i<2;i++)add(()=>makeQ(R.pick(cs),R));
@@ -4541,6 +4541,65 @@ function startSujetEdhc(id){const A=SUJETS_EDHC.find(a=>a.id===id);if(!A)return;
 function sujetsEdhcCard(){return h('section',{class:'card'},h('h3',null,'Sujets d’EDHC type CEPE'),h('p',{class:'small muted'},'1. Complète le texte avec les mots donnés. 2. Entoure la bonne réponse ou dis vrai ou faux. 3. Situation : identifie le problème, donne une conséquence, dis ce qu’il faut faire. 30 min.'),
  h('div',{class:'list'},SUJETS_EDHC.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETEDHC_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetEdhc(A.id)},best!=null?'Refaire':'Commencer'))})))}
+/* ===== Sujets d’orthographe type CEPE : une dictée, puis des questions qui portent sur cette dictée ===== */
+/* Question : [consigne, choix (le 1er est juste) ou null si réponse à écrire, explication, réponses acceptées si à écrire] */
+const SUJETS_DICT=[
+ {id:'SD1',t:'Dictée 1 · Le marché du samedi',l:'F1',
+  dict:'Le samedi matin, ma mère et moi allons au grand marché de Yopougon. Les commerçantes ont installé leurs étals depuis l’aube. On y trouve des tomates bien rouges, des aubergines violettes et des poissons fumés. Ma mère choisit les légumes avec soin et discute les prix. Quand le panier est plein, nous rentrons à la maison, fatiguées mais contentes. Ce soir, elle préparera une sauce graine que toute la famille aime.',
+  q:[['Dans « ma mère et moi allons », pourquoi le verbe se termine-t-il par -ons ?',['le sujet « ma mère et moi » équivaut à « nous »','le verbe est à l’infinitif','le sujet est « le marché »'],'Ma mère et moi = nous : nous allons.'],
+   ['Dans « Les commerçantes ont installé leurs étals », pourquoi « installé » ne s’accorde-t-il pas ?',['avec avoir, le participe ne s’accorde pas avec le sujet ; le COD est placé après','parce que « commerçantes » est masculin','parce que c’est un adjectif'],'Avec avoir, on accorde seulement avec un COD placé avant le verbe.'],
+   ['Pourquoi écrit-on « violettes » avec -es ?',['il s’accorde avec « aubergines », féminin pluriel','c’est un adjectif de couleur invariable','il s’accorde avec « tomates »'],'« Violet » est un adjectif : il s’accorde. Seuls les noms employés comme couleur (marron, orange) restent invariables.'],
+   ['Dans « Quand le panier est plein », « est » peut être remplacé par :',['était','et puis','ou'],'Est (verbe être) → était. Et (conjonction) → et puis.'],
+   ['Écris le verbe « préparer » au futur simple : « Ce soir, elle ___ une sauce graine. »',null,'Elle préparera : infinitif + a.',['préparera','elle préparera']],
+   ['Écris au pluriel : « un poisson fumé ».',null,'Des poissons fumés : le nom et l’adjectif prennent un s.',['des poissons fumés']]]},
+ {id:'SD2',t:'Dictée 2 · La pluie au village',l:'F7',
+  dict:'Depuis trois jours, la pluie tombe sans arrêt sur le village. Les chemins sont devenus glissants et les enfants restent à l’abri sous les vérandas. Les femmes ont rangé les sacs de cacao pour les protéger de l’eau. Au loin, la rivière gronde : elle a quitté son lit et inonde les champs. Grand-père regarde le ciel et soupire : « Si la pluie continue, les ignames pourriront. » Pourtant, chacun sait que cette eau nourrira la terre.',
+  q:[['Pourquoi « devenus » se termine-t-il par -us ?',['avec être, il s’accorde avec « les chemins », masculin pluriel','il s’accorde avec « jours »','il ne s’accorde jamais'],'Avec l’auxiliaire être, le participe passé s’accorde avec le sujet.'],
+   ['Dans « Les femmes ont rangé les sacs », pourquoi « rangé » reste-t-il invariable ?',['le COD « les sacs » est placé après le verbe avoir','le sujet est féminin','c’est un infinitif'],'Avec avoir, pas d’accord quand le COD est placé après.'],
+   ['Dans « elle a quitté son lit », « son » peut être remplacé par :',['mon','sont','étaient'],'Son (possessif) → mon. Sont (verbe être) → étaient.'],
+   ['Dans « les ignames pourriront », le verbe est au :',['futur simple','imparfait de l’indicatif','conditionnel présent'],'Pourrir au futur : ils pourriront.'],
+   ['Écris le verbe « tomber » à l’imparfait : « la pluie ___ sans arrêt ».',null,'La pluie tombait : terminaison -ait.',['tombait','la pluie tombait']],
+   ['Écris au singulier : « les chemins glissants ».',null,'Le chemin glissant.',['le chemin glissant']]]},
+ {id:'SD3',t:'Dictée 3 · La lettre de Fatou',l:'F4',
+  dict:'Chère grand-mère, je t’écris de Bouaké où je suis arrivée hier soir. Le voyage en car a duré cinq heures, mais je ne me suis pas ennuyée : j’ai lu deux contes et j’ai regardé défiler les champs d’anacardiers. Ma tante m’a accueillie avec un bon plat d’attiéké. Demain, mes cousins me feront visiter la ville. Je pense souvent à toi et à tes histoires du soir. Je t’embrasse très fort. Ta petite-fille, Fatou.',
+  q:[['Pourquoi écrit-on « arrivée » avec -ée ?',['avec être, il s’accorde avec « je », qui est une fille (Fatou)','il s’accorde avec « hier »','il s’écrit toujours ainsi'],'Je suis arrivée : le sujet est féminin singulier.'],
+   ['Dans « Ma tante m’a accueillie », pourquoi « accueillie » prend-il -ie ?',['le COD « m’ » (Fatou, une fille) est placé avant le verbe avoir','il s’accorde avec le sujet « ma tante »','c’est un infinitif'],'Avec avoir, le participe s’accorde avec le COD placé avant.'],
+   ['Dans « je t’écris de Bouaké où je suis arrivée », « où » indique :',['le lieu','un choix (ou bien)','le temps qu’il fait'],'Où (avec accent) indique le lieu ; ou (sans accent) = ou bien.'],
+   ['Dans « mes cousins me feront visiter la ville », « feront » est le verbe faire au :',['futur simple','présent de l’indicatif','conditionnel présent'],'Faire au futur : ils feront.'],
+   ['Écris le verbe « penser » au passé composé : « Je ___ souvent à toi. »',null,'J’ai pensé : auxiliaire avoir + participe passé.',['ai pensé','j’ai pensé']],
+   ['Écris au pluriel : « mon cousin ».',null,'Mes cousins.',['mes cousins']]]},
+ {id:'SD4',t:'Dictée 4 · Le match de l’école',l:'F10',
+  dict:'Hier après-midi, les élèves du CM2 ont affronté ceux du CM1 sur le terrain de l’école. Dès le coup d’envoi, les deux équipes se sont battues avec courage. À la mi-temps, le score était nul. Les supporters, assis sous les manguiers, chantaient et applaudissaient. À la dernière minute, Ibrahim a marqué un but magnifique. Les joueurs du CM2 ont porté leur capitaine sur leurs épaules. Le directeur a félicité les deux équipes pour leur esprit sportif.',
+  q:[['Dans « les deux équipes se sont battues », pourquoi « battues » prend-il -ues ?',['le verbe pronominal s’accorde ici avec « les deux équipes », féminin pluriel','il s’accorde avec « courage »','c’est un adjectif invariable'],'Les équipes se sont battues (l’une contre l’autre).'],
+   ['Dans « Les supporters, assis sous les manguiers », « assis » se rapporte à :',['supporters','manguiers','score'],'Ce sont les supporters qui sont assis.'],
+   ['Dans « ont porté leur capitaine sur leurs épaules », pourquoi « leur » puis « leurs » ?',['il y a un seul capitaine, mais plusieurs épaules','c’est une faute d’orthographe','« leur » ne prend jamais de s'],'Leur + nom singulier ; leurs + nom pluriel.'],
+   ['Les verbes « chantaient » et « applaudissaient » sont au temps :',['imparfait de l’indicatif','passé simple','présent de l’indicatif'],'Terminaison -aient : imparfait, 3e personne du pluriel.'],
+   ['Écris le verbe « marquer » au passé simple : « Ibrahim ___ un but magnifique. »',null,'Ibrahim marqua.',['marqua','ibrahim marqua']],
+   ['Écris au pluriel : « un but magnifique ».',null,'Des buts magnifiques.',['des buts magnifiques']]]},
+ {id:'SD5',t:'Dictée 5 · L’eau du puits',l:'F13',
+  dict:'Pourquoi faut-il faire bouillir l’eau du puits ? Parce qu’elle peut contenir des microbes invisibles qui causent des maladies graves comme le choléra. Ces microbes se multiplient dans les eaux sales et stagnantes. Quand on fait bouillir l’eau pendant quelques minutes, on les détruit. Ensuite, il faut la laisser refroidir et la conserver dans un récipient propre, fermé par un couvercle. Ainsi, toute la famille boit une eau saine et reste en bonne santé.',
+  q:[['Dans « Ces microbes se multiplient », pourquoi écrit-on « ces » ?',['c’est un déterminant démonstratif (ces microbes-là)','c’est un possessif (les siens)','c’est « c’est » (cela est)'],'Ces = ceux-là ; ses = les siens.'],
+   ['Pourquoi « stagnantes » prend-il -es ?',['il s’accorde avec « eaux », féminin pluriel','il s’accorde avec « microbes »','c’est un verbe conjugué'],'L’adjectif s’accorde avec le nom qu’il qualifie.'],
+   ['Dans « on les détruit », « les » remplace :',['les microbes','les eaux','les maladies'],'On détruit les microbes en faisant bouillir l’eau.'],
+   ['Dans « toute la famille », on écrit « toute » parce que :',['il s’accorde avec « famille », féminin singulier','c’est un adverbe invariable','il s’accorde avec « eau »'],'Toute la famille, tous les enfants.'],
+   ['Écris le verbe « boire » au présent : « Les enfants ___ une eau saine. »',null,'Ils boivent.',['boivent','les enfants boivent']],
+   ['Écris au pluriel : « une maladie grave ».',null,'Des maladies graves.',['des maladies graves']]]},
+ {id:'SD6',t:'Dictée 6 · Les conseils du maître',l:'F18',
+  dict:'Avant le jour du CEPE, écoutez bien mes conseils. Couchez-vous tôt la veille et prenez un bon petit-déjeuner. Arrivez à l’heure au centre d’examen avec votre convocation et vos stylos. Pendant l’épreuve, lisez chaque consigne deux fois avant de répondre. Ne restez pas bloqués sur une question difficile : passez à la suivante et revenez-y plus tard. À la fin, relisez votre copie pour corriger les fautes. Je suis sûr que vous réussirez.',
+  q:[['Les verbes « couchez-vous », « prenez » et « arrivez » sont au :',['présent de l’impératif','présent de l’indicatif','futur simple'],'Ce sont des conseils, sans pronom sujet : impératif.'],
+   ['Dans « Ne restez pas bloqués », pourquoi « bloqués » prend-il -s ?',['il s’accorde avec « vous », les élèves (masculin pluriel)','il s’accorde avec « question »','c’est un infinitif'],'Vous (les élèves) restez bloqués.'],
+   ['Dans « revenez-y », « y » remplace :',['à cette question','le centre d’examen','la copie'],'Revenez à cette question plus tard.'],
+   ['Dans « votre convocation et vos stylos », pourquoi « vos » prend-il un s ?',['« stylos » est au pluriel','« convocation » est au pluriel','« vos » prend toujours un s'],'Votre + nom singulier ; vos + nom pluriel.'],
+   ['Écris le verbe « réussir » au futur simple : « Vous ___ le CEPE. »',null,'Vous réussirez.',['réussirez','vous réussirez']],
+   ['Mets à l’impératif, 2e personne du singulier : « Relisez votre copie » → « ___ ta copie ».',null,'Relire (3e groupe) à l’impératif : relis, relisons, relisez. Donc : relis ta copie.',['relis','relis ta copie']]]}];
+function sujetDictQs(A,R){const box=`<details class="ltext"><summary>Relire la dictée</summary><p>${esc(A.dict)}</p></details>`;
+ const qs=[{p:'Dictée : '+esc(A.dict),type:'dictee',text:A.dict,l:A.l,m:'fr',at:A.dict,e:''}];
+ A.q.forEach(([qq,ch,e,acc])=>{const p=`${box}<b>Questions sur la dictée</b> · ${esc(qq)}`;
+  qs.push(ch?{p,type:'qcm',a:ch[0],at:ch[0],ch:R.shuffle(ch.slice()),e,l:'ORTH',m:'fr'}:{p,type:'conj',acc,a:acc[0],at:acc[0],u:'',e,h:'Écris seulement ce qui est demandé.',l:'ORTH',m:'fr'})});return qs}
+function startSujetDict(id){const A=SUJETS_DICT.find(a=>a.id===id);if(!A)return;launchQuiz('SUJETDICT_'+id,sujetDictQs(A,newRng()));if(S.quiz){S.quiz.deadline=Date.now()+45*60000;S.quiz.cbTitle='Orthographe · '+A.t;saveDraft();render()}}
+function sujetsDictCard(){return h('section',{class:'card'},h('h3',null,'Dictées type CEPE'),h('p',{class:'small muted'},'Comme à l’épreuve d’orthographe : une dictée de 70 à 80 mots, puis 6 questions sur cette dictée (accords, homophones, conjugaison, pluriel). 45 min.'),
+ h('div',{class:'list'},SUJETS_DICT.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETDICT_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
+  return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetDict(A.id)},best!=null?'Refaire':'Commencer'))})))}
 function annalesCard(){return h('section',{class:'card'},h('h3',null,'Annales du CEPE'),h('p',{class:'small muted'},'Des sujets complets comme à l’examen : un texte avec ses questions, puis un problème. 1 heure, en conditions réelles.'),
  h('div',{class:'list'},ANNALES.map(A=>{const l=S.entr.filter(e=>e.lecon==='ANNALE_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startAnnale(A.id)},best!=null?'Refaire':'Commencer'))})))}
@@ -6788,7 +6847,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
+  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
  }else if(tab==='aventure'){
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,routeCard,albumCard);
  }else if(tab==='jeux'){
