@@ -3457,6 +3457,42 @@ function ecranCard(){const c=ecranCfg();const msg=h('span',{class:'small muted'}
    sel('Pause du cerveau après','pause',[[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes'],[0,'Jamais']]),
    sel('Pas d’utilisation après','soir',[['','Aucune heure limite'],['20:00','20 h'],['20:30','20 h 30'],['21:00','21 h'],['22:00','22 h']])),msg)}
 {const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{w.append(ecranCard())}catch(e){}return w}}
+/* ===== Rappels doux à l’heure choisie par le parent : agenda du téléphone (fiable, sans serveur) + notification quand l’app est ouverte ===== */
+/* Un seul rappel par jour, jamais après 19 h 30, et pas de notification si la séance du jour est déjà faite. Aucune donnée personnelle dans le texte. */
+const RAPPEL_HEURES=['07:00','12:30','13:00','15:00','16:00','16:30','17:00','17:30','18:00','18:30','19:00','19:30'];
+const RAPPEL_TXT={titre:'🐘 Cap Sixième : la séance du jour avec Zézé',corps:'Zézé t’attend pour ta séance de 15 minutes. Si elle est déjà faite : bravo !'};
+const APP_URL=/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/[^/]*$/,''):'https://oulay2002.github.io/cap-sixieme/';
+function rappelCfg(){return Object.assign({h:'',jours:'semaine'},LS.get('cap6:rappelCfg')||{})}
+function rappelJourOk(d,cfg){const w=d.getDay();return cfg.jours==='tous'||(w>=1&&w<=5)}
+function rappelDebut(cfg){const [hh,mm]=cfg.h.split(':').map(Number);const d=new Date();d.setSeconds(0,0);d.setHours(hh,mm);if(d<=new Date())d.setDate(d.getDate()+1);let k=0;while(!rappelJourOk(d,cfg)&&k++<7)d.setDate(d.getDate()+1);return d}
+const rpStamp=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+const rpRule=cfg=>cfg.jours==='tous'?'RRULE:FREQ=DAILY':'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+function rappelICS(cfg){const d=rappelDebut(cfg),f=new Date(d.getTime()+15*60000),now=new Date();const esc2=s=>String(s).replace(/\\/g,'\\\\').replace(/,/g,'\\,').replace(/;/g,'\\;');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cap Sixieme//Rappel doux//FR','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:cap6-rappel-${Date.now()}@cap-sixieme`,`DTSTAMP:${now.toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z')}`,`DTSTART:${rpStamp(d)}`,`DTEND:${rpStamp(f)}`,rpRule(cfg),
+  `SUMMARY:${esc2(RAPPEL_TXT.titre)}`,`DESCRIPTION:${esc2(RAPPEL_TXT.corps+' '+APP_URL)}`,`URL:${APP_URL}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${esc2('C’est l’heure de ta séance avec Zézé !')}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n'}
+function rappelGoogleURL(cfg){const d=rappelDebut(cfg),f=new Date(d.getTime()+15*60000);let tz='Africa/Abidjan';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
+ const q=new URLSearchParams({action:'TEMPLATE',text:RAPPEL_TXT.titre,details:RAPPEL_TXT.corps+' '+APP_URL,dates:`${rpStamp(d)}/${rpStamp(f)}`,recur:rpRule(cfg),ctz:tz});return 'https://calendar.google.com/calendar/render?'+q.toString()}
+function rappelDownload(cfg,msg){try{const url=URL.createObjectURL(new Blob([rappelICS(cfg)],{type:'text/calendar'}));const a=h('a',{href:url,download:'rappel-cap-sixieme.ics',style:'display:none'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);
+ msg.textContent='Fichier « rappel-cap-sixieme.ics » téléchargé : ouvre-le pour l’ajouter à l’agenda du téléphone.'}catch(e){msg.textContent='Téléchargement impossible sur cet appareil.'}}
+function rappelPermLabel(){if(!('Notification' in window))return 'Les notifications ne sont pas disponibles sur ce navigateur.';return Notification.permission==='granted'?'✅ Notifications autorisées sur cet appareil.':Notification.permission==='denied'?'🚫 Notifications refusées : on peut les réactiver dans les réglages du navigateur.':'Notifications pas encore autorisées sur cet appareil.'}
+function rappelCard(){const cfg=rappelCfg();const msg=h('p',{class:'small muted',style:'margin:6px 0 0'});
+ const set=(k,v)=>{LS.set('cap6:rappelCfg',Object.assign({},LS.get('cap6:rappelCfg')||{},{[k]:v}));render()};
+ const parts=[h('div',{class:'grid2'},
+  h('div',{class:'field'},h('label',null,'Heure du rappel'),h('select',{onchange:e=>set('h',e.target.value)},[['','Pas de rappel'],...RAPPEL_HEURES.map(x=>[x,`${+x.slice(0,2)} h${x.slice(3)==='00'?'':' '+x.slice(3)}`])].map(([v,l])=>h('option',{value:v,selected:cfg.h===v||null},l)))),
+  h('div',{class:'field'},h('label',null,'Jours'),h('select',{onchange:e=>set('jours',e.target.value)},[['semaine','Du lundi au vendredi'],['tous','Tous les jours']].map(([v,l])=>h('option',{value:v,selected:cfg.jours===v||null},l)))))];
+ if(cfg.h){parts.push(h('p',{class:'small',style:'margin:8px 0 4px;font-weight:700'},'1. Le plus fiable : l’ajouter à l’agenda de votre téléphone'),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('a',{class:'btn small',href:rappelGoogleURL(cfg),target:'_blank',rel:'noopener'},'📅 Google Agenda (Android)'),h('button',{class:'btn small ghost',onclick:()=>rappelDownload(cfg,msg)},'🗓️ Fichier agenda (.ics) : iPhone, Samsung, Outlook')),
+   h('p',{class:'small',style:'margin:10px 0 4px;font-weight:700'},'2. En plus : une notification quand l’app est ouverte'),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},('Notification' in window)&&Notification.permission==='default'?h('button',{class:'btn small ghost',onclick:async()=>{try{await Notification.requestPermission()}catch(e){}render()}},'🔔 Autoriser les notifications'):null,h('span',{class:'small muted'},rappelPermLabel())))}
+ return h('section',{class:'card'},h('h3',null,'🔔 Rappel doux'),h('p',{class:'small muted'},'Un seul rappel par jour, à l’heure que vous choisissez (jamais après 19 h 30). Le texte est bienveillant et ne contient aucune donnée personnelle. Pas de notification si la séance du jour est déjà faite.'),...parts,msg)}
+function rappelTick(){try{const cfg=rappelCfg();if(!cfg.h||!S||S.booting)return;const now=new Date(),ds=today();if(!rappelJourOk(now,cfg)||LS.get(ecranK('rappelVu'))===ds)return;
+ const [hh,mm]=cfg.h.split(':').map(Number);const t=new Date();t.setHours(hh,mm,0,0);if(now<t||now-t>90*60000)return;
+ if((S.jours||[]).some(j=>j.date===ds&&j.fini))return;LS.set(ecranK('rappelVu'),ds);
+ if(document.visibilityState==='visible'){toast('🔔 C’est l’heure de ta séance avec Zézé !');return}
+ if(('Notification' in window)&&Notification.permission==='granted'){const opt={body:RAPPEL_TXT.corps,icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'cap6-rappel'};
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification(RAPPEL_TXT.titre,opt)).catch(()=>{try{new Notification(RAPPEL_TXT.titre,opt)}catch(e){}});else new Notification(RAPPEL_TXT.titre,opt)}}catch(e){}}
+setInterval(rappelTick,60000);setTimeout(rappelTick,6000);
+{const _db6=dashboard;dashboard=function(wrap){const w=_db6(wrap);try{w.append(rappelCard())}catch(e){}return w}}
 
 /* ===== « Pourquoi ? » : l'aide IA explique une erreur pas à pas ===== */
 function whyBox(q){if(!S.sample)return null;const box=h('div',{style:'margin-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start'});if(q.m==='maths')box.append(h('button',{class:'btn orange small',onclick:()=>openTutorChat(q)},'🧑‍🏫 Refaire avec le tuteur, pas à pas'));const out=h('div',{class:'small',style:'white-space:pre-wrap;margin-top:6px'});

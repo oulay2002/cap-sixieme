@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v26';
+const CACHE_NAME = 'cap6-offline-v27';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -229,5 +229,15 @@ self.addEventListener('fetch', (event) => {
     } catch (e) {
       return new Response('', { status: 404 });
     }
+  })());
+});
+
+/* Rappel doux : toucher la notification ouvre (ou ramène au premier plan) l’application */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow('./cap-sixieme.html');
   })());
 });
