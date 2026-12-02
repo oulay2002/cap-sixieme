@@ -3340,6 +3340,66 @@ function goalCard(){const t=pYmd(today()),c=pYmd(cepeDate());const days=Math.rou
   h('p',{class:'small'},h('b',null,`Ton objectif : ${nf(obj)}/20`),lv?` · ton niveau actuel : ${nf(Math.round(lv.n*10)/10)}/20 (${lv.src})`:' · passe un mini-CEPE complet ou un CEPE blanc pour mesurer ton niveau.'),
   lv?h('div',{style:'height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:6px 0'},h('div',{style:`height:100%;width:${pct}%;background:${lv.n>=obj?'var(--good)':'var(--orange)'};border-radius:99px`})):null,
   lv?h('p',{class:'small muted'},lv.n>=obj?'Objectif atteint ! Garde ce niveau jusqu’au jour J.':`Encore ${nf(Math.round((obj-lv.n)*10)/10)} point${obj-lv.n>1?'s':''} sur 20 pour atteindre ton objectif.`):null)}
+function cepeReadiness(){
+ const st=stats(),P=plan(today());
+ const cats=[
+  ['maths','🔢 Maths',l=>l.m==='maths'],
+  ['fr','📖 Français',l=>l.m==='fr'],
+  ['eveil','🔬 Éveil (Sci & H-G)',l=>l.m==='sciences'||l.m==='histoire'||l.m==='geo'],
+  ['edhc','🤝 EDHC',l=>l.m==='edhc']
+ ];
+ const bySubj=cats.map(([k,lab,fn])=>{
+  let n=0,s=0;
+  Object.entries(st.by).forEach(([id,b])=>{const l=LBY[id];if(l&&fn(l)){n+=b.n;s+=b.s}});
+  const pct=n>=3?Math.round(s/n*100):null;
+  const note=pct!=null?Math.round(pct*0.2*2)/2:null;
+  return{k,lab,n,pct,note};
+ });
+ const known=bySubj.filter(x=>x.pct!=null);
+ const globalPct=known.length?Math.round(known.reduce((a,x)=>a+x.pct,0)/known.length):null;
+ const globalNote=globalPct!=null?Math.round(globalPct*0.2*2)/2:null;
+ const seenAll=[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c),...OPSL,ORTHL,GRAML,CONJL,VOCL].filter(Boolean);
+ const weak=seenAll.map(l=>{const b=st.by[l.id];const rate=b&&b.n>=2?b.s/b.n:null;return{l,n:b?b.n:0,rate}})
+  .filter(x=>x.rate!=null&&x.rate<0.85).sort((a,b)=>a.rate-b.rate||b.n-a.n).slice(0,3);
+ const prio=weak.length?weak:[P.m,P.f,P.e].filter(Boolean).map(l=>({l,n:0,rate:null}));
+ return{bySubj,globalPct,globalNote,prio};
+}
+function startCoachPlan(){
+ const r=cepeReadiness();const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);
+ const qs=[];
+ r.prio.forEach(item=>{
+  let added=0,g=0;
+  while(added<3&&g++<25){
+   let q=null;try{q=makeQ(item.l,R)}catch(e){}
+   if(q&&!qs.some(x=>x.p===q.p)){qs.push(q);added++}
+  }
+ });
+ if(!qs.length){toast('Commence par ta séance du jour !');return}
+ S.quiz={mode:'entr',lecon:'COACH_CEPE',date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};
+ S.route='aujourdhui';render();window.scrollTo(0,0);
+}
+function coachCepeCard(){
+ const r=cepeReadiness();
+ const pillCls=r.globalPct==null?'info':r.globalPct>=75?'good':r.globalPct>=55?'warn':'bad';
+ const pillTxt=r.globalPct==null?'Diagnostic en cours':`Prêt à ${r.globalPct} % · ~${nf(r.globalNote)}/20`;
+ return h('section',{class:'card',style:'border:2px solid var(--green)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'🧠 Coach CEPE adaptatif'),
+   h('span',{class:'pill '+pillCls+' num'},pillTxt)),
+  h('p',{class:'small muted'},'Ton tableau de bord de préparation par matière et tes 3 priorités automatiques du moment.'),
+  h('div',{style:'display:flex;flex-direction:column;gap:8px'},r.bySubj.map(x=>
+   h('div',null,
+    h('div',{class:'row',style:'justify-content:space-between;font-size:.86rem'},
+     h('span',null,x.lab),
+     h('span',{class:'num',style:'font-weight:700'},x.pct==null?'Pas encore mesuré':`${x.pct} % (~${nf(x.note)}/20)`)),
+    h('div',{class:'bar'+(x.pct!=null&&x.pct<60?' orange':'')},h('i',{style:`width:${x.pct==null?8:x.pct}%`}))))),
+  h('div',{class:'card soft',style:'padding:10px 12px;gap:6px'},
+   h('b',{class:'small'},'🎯 Tes 3 priorités à renforcer maintenant :'),
+   ...r.prio.map(x=>h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
+    h('span',{class:'small'},x.l.t,x.rate!=null?h('span',{class:'pill '+(x.rate<0.55?'bad':'warn'),style:'margin-left:6px'},Math.round(x.rate*100)+' %'):h('span',{class:'pill info',style:'margin-left:6px'},'À travailler')),
+    h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 10px',onclick:()=>{playSfx('tap');startPractice(x.l.id)}},'Réviser')))),
+  h('div',{class:'row'},
+   h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');startCoachPlan()}},'🚀 Lancer ma séance Coach CEPE (9 questions)')))}
 function goalSettingsCard(){const p=S.profil||{};const d=h('input',{id:'gDate',type:'date',value:cepeDate()});const o=h('select',{id:'gObj'},[10,11,12,13,14,15,16,17,18].map(v=>h('option',{value:v,selected:v===cepeObj()||null},v+'/20')));const msg=h('span',{class:'small muted'});
  return h('section',{class:'card'},h('h3',null,'Date du CEPE et objectif'),h('p',{class:'small muted'},'La date officielle du CEPE est annoncée par la DECO. La date proposée par défaut (mi-mai) est une estimation : ajustez-la dès qu’elle est connue.'),
   h('div',{class:'grid2'},fld('Date du CEPE','gDate',d),fld('Objectif de note (sur 20)','gObj',o)),
@@ -5442,28 +5502,34 @@ const AV_SHOP=[
  {id:'bg_galaxie',type:'bg',em:'🚀',sw:'#7C3AED',lab:'Univers Galaxie',desc:'Station spatiale violette & planètes',prix:400},
  {id:'cartable',type:'acc',em:'🎒',sw:'#1C76AE',lab:'Cartable',desc:'Accessoire pour ton avatar',prix:150},
  {id:'ballon',type:'acc',em:'⚽',sw:'#13251B',lab:'Ballon',desc:'Accessoire pour ton avatar',prix:250},
- {id:'tenue_drapeau',type:'tenue',em:'👕',sw:'#F77F00',lab:'Maillot orange-blanc-vert',desc:'Tenue pour ton avatar',prix:500}
+ {id:'tenue_drapeau',type:'tenue',em:'👕',sw:'#F77F00',lab:'Maillot orange-blanc-vert',desc:'Tenue pour ton avatar',prix:500},
+ {id:'zz_lunettes',type:'zeze',em:'🤓',sw:'#1D4ED8',lab:'Lunettes de savant (Zézé)',desc:'Accessoire porté par ton ami Zézé',prix:180},
+ {id:'zz_echarpe',type:'zeze',em:'🧣',sw:'#F77F00',lab:'Écharpe ivoirienne (Zézé)',desc:'Écharpe orange-blanc-vert pour Zézé',prix:220},
+ {id:'zz_cape',type:'zeze',em:'🦸',sw:'#DC2626',lab:'Cape de super-héros (Zézé)',desc:'Cape héroïque pour Zézé',prix:300},
+ {id:'zz_couronne',type:'zeze',em:'👑',sw:'#D9A714',lab:'Couronne d’or (Zézé)',desc:'Couronne royale pour Zézé',prix:450}
 ];
 const WORLD_IDS=new Set(AV_SHOP.filter(x=>x.type==='bg').map(x=>x.id));
 function applyWorld(){try{const w=(S&&S.avatar&&S.avatar.bg)||'';if(WORLD_IDS.has(w))document.documentElement.dataset.world=w;else delete document.documentElement.dataset.world}catch(e){}}
 function avShopSpent(){const a=S.avatar||{};return (Array.isArray(a.achats)?a.achats:[]).reduce((s,id)=>{const it=AV_SHOP.find(x=>x.id===id);return s+(it?it.prix:0)},0)}
 function shopCard(){const a=Object.assign({},S.avatar||{});const ach=Array.isArray(a.achats)?a.achats:[];const cag=cagnotte();
  const save=async n=>{S.avatar=n;applyWorld();render();try{await Store.put('config','avatar',n)}catch(e){toast('Enregistrement impossible.')}};
- const rowFor=it=>{const has=ach.includes(it.id);const on=(it.type==='bg'&&a.bg===it.id)||(it.type==='acc'&&a.acc===it.id)||(it.type==='tenue'&&a.tenue===it.id);
+ const rowFor=it=>{const has=ach.includes(it.id);const on=(it.type==='bg'&&a.bg===it.id)||(it.type==='acc'&&a.acc===it.id)||(it.type==='tenue'&&a.tenue===it.id)||(it.type==='zeze'&&a.zezeAcc===it.id);
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:10px'},
    h('div',{class:'row',style:'gap:10px;align-items:center;flex:1;min-width:180px'},
     h('span',{class:'world-dot',style:`background:${it.sw};color:#fff`,'aria-hidden':'true'},it.em||'✨'),
     h('div',{style:'display:flex;flex-direction:column;gap:2px;min-width:0'},
      h('span',{style:'font-weight:700'},it.lab,on?h('span',{class:'pill good',style:'margin-left:6px;font-size:.7rem'},'Actif'):null),
      h('span',{class:'small muted'},(it.desc?it.desc+' · ':'')+(has?'acheté':`${it.prix} ⭐`)))),
-   has?h('button',{class:'btn small '+(on?'':'ghost'),onclick:()=>{const n=Object.assign({},avGet(),S.avatar||{});if(it.type==='bg')n.bg=on?'':it.id;else if(it.type==='acc')n.acc=on?'':it.id;else n.tenue=on?'#0D7A4D':it.id;playSfx('tap');save(n);if(it.type==='bg')toast(on?'Décor par défaut rétabli !':`${it.lab} activé dans tout ton espace !`)}},on?'Retirer':'Activer')
-   :h('button',{class:'btn small '+(cag>=it.prix?'orange':'ghost'),disabled:cag<it.prix||null,onclick:()=>{if(cagnotte()<it.prix)return;const n=Object.assign({},avGet(),S.avatar||{});n.achats=ach.concat([it.id]);if(it.type==='bg')n.bg=it.id;else if(it.type==='acc')n.acc=it.id;else n.tenue=it.id;playSfx('win');burstConfetti(70);floatPop((it.em||'🎁')+' '+it.lab+' !');save(n);toast(it.type==='bg'?`${it.lab} activé dans tout ton espace !`:`${it.lab} acheté !`)}},cag>=it.prix?'Acheter':'🔒 '+it.prix+' ⭐'))};
- const worlds=AV_SHOP.filter(x=>x.type==='bg'),items=AV_SHOP.filter(x=>x.type!=='bg');
+   has?h('button',{class:'btn small '+(on?'':'ghost'),onclick:()=>{const n=Object.assign({},avGet(),S.avatar||{});if(it.type==='bg')n.bg=on?'':it.id;else if(it.type==='acc')n.acc=on?'':it.id;else if(it.type==='zeze')n.zezeAcc=on?'':it.id;else n.tenue=on?'#0D7A4D':it.id;playSfx('tap');save(n);if(it.type==='bg')toast(on?'Décor par défaut rétabli !':`${it.lab} activé dans tout ton espace !`);else if(it.type==='zeze')toast(on?'Accessoire retiré à Zézé.':`Zézé porte maintenant : ${it.lab} ! 🐘`)}},on?'Retirer':'Activer')
+   :h('button',{class:'btn small '+(cag>=it.prix?'orange':'ghost'),disabled:cag<it.prix||null,onclick:()=>{if(cagnotte()<it.prix)return;const n=Object.assign({},avGet(),S.avatar||{});n.achats=ach.concat([it.id]);if(it.type==='bg')n.bg=it.id;else if(it.type==='acc')n.acc=it.id;else if(it.type==='zeze')n.zezeAcc=it.id;else n.tenue=it.id;playSfx('win');burstConfetti(70);floatPop((it.em||'🎁')+' '+it.lab+' !');save(n);toast(it.type==='bg'?`${it.lab} activé dans tout ton espace !`:it.type==='zeze'?`Zézé adore son nouvel accessoire ! 🐘💕`:`${it.lab} acheté !`)}},cag>=it.prix?'Acheter':'🔒 '+it.prix+' ⭐'))};
+ const worlds=AV_SHOP.filter(x=>x.type==='bg'),zzItems=AV_SHOP.filter(x=>x.type==='zeze'),items=AV_SHOP.filter(x=>x.type==='acc'||x.type==='tenue');
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'✨ Boutique d’étoiles (Univers & Avatar)'),h('span',{class:'pill info num'},`⭐ ${cag}`)),
-  h('p',{class:'small muted'},'Transforme tout ton espace de travail (fond, couleurs, carte du jour et avatar) avec tes étoiles ! Un achat est définitif : tes étoiles servent aussi aux récompenses de tes parents.'),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'✨ Boutique d’étoiles (Univers, Zézé & Avatar)'),h('span',{class:'pill info num'},`⭐ ${cag}`)),
+  h('p',{class:'small muted'},'Transforme ton espace de travail, habille ton compagnon Zézé et personnalise ton avatar avec tes étoiles ! Un achat est définitif : tes étoiles servent aussi aux récompenses de tes parents.'),
   h('h4',{style:'margin:6px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🌍 Univers de ton espace de travail'),
   h('div',{class:'list'},worlds.map(rowFor)),
+  h('h4',{style:'margin:10px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🐘 Accessoires pour ton ami Zézé'),
+  h('div',{class:'list'},zzItems.map(rowFor)),
   h('h4',{style:'margin:10px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🎒 Objets & tenue de l’avatar'),
   h('div',{class:'list'},items.map(rowFor)))}
 
@@ -5505,12 +5571,97 @@ function openRapport(){const old=document.getElementById('rapportView');if(old)o
  @media print{body>*:not(#rapportView){display:none!important}#rapportView{position:static;padding:0}#rapportView .bar{display:none}}</style><div class="bar"><button data-p>Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>${rapportHTML()}`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}})}
 function rapportCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Rapport pour l’enseignante'),h('p',{class:'small muted'},'Les notes du CEPE blanc, des mini-CEPE et des annales, les difficultés et une zone d’observations, à imprimer.')),h('button',{class:'btn ghost',onclick:openRapport},'Voir le rapport')))}
+function weeklyParentSummary(){
+ const st=stats(),t0=pYmd(today()),cut=srAddDays(today(),-6);
+ const j7=S.jours.filter(j=>j.fini&&j.date>=cut);
+ const ans7=st.ans.filter(r=>r.date>=cut);
+ const ok7=ans7.reduce((s,r)=>s+r.ok,0),pct7=ans7.length?Math.round(ok7/ans7.length*100):null;
+ const rd=cepeReadiness();
+ const forts=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=3&&b.s/b.n>=0.75)
+  .sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n).slice(0,2).map(([id,b])=>`${LBY[id].t} (${Math.round(b.s/b.n*100)} %)`);
+ const prio=rd.prio[0]?rd.prio[0].l.t:'Révision générale CM2';
+ const errs7=ans7.filter(r=>r.ok<1).slice(-12);
+ const wa=[
+  `🇨🇮 *Cap Sixième — Bilan hebdomadaire de ${prenom()}*`,
+  `📅 7 derniers jours : *${j7.length} séance${j7.length>1?'s':''}* · Série : *${st.cur} j*`+(pct7!=null?` · Réussite : *${pct7} %*`:''),
+  rd.globalNote!=null?`🎓 Niveau estimé CEPE : *${nf(rd.globalNote)}/20* (${rd.globalPct} %)`:'🎓 Niveau estimé CEPE : en cours d’évaluation',
+  forts.length?`✅ Points forts : ${forts.join(' ; ')}`:'✅ Points forts : démarrage régulier',
+  `🎯 Priorité à revoir ce week-end : *${prio}*`,
+  `⭐ Cagnotte actuelle : ${cagnotte()} étoiles`
+ ].join('\n');
+ return{j7:j7.length,pct7,rd,forts,prio,errs7,wa};
+}
+function openWeeklyErrorsPrint(){
+ const s=weeklyParentSummary();const old=document.getElementById('weeklyErrView');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='weeklyErrView';
+ const rows=s.errs7.length?s.errs7.map(e=>`<tr><td>${esc((LBY[e.l]||{}).t||'CM2')}</td><td>${esc(e.q||'')}</td><td><b>${esc(e.c||'')}</b></td></tr>`).join('')
+  :'<tr><td colspan="3">Aucune erreur enregistrée ces 7 derniers jours — bravo !</td></tr>';
+ ov.innerHTML=`<style>#weeklyErrView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#weeklyErrView .bar{display:flex;gap:8px;justify-content:flex-end;max-width:760px;margin:0 auto 10px}#weeklyErrView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#weeklyErrView .bar button.g{background:#fff;color:#0D7A4D}#weeklyErrView .rp{max-width:760px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.4}#weeklyErrView table{width:100%;border-collapse:collapse;margin-top:10px}#weeklyErrView th,#weeklyErrView td{border:1px solid #ccc;padding:6px;text-align:left;font-size:.9rem}@media print{body>*:not(#weeklyErrView){display:none!important}#weeklyErrView{position:static;padding:0}#weeklyErrView .bar{display:none}}</style><div class="bar"><button data-p>Imprimer / PDF</button><button class="g" data-c>Fermer</button></div><div class="rp"><h1>Fiche de révision du week-end — ${esc(prenom())}</h1><p>Priorité recommandée : <b>${esc(s.prio)}</b> · ${new Date().toLocaleDateString('fr-FR')}</p><table><tr><th>Leçon</th><th>Question</th><th>Bonne réponse</th></tr>${rows}</table></div>`;
+ document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}});
+}
+function weeklyWaCard(){
+ const s=weeklyParentSummary();
+ return h('section',{class:'card',style:'border:2px solid var(--green)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'📲 Suivi WhatsApp hebdomadaire (1 clic)'),
+   h('span',{class:'pill info num'},`${s.j7} séance${s.j7>1?'s':''} / 7 j`)),
+  h('p',{class:'small muted'},'Résumé prêt à partager entre parents ou avec l’enseignant(e), plus la fiche imprimable des erreurs de la semaine.'),
+  h('pre',{class:'small',style:'margin:0;white-space:pre-wrap;background:var(--surface-2);padding:10px 12px;border-radius:12px;font-family:inherit;line-height:1.45'},s.wa),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn orange',onclick:()=>openWhatsApp(s.wa)},'📲 Envoyer sur WhatsApp'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>copyShare(s.wa,'Résumé hebdomadaire copié !')},'📋 Copier le résumé'),
+   h('button',{type:'button',class:'btn ghost small',onclick:openWeeklyErrorsPrint},`🖨️ Fiche erreurs (${s.errs7.length})`)))
+}
 
 {const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(shopCard(),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
-{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
+{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
+function ardoiseBox(){
+ let color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
+ const cv=h('canvas',{width:640,height:260,style:'width:100%;height:210px;display:block;border-radius:12px;border:2px solid var(--line);touch-action:none;cursor:crosshair'});
+ const ctx=cv.getContext('2d');
+ const setBg=()=>{
+  if(bgMode==='grid'){cv.style.background='#FFFDF7';cv.style.backgroundImage='linear-gradient(to right,rgba(28,118,174,.14) 1px,transparent 1px),linear-gradient(to bottom,rgba(28,118,174,.14) 1px,transparent 1px)';cv.style.backgroundSize='22px 22px'}
+  else if(bgMode==='conv'){cv.style.background='#FFFDF7';cv.style.backgroundImage='repeating-linear-gradient(to right,rgba(13,122,77,.18) 0 1px,transparent 1px calc(100% / 7))';cv.style.backgroundSize='100% 100%'}
+  else{cv.style.background='#FFFDF7';cv.style.backgroundImage='none'}
+ };
+ setBg();
+ const hdr=h('div',{style:'display:none;grid-template-columns:repeat(7,1fr);text-align:center;font-size:.76rem;font-weight:800;color:var(--green);background:var(--surface-2);border-radius:8px;padding:4px 0;margin-bottom:4px'},
+  ['km / kg / kL','hm / hg / hL','dam / dag / daL','m / g / L','dm / dg / dL','cm / cg / cL','mm / mg / mL'].map(u=>h('span',null,u)));
+ const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(cv.width/r.width),y:(e.clientY-r.top)*(cv.height/r.height)}};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);drawing=true;last=pos(e);ctx.beginPath();ctx.arc(last.x,last.y,(erasing?10:size)/2,0,Math.PI*2);if(erasing){ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill();ctx.restore()}else{ctx.fillStyle=color;ctx.fill()}});
+ cv.addEventListener('pointermove',e=>{if(!drawing||!last)return;e.preventDefault();const p=pos(e);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';if(erasing){ctx.globalCompositeOperation='destination-out';ctx.lineWidth=18}else{ctx.strokeStyle=color;ctx.lineWidth=size}ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();last=p});
+ const stop=()=>{drawing=false;last=null};
+ cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+ const tools=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin:6px 0'},
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>{erasing=false;color='#1D4ED8';size=3}},'🖊️ Bleu'),
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>{erasing=false;color='#13251B';size=3}},'🖊️ Noir'),
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>{erasing=false;color='#D97706';size=4}},'🖊️ Orange'),
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>{erasing=true}},'🧽 Gomme'),
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>{bgMode=bgMode==='grid'?'conv':bgMode==='conv'?'blank':'grid';hdr.style.display=bgMode==='conv'?'grid':'none';setBg()}},'📐 Fond'),
+  h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:4px 9px',onclick:()=>ctx.clearRect(0,0,cv.width,cv.height)},'🗑️ Effacer'));
+ return h('details',{class:'lesson',id:'ardoisePad',style:'margin:8px 0'},
+  h('summary',null,'✏️ Ardoise / Brouillon tactile (poser un calcul ou un schéma)'),
+  h('p',{class:'small muted'},'Dessine au doigt ou à la souris pour poser tes opérations ou tes conversions. Ta réponse en dessous reste intacte !'),
+  tools,hdr,cv);
+}
+function zezeQuizCoach(Q){try{
+ const res=Q.res||[];const n=res.length;let streak=0;for(let k=n-1;k>=0;k--){if(res[k].ok>=1)streak++;else break}
+ const last=n?res[n-1]:null;const zst=zezeStade(stats());
+ let mood='happy',msg='';
+ if(streak>=3){mood='love';msg=`🔥 ${streak} bonnes réponses de suite ! Tu es incroyable ${prenom()} !`}
+ else if(streak===2){mood='proud';msg=`Super série ${prenom()} ! Continue sur cette lancée ✨`}
+ else if(last&&last.ok<1){mood='soft';msg=`Pas grave ${prenom()}, on respire et on relit calmement. Je suis avec toi 💚`}
+ else if(Q.i===0){mood='happy';msg=`Allez ${prenom()}, on réussit cette série ensemble ! 🐘`}
+ else return null;
+ return h('div',{class:'card soft',id:'zezeCoach',style:'padding:8px 12px;flex-direction:row;align-items:center;gap:10px'},
+  h('div',{class:'zeze'+(streak>=3?' hop':''),html:zezeSVG(44,zst.acc,mood)}),
+  h('span',{class:'small',style:'font-weight:700'},msg));
+}catch(e){return null}}
 {const _vqx=viewQuiz;viewQuiz=function(){const w=_vqx();try{const Q=S.quiz,q=Q&&Q.qs[Q.i];if(q&&!(Q.res.length>Q.i)){
+ const zc=zezeQuizCoach(Q);if(zc&&w.firstElementChild)w.insertBefore(zc,w.firstElementChild.nextSibling);
  if(q.type==='dictee'){const pb=dictPrepBox(q.text);const qt=w.querySelector('.qtext');if(pb&&qt)qt.insertAdjacentElement('afterend',pb)}
- if(q.l==='OP'&&q.type==='num'){const g=opGrid(q);const qt=w.querySelector('.qtext');if(g&&qt)qt.insertAdjacentElement('afterend',g)}}}catch(e){}return w}}
+ if(q.l==='OP'&&q.type==='num'){const g=opGrid(q);const qt=w.querySelector('.qtext');if(g&&qt)qt.insertAdjacentElement('afterend',g)}
+ if(q.m==='maths'){const qt=w.querySelector('.qtext');if(qt)qt.insertAdjacentElement('afterend',ardoiseBox())}}}catch(e){}return w}}
 
 /* ===== Tuteur pédagogique pas à pas pour les problèmes non résolus =====
    Démarche en 4 phases (CM2, préparation au CEPE) :
@@ -7386,7 +7537,12 @@ function zezeSVG(size,acc,mood){const g='#A7B2BD',ear='#8E9AA6';
   :acc==='toque'?'<polygon points="26,24 50,14 74,24 50,33" fill="#1f2937"/><rect x="40" y="25" width="20" height="8" fill="#1f2937"/><path d="M50 24 L69 30 L69 40" stroke="#F2C230" stroke-width="2" fill="none"/><circle cx="69" cy="41" r="2.5" fill="#F2C230"/>'
   :'<path d="M47 22 Q50 14 53 21 Q55 16 57 23" stroke="#8E9AA6" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
  const bag=(acc==='cartable'||acc==='toque')?'<rect x="72" y="70" width="22" height="18" rx="3" fill="#8B5A2B"/><rect x="78" y="66" width="10" height="6" rx="2" fill="none" stroke="#6B4320" stroke-width="2"/><rect x="72" y="76" width="22" height="3" fill="#6B4320"/>':'';
- return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Zézé l’éléphanteau"><g class="zz-ear-l"><ellipse cx="21" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="22" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><g class="zz-ear-r"><ellipse cx="79" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="78" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><circle cx="50" cy="50" r="27" fill="${g}"/><ellipse cx="50" cy="60" rx="15" ry="11" fill="#C2CBD4" opacity=".42"/>${cheeks}${eyes}${smile}${trunk}${a}${bag}${fx}</svg>`}
+ const za=(typeof S!=='undefined'&&S&&S.avatar&&S.avatar.zezeAcc)||'';
+ const zBack=za==='zz_cape'?'<path d="M24 58 Q12 88 26 96 L74 96 Q88 88 76 58 Z" fill="#DC2626" opacity=".88"/><path d="M28 60 L72 60 L68 94 L32 94 Z" fill="#F97316" opacity=".55"/>':'';
+ const zFront=za==='zz_lunettes'?'<g fill="none" stroke="#1D4ED8" stroke-width="2.6"><circle cx="40" cy="45" r="7.5" fill="rgba(191,219,254,.28)"/><circle cx="60" cy="45" r="7.5" fill="rgba(191,219,254,.28)"/><path d="M47.5 45h5"/></g>'
+  :za==='zz_echarpe'?'<path d="M30 71 Q50 80 70 71 L68 79 Q50 87 32 79 Z" fill="#F77F00"/><path d="M42 74 Q50 77 58 74 L57 82 Q50 84 43 82 Z" fill="#FFFFFF"/><path d="M58 74 L70 71 L68 79 L57 82 Z" fill="#009E60"/><rect x="61" y="76" width="7" height="14" rx="2.5" fill="#009E60"/>'
+  :za==='zz_couronne'?'<path d="M33 25 L38 11 L45 20 L50 8 L55 20 L62 11 L67 25 Z" fill="#FACC15" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="19" r="2" fill="#EF4444"/>':'';
+ return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Zézé l’éléphanteau">${zBack}<g class="zz-ear-l"><ellipse cx="21" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="22" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><g class="zz-ear-r"><ellipse cx="79" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="78" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><circle cx="50" cy="50" r="27" fill="${g}"/><ellipse cx="50" cy="60" rx="15" ry="11" fill="#C2CBD4" opacity=".42"/>${cheeks}${eyes}${smile}${trunk}${a}${bag}${zFront}${fx}</svg>`}
 function nextSchoolDay(ds){const d=pYmd(ds);do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return ymd(d)}
 function zezeDemain(){const ds=today(),nd=nextSchoolDay(ds);const P2=plan(nd);const quand=(pYmd(nd)-pYmd(ds))>864e5*1.5?'Lundi':'Demain';
  if(P2.revision)return `${quand}, je t’ai préparé des révisions tranquilles.`;return `${quand}, je t’ai préparé « ${P2.e.t} » et « ${P2.m.t} ». Tu viens ?`}
@@ -7672,7 +7828,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
+  addSafe(coachCepeCard,goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
  }else if(tab==='aventure'){
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,routeCard,albumCard);
  }else if(tab==='jeux'){
@@ -7843,32 +7999,66 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
      u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){const e=new Error('stopped');e.code='stopped';rej(e)}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
 async function say(what,rate){if(!S.tts)return;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
-function dictDiff(c){const exp=h('p',{class:'dict'},c.a.map((w,k)=>h('span',{class:c.okA[k]?'dict-ok':'dict-ko'},w+' ')));const mine=h('p',{class:'dict'},c.b.length?c.b.map((w,k)=>h('span',{class:c.okB[k]?'dict-ok':'dict-ko'},w+' ')):h('span',{class:'muted'},'(rien d’écrit)'));
- return h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('span',{class:'small muted'},'Ce que tu as écrit (en rouge : les mots fautifs ou en trop) :'),mine,h('span',{class:'small muted'},'Le texte correct (en rouge : les mots que tu as manqués ou mal écrits) :'),exp)}
+const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
+function dictSansAcc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function dictClassify(exp,got){
+ if(!got)return{cat:'Mot oublié',cls:'warn',tip:`Tu as sauté le mot « ${exp} ».`};
+ if(DICT_HOMO.some(g=>g.includes(exp)&&g.includes(got)))return{cat:'Homophone',cls:'bad',tip:`Attention aux homophones : ici il faut « ${exp} » et non « ${got} ».`};
+ if(dictSansAcc(exp)===dictSansAcc(got))return{cat:'Accent',cls:'info',tip:`Erreur d’accent : on écrit « ${exp} » (et non « ${got} »).`};
+ const e0=dictSansAcc(exp),g0=dictSansAcc(got);
+ if(e0.slice(0,-1)===g0||g0.slice(0,-1)===e0||e0.slice(0,-2)===g0.slice(0,-2)||/^(.*)(e|es|ent|é|ée|és|ées|er|s|x)$/.test(exp)&&e0.replace(/(e|es|ent|er|s|x)$/,'')===g0.replace(/(e|es|ent|er|s|x)$/,''))
+  return{cat:'Accord',cls:'warn',tip:`Vérifie l’accord ou la terminaison : « ${exp} » (tu as écrit « ${got} »).`};
+ return{cat:'Orthographe',cls:'bad',tip:`Retiens l’orthographe du mot « ${exp} » (tu as écrit « ${got} »).`};
+}
+function dictDiag(c){
+ const out=[];let j=0;
+ for(let i=0;i<c.a.length;i++){
+  if(c.okA[i]){while(j<c.b.length&&!c.okB[j])j++;if(j<c.b.length)j++;continue}
+  let got=null;
+  if(j<c.b.length&&!c.okB[j]){got=c.b[j];j++}
+  out.push(Object.assign({exp:c.a[i],got},dictClassify(c.a[i],got)));
+ }
+ return out;
+}
+function dictDiff(c){
+ const exp=h('p',{class:'dict'},c.a.map((w,k)=>h('span',{class:(c.okA[k]?'dict-ok':'dict-ko'),style:S.tts?'cursor:pointer':'',title:S.tts?'Touche pour écouter ce mot':'',onclick:()=>S.tts&&say(w,0.72)},w+' ')));
+ const mine=h('p',{class:'dict'},c.b.length?c.b.map((w,k)=>h('span',{class:c.okB[k]?'dict-ok':'dict-ko'},w+' ')):h('span',{class:'muted'},'(rien d’écrit)'));
+ const diag=dictDiag(c);
+ const diagBox=diag.length?h('div',{class:'list',style:'margin-top:6px'},
+  h('span',{class:'small',style:'font-weight:700'},'🔍 Analyse intelligente de tes fautes :'),
+  ...diag.slice(0,8).map(d=>h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+   h('span',{class:'small'},h('span',{class:'pill '+d.cls,style:'margin-right:6px'},d.cat),d.tip),
+   S.tts?h('button',{type:'button',class:'btn ghost small',style:'min-height:30px;padding:3px 9px',onclick:()=>say(d.exp,0.7)},'🔊 Écouter'):null))):null;
+ return h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('span',{class:'small muted'},'Ce que tu as écrit (en rouge : les mots fautifs ou en trop) :'),mine,h('span',{class:'small muted'},'Le texte correct'+(S.tts?' (touche un mot pour l’écouter)':'')+' :'),exp,diagBox)}
 function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),`Dictée · ${(LBY[q.l]||{}).t||'Français'}`),h('p',{class:'qtext'},'Écoute bien, puis écris la dictée.'));{const dp=q.pic||(typeof dictPic==='function'?dictPic(q.text):'');if(dp)card.append(h('div',{class:'hgpic',html:dp}))}
  const chunks=dictChunks(q.text);const sk=typedKey+'_step';if(Q[sk]==null)Q[sk]=0;
+ if(!S.dictRate)S.dictRate=0.78;
  if(S.tts){const guide=h('div',{class:'card soft',id:'dictGuide',style:'padding:12px'});
-  const drawGuide=()=>{const st=Math.max(0,Math.min(chunks.length-1,Q[sk]||0));const cur=chunks[st]||'';const wc=cur.trim().split(/\s+/).filter(Boolean).length;
+  const drawGuide=()=>{const st=Math.max(0,Math.min(chunks.length-1,Q[sk]||0));const cur=chunks[st]||'';const words=cur.trim().split(/\s+/).filter(Boolean);const wc=words.length;
    const hintOut=h('span',{class:'small muted'});
+   const speeds=[['🐢 Lent',0.66],['🚶 Normal',0.86],['🐇 Rapide',1.04]];
    guide.replaceChildren(
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
-     h('b',null,`🎧 Dictée guidée · Morceau ${st+1} / ${chunks.length}`),
+     h('b',null,`🎧 Dictée vocale guidée · Morceau ${st+1} / ${chunks.length}`),
      h('span',{class:'pill info num'},`${wc} mot${wc>1?'s':''}`)),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;align-items:center'},
+     h('span',{class:'small muted'},'Vitesse :'),
+     ...speeds.map(([lb,rt])=>h('button',{type:'button',class:'btn small '+(Math.abs(S.dictRate-rt)<.05?'':'ghost'),style:'min-height:32px;padding:4px 10px',onclick:()=>{S.dictRate=rt;drawGuide()}},lb))),
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
-     h('button',{type:'button',class:'btn orange small',onclick:()=>{const s=spoken(cur);say([{text:s},{text:s}],0.72)}},'🔊 Écouter lentement'),
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>say(spoken(cur),0.92)},'🔊 Normal'),
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${cur.trim().split(/\s+/)[0]}… »`}},'👁️ Indice')),
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{const s=spoken(cur);say([{text:s},{text:s}],S.dictRate)}},'🔊 Écouter le morceau (×2)'),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>say(words.map(w=>({text:w})),Math.max(0.62,S.dictRate-0.1))},'🔤 Mot par mot'),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${words[0]}… »`}},'👁️ Indice')),
     hintOut,
     h('div',{class:'row',style:'justify-content:space-between;gap:6px'},
-     h('button',{type:'button',class:'btn ghost small',disabled:st<=0||null,onclick:()=>{Q[sk]=st-1;drawGuide();say(spoken(chunks[Q[sk]]),0.76)}},'← Précédent'),
-     h('button',{type:'button',class:'btn small',disabled:st>=chunks.length-1||null,onclick:()=>{Q[sk]=st+1;drawGuide();say([{text:spoken(chunks[Q[sk]])},{text:spoken(chunks[Q[sk]])}],0.76)}},'Morceau suivant →')))};
+     h('button',{type:'button',class:'btn ghost small',disabled:st<=0||null,onclick:()=>{Q[sk]=st-1;drawGuide();say(spoken(chunks[Q[sk]]),S.dictRate)}},'← Précédent'),
+     h('button',{type:'button',class:'btn small',disabled:st>=chunks.length-1||null,onclick:()=>{Q[sk]=st+1;drawGuide();say([{text:spoken(chunks[Q[sk]])},{text:spoken(chunks[Q[sk]])}],S.dictRate)}},'Morceau suivant →')))};
   drawGuide();
-  card.append(h('p',{class:'small muted'},'1. Écoute tout le texte. 2. Avance pas à pas avec la dictée guidée (chaque morceau est lu deux fois avec la ponctuation). 3. Écoute la relecture et corrige-toi.'),
-   h('div',{class:'row'},h('button',{class:'btn orange small',onclick:()=>say(q.text,0.9)},'1. Écouter tout le texte'),h('button',{class:'btn ghost small',onclick:()=>S.tts&&S.tts.stop().catch(()=>{})},'Stop')),
+  card.append(h('p',{class:'small muted'},'1. Écoute tout le texte. 2. Avance morceau par morceau (ou mot par mot). 3. Écoute la relecture et corrige-toi.'),
+   h('div',{class:'row'},h('button',{class:'btn orange small',onclick:()=>say(q.text,S.dictRate)},'1. Écouter tout le texte'),h('button',{class:'btn ghost small',onclick:()=>S.tts&&S.tts.stop().catch(()=>{})},'Stop')),
    guide,
-   h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{Q[sk]=k;drawGuide();const s=spoken(c);say([{text:s},{text:s}],0.8)}},`Morceau ${k+1}`))),
-   h('div',null,h('button',{class:'btn ghost small',onclick:()=>say(chunks.map(spoken).join(' '),0.85)},'3. Relecture avec la ponctuation')))}
+   h('div',{class:'chunks'},chunks.map((c,k)=>h('button',{class:'btn ghost small',onclick:()=>{Q[sk]=k;drawGuide();const s=spoken(c);say([{text:s},{text:s}],S.dictRate)}},`Morceau ${k+1}`))),
+   h('div',null,h('button',{class:'btn ghost small',onclick:()=>say(chunks.map(spoken).join(' '),S.dictRate)},'3. Relecture avec la ponctuation')))}
  else{const box=h('p',{class:'dict',hidden:true},q.text);card.append(h('div',{class:'fb hint'},h('p',null,'La lecture à voix haute n’est pas disponible sur cet appareil. Demande à un adulte de te lire la dictée lentement.'),
    h('div',null,h('button',{class:'btn ghost small',onclick:e=>{box.hidden=!box.hidden;e.target.textContent=box.hidden?'Afficher le texte pour l’adulte':'Masquer le texte'}},'Afficher le texte pour l’adulte')),box))}
  const ta=h('textarea',{id:'dictIn',rows:5,placeholder:'Écris la dictée ici…',spellcheck:'false',autocorrect:'off',autocapitalize:'sentences',disabled:done||null},Q[typedKey]||'');ta.oninput=()=>{Q[typedKey]=ta.value};
@@ -8002,6 +8192,7 @@ function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&
  const wrap=h('div',{class:'wrap'},h('h1',null,'Ma progression'));
  wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite (14 jours)')));
  wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp} / ${st.lvlTo} points`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${st.lvlTo-st.xp} points pour le niveau ${st.lvl+1}. Une séance rapporte environ 100 points.`)));
+ wrap.append(coachCepeCard());
  wrap.append(childCepe());
  wrap.append(h('section',{class:'card'},h('h3',null,'Mes 14 derniers jours'),scoreChart(14)));
  wrap.append(h('section',{class:'card'},h('h3',null,'Mon calendrier'),heatmap()));
@@ -8193,24 +8384,35 @@ function incomingDefiCard(){const d=S.pendingDefi;if(!d)return null;const modeLa
   h('div',{class:'row',style:'gap:8px'},
    h('button',{class:'btn orange',onclick:()=>startAmiDefi(d.m,d.s,d)},ico('bolt'),'Relever le défi'),
    h('button',{class:'btn ghost small',onclick:()=>{S.pendingDefi=null;render()}},'Plus tard')))}
+function defiShortCode(mode,seed){const m=(mode||'MIX').toUpperCase();const s=(Math.abs(seed|0)%1679616).toString(36).toUpperCase().padStart(4,'0');return `${m}-${s}`}
+function parseDefiShortCode(raw){const t=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');const mt=t.match(/^([A-Z]+)-([0-9A-Z]{2,8})$/);if(!mt)return null;const m=AMI_MODES[mt[1]]?mt[1]:'MIX';const s=parseInt(mt[2],36);if(isNaN(s))return null;return{m,s:s||12345,n:'un camarade'}}
 function amiDefiCard(){const sel=h('select',{id:'amiMode'},Object.entries(AMI_MODES).map(([k,v])=>h('option',{value:k},v)));
- const mkPayload=()=>({m:sel.value,s:(Date.now()^Math.floor(Math.random()*1e9))>>>0,n:prenom()});
+ const mkPayload=()=>({m:sel.value,s:((Date.now()^Math.floor(Math.random()*1e9))>>>0)%1679616||1337,n:prenom()});
+ const codeIn=h('input',{type:'text',id:'amiCodeIn',placeholder:'Ex. MIX-4K9P',maxlength:18,style:'flex:1;min-width:130px;text-transform:uppercase','aria-label':'Code défi court'});
+ const codeOut=h('div',{class:'small muted',style:'font-weight:700'});
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
-  h('h3',null,'📲 Défier un ami sur WhatsApp'),
-  h('p',{class:'small muted'},'Joue un quiz de 8 questions et envoie le lien à un camarade : il recevra exactement les mêmes questions !'),
+  h('h3',null,'🏆 Défier un ami ou la classe (WhatsApp & Code court)'),
+  h('p',{class:'small muted'},'Joue un défi et partage le lien WhatsApp ou le code court (qui marche même 100 % hors-ligne en classe) : ton ami aura exactement les mêmes questions !'),
   h('div',{class:'field'},h('label',{for:'amiMode'},'Choisis le défi'),sel),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{class:'btn',onclick:()=>startAmiDefi(sel.value)},'Jouer puis défier'),
-   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();const url=defiShareUrl(p);openWhatsApp(`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} te lance un ${AMI_MODES[p.m].toLowerCase()}.\nRelève le défi ici 👇\n${url}`)}},'Envoyer sur WhatsApp'),
-   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();copyShare(defiShareUrl(p),'Lien du défi copié !')}},'🔗 Copier le lien')))}
+   h('button',{class:'btn',onclick:()=>startAmiDefi(sel.value)},'🎮 Jouer puis défier'),
+   h('button',{class:'btn orange small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);const url=defiShareUrl(p);codeOut.textContent=`Code du défi : ${sc}`;openWhatsApp(`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} te lance un ${AMI_MODES[p.m].toLowerCase()}.\n🔑 Code court (hors-ligne) : *${sc}*\nOu clique ici 👇\n${url}`)}},'📲 WhatsApp'),
+   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);codeOut.textContent=`Code prêt à dicter : ${sc}`;copyShare(sc,`Code défi ${sc} copié !`)}},'🔑 Code court'),
+   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();copyShare(defiShareUrl(p),'Lien du défi copié !')}},'🔗 Lien')),
+  codeOut,
+  h('hr',{style:'margin:4px 0'}),
+  h('div',{class:'row',style:'gap:8px;align-items:center'},
+   codeIn,
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseDefiShortCode(codeIn.value);if(!p){toast('Code invalide. Exemple : MIX-4K9P');codeIn.focus();return}playSfx('tap');startAmiDefi(p.m,p.s,p)}},'Relever ce code')))}
 function resultShareCard(r){const d=r.doc,p=d.score/d.total;const dv=r.devoir;const isCepe=/^CEPE/.test(d.lecon||'')||/^ANNALE_/.test(d.lecon||'');const isDev=!!dv||/^DEVOIR_/.test(d.lecon);
  const note20=Math.round(p*40)/2;const scoreTxt=(isCepe||isDev)?`${nf(note20)}/20`:`${nf(d.score)}/${d.total}`;
  const mode=r.defiMode||defiModeFromLecon(d.lecon);const seed=(r.defi&&r.defi.s)||r.seed||hashStr(today()+'|'+d.lecon);
+ const shortCode=defiShortCode(mode,seed);const secDur=Math.max(1,Math.round(d.duree||0));
  const payload={m:mode,s:seed,n:prenom(),sc:Math.round(d.score*10)/10,tot:d.total};
  const url=dv?devoirShareUrl(dv):defiShareUrl(payload);
  const waText=dv?`🇨🇮 *Cap Sixième — Devoir du maître !*\n${dv.e?dv.e+' · ':''}${prenom()} a terminé « ${dv.t||'Devoir CM2'} »${dv.m?` (${dv.m})`:''} avec *${nf(note20)}/20* (${nf(d.score)}/${d.total}) !\nOuvrir le même devoir 👇\n${url}`
   :isCepe?`🇨🇮 *Cap Sixième — Préparation CEPE !*\n${prenom()} vient d’obtenir *${nf(note20)}/20* (${nf(d.score)}/${d.total}) !\nPeux-tu faire mieux ? Relève le même défi ici 👇\n${url}`
-  :`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} a eu *${nf(d.score)}/${d.total}* (${Math.round(p*100)} %) !\nPeux-tu battre ce score sur les mêmes questions ? 👇\n${url}`;
+  :`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} a eu *${nf(d.score)}/${d.total}* (${Math.round(p*100)} %) en *${secDur} s* !\n🔑 Code défi (hors-ligne) : *${shortCode}*\nPeux-tu battre ce score sur les mêmes questions ? 👇\n${url}`;
  let duel=null;
  if(r.defi&&r.defi.sc!=null&&r.defi.tot>0){const myP=d.score/d.total,hisP=r.defi.sc/r.defi.tot;
   const win=myP>hisP+1e-6,tie=Math.abs(myP-hisP)<=1e-6;
