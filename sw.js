@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v47';
+const CACHE_NAME = 'cap6-offline-v48';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -119,7 +119,17 @@ const IMAGE_ASSETS = [
   "./worlds/foret.jpg",
   "./worlds/drapeau.jpg",
   "./worlds/etoiles.jpg",
-  "./worlds/galaxie.jpg"
+  "./worlds/galaxie.jpg",
+  "./audio/zeze/hug_0.mp3",
+  "./audio/zeze/hug_1.mp3",
+  "./audio/zeze/hug_2.mp3",
+  "./audio/zeze/hug_3.mp3",
+  "./audio/zeze/hug_4.mp3",
+  "./audio/zeze/hug_done.mp3",
+  "./audio/zeze/coach_start.mp3",
+  "./audio/zeze/coach_streak.mp3",
+  "./audio/zeze/coach_ok.mp3",
+  "./audio/zeze/coach_retry.mp3"
 ];
 
 async function cacheBatch(cache, urls) {
