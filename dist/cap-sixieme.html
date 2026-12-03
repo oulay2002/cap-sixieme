@@ -5772,7 +5772,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  ov.innerHTML=`<style>#ficheMaitreView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#ficheMaitreView .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:780px;margin:0 auto 10px}#ficheMaitreView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#ficheMaitreView .bar button.g{background:#fff;color:#0D7A4D}#ficheMaitreView .pg{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45}#ficheMaitreView .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0D7A4D;padding-bottom:8px;margin-bottom:10px;gap:12px}#ficheMaitreView h1{font-size:1.25rem;margin:0;color:#0D7A4D}#ficheMaitreView .meta{font-size:.88rem;color:#333;margin-top:4px}#ficheMaitreView .rappel{background:#F4F7F2;border-left:4px solid #E8800F;padding:8px 10px;font-size:.88rem;margin:8px 0 12px}#ficheMaitreView .exo{margin:10px 0;padding-bottom:8px;border-bottom:1px dashed #ddd}#ficheMaitreView .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.94rem}#ficheMaitreView .ansline{margin-top:10px;color:#444;font-size:.92rem}#ficheMaitreView .pg2{page-break-before:always;margin-top:28px;border-top:2px solid #E8800F;padding-top:14px}#ficheMaitreView .ok{color:#0D7A4D;font-weight:700}@media print{body>*:not(#ficheMaitreView){display:none!important}#ficheMaitreView{position:static;padding:0}#ficheMaitreView .bar{display:none}}</style>
  <div class="bar"><button data-n>🔀 Sujet B (nouvelles questions)</button><button data-p>🖨️ Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>
  <div class="pg">
-  <div class="hd"><div><h1>Fiche d’exercices CM2 — ${esc(l.t)}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
+  <div class="hd"><div><h1>Fiche d’exercices ${String(l.id||'').startsWith('CM1_')?'CM1':'CM2'} — ${esc(l.t)}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
   ${coursHtml}${exosHtml}
   <div class="pg2"><h1>Corrigé du Maître — ${esc(l.t)}</h1><ol>${corrHtml}</ol></div>
  </div>`;
@@ -5780,7 +5780,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.n!=null)openFicheMaitre(lessonId,n,ecole,(s0+7919)>>>0);else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
 }
 function ficheMaitreCard(){
- const groups=[['Mathématiques',OPSL.concat([CONVL,PBL],MATHS)],['Français',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences',SCI],['Histoire-Géographie',HG],['EDHC',EDHC]];
+ const groups=[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['Programme officiel CM1 (MENA)',CM1_LESSONS]];
  const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.t)))));
  const cnt=h('select',{id:'fmCount'},[6,8,10].map(v=>h('option',{value:v,selected:v===8||null},`${v} exercices`)));
  const ec=h('input',{id:'fmEcole',type:'text',placeholder:'Nom de l’école (facultatif)',value:LS.get('cap6:ecole')||''});
@@ -5788,7 +5788,7 @@ function ficheMaitreCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'📋 Générateur de fiches d’exercices + Corrigé (PDF)'),
    h('span',{class:'pill good'},'Maîtres & Parents')),
-  h('p',{class:'small muted'},'Choisis une leçon du programme CM2 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
+  h('p',{class:'small muted'},'Choisis une leçon du programme CM2 ou CM1 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
   h('div',{class:'grid2'},fld('Leçon du programme','fmLesson',sel),fld('Nombre d’exercices','fmCount',cnt)),
   fld('École / Classe (facultatif)','fmEcole',ec),
   h('div',{class:'row'},
@@ -5892,26 +5892,208 @@ function transfertCard(){
 }
 try{if(location.hash&&location.hash.startsWith('#restore=CAP6-')){const _rc=location.hash.slice(9);setTimeout(()=>{if(confirm('Restaurer cette sauvegarde Cap Sixième sur ce téléphone ?')){importTransferCode(_rc).then(()=>{history.replaceState(null,'',location.pathname);toast('Sauvegarde restaurée ! 🎉')}).catch(()=>toast('Lien de sauvegarde invalide.'))}},900)}}catch(e){}
 
+/* ===== Programme officiel CM1 (MENA Côte d’Ivoire — 17 leçons, 5 disciplines) ===== */
+const CM1_LESSONS=[
+ {id:'CM1_M1',m:'maths',t:'CM1 · Grands nombres, fractions & décimaux',
+  cours:['Les nombres entiers se lisent par classes de 3 chiffres jusqu’au milliard (1 000 000 000).','Une fraction décimale a pour dénominateur 10, 100 ou 1 000 : 7/10 = 0,7 ; 25/100 = 0,25.','Dans un nombre décimal (ex. 14,35), 14 est la partie entière et 35 la partie décimale (3 dixièmes, 5 centièmes). Les zéros à gauche de la partie entière ou à droite de la partie décimale ne changent pas sa valeur (3,25 = 03,250).'],
+  q:[
+   ['Comment s’écrit en chiffres « un milliard » ?',['1 000 000 000','100 000 000','10 000 000'],'Un milliard s’écrit 1 suivi de 9 zéros : 1 000 000 000.'],
+   ['À quel nombre décimal correspond la fraction décimale 7/10 ?',['0,7','0,07','7,1'],'7 dixièmes s’écrit 0,7.'],
+   ['Dans le nombre décimal 48,625, que représente le chiffre 2 ?',['Les centièmes','Les dixièmes','Les millièmes'],'Après la virgule : 6 = dixièmes, 2 = centièmes, 5 = millièmes.'],
+   ['Lequel de ces nombres est égal à 3,25 ?',['003,2500','3,025','32,5'],'Ajouter des zéros à gauche de la partie entière ou à droite de la partie décimale ne change pas la valeur.'],
+   ['Dans la division 47 ÷ 5, quel est le quotient entier et quel est le reste ?',['Quotient 9, reste 2','Quotient 8, reste 7','Quotient 9, reste 1'],'5 × 9 = 45 et 47 − 45 = 2 (reste < diviseur).']
+  ]},
+ {id:'CM1_M2',m:'maths',t:'CM1 · Proportionnalité, pourcentages & monnaie',
+  cours:['Prix de revient = Prix d’achat + Frais. Bénéfice = Prix de vente − Prix de revient ; Perte = Prix de revient − Prix de vente.','Pour calculer p % d’un nombre, on le multiplie par p puis on divise par 100.','Une remise diminue le prix ; une augmentation ou un intérêt annuel s’ajoute au montant de départ.'],
+  q:[
+   ['Un commerçant achète un sac de riz à 18 000 F et paie 1 500 F de transport. Quel est son prix de revient ?',['19 500 F','16 500 F','18 500 F'],'Prix de revient = Prix d’achat (18 000 F) + Frais (1 500 F) = 19 500 F.'],
+   ['Si le prix de revient est de 12 000 F et le prix de vente de 15 000 F, quel est le bénéfice ?',['3 000 F','27 000 F','2 000 F'],'Bénéfice = Prix de vente − Prix de revient = 15 000 − 12 000 = 3 000 F.'],
+   ['Une robe coûte 10 000 F avec une remise de 20 %. Quel est le montant de la remise ?',['2 000 F','200 F','8 000 F'],'20 % de 10 000 F = (10 000 × 20) ÷ 100 = 2 000 F.'],
+   ['Si 3 cahiers coûtent 1 200 F, combien coûtent 5 cahiers au même prix ?',['2 000 F','1 800 F','2 400 F'],'1 cahier = 1 200 ÷ 3 = 400 F ; donc 5 cahiers = 5 × 400 = 2 000 F.'],
+   ['Un capital de 50 000 F est placé à 6 % par an. Quel est l’intérêt annuel ?',['3 000 F','6 000 F','300 F'],'Intérêt annuel = (50 000 × 6) ÷ 100 = 3 000 F.']
+  ]},
+ {id:'CM1_M3',m:'maths',t:'CM1 · Géométrie, durées & masses',
+  cours:['Dans un cercle, le diamètre vaut le double du rayon (D = 2 × R) et passe par le centre.','Triangles particuliers : isocèle (2 côtés égaux), équilatéral (3 côtés égaux), rectangle isocèle (1 angle droit et 2 côtés égaux). Le cube a 6 faces carrées identiques ; le pavé droit a 6 faces rectangulaires.','Durées : 1 jour = 24 h ; 1 h = 60 min ; 1 min = 60 s ; 1 siècle = 100 ans. Masses : Masse brute = Masse nette + Tare.'],
+  q:[
+   ['Un cercle a un rayon de 4,5 cm. Quelle est la longueur de son diamètre ?',['9 cm','2,25 cm','13,5 cm'],'Le diamètre vaut toujours 2 × rayon : 2 × 4,5 = 9 cm.'],
+   ['Comment appelle-t-on un triangle qui a ses 3 côtés de même longueur ?',['Un triangle équilatéral','Un triangle isocèle','Un triangle rectangle'],'Le triangle équilatéral a 3 côtés égaux (isocèle = 2 côtés égaux).'],
+   ['Combien de faces carrées compte le patron (développement) d’un cube ?',['6 faces','4 faces','8 faces'],'Un cube possède 6 faces carrées superposables.'],
+   ['Un panier plein de mangues pèse 12 kg (masse brute). Le panier vide (tare) pèse 1,5 kg. Quelle est la masse nette des mangues ?',['10,5 kg','13,5 kg','11 kg'],'Masse nette = Masse brute − Tare = 12 − 1,5 = 10,5 kg.'],
+   ['Combien de minutes y a-t-il dans 2 h 35 min ?',['155 min','135 min','175 min'],'2 × 60 = 120 min ; 120 + 35 = 155 min.']
+  ]},
+ {id:'CM1_F1',m:'fr',t:'CM1 · Orthographe & homophones',
+  cours:['Homophones : mais (conjonction) / mes (déterminant) / mets, met (verbe mettre) ; ces (démonstratif) / ses (possessif) / c’est / s’est ; la / là / l’a / l’as ; on / on n’.','Adverbes : les adjectifs en -ent donnent -emment (prudent → prudemment) ; ceux en -ant donnent -amment (brillant → brillamment).','Pluriels : 7 noms en -ou prennent -x (bijou, caillou, chou, genou, hibou, joujou, pou). Les mots commençant par af-, ef-, of- prennent deux f (sauf afin, Afrique, africain).'],
+  q:[
+   ['Complète : « ___ cahiers sont propres, ___ il manque ton stylo. »',['Mes … mais','Mais … mes','Mets … mes'],'« Mes » (possessif devant cahiers) et « mais » (opposition).'],
+   ['Quel adverbe forme-t-on à partir de l’adjectif « prudent » ?',['Prudemment','Prudamment','Prudentement'],'Les adjectifs en -ent forment leur adverbe en -emment (prudemment).'],
+   ['Lequel de ces noms en -ou prend un -x au pluriel ?',['Un caillou → des cailloux','Un clou → des cloux','Un trou → des troux'],'Les 7 exceptions en -oux : bijou, caillou, chou, genou, hibou, joujou, pou.'],
+   ['Complète : « ___ calme dans la classe ; Awa ___ bien concentrée. »',['C’est … s’est','S’est … c’est','Ces … ses'],'« C’est » = cela est ; « s’est » appartient au verbe pronominal se concentrer.'],
+   ['Complète à la forme négative : « ___ entend plus aucun bruit. »',['On n’','On','Ont'],'Devant une voyelle, la négation « ne » s’élide : « On n’entend plus… ».']
+  ]},
+ {id:'CM1_F2',m:'fr',t:'CM1 · Grammaire & vocabulaire',
+  cours:['Les expansions du nom précisent le nom : adjectif qualificatif, complément du nom (introduit par de, à, en…) ou proposition subordonnée relative (introduite par qui, que, où…).','Compléments du verbe : COD (qui ? quoi ?), COI (à qui ? de quoi ?), COS (second complément). Compléments circonstanciels : temps (quand ?), lieu (où ?), manière (comment ?), cause (pourquoi ?).','Un mot dérivé se forme autour d’une racine avec un préfixe (avant) ou un suffixe (après).'],
+  q:[
+   ['Dans « Le cahier de Yao est neuf », quelle est la fonction du groupe « de Yao » ?',['Complément du nom','COD','Complément circonstanciel de lieu'],'« de Yao » complète le nom « cahier » : c’est un complément du nom.'],
+   ['Dans « Maman offre un livre à sa fille », quelle est la fonction de « un livre » ?',['COD','COI','CC de manière'],'Maman offre quoi ? « un livre » → Complément d’Objet Direct (COD).'],
+   ['Dans « Les élèves travaillent courageusement », quel complément circonstanciel est « courageusement » ?',['CC de manière','CC de temps','CC de cause'],'Il répond à la question « comment ? » : c’est un CC de manière.'],
+   ['Dans le mot « impossible », comment appelle-t-on l’élément « im- » placé avant la racine ?',['Un préfixe','Un suffixe','Un déterminant'],'Le préfixe se place devant la racine (le suffixe se place après).'],
+   ['Quel est le déterminant démonstratif dans « Cet arbre donne de beaux fruits » ?',['Cet','de','beaux'],'Ce, cet, cette, ces sont des déterminants démonstratifs.']
+  ]},
+ {id:'CM1_F3',m:'fr',t:'CM1 · Conjugaison (indicatif, impératif, conditionnel)',
+  cours:['Verbes pronominaux (se laver, se lever) : ils se conjuguent avec me, te, se, nous, vous, se et l’auxiliaire être au passé composé (elles se sont levées).','Impératif présent : pas de sujet exprimé, 3 personnes (2e sing., 1re et 2e plur.). Au 1er groupe, pas de -s à la 2e pers. sing. : « Chante ! » (sauf devant y/en).','Conditionnel présent : radical du futur + terminaisons de l’imparfait (-ais, -ais, -ait, -ions, -iez, -aient).'],
+  q:[
+   ['Conjugue « écouter » à l’impératif présent, 2e personne du singulier :',['Écoute !','Écoutes !','Écoutez !'],'Au 1er groupe, l’impératif présent à la 2e personne du singulier ne prend pas de -s : « Écoute ! ».'],
+   ['Conjugue « finir » au conditionnel présent avec « nous » :',['Nous finirions','Nous finirons','Nous finissions'],'Conditionnel présent = radical du futur (finir-) + terminaison de l’imparfait (-ions).'],
+   ['Conjugue « se réveiller » au passé composé avec « elles » :',['Elles se sont réveillées','Elles se sont réveillé','Elles ont réveillé'],'Avec l’auxiliaire être, le participe passé s’accorde avec le sujet féminin pluriel : réveillées.'],
+   ['Conjugue « prendre » au futur simple avec « vous » :',['Vous prendrez','Vous prendriez','Vous prenez'],'Au futur simple : je prendrai, tu prendras, vous prendrez.'],
+   ['À quel temps est conjugué le verbe dans « Si j’avais le temps, je viendrais » ?',['Conditionnel présent','Imparfait de l’indicatif','Passé simple'],'« Je viendrais » (radical futur viendr- + -ais) est au conditionnel présent.']
+  ]},
+ {id:'CM1_S1',m:'sci',t:'CM1 · Les 5 classes de vertébrés & écosystèmes',
+  cours:['Les vertébrés possèdent une colonne vertébrale et se répartissent en 5 classes : mammifères (poils, allaitent), oiseaux (plumes, ailes), poissons (écailles, branchies), reptiles (écailles soudées, rampent) et batraciens/amphibiens (peau nue humide).','Un écosystème (aquatique ou terrestre) réunit des êtres vivants et leur milieu (eau, sol, air) en interaction.','Protéger les écosystèmes, c’est éviter les feux de brousse, la déforestation et la pollution des eaux.'],
+  q:[
+   ['Quelles sont les 5 classes de vertébrés ?',['Mammifères, oiseaux, poissons, reptiles, batraciens','Insectes, oiseaux, poissons, reptiles, vers','Mammifères, araignées, poissons, reptiles, oiseaux'],'Les 5 classes de vertébrés sont les mammifères, oiseaux, poissons, reptiles et batraciens (amphibiens).'],
+   ['À quelle classe de vertébrés appartient la grenouille (peau nue et humide) ?',['Les batraciens (amphibiens)','Les reptiles','Les poissons'],'La grenouille et le crapaud sont des batraciens : ils vivent dans l’eau et sur terre.'],
+   ['Quel caractère distingue les mammifères des autres vertébrés ?',['Ils allaitent leurs petits et ont des poils','Ils respirent par des branchies','Ils ont le corps couvert de plumes'],'Les mammifères (vache, chauve-souris, baleine, homme) allaitent leurs petits.'],
+   ['Qu’est-ce qu’un écosystème ?',['Un milieu et l’ensemble des êtres vivants qui y interagissent','Uniquement les animaux d’une forêt','Un outil de mesure de la pluie'],'Un écosystème associe le milieu physique (eau, sol, climat) et les êtres vivants qui y vivent.'],
+   ['Quelle action aide à protéger un écosystème forestier ?',['Le reboisement et la lutte contre les feux de brousse','Le rejet d’ordures dans la rivière','La coupe abusive de tous les arbres'],'Le reboisement et l’arrêt des feux de brousse préservent les sols, l’eau et la biodiversité.']
+  ]},
+ {id:'CM1_S2',m:'sci',t:'CM1 · Reproduction des plantes & des vertébrés',
+  cours:['Reproduction végétative (sans graine) : par tubercule (igname, pomme de terre, taro), par bulbe (oignon, ail), par rhizome (bananier, gingembre).','Techniques agricoles : bouturage (manioc), marcottage (courber une tige en terre), greffage (unir un greffon sur un porte-greffe).','Chez les vertébrés : ovipares (pondent des œufs : poissons → alevins, oiseaux → couvaison/éclosion) et vivipares (gestation dans le ventre puis mise bas : mammifères).'],
+  q:[
+   ['Par quel organe se multiplie l’igname ou la pomme de terre ?',['Par tubercule','Par bulbe','Par graine uniquement'],'L’igname, le taro et la pomme de terre se reproduisent végétativement par tubercule.'],
+   ['Quelle technique consiste à fixer un greffon sur un porte-greffe ?',['Le greffage','Le bouturage','Le semis'],'Le greffage unit un greffon (variété choisie) à un porte-greffe robuste (ex. manguier, agrumes).'],
+   ['Comment se multiplie couramment le manioc en Côte d’Ivoire ?',['Par bouturage de tiges','Par bulbe','Par rhizome'],'On plante un morceau de tige de manioc en terre : c’est le bouturage.'],
+   ['Comment appelle-t-on un animal vertébré qui pond des œufs (oiseau, poisson) ?',['Un ovipare','Un vivipare','Un herbivore'],'Les ovipares pondent des œufs ; les vivipares (mammifères) portent le petit pendant la gestation puis mettent bas.'],
+   ['Comment appelle-t-on les tout petits poissons qui viennent d’éclore ?',['Les alevins','Les têtards','Les poussins'],'Les jeunes poissons sont des alevins (les têtards sont les larves des batraciens).']
+  ]},
+ {id:'CM1_S3',m:'sci',t:'CM1 · Changements d’état de l’eau & mélanges',
+  cours:['Changements d’état de l’eau : solide → liquide = fusion ; liquide → solide = solidification ; liquide → gaz = vaporisation (évaporation ou ébullition à 100 °C) ; gaz → liquide = condensation (liquéfaction).','Mélange homogène (on ne distingue pas les constituants : eau + sucre) vs hétérogène (eau + sable, eau + huile non miscibles). Dans une solution, l’eau est le solvant et le sel/sucre est le soluté.','Techniques de séparation : tamisage, décantation, filtration, évaporation. La SRO (Solution de Réhydratation Orale) associe eau potable, sel et sucre contre la déshydratation.'],
+  q:[
+   ['Comment appelle-t-on le passage de l’eau liquide à la glace (solide) ?',['La solidification','La fusion','La condensation'],'Liquide → solide = solidification (à 0 °C pour l’eau pure).'],
+   ['Comment appelle-t-on le passage de la vapeur d’eau (gaz) à l’eau liquide ?',['La condensation (liquéfaction)','La vaporisation','La fusion'],'Quand la vapeur refroidit, elle redevient liquide : c’est la condensation (qui forme les nuages et la rosée).'],
+   ['Un mélange d’eau et d’huile est dit :',['Hétérogène (liquides non miscibles)','Homogène','Une solution sucrée'],'L’eau et l’huile ne se mélangent pas : elles forment deux couches distinctes (mélange hétérogène).'],
+   ['Quelle technique permet de séparer de l’eau boueuse à l’aide d’un filtre ou d’un tissu propre ?',['La filtration','La fusion','Le tamisage'],'La filtration retient les particules solides et laisse passer l’eau clarifiée.'],
+   ['À quoi sert une SRO (Solution de Réhydratation Orale : eau potable + sucre + sel) ?',['À réhydrater un enfant en cas de diarrhée','À purifier le pétrole','À conserver du bois'],'La SRO compense rapidement les pertes en eau et sels minéraux dues à la diarrhée.']
+  ]},
+ {id:'CM1_S4',m:'sci',t:'CM1 · Puberté, hygiène & balances',
+  cours:['La puberté marque le passage de l’enfance à l’adolescence (croissance rapide, apparition de poils, mue de la voix, règles chez la fille). Elle exige une bonne hygiène corporelle et vestimentaire quotidienne.','Les grossesses précoces mettent en danger la santé et la scolarité de la jeune fille : la prévention passe par l’éducation, l’abstinence et le dialogue avec les parents.','La balance de Roberval comprend : le socle, le fléau, le contre-fléau, deux plateaux, l’aiguille et des masses marquées. Elle doit être juste et sensible. Autres balances : automatique à cadran, romaine, bascule.'],
+  q:[
+   ['Quelles sont les deux qualités essentielles d’une bonne balance de Roberval ?',['La justesse et la sensibilité','La couleur et la taille','Le poids et le prix'],'Une bonne balance doit être juste (à l’équilibre à vide) et sensible (réagir à une petite masse).'],
+   ['Comment s’appelle la barre horizontale qui porte les deux plateaux de la balance de Roberval ?',['Le fléau','Le socle','La tare'],'Le fléau bascule autour de son pivot central ; l’aiguille indique l’équilibre.'],
+   ['Quelle balance utilise-t-on au marché ou à l’entrepôt pour peser des sacs très lourds (cacao, riz) ?',['La bascule','La règle graduée','Le thermomètre'],'La bascule permet de peser facilement de lourdes charges.'],
+   ['Quelle habitude est indispensable à la puberté ?',['Se laver chaque jour et porter des vêtements propres','Éviter de boire de l’eau','Ne plus faire de sport'],'À la puberté, la transpiration augmente : une hygiène corporelle et vestimentaire rigoureuse est essentielle.'],
+   ['Quelle est une conséquence grave des grossesses précoces chez l’adolescente ?',['Des risques pour sa santé et l’arrêt de sa scolarité','Une meilleure réussite scolaire','Aucun effet sur sa vie'],'Les grossesses précoces exposent à des complications médicales et compromettent les études.']
+  ]},
+ {id:'CM1_H1',m:'hg',t:'CM1 · Sources de l’Histoire & chronologie',
+  cours:['L’Histoire étudie le passé des hommes grâce à 3 types de sources : les sources orales (récits des anciens, griots), les sources écrites (livres, archives, journaux) et les sources muettes ou archéologiques (objets, poteries, monuments).','La chronologie classe les événements dans l’ordre où ils se sont déroulés sur une frise chronologique.','1 siècle = 100 ans, écrit en chiffres romains (ex. 1960 appartient au XXe siècle ; 2026 au XXIe siècle).'],
+  q:[
+   ['Un récit raconté par un ancien du village ou un griot est une source :',['Orale','Écrite','Archéologique'],'Les traditions, contes et récits transmis de bouche à oreille sont des sources orales.'],
+   ['Des poteries anciennes ou des outils retrouvés dans le sol sont des sources :',['Muettes (archéologiques)','Orales','Écrites'],'Les objets, ruines et vestiges découverts dans le sol sont des sources muettes / archéologiques.'],
+   ['À quel siècle appartient l’année 1960 (indépendance de la Côte d’Ivoire) ?',['Au XXe siècle','Au XIXe siècle','Au XXIe siècle'],'De 1901 à 2000, c’est le XXe siècle (19 + 1 = 20 → XX).'],
+   ['À quoi sert une frise chronologique en Histoire ?',['À situer les événements dans le temps dans leur ordre','À mesurer la température','À dessiner le relief d’un pays'],'La frise chronologique permet de visualiser l’ordre et la durée des événements historiques.'],
+   ['Combien d’années compte un siècle ?',['100 ans','10 ans','1 000 ans'],'1 décennie = 10 ans ; 1 siècle = 100 ans ; 1 millénaire = 1 000 ans.']
+  ]},
+ {id:'CM1_H2',m:'hg',t:'CM1 · Royaumes & chefferies de Côte d’Ivoire',
+  cours:['Royaume de Kong (Nord) : fondé au début du XVIIIe siècle par Sékou Ouattara, grand centre commercial et religieux ; son déclin survient en 1897 face à Samory Touré.','Royaume de Krinjabo (Sud-Est) : capitale du royaume du Sanwi (Agni), dirigé par un roi assisté de notables.','Chefferie chez les Tchaman (Ébrié) : fondée sur les classes d’âge (générations) qui exercent le pouvoir à tour de rôle après la fête de génération. Chez les Krou (Bété), la chefferie veille à la cohésion et à la justice du village.'],
+  q:[
+   ['Qui a fondé le royaume de Kong au nord de la Côte d’Ivoire ?',['Sékou Ouattara','Abla Pokou','Samory Touré'],'Sékou Ouattara a fondé le puissant royaume de Kong au début du XVIIIe siècle.'],
+   ['En quelle année le royaume de Kong a-t-il connu son déclin face à Samory Touré ?',['En 1897','En 1960','En 1750'],'Kong a été détruit en 1897 lors du conflit avec Samory Touré.'],
+   ['De quel grand royaume du Sud-Est ivoirien la ville de Krinjabo est-elle la capitale ?',['Le royaume du Sanwi','Le royaume de Kong','Le royaume de Bouna'],'Krinjabo est la capitale historique du royaume du Sanwi.'],
+   ['Sur quelle organisation repose le pouvoir traditionnel chez les Tchaman (Ébrié) ?',['Les classes d’âge (générations)','Uniquement le tirage au sort','Un empire maritime'],'Chez les Tchaman (Ébrié), chaque génération gouverne à son tour après la fête de génération.'],
+   ['Quel est un rôle essentiel du chef traditionnel chez les Krou (Bété) ?',['Veiller à la paix, la justice et la cohésion du village','Construire les barrages hydroélectriques','Diriger les élections nationales'],'Le chef de village règle les litiges et préserve l’entente dans la communauté.']
+  ]},
+ {id:'CM1_G1',m:'hg',t:'CM1 · Carte, relief & climats de Côte d’Ivoire',
+  cours:['La carte de Côte d’Ivoire a une forme quasi carrée. Relief : plaines côtières au Sud, plateaux au Centre et au Nord, montagnes à l’Ouest (Mont Nimba 1 752 m, Dent de Man).','4 climats : climat attiéen (subéquatorial) au Sud à 4 saisons ; climat baouléen au Centre ; climat soudanais au Nord à 2 saisons (une sèche, une pluvieuse) ; climat de montagne à l’Ouest.'],
+  q:[
+   ['Quelle forme générale présente la carte de la Côte d’Ivoire ?',['Une forme quasi carrée','Une forme de triangle allongé','Une île ronde'],'La Côte d’Ivoire s’inscrit dans un quadrilatère de forme quasi carrée.'],
+   ['Dans quelle région de Côte d’Ivoire se trouvent les montagnes (Mont Nimba, Dent de Man) ?',['À l’Ouest','Au Sud-Est','Au Nord-Est'],'Le relief montagneux se situe à l’Ouest, avec le Mont Nimba (1 752 m) comme point culminant.'],
+   ['Quel relief domine dans le Centre et le Nord de la Côte d’Ivoire ?',['Les plateaux','Les volcans','Les glaciers'],'Le Sud est formé de plaines, tandis que le Centre et le Nord sont dominés par des plateaux.'],
+   ['Combien de saisons compte le climat attiéen (subéquatorial) au Sud du pays ?',['4 saisons (2 pluvieuses et 2 sèches)','2 saisons seulement','1 seule saison sèche'],'Le climat attiéen au Sud comporte 2 saisons des pluies et 2 saisons sèches.'],
+   ['Quel climat règne au Nord de la Côte d’Ivoire avec 2 saisons bien marquées ?',['Le climat soudanais','Le climat attiéen','Le climat polaire'],'Le Nord connaît le climat soudanais : une longue saison sèche (avec l’harmattan) et une saison des pluies.']
+  ]},
+ {id:'CM1_G2',m:'hg',t:'CM1 · Végétation & eaux de Côte d’Ivoire',
+  cours:['Végétation : forêt dense humide au Sud (liée aux fortes pluies) et savane au Centre et au Nord (herbes et arbres espacés).','4 grands fleuves coulent du Nord au Sud vers l’océan Atlantique : le Cavally, le Sassandra, le Bandama et la Comoé.','Eaux stagnantes : lagunes côtières (Ébrié, Aby, Grand-Lahou) et lacs de barrage hydroélectriques (Kossou, Buyo, Taabo).'],
+  q:[
+   ['Quels sont les 4 grands fleuves de Côte d’Ivoire (d’Ouest en Est) ?',['Cavally, Sassandra, Bandama, Comoé','Nil, Congo, Niger, Sénégal','Bandama, Aby, Kossou, Ébrié'],'Les 4 grands fleuves ivoiriens sont le Cavally, le Sassandra, le Bandama et la Comoé.'],
+   ['Quelle végétation naturelle domine au Sud de la Côte d’Ivoire ?',['La forêt dense','La savane désertique','La toundra'],'Les pluies abondantes du Sud favorisent la forêt dense ; le Nord est couvert de savane.'],
+   ['Laquelle de ces étendues d’eau est une lagune du littoral ivoirien ?',['La lagune Ébrié','Le fleuve Comoé','Le lac de Buyo'],'Les principales lagunes côtières sont Ébrié, Aby et Grand-Lahou.'],
+   ['Kossou, Buyo et Taabo sont célèbres en Côte d’Ivoire pour être :',['Des lacs de barrage hydroélectriques','Des montagnes de l’Ouest','Des forêts classées du Nord'],'Les barrages de Kossou, Buyo et Taabo produisent de l’électricité et servent à la pêche.'],
+   ['Dans quelle direction générale coulent les grands fleuves de Côte d’Ivoire ?',['Du Nord vers le Sud','Du Sud vers le Nord','De l’Est vers l’Ouest'],'Ils prennent leur source au Nord et se jettent au Sud dans l’océan Atlantique (golfe de Guinée).']
+  ]},
+ {id:'CM1_E1',m:'edhc',t:'CM1 · Citoyenneté, élections & Président',
+  cours:['Un citoyen a des droits (éducation, santé, liberté, vote) et des devoirs (respecter les lois, payer l’impôt, protéger les biens publics).','Les élections permettent aux citoyens de choisir librement leurs dirigeants par un vote secret et équitable.','En Côte d’Ivoire, le Président de la République est élu au suffrage universel pour 5 ans : il est le chef de l’État, le chef du pouvoir exécutif et le chef suprême des armées.'],
+  q:[
+   ['Lequel de ces exemples est un devoir du citoyen ?',['Respecter les lois et payer ses impôts','Empêcher les autres de voter','Dégrader les écoles publiques'],'Les devoirs du citoyen incluent le respect des lois, le civisme fiscal et la protection des biens communs.'],
+   ['Pour combien d’années le Président de la République de Côte d’Ivoire est-il élu ?',['5 ans','2 ans','10 ans'],'Le mandat du Président de la République est de 5 ans.'],
+   ['Quel principe garantit la liberté de choix lors d’une élection ?',['Le vote secret dans un isoloir','Le vote imposé par un voisin','Le vote réservé à une seule famille'],'Le passage dans l’isoloir assure le secret et la liberté du vote.'],
+   ['Qui est le chef suprême des armées en Côte d’Ivoire ?',['Le Président de la République','Le maire de la commune','Le directeur d’école'],'Le Président de la République est chef de l’État, chef de l’exécutif et chef suprême des armées.']
+  ]},
+ {id:'CM1_E2',m:'edhc',t:'CM1 · Protection de l’enfant, DIH & feux tricolores',
+  cours:['En temps de conflit armé, le Droit International Humanitaire (DIH) protège les civils, les blessés, les écoles et les hôpitaux.','L’enfant a droit à la protection contre toute forme d’abus, de maltraitance ou d’exploitation (travail dangereux).','Aux feux tricolores : rouge = arrêt obligatoire ; orange = ralentir et se préparer à s’arrêter ; vert = passage autorisé en restant prudent. Les signes de l’agent de circulation priment toujours sur les feux.'],
+  q:[
+   ['Que protège le Droit International Humanitaire (DIH) en temps de conflit armé ?',['Les civils, les blessés, les écoles et les hôpitaux','Uniquement les armes','Uniquement les routes commerciales'],'Le DIH impose de protéger les personnes qui ne combattent pas (civils, enfants, blessés) et les lieux protégés.'],
+   ['Que doit faire un conducteur lorsque le feu tricolore est ROUGE ?',['S’arrêter obligatoirement','Accélérer pour passer vite','Klaxonner et continuer'],'Le feu rouge impose l’arrêt absolu pour la sécurité des piétons et des autres usagers.'],
+   ['Que faire si un agent de circulation fait un signe différent de la couleur du feu tricolore ?',['Obéir aux signes de l’agent de circulation','Ignorer l’agent et suivre le feu','S’arrêter au milieu du carrefour'],'Les indications de l’agent de circulation priment toujours sur les feux tricolores.'],
+   ['Contre quoi le droit à la protection protège-t-il l’enfant ?',['Contre les mauvais traitements, les abus et l’exploitation','Contre le fait d’apprendre à lire','Contre les jeux éducatifs'],'Tout enfant doit être protégé contre la violence, les abus et le travail qui nuit à sa santé ou à son école.']
+  ]},
+ {id:'CM1_E3',m:'edhc',t:'CM1 · Asphyxies, assainissement, VIH/SIDA & métiers',
+  cours:['Les asphyxies (noyade, fumée, étouffement, éboulement, électrocution) privent le corps d’oxygène : alerter vite un adulte/les secours, couper le courant avant de toucher un électrocuté, aérer en cas de fumée.','Assainissement : curer les caniveaux, construire un puits avec margelle à au moins 15 m en amont des latrines, renouveler l’eau stockée après 6 jours.','Le VIH/SIDA se transmet par le sang contaminé, les rapports sexuels non protégés et de la mère à l’enfant ; il NE se transmet PAS par une poignée de main ou un repas partagé. La maçonnerie est un métier utile qui procure autonomie et bien-être.'],
+  q:[
+   ['À quelle distance minimale en amont des latrines doit-on creuser un puits d’eau ?',['Au moins 15 mètres','À 2 mètres','Juste à côté des latrines'],'Un puits muni d’une margelle doit être à au moins 15 m en amont des latrines pour éviter la contamination de l’eau.'],
+   ['Que faut-il faire EN PREMIER face à une personne victime d’électrocution ?',['Couper le courant électrique avant de la toucher','La toucher aussitôt à mains nues','Lui jeter de l’eau dessus'],'Toucher la victime sans couper le courant expose le sauveteur à s’électrocuter aussi.'],
+   ['Lequel de ces gestes NE transmet PAS le VIH/SIDA ?',['Serrer la main ou partager un repas','Utiliser une lame ou seringue déjà souillée de sang','Des rapports sexuels non protégés'],'Le VIH ne se transmet jamais par les contacts quotidiens (poignée de main, jeu, repas, moustique).'],
+   ['Au bout de combien de jours faut-il renouveler l’eau stockée à la maison pour éviter les larves de moustiques ?',['Tous les 6 jours maximum','Une fois par an','Tous les 2 mois'],'Renouveler et couvrir l’eau stockée empêche les moustiques (paludisme, dengue) d’y pondre.'],
+   ['Pourquoi apprendre un métier comme la maçonnerie favorise-t-il le bien-être ?',['Il permet de travailler dignement et de subvenir aux besoins de sa famille','Il empêche d’avoir des amis','Il ne sert à rien dans la communauté'],'Les métiers manuels (maçonnerie, menuiserie, couture…) créent de la valeur et assurent l’autonomie.']
+  ]}
+];
+CM1_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pick(l.q);return{p:esc(it[0]),type:'qcm',a:it[1][0],ch:it[1].slice(),e:it[2]}}}});
+
 /* ===== Extension progressive CE2 → CM1 → CM2 → 6e ===== */
 const CLASSES_NIVEAUX=[
  {id:'CE2',lab:'CE2',badge:'Fondamentaux',desc:'4 opérations simples, bases de lecture, orthographe et éveil.',lessons:['OP','CMT','M1','F1','F2','E1','S1']},
- {id:'CM1',lab:'CM1',badge:'Pré-CM2',desc:'Fractions, décimaux, accords, conjugaison et préparation au CM2.',lessons:['M1','M2','M4','F3','F6','F10','S3','H4','E3']},
+ {id:'CM1',lab:'CM1',badge:'Programme officiel MENA',desc:'17 leçons officielles CM1 (Maths, Français, Sciences, Histoire-Géo, EDHC) issues du programme MENA Côte d’Ivoire.',lessons:CM1_LESSONS.map(l=>l.id)},
  {id:'CM2',lab:'CM2',badge:'Complet officiel CEPE',desc:'Programme complet MENA CM2, 18 sujets CEPE par matière et simulateur.',lessons:[]},
  {id:'6e',lab:'6e (Passerelle)',badge:'Pont Collège',desc:'Défis renforcés pour les admis en 6e : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
 ];
 function curClasse(){const c=S.profil&&S.profil.classe;return CLASSES_NIVEAUX.some(x=>x.id===c)?c:'CM2'}
-function startPasserelle(cid){
+function startPasserelle(cid,subjFilter,lessonId){
  const info=CLASSES_NIVEAUX.find(x=>x.id===cid)||CLASSES_NIVEAUX[2];
- const pool=(info.lessons&&info.lessons.length?info.lessons:['M1','M2','F1','S1','E1']).map(id=>LBY[id]).filter(Boolean);
+ let pool=(lessonId&&LBY[lessonId])?[LBY[lessonId]]:(info.lessons&&info.lessons.length?info.lessons:['M1','M2','F1','S1','E1']).map(id=>LBY[id]).filter(Boolean);
+ if(!lessonId&&subjFilter)pool=pool.filter(l=>l.m===subjFilter);
+ if(!pool.length)return;
+ const targetN=lessonId?Math.min(5,(pool[0].q&&pool[0].q.length)||5):(cid==='CM1'&&!subjFilter?8:6);
  const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];let g=0;
- while(qs.length<6&&g++<60){let q=null;try{q=makeQ(R.pick(pool),R)}catch(e){}if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}
+ while(qs.length<targetN&&g++<90){let q=null;try{q=makeQ(R.pick(pool),R)}catch(e){}if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}
  if(!qs.length)return;
- S.quiz={mode:'entr',lecon:'NIVEAU_'+cid.toUpperCase(),date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};
+ const tag=lessonId||(subjFilter?`NIVEAU_${cid.toUpperCase()}_${subjFilter.toUpperCase()}`:`NIVEAU_${cid.toUpperCase()}`);
+ S.quiz={mode:'entr',lecon:tag,date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};
  S.route='aujourdhui';render();window.scrollTo(0,0);
 }
 function passerelleCard(){
  const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
  if(!info||cid==='CM2')return null;
+ if(cid==='CM1'){
+  const subjs=[['maths','🔢 Maths CM1'],['fr','📖 Français CM1'],['sci','🔬 Sciences CM1'],['hg','🗺️ H-Géo CM1'],['edhc','🤝 EDHC CM1']];
+  const det=h('details',{style:'margin-top:8px'},
+   h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${CM1_LESSONS.length} leçons officielles CM1 (cours + exercices)`),
+   h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},CM1_LESSONS.map(l=>
+    h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
+     h('div',{style:'flex:1;min-width:160px'},
+      h('b',{class:'small'},l.t.replace(/^CM1 · /,'')),
+      h('div',{class:'small muted'},l.cours[0])),
+     h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');startPasserelle('CM1',null,l.id)}},'▶ Pratiquer')))));
+  return h('section',{class:'card',style:'border:2px solid var(--green)'},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+    h('h3',null,'🎓 Programme officiel CM1 (MENA)'),
+    h('span',{class:'pill good'},`${CM1_LESSONS.length} leçons`)),
+   h('p',{class:'small muted'},info.desc),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle('CM1')}},'🚀 Série complète CM1 (8 questions)'),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')),
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},subjs.map(([k,lab])=>
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))),
+   det);
+ }
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,`🎓 Parcours Passerelle ${info.lab}`),
@@ -5927,7 +6109,7 @@ function classeNiveauCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎓 Niveau scolaire (CE2 → CM1 → CM2 → 6e)'),
    h('span',{class:'pill good'},cur)),
-  h('p',{class:'small muted'},'Le CM2 dispose du programme officiel complet CEPE. Les niveaux CE2, CM1 et 6e proposent des parcours passerelles adaptés pour toute la fratrie !'),
+  h('p',{class:'small muted'},'CM2 (CEPE complet) et CM1 (17 leçons officielles MENA) sont intégrés ! Les niveaux CE2 et 6e proposent aussi des parcours passerelles adaptés pour toute la fratrie.'),
   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},CLASSES_NIVEAUX.map(x=>
    h('button',{type:'button',class:'btn small '+(cur===x.id?'orange':'ghost'),onclick:async()=>{
     const np=Object.assign({},S.profil||{prenom:prenom()}, {classe:x.id});S.profil=np;render();
