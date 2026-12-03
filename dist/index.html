@@ -5762,7 +5762,7 @@ function zezeQuizCoach(Q){try{
  else if(last&&last.ok<1){mood='soft';msg=`Pas grave ${prenom()}, on respire et on relit calmement. Je suis avec toi 💚`}
  else if(Q.i===0){mood='happy';msg=`Allez ${prenom()}, on réussit cette série ensemble ! 🐘`}
  else return null;
- return h('div',{class:'card soft',id:'zezeCoach',style:'padding:8px 12px;flex-direction:row;align-items:center;gap:10px'},
+ return h('div',{class:'card soft',id:'zezeCoach',style:'padding:8px 12px;flex-direction:row;align-items:center;gap:10px;cursor:pointer',title:'Touche Zézé pour l’écouter',onclick:()=>{playSfx('hug');zezeSpeak(msg)}},
   h('div',{class:'zeze'+(streak>=3?' hop':''),html:zezeSVG(44,zst.acc,mood)}),
   h('span',{class:'small',style:'font-weight:700'},msg));
 }catch(e){return null}}
@@ -7667,6 +7667,7 @@ function zezeHugMsg(st,doneToday,total){const p=prenom();
   `Ma trompe fait un grand check avec toi, ${p} ! T’es génial(e) ! 🎺🌟`
  ];
  return L[(total-1)%L.length]}
+function zezeSpeak(text){try{if(isMuted()||!S.tts)return;const clean=String(text||'').replace(/\([^)]*💕[^)]*\)/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\(e\)/g,'').replace(/⭐/g,'étoiles').replace(/\s+/g,' ').trim();if(clean)say(clean,0.96,1.22)}catch(e){}}
 function zezePet(boxEl,talkEl,size,acc,baseMood,st,doneToday){
  const cur=zezeHugs();const nxt={total:(cur.total||0)+1,today:(cur.today||0)+1,date:today()};
  try{LS.set(zezeHugKey(),nxt)}catch(e){}
@@ -7675,7 +7676,9 @@ function zezePet(boxEl,talkEl,size,acc,baseMood,st,doneToday){
  zEl.innerHTML=zezeSVG(size,acc,'love');
  zEl.classList.remove('hug');void zEl.offsetWidth;zEl.classList.add('hug');
  const hEl=boxEl.querySelector('.zeze-hint');if(hEl)hEl.textContent='💕 '+nxt.today;
- if(talkEl)talkEl.textContent=zezeHugMsg(st,doneToday,nxt.total);
+ const msg=zezeHugMsg(st,doneToday,nxt.total);
+ if(talkEl)talkEl.textContent=msg;
+ zezeSpeak(msg);
  try{
   if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
    const rc=boxEl.getBoundingClientRect();
@@ -8128,10 +8131,10 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
   stop(){gen++;try{ss.cancel()}catch(e){}return Promise.resolve()},
   speak(what,opt){const my=++gen;try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{ss.cancel()}catch(e){}const list=parts(what);const rate=(opt&&opt.rate)||0.85;
    return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){const e=new Error('stopped');e.code='stopped';rej(e);return}if(i>=list.length){res();return}
-     const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=1;
+     const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=(opt&&opt.pitch)||1;
      u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){const e=new Error('stopped');e.code='stopped';rej(e)}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
-async function say(what,rate){if(!S.tts)return;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
+async function say(what,rate,pitch){if(!S.tts)return;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
 const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
 function dictSansAcc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function dictClassify(exp,got){
