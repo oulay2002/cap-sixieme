@@ -4133,13 +4133,13 @@ function flashFilter(deck,subj,onlyRev,state){
 function openFlashcards(startOnlyRev){
  const t0=Date.now();const ov=gameOverlay('flashView','🃏 Flashcards recto-verso CEPE','Retourne chaque carte pour vérifier ta réponse, puis marque « Je sais ✅ » ou « À revoir 🔁 ».');
  const body=ov.querySelector('.gbody');
- let subj='all',onlyRev=!!startOnlyRev,idx=0,flipped=false,order=[];const sess=[];
+ let subj='all',onlyRev=!!startOnlyRev,idx=0,flipped=false,guess='',order=[];const sess=[];
  const build=(shuffle)=>{
   const st=flashGet();
   let list=flashFilter(FLASH_DECK,subj,onlyRev,st);
   if(!list.length&&onlyRev){onlyRev=false;list=flashFilter(FLASH_DECK,subj,false,st)}
   if(shuffle){const R=newRng();order=R.shuffle(list.slice())}else order=list.slice();
-  idx=0;flipped=false;sess.length=0;draw();
+  idx=0;flipped=false;guess='';sess.length=0;draw();
  };
  const draw=()=>{
   const st=flashGet();
@@ -4174,21 +4174,28 @@ function openFlashcards(startOnlyRev){
    h('div',{class:'row',style:'justify-content:space-between;width:100%;margin-bottom:6px'},
     h('span',{class:'pill info'},(FLASH_SUBJ.find(x=>x[0]===c.m)||['',c.m])[1]),
     h('span',{class:'pill '+(curStat==='ok'?'good':curStat==='rev'?'warn':'')},curStat==='ok'?'✅ Déjà sue':curStat==='rev'?'🔁 À revoir':'✨ Nouvelle')),
-   !flipped?h('div',null,h('p',{class:'fl-q'},c.q),h('p',{class:'small muted'},'Touche la carte pour voir la réponse')):
-    h('div',{style:'width:100%'},h('p',{class:'fl-a'},c.a),c.tip?h('div',{class:'fl-tip'},h('b',null,'Astuce CEPE : '),c.tip):null)
+   !flipped?h('div',null,h('p',{class:'fl-q'},c.q),h('p',{class:'small muted'},'Écris ta réponse ci-dessous ou touche la carte pour vérifier')):
+    h('div',{style:'width:100%'},
+     guess.trim()?h('div',{class:'small',style:'background:rgba(255,255,255,.78);border:1px solid rgba(13,122,77,.25);border-radius:10px;padding:6px 10px;margin-bottom:8px;text-align:left'},h('b',null,'✍️ Ta réponse : '),guess.trim()):null,
+     h('p',{class:'fl-a'},c.a),
+     c.tip?h('div',{class:'fl-tip'},h('b',null,'Astuce CEPE : '),c.tip):null)
   );
+  const guessIn=!flipped?h('input',{type:'text',value:guess,maxlength:120,placeholder:'Écris ta réponse ici (facultatif) avant de retourner…',style:'flex:1;min-width:190px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);font:inherit',oninput:e=>{guess=e.target.value},onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();flipped=true;playSfx('tap');draw()}}}):null;
+  const guessBox=!flipped?h('div',{class:'row',style:'gap:8px;margin-top:10px;align-items:center'},
+   guessIn,
+   h('button',{type:'button',class:'go',onclick:()=>{flipped=true;playSfx('tap');draw()}},'🔍 Vérifier')):null;
   const mark=res=>{
    const cur=flashGet();cur[c.id]=res;flashSet(cur);
-   sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,q:c.q.slice(0,140),r:res,c:c.a.slice(0,140)});
-   playSfx(res==='ok'?'good':'tap');idx++;flipped=false;draw();
+   sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,q:c.q.slice(0,140),r:guess.trim()||res,c:c.a.slice(0,140)});
+   playSfx(res==='ok'?'good':'tap');idx++;flipped=false;guess='';draw();
   };
   const acts=h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px'},
-   h('button',{class:'cl',onclick:()=>{flipped=!flipped;playSfx('tap');draw()}},flipped?'↩️ Voir la question':'🔄 Retourner la carte'),
+   h('button',{class:'cl',onclick:()=>{flipped=!flipped;playSfx('tap');draw()}},flipped?'↩️ Voir la question':'🔄 Retourner sans écrire'),
    S.tts?h('button',{class:'cl',onclick:e=>{e.stopPropagation();say(flipped?`${c.a}. ${c.tip||''}`:c.q,0.95)}},'🔊 Écouter'):null,
    flipped?h('button',{class:'cl',style:'border-color:var(--orange,#E8800F);color:#8C4704',onclick:()=>mark('rev')},'🔁 À revoir'):null,
    flipped?h('button',{class:'go',onclick:()=>mark('ok')},'✅ Je sais'):null
   );
-  body.replaceChildren(tabs,summaryBar,card,acts);
+  body.replaceChildren(tabs,summaryBar,card,guessBox||'',acts);
  };
  build(true)}
 const VF_BANK=[
