@@ -5558,30 +5558,36 @@ const AV_SHOP=[
  {id:'zz_lunettes',type:'zeze',em:'🤓',sw:'#1D4ED8',lab:'Lunettes de savant (Zézé)',desc:'Accessoire porté par ton ami Zézé',prix:180},
  {id:'zz_echarpe',type:'zeze',em:'🧣',sw:'#F77F00',lab:'Écharpe ivoirienne (Zézé)',desc:'Écharpe orange-blanc-vert pour Zézé',prix:220},
  {id:'zz_cape',type:'zeze',em:'🦸',sw:'#DC2626',lab:'Cape de super-héros (Zézé)',desc:'Cape héroïque pour Zézé',prix:300},
- {id:'zz_couronne',type:'zeze',em:'👑',sw:'#D9A714',lab:'Couronne d’or (Zézé)',desc:'Couronne royale pour Zézé',prix:450}
+ {id:'zz_couronne',type:'zeze',em:'👑',sw:'#D9A714',lab:'Couronne d’or (Zézé)',desc:'Couronne royale pour Zézé',prix:450},
+ {id:'rm_plante',type:'room',em:'🪴',sw:'#16A34A',lab:'Plante tropicale (Maison)',desc:'Décore le coin d’étude de Zézé',prix:120},
+ {id:'rm_globe',type:'room',em:'🌍',sw:'#1C76AE',lab:'Globe terrestre (Maison)',desc:'Pour réviser la géographie chez Zézé',prix:180},
+ {id:'rm_balafon',type:'room',em:'🎶',sw:'#B45309',lab:'Balafon sénoufo (Maison)',desc:'Instrument traditionnel dans la chambre',prix:220},
+ {id:'rm_coupe',type:'room',em:'🏆',sw:'#D9A714',lab:'Coupe dorée du CEPE (Maison)',desc:'Brille sur le bureau de Zézé',prix:280}
 ];
 const WORLD_IDS=new Set(AV_SHOP.filter(x=>x.type==='bg').map(x=>x.id));
 function applyWorld(){try{const w=(S&&S.avatar&&S.avatar.bg)||'';if(WORLD_IDS.has(w))document.documentElement.dataset.world=w;else delete document.documentElement.dataset.world}catch(e){}}
 function avShopSpent(){const a=S.avatar||{};return (Array.isArray(a.achats)?a.achats:[]).reduce((s,id)=>{const it=AV_SHOP.find(x=>x.id===id);return s+(it?it.prix:0)},0)}
 function shopCard(){const a=Object.assign({},S.avatar||{});const ach=Array.isArray(a.achats)?a.achats:[];const cag=cagnotte();
  const save=async n=>{S.avatar=n;applyWorld();render();try{await Store.put('config','avatar',n)}catch(e){toast('Enregistrement impossible.')}};
- const rowFor=it=>{const has=ach.includes(it.id);const on=(it.type==='bg'&&a.bg===it.id)||(it.type==='acc'&&a.acc===it.id)||(it.type==='tenue'&&a.tenue===it.id)||(it.type==='zeze'&&a.zezeAcc===it.id);
+ const rowFor=it=>{const has=ach.includes(it.id);const rm=Array.isArray(a.room)?a.room:[];const on=(it.type==='bg'&&a.bg===it.id)||(it.type==='acc'&&a.acc===it.id)||(it.type==='tenue'&&a.tenue===it.id)||(it.type==='zeze'&&a.zezeAcc===it.id)||(it.type==='room'&&rm.includes(it.id));
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:10px'},
    h('div',{class:'row',style:'gap:10px;align-items:center;flex:1;min-width:180px'},
     it.img?h('img',{class:'world-thumb',src:it.img,alt:it.lab,loading:'lazy'}):h('span',{class:'world-dot',style:`background:${it.sw};color:#fff`,'aria-hidden':'true'},it.em||'✨'),
     h('div',{style:'display:flex;flex-direction:column;gap:2px;min-width:0'},
      h('span',{style:'font-weight:700'},it.lab,on?h('span',{class:'pill good',style:'margin-left:6px;font-size:.7rem'},'Actif'):null),
      h('span',{class:'small muted'},(it.desc?it.desc+' · ':'')+(has?'acheté':`${it.prix} ⭐`)))),
-   has?h('button',{class:'btn small '+(on?'':'ghost'),onclick:()=>{const n=Object.assign({},avGet(),S.avatar||{});if(it.type==='bg')n.bg=on?'':it.id;else if(it.type==='acc')n.acc=on?'':it.id;else if(it.type==='zeze')n.zezeAcc=on?'':it.id;else n.tenue=on?'#0D7A4D':it.id;playSfx('tap');save(n);if(it.type==='bg')toast(on?'Décor par défaut rétabli !':`${it.lab} activé dans tout ton espace !`);else if(it.type==='zeze')toast(on?'Accessoire retiré à Zézé.':`Zézé porte maintenant : ${it.lab} ! 🐘`)}},on?'Retirer':'Activer')
-   :h('button',{class:'btn small '+(cag>=it.prix?'orange':'ghost'),disabled:cag<it.prix||null,onclick:()=>{if(cagnotte()<it.prix)return;const n=Object.assign({},avGet(),S.avatar||{});n.achats=ach.concat([it.id]);if(it.type==='bg')n.bg=it.id;else if(it.type==='acc')n.acc=it.id;else if(it.type==='zeze')n.zezeAcc=it.id;else n.tenue=it.id;playSfx('win');burstConfetti(70);floatPop((it.em||'🎁')+' '+it.lab+' !');save(n);toast(it.type==='bg'?`${it.lab} activé dans tout ton espace !`:it.type==='zeze'?`Zézé adore son nouvel accessoire ! 🐘💕`:`${it.lab} acheté !`)}},cag>=it.prix?'Acheter':'🔒 '+it.prix+' ⭐'))};
- const worlds=AV_SHOP.filter(x=>x.type==='bg'),zzItems=AV_SHOP.filter(x=>x.type==='zeze'),items=AV_SHOP.filter(x=>x.type==='acc'||x.type==='tenue');
+   has?h('button',{class:'btn small '+(on?'':'ghost'),onclick:()=>{const n=Object.assign({},avGet(),S.avatar||{});if(it.type==='bg')n.bg=on?'':it.id;else if(it.type==='acc')n.acc=on?'':it.id;else if(it.type==='zeze')n.zezeAcc=on?'':it.id;else if(it.type==='room'){const cur=Array.isArray(n.room)?n.room.slice():[];n.room=on?cur.filter(x=>x!==it.id):cur.concat([it.id])}else n.tenue=on?'#0D7A4D':it.id;playSfx('tap');save(n);if(it.type==='bg')toast(on?'Décor par défaut rétabli !':`${it.lab} activé dans tout ton espace !`);else if(it.type==='zeze')toast(on?'Accessoire retiré à Zézé.':`Zézé porte maintenant : ${it.lab} ! 🐘`);else if(it.type==='room')toast(on?'Objet rangé.':`${it.lab} placé dans la maison de Zézé ! 🏠`)}},on?'Retirer':'Activer')
+   :h('button',{class:'btn small '+(cag>=it.prix?'orange':'ghost'),disabled:cag<it.prix||null,onclick:()=>{if(cagnotte()<it.prix)return;const n=Object.assign({},avGet(),S.avatar||{});n.achats=ach.concat([it.id]);if(it.type==='bg')n.bg=it.id;else if(it.type==='acc')n.acc=it.id;else if(it.type==='zeze')n.zezeAcc=it.id;else if(it.type==='room'){const cur=Array.isArray(n.room)?n.room.slice():[];if(!cur.includes(it.id))cur.push(it.id);n.room=cur}else n.tenue=it.id;playSfx('win');burstConfetti(70);floatPop((it.em||'🎁')+' '+it.lab+' !');save(n);toast(it.type==='bg'?`${it.lab} activé dans tout ton espace !`:it.type==='zeze'?`Zézé adore son nouvel accessoire ! 🐘💕`:it.type==='room'?`${it.lab} installé dans la maison de Zézé ! 🏠`:`${it.lab} acheté !`)}},cag>=it.prix?'Acheter':'🔒 '+it.prix+' ⭐'))};
+ const worlds=AV_SHOP.filter(x=>x.type==='bg'),zzItems=AV_SHOP.filter(x=>x.type==='zeze'),rmItems=AV_SHOP.filter(x=>x.type==='room'),items=AV_SHOP.filter(x=>x.type==='acc'||x.type==='tenue');
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'✨ Boutique d’étoiles (Univers, Zézé & Avatar)'),h('span',{class:'pill info num'},`⭐ ${cag}`)),
-  h('p',{class:'small muted'},'Transforme ton espace de travail, habille ton compagnon Zézé et personnalise ton avatar avec tes étoiles ! Un achat est définitif : tes étoiles servent aussi aux récompenses de tes parents.'),
+  h('p',{class:'small muted'},'Transforme ton espace de travail, habille Zézé, décore sa maison et personnalise ton avatar avec tes étoiles ! Un achat est définitif : tes étoiles servent aussi aux récompenses de tes parents.'),
   h('h4',{style:'margin:6px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🌍 Univers de ton espace de travail'),
   h('div',{class:'list'},worlds.map(rowFor)),
   h('h4',{style:'margin:10px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🐘 Accessoires pour ton ami Zézé'),
   h('div',{class:'list'},zzItems.map(rowFor)),
+  h('h4',{style:'margin:10px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🏠 Déco de la maison de Zézé'),
+  h('div',{class:'list'},rmItems.map(rowFor)),
   h('h4',{style:'margin:10px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🎒 Objets & tenue de l’avatar'),
   h('div',{class:'list'},items.map(rowFor)))}
 
@@ -7133,6 +7139,7 @@ const ATELIERS=[
  ['maths','VOLUMES','🧊','Volumes et solides','Cubes, volumes, litres, patrons.',()=>openVolumes()],
  ['maths','GRAPHIQUE','📈','Lire un graphique','Diagrammes, courbes et tableaux.',()=>openGraphique()],
  ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','35 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
+ ['fr','LECTURE_FLUIDE','🗣️','Lecture à voix haute','Lis avec chrono doux, calcule tes mots/min et écoute un modèle.',()=>openLectureFluide()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
  ['fr','ACCORDS','🔗','Atelier des accords','Le nom commande, les mots s’accordent.',()=>openAccords()],
@@ -7827,7 +7834,13 @@ const FEUILLETON={titre:'Le mystère du cahier bleu',ep:[
  {t:'Le jour du CEPE blanc',x:'Le jour du CEPE blanc, la classe est silencieuse. À l’exercice 4, Koffi bloque sur un long problème de recette et de bénéfice. Son cœur bat fort.\nAlors il se souvient du cahier bleu : lire deux fois l’énoncé, souligner les données, repérer la question, puis avancer étape par étape. Lentement, les calculs se mettent en place. Il écrit sa phrase-réponse avec l’unité.\nÀ la sortie, le vieux Yao les attend au portail. Il leur tend une enveloppe fermée : « Ma dernière énigme. Ouvrez-la seulement quand vous aurez vos notes. »\nTrois jours plus tard, Monsieur Kouassi entre dans la classe, un paquet de copies à la main. Il ne sourit pas…',q:'Quelles sont les premières étapes pour résoudre un problème ?',a:'Lire l’énoncé deux fois, souligner les données (nombres et unités), puis repérer ce que l’on demande.'},
  {t:'Les notes',x:'Monsieur Kouassi pose les copies sur son bureau. Puis, enfin, il sourit : « Je n’ai jamais vu une classe progresser autant. »\nKoffi a 15 sur 20 en mathématiques. Il relit le chiffre trois fois. Awa a 16 sur 20 en exploitation de texte. Toute la classe a gagné des points grâce à la brigade des révisions.\nAprès l’école, les deux amis ouvrent l’enveloppe du Gardien. Il n’y a qu’une phrase : « Le vrai trésor n’est pas dans ce cahier. Il est dans ce que vous avez appris… et dans ce que vous allez transmettre. »\nEn dessous, une dernière consigne : « Choisissez ensemble à qui vous donnerez le cahier bleu. »',q:'Koffi avait 6/20. Il a maintenant 15/20. De combien de points a-t-il progressé ?',a:'15 − 6 = 9 points.'},
  {t:'Le passage du cahier',x:'Awa et Koffi passent tout un mercredi à écrire. Dans le cahier bleu, ils ajoutent leurs propres énigmes pour les futurs élèves de CM2 : une sur les fractions, une sur le passé simple, une sur les fleuves de Côte d’Ivoire.\nPendant ce temps, le vieux Yao s’est inscrit aux cours du soir. Chaque soir, après sa ronde, il ouvre un cahier neuf. Mamie Adjoua lui a offert un stylo : « Pour le meilleur élève de 1990 ! »\nLe vendredi soir, Koffi vient frapper chez Awa. Il est un peu nerveux.\n« Tu as vu la date ? Demain, c’est le vrai CEPE. »',q:'Mets le verbe au futur simple : « Nous (réussir) le CEPE. »',a:'« Nous réussirons le CEPE. »'},
- {t:'Le grand jour',x:'Le jour du CEPE, Awa et Koffi appliquent tout ce qu’ils ont appris : lire avec attention, avancer étape par étape, se relire. À la sortie, le vieux Yao les attend au portail avec une pancarte : « Bravo, mes champions ! »\nQuelques semaines plus tard, les résultats tombent : Awa et Koffi sont admis, avec une très bonne note ! Et ce soir-là, le vieux Yao leur montre fièrement sa première dictée des cours du soir : seulement deux fautes.\nÀ la rentrée suivante, une petite fille de CM2 range ses cahiers. Sous sa table-banc, ses doigts rencontrent quelque chose de collé… un vieux cahier bleu.\nFin de la saison 1. Et toi, quelle énigme laisseras-tu à ceux qui viendront après toi ?',q:'Quelle leçon retiens-tu de cette histoire ?',a:'Ne jamais abandonner, s’entraider, et transmettre ce qu’on a appris.'}]};
+ {t:'Le grand jour',x:'Le jour du CEPE, Awa et Koffi appliquent tout ce qu’ils ont appris : lire avec attention, avancer étape par étape, se relire. À la sortie, le vieux Yao les attend au portail avec une pancarte : « Bravo, mes champions ! »\nQuelques semaines plus tard, les résultats tombent : Awa et Koffi sont admis, avec une très bonne note ! Et ce soir-là, le vieux Yao leur montre fièrement sa première dictée des cours du soir : seulement deux fautes.\nÀ la rentrée suivante, une petite fille de CM2 range ses cahiers. Sous sa table-banc, ses doigts rencontrent quelque chose de collé… un vieux cahier bleu.\nFin de la saison 1. Et toi, quelle énigme laisseras-tu à ceux qui viendront après toi ?',q:'Quelle leçon retiens-tu de cette histoire ?',a:'Ne jamais abandonner, s’entraider, et transmettre ce qu’on a appris.'},
+ {t:'Saison 2 · Cap sur Yamoussoukro',x:'Les vacances d’août commencent ! Pour récompenser Awa et Koffi de leur réussite au CEPE, leur oncle les emmène visiter Yamoussoukro, la capitale politique.\nDevant l’immense basilique Notre-Dame-de-la-Paix, Koffi sort son carnet : « Regarde, les colonnes montent jusqu’au ciel ! »\nAu pied du lac aux caïmans, un guide leur lance un défi : « Pour recevoir la médaille du jeune voyageur, répondez sans erreur à ma question de géographie ! »',q:'Quelle est la capitale politique de la Côte d’Ivoire ?',a:'Yamoussoukro (depuis 1983). Abidjan est la capitale économique.'},
+ {t:'Saison 2 · Les brumes de Man',x:'Le car grimpe vers l’ouest montagneux. À Man, la ville aux dix-huit montagnes, les nuages caressent les sommets couverts de forêts.\nAwa admire la célèbre Dent de Man et les cascades où l’eau fraîche rebondit sur les rochers. Sur le sentier, un petit éléphanteau en bois sculpté attire son regard : « Il ressemble trop à Zézé ! » dit-elle en riant.\nLe soir, le guide raconte comment le mont Nimba culmine à 1 752 mètres, tout près de la frontière.',q:'Quel est le point culminant de la Côte d’Ivoire ?',a:'Le mont Nimba (1 752 m), à l’ouest du pays.'},
+ {t:'Saison 2 · Les tisserands de Korhogo',x:'Direction le nord et la grande savane ! À Korhogo, Awa et Koffi rencontrent des artisans qui peignent des toiles de coton avec de la boue fermentée et des couleurs naturelles : tortues, calaos, chasseurs, soleil.\nPlus loin, un joueur de balafon fait résonner les lames de bois sous un grand baobab. « Ici, chaque motif raconte une histoire, explique le maître artisan. Comme dans vos rédactions ! »',q:'Dans quelle région de Côte d’Ivoire se trouve la savane ?',a:'Au nord de la Côte d’Ivoire (vers Korhogo, Odienné, Bouna).'},
+ {t:'Saison 2 · La mémoire de Grand-Bassam',x:'De retour sur la côte, les deux amis marchent dans le quartier historique de Grand-Bassam, inscrit au patrimoine mondial de l’UNESCO.\nIls découvrent les anciens bâtiments coloniaux, la plage bordée de cocotiers et le musée du Costume. « C’est ici que les femmes courageuses ont marché en 1949 ! » chuchote Awa, émue.\nKoffi note la date dans son cahier : l’histoire d’un pays aide à construire son avenir.',q:'Quelle fut la première capitale coloniale de la Côte d’Ivoire ?',a:'Grand-Bassam (1893), avant Bingerville (1900) puis Abidjan (1934).'},
+ {t:'Saison 2 · Les secrets de la forêt de Taï',x:'Avant la rentrée, toute la famille visite l’entrée du parc national de Taï, l’une des plus grandes forêts tropicales protégées d’Afrique de l’Ouest.\nLes arbres géants abritent des perroquets gris, des chimpanzés et des plantes médicinales rares. Un garde forestier de la SODEFOR leur confie : « Protéger la forêt, c’est protéger la pluie, l’air pur et tous les animaux. »\nAwa et Koffi promettent de planter chacun un arbre dans la cour de leur futur collège.',q:'Comment appelle-t-on l’action de planter de nouveaux arbres pour protéger la forêt ?',a:'Le reboisement.'},
+ {t:'Saison 2 · Bienvenue en Sixième !',x:'C’est le grand matin de la rentrée au collège ! Awa et Koffi portent leurs nouveaux cahiers tout neufs. Dans la grande cour, ils ne sont plus les plus grands… mais ils n’ont plus peur.\nIls ont appris à lire avec soin, à poser leurs calculs, à s’entraider et à croire en eux. Sur le porte-clés du sac d’Awa se balance le petit éléphanteau de Man.\n« Prêt pour la 6e, Koffi ? » « Toujours prêt ! » Et toi aussi, chaque séance t’emmène un peu plus près de ce beau jour !',q:'Quel est ton plus grand rêve pour ta rentrée en 6e ?',a:'Réussir avec confiance, curiosité et plaisir d’apprendre !'}]};
 const feuLuKey=()=>'cap6:feuilletonLu'+(KID?'-'+KID:'');
 function feuDispo(sessions){return Math.min(FEUILLETON.ep.length,(sessions||0)+1)}
 function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.get(feuLuKey())||0))}catch(e){return 0}}
@@ -7838,13 +7851,131 @@ function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feu
   return h('section',{class:'card'},h('span',{class:'eyebrow'},`📖 ${FEUILLETON.titre} · épisode ${i+1}/${N}`),h('h2',null,E.t),tts,box,
    h('details',{class:'lesson',style:'margin-top:10px'},h('summary',null,'🔍 Question du détective : '+E.q),h('p',{style:'margin:8px 0 0'},'Réponse : '+E.a)),
    h('div',{class:'row',style:'gap:8px;margin-top:10px;flex-wrap:wrap'},i>0?h('button',{class:'btn ghost small',onclick:()=>{S.episode=i-1;render();window.scrollTo(0,0)}},'← Épisode précédent'):null,
-    i+1<n?h('button',{class:'btn small orange',onclick:()=>{S.episode=i+1;render();window.scrollTo(0,0)}},'Épisode suivant →'):i+1<N?h('span',{class:'small muted'},'🔒 La suite se débloque après ta prochaine séance du jour.'):h('span',{class:'small muted'},'🎬 Fin de la saison 1 !'),
+    i+1<n?h('button',{class:'btn small orange',onclick:()=>{S.episode=i+1;render();window.scrollTo(0,0)}},'Épisode suivant →'):i+1<N?h('span',{class:'small muted'},'🔒 La suite se débloque après ta prochaine séance du jour.'):h('span',{class:'small muted'},'🎬 Fin de la saison 2 ! Bravo, tu as tout lu !'),
     h('button',{class:'btn ghost small',onclick:()=>{S.episode=null;render()}},'Tous les épisodes')))}
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`📖 Le feuilleton : ${FEUILLETON.titre}`),h('span',{class:'pill info'},`${n}/${N} épisodes`)),
-  h('p',{class:'small muted'},'Le 1er épisode est offert. Ensuite, chaque séance du jour terminée débloque l’épisode suivant.'),
+  h('p',{class:'small muted'},'Saisons 1 & 2 (21 épisodes) : le 1er épisode est offert, puis chaque séance du jour débloque la suite !'),
   h('div',{class:'list'},FEUILLETON.ep.map((E,i)=>{const ok=i<n,isNew=ok&&i>=lu;return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'+(ok?'':';opacity:.6')},
    h('span',null,`${i+1}. `,ok?E.t:'🔒 Épisode à découvrir',isNew?h('span',{class:'pill warn',style:'margin-left:6px'},'Nouveau'):null),
    ok?h('button',{class:'btn small '+(isNew?'orange':'ghost'),onclick:()=>{playSfx('tap');S.episode=i;render();window.scrollTo(0,0)}},isNew?'Lire':'Relire'):h('span',{class:'small muted'},i===n?'après ta prochaine séance':''))})))}
+
+/* ===== La maison évolutive de Zézé ===== */
+function zezeMaisonCard(){
+ const st=stats(),zst=zezeStade(st),books=Math.min(18,maitrises(st));
+ const rm=Array.isArray(S.avatar&&S.avatar.room)?S.avatar.room:[];
+ const w=(S.avatar&&S.avatar.bg)||'';
+ const sky=w==='bg_etoiles'?'#1E295E':w==='bg_galaxie'?'#3B1768':w==='bg_savane'?'#F7B267':w==='bg_foret'?'#86EFAC':'#8AD8F8';
+ const sun=w==='bg_etoiles'||w==='bg_galaxie'?'<circle cx="88" cy="40" r="8" fill="#FEF08A"/><circle cx="38" cy="36" r="1.5" fill="#fff"/><circle cx="62" cy="52" r="1.5" fill="#fff"/><circle cx="76" cy="64" r="1.3" fill="#fff"/>':'<circle cx="88" cy="38" r="10" fill="#FDE047"/>';
+ const bColors=['#EF4444','#F59E0B','#10B981','#3B82F6','#8B5CF6','#EC4899'];
+ const bookRects=Array.from({length:books},(_,i)=>{const row=Math.floor(i/6),col=i%6,bx=276+col*13,by=50+row*32;return `<rect x="${bx}" y="${by}" width="10" height="24" rx="2" fill="${bColors[i%bColors.length]}"/>`}).join('');
+ const plante=rm.includes('rm_plante')?'<g><rect x="24" y="148" width="26" height="22" rx="4" fill="#B45309"/><ellipse cx="37" cy="140" rx="14" ry="12" fill="#16A34A"/><ellipse cx="27" cy="134" rx="9" ry="7" fill="#22C55E"/><ellipse cx="47" cy="134" rx="9" ry="7" fill="#15803D"/></g>':'';
+ const globe=rm.includes('rm_globe')?'<g><circle cx="132" cy="118" r="11" fill="#38BDF8" stroke="#1D4ED8" stroke-width="1.5"/><path d="M126 114 q5 2 8 -2 q3 5 -2 9 q-5 -1 -6 -7z" fill="#22C55E"/><rect x="128" y="130" width="8" height="4" fill="#78350F"/><line x1="132" y1="129" x2="132" y2="132" stroke="#78350F" stroke-width="2"/></g>':'';
+ const balafon=rm.includes('rm_balafon')?'<g><rect x="274" y="154" width="72" height="16" rx="4" fill="#92400E"/>'+[0,1,2,3,4,5].map(i=>`<rect x="${278+i*11}" y="${151+(i%2)}" width="8" height="14" rx="2" fill="#F59E0B"/>`).join('')+'</g>':'';
+ const coupe=(rm.includes('rm_coupe')||st.sessions>=5)?'<g><path d="M236 116 h16 v7 a8 8 0 0 1 -16 0z" fill="#FACC15" stroke="#B45309" stroke-width="1.2"/><rect x="242" y="130" width="4" height="5" fill="#B45309"/><rect x="238" y="134" width="12" height="3" rx="1" fill="#B45309"/></g>':'';
+ const svg=`<svg viewBox="0 0 380 190" style="width:100%;height:auto;border-radius:14px;display:block;border:2px solid var(--line)" role="img" aria-label="La maison de Zézé">
+  <rect width="380" height="145" fill="#FFF7E6"/><rect y="145" width="380" height="45" fill="#E3C396"/>
+  <rect x="20" y="20" width="88" height="68" rx="8" fill="${sky}" stroke="#8B5A2B" stroke-width="4"/>${sun}<line x1="64" y1="20" x2="64" y2="88" stroke="#8B5A2B" stroke-width="3"/><line x1="20" y1="54" x2="108" y2="54" stroke="#8B5A2B" stroke-width="3"/>
+  <rect x="124" y="22" width="132" height="64" rx="6" fill="#0D5C3A" stroke="#8B5A2B" stroke-width="4"/>
+  <text x="190" y="47" text-anchor="middle" fill="#FEF08A" font-size="13" font-weight="800" font-family="Baloo 2,sans-serif">Coin de ${esc(prenom())}</text>
+  <text x="190" y="68" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">🔥 ${st.cur} j · Niv. ${st.lvl} · ⭐ ${cagnotte()}</text>
+  <rect x="270" y="22" width="90" height="122" rx="6" fill="#A16207" stroke="#713F12" stroke-width="3"/>
+  <rect x="274" y="44" width="82" height="30" fill="#FEF3C7"/><rect x="274" y="76" width="82" height="30" fill="#FEF3C7"/><rect x="274" y="108" width="82" height="30" fill="#FEF3C7"/>
+  ${bookRects}
+  <rect x="116" y="135" width="144" height="14" rx="4" fill="#B45309"/><rect x="124" y="149" width="10" height="30" fill="#78350F"/><rect x="242" y="149" width="10" height="30" fill="#78350F"/>
+  <rect x="172" y="128" width="32" height="8" rx="2" fill="#3B82F6"/>
+  ${plante}${globe}${coupe}${balafon}
+ </svg>`;
+ const zBtn=h('button',{type:'button',class:'zeze-btn',style:'margin:-58px auto 0;z-index:2',title:'Touche Zézé dans sa maison !',onclick:()=>{zezeSpeak(`Bienvenue dans ma maison ${prenom()} !`,'hug_0');playSfx('tap');toast(`Zézé adore sa maison (${books} livres sur l’étagère) ! 🐘🏠`)}},
+  h('div',{class:'zeze',html:zezeSVG(72,zst.acc,'happy')}));
+ return h('section',{class:'card zeze-card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'🏠 La maison évolutive de Zézé'),
+   h('span',{class:'pill good num'},`📚 ${books} livre${books>1?'s':''}`)),
+  h('p',{class:'small muted'},'Chaque leçon maîtrisée ajoute un livre sur la bibliothèque ! Débloque des objets déco dans la boutique d’étoiles.'),
+  h('div',{style:'display:flex;flex-direction:column;align-items:center'},h('div',{style:'width:100%',html:svg}),zBtn),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('span',{class:'small muted'},`Décos placées : ${rm.length}/4 · Coupe : ${(rm.includes('rm_coupe')||st.sessions>=5)?'🏆 débloquée':'🔒 dès 5 séances'}`),
+   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');go('badges')}},'🛍️ Décorer la maison')));
+}
+
+/* ===== Atelier Lecture à voix haute / Fluidité CM2 ===== */
+function openLectureFluide(){
+ const old=document.getElementById('lectFluideView');if(old)old.remove();
+ let idx=Math.floor(Math.random()*LECT.length),running=false,t0=0,iv=null,sec=0,done=false;
+ const ov=document.createElement('div');ov.id='lectFluideView';
+ ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:16px';
+ const box=h('div',{class:'wrap'});ov.append(box);
+ const stopTimer=()=>{running=false;if(iv){clearInterval(iv);iv=null}};
+ const close=()=>{stopTimer();stopDictAudio();ov.remove()};
+ const draw=()=>{
+  const L=LECT[idx%LECT.length];const words=String(L.x||'').trim().split(/\s+/).filter(Boolean).length;
+  const chronoEl=h('span',{class:'pill info num'},`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`);
+  const resBox=h('div');
+  if(done&&sec>=3){
+   const mpm=Math.round(words/(sec/60));
+   const tier=mpm>=115?['good','🏆 Lecteur fluide niveau CEPE !']:mpm>=85?['info','🌟 Très bon rythme de lecture !']:['warn','🌱 Bonne lecture ! Relis une 2e fois pour gagner en fluidité.'];
+   const chks=['Je respecte les points et les virgules','Je fais bien les liaisons','Je lis assez fort et clairement'].map(lb=>{
+    const cb=h('input',{type:'checkbox'});return h('label',{class:'rd-chk'},cb,h('span',null,lb))});
+   resBox.append(h('div',{class:'fb '+tier[0]},
+    h('strong',null,`${tier[1]} (${mpm} mots / minute)`),
+    h('p',{class:'small'},`Tu as lu ${words} mots en ${sec} secondes. Objectif CM2 : environ 110 à 130 mots par minute.`)),
+    h('div',{style:'display:flex;flex-direction:column;gap:6px;margin-top:8px'},h('b',{class:'small'},'Auto-évaluation :'),...chks),
+    h('div',{class:'row',style:'margin-top:10px'},
+     h('button',{type:'button',class:'btn orange',onclick:async()=>{playSfx('win');burstConfetti(70);floatPop('+20 ⭐ Lecture !');
+      try{await Store.put('entrainements',today()+'-lfluide-'+Date.now().toString(36),{date:today(),lecon:'LECTURE_FLUIDE',score:1,total:1,xp:20,duree:sec,reponses:[],ts:Date.now()})}catch(e){}
+      toast('Bravo ! +20 ⭐ ajoutées à ta cagnotte !');close();render()}},'⭐ Valider et gagner +20 ⭐'),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{sec=0;done=false;draw()}},'🔁 Relire ce texte')));
+  }
+  box.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+    h('h2',null,'🗣️ Lecture à voix haute (Fluidité CM2)'),
+    h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Fermer')),
+   h('section',{class:'card'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
+     h('b',null,`${L.t} (${L.th})`),
+     h('span',{class:'row',style:'gap:6px'},h('span',{class:'pill neutral num'},`${words} mots`),chronoEl)),
+    h('div',{class:'reading',style:'background:var(--surface-2);padding:14px;border-radius:14px'},h('p',null,L.x)),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+     !running?h('button',{type:'button',class:'btn orange',onclick:()=>{stopDictAudio();sec=0;done=false;running=true;t0=Date.now();iv=setInterval(()=>{sec=Math.max(1,Math.round((Date.now()-t0)/1000));chronoEl.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`},300);draw()}},'🎙️ Je commence à lire')
+      :h('button',{type:'button',class:'btn',onclick:()=>{stopTimer();sec=Math.max(3,Math.round((Date.now()-t0)/1000));done=true;playSfx('ok',2);draw()}},'✅ J’ai fini de lire'),
+     S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say(L.t+'. '+L.x,0.88)},'🔊 Écouter un modèle'):null,
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();idx=(idx+1)%LECT.length;sec=0;done=false;draw()}},'🔀 Autre texte')),
+    resBox));
+ };
+ draw();
+ document.body.appendChild(ov);
+}
+
+/* ===== Défis & Badges saisonniers ivoiriens ===== */
+const SAISONS=[
+ {id:'rentree',ms:[8,9],em:'🎒',tit:'Défi de la Rentrée',desc:'Démarre ton année de CM2 en champion !',badge:'Écolier de la Rentrée'},
+ {id:'paix',ms:[10],em:'🕊️',tit:'Défi de la Paix (15 nov.)',desc:'Célèbre la Journée Nationale de la Paix en révisant !',badge:'Ambassadeur de la Paix'},
+ {id:'noel',ms:[11],em:'🎄',tit:'Défi de Noël & Fin d’année',desc:'Un petit défi festif de 5 questions pour briller en décembre !',badge:'Étoile de Noël'},
+ {id:'nouvelan',ms:[0,1],em:'✨',tit:'Défi du Nouvel An',desc:'Nouvelle année, nouveaux défis vers la 6e !',badge:'Champion du Nouvel An'},
+ {id:'paquinou',ms:[2,3],em:'🐣',tit:'Défi de Pâques & Paquinou',desc:'5 questions variées pour fêter Paquinou en s’amusant !',badge:'Étoile de Paquinou'},
+ {id:'cepe',ms:[4,5],em:'🎓',tit:'Grand Sprint CEPE',desc:'Dernière ligne droite : montre que tu es prêt(e) !',badge:'Sprinter du CEPE'},
+ {id:'vacances',ms:[6,7],em:'☀️',tit:'Défi des Vacances malines',desc:'5 questions rapides pour garder la forme tout l’été !',badge:'Vacancier Malin'}
+];
+function curSaison(){const m=pYmd(today()).getMonth();return SAISONS.find(s=>s.ms.includes(m))||SAISONS[0]}
+const saisonKey=id=>`cap6:saison:${id}:${pYmd(today()).getFullYear()}`+(KID?'-'+KID:'');
+function startSaisonDefi(){
+ const sa=curSaison();const R=makeRng(hashStr('saison|'+sa.id+'|'+today()));const P=plan(today());
+ const pool=[P.m,P.f,P.sc,P.hg,P.c].filter(Boolean);const qs=[];
+ pool.forEach(l=>{let q=null;try{q=makeQ(l,R)}catch(e){}if(q)qs.push(q)});
+ if(!qs.length)return;
+ S.quiz={mode:'entr',lecon:'SAISON_'+sa.id.toUpperCase(),date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[],saisonId:sa.id};
+ S.route='aujourdhui';render();window.scrollTo(0,0);
+}
+function saisonCard(){
+ const sa=curSaison(),done=!!LS.get(saisonKey(sa.id));
+ return h('section',{class:'card',style:'border:2px solid var(--orange)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,`${sa.em} ${sa.tit}`),
+   done?h('span',{class:'pill good'},`🏅 ${sa.badge}`):h('span',{class:'pill warn'},'+35 ⭐ & Badge rare')),
+  h('p',{class:'small muted'},done?`Bravo ${prenom()} ! Tu as remporté le badge saisonnier « ${sa.badge} ».`:sa.desc),
+  !done?h('div',{class:'row'},h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startSaisonDefi()}},`${sa.em} Lancer le défi saisonnier (5 questions)`)):null);
+}
+{const _fqS=finishQuiz;finishQuiz=async function(){const Q=S.quiz;try{if(Q&&Q.saisonId){const sc=Q.res.reduce((s,r)=>s+r.ok,0);if(sc>=3){LS.set(saisonKey(Q.saisonId),1);Q.res.push({l:'SAISON',m:'edhc',ok:1,d:0,x:1,q:'Bonus saisonnier',r:'',c:''});burstConfetti(90);floatPop('🏅 Badge saisonnier +35 ⭐ !')}}}catch(e){}return _fqS()}}
 function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz();if(S.redacOpen)return viewRedac();
  const ds=today();const P=plan(ds);const st=stats();const doneToday=S.jours.find(j=>j.date===ds&&j.fini);const dow=pYmd(ds).getDay();const wrap=h('div',{class:'wrap'});
  const addTo=(target,...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&target.append(x));else if(c)target.append(c)}catch(e){}});
@@ -7954,7 +8085,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
   addSafe(coachCepeCard,goalCard,sim6eCard,miniCepeCard,cbCard,annalesCard,sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard);
  }else if(tab==='aventure'){
-  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,routeCard,albumCard);
+  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,saisonCard,feuilletonCard,routeCard,albumCard);
  }else if(tab==='jeux'){
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
