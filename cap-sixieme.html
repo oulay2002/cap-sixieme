@@ -5763,8 +5763,96 @@ function suiviClasseCard(){
    h('button',{type:'button',class:'btn ghost small',onclick:()=>openWhatsApp(`🏫 *Cap Sixième — Bilan de classe CM2*\n${L.length} notes · Moyenne : *${nf(avg)}/20* · Réussite : *${okPct} %*`+(bloq.length?`\n⚠️ À retravailler : ${bloq.slice(0,3).map(x=>x.k).join(', ')}`:''))},'📲 Partager sur WhatsApp')):null);
 }
 
+/* ===== Transfert simple entre téléphones (code compact CAP6-... & lien WhatsApp) ===== */
+function encodeUtf8B64(obj){const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';bytes.forEach(b=>{bin+=String.fromCharCode(b)});return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function decodeUtf8B64(str){const s=String(str||'').replace(/-/g,'+').replace(/_/g,'/');const pad=s.length%4?'='.repeat(4-(s.length%4)):'';const bin=atob(s+pad);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(bytes))}
+function exportTransferCode(){
+ const av=Object.assign({},S.avatar||{});delete av.photo;av.usePhoto=false;
+ const payload={v:1,p:S.profil||{prenom:prenom(),classe:curClasse()},a:av,
+  j:(S.jours||[]).slice(-45).map(x=>({date:x.date,fini:x.fini,score:x.score,total:x.total,xp:x.xp,duree:x.duree||0})),
+  e:(S.entr||[]).slice(-40).map(x=>({date:x.date,lecon:x.lecon,score:x.score,total:x.total,xp:x.xp||0,ts:x.ts||0})),
+  h:zezeHugs()};
+ return 'CAP6-'+encodeUtf8B64(payload);
+}
+async function importTransferCode(raw){
+ const m=String(raw||'').trim().match(/CAP6-([A-Za-z0-9\-_]+)/);
+ if(!m)throw new Error('bad_code');
+ const d=decodeUtf8B64(m[1]);if(!d||d.v!==1)throw new Error('bad_ver');
+ if(d.p){S.profil=Object.assign({},S.profil||{},d.p);await Store.put('config','profil',S.profil)}
+ if(d.a){S.avatar=Object.assign({},S.avatar||{},d.a);await Store.put('config','avatar',S.avatar);applyWorld()}
+ if(Array.isArray(d.j)){for(const x of d.j){if(x&&x.date)await Store.put('jours',x.date,Object.assign({reponses:[]},x))}}
+ if(Array.isArray(d.e)){for(let i=0;i<d.e.length;i++){const x=d.e[i];if(x&&x.date)await Store.put('entrainements',`${x.date}-tr-${i}`,Object.assign({reponses:[]},x))}}
+ if(d.h){try{LS.set(zezeHugKey(),d.h)}catch(e){}}
+ render();
+ return d;
+}
+function transfertCard(){
+ const code=exportTransferCode();
+ const baseUrl=location.origin+location.pathname;
+ const link=code.length<1800?`${baseUrl}#restore=${code}`:'';
+ const inBox=h('textarea',{rows:2,placeholder:'Colle ici un code CAP6-... reçu sur WhatsApp…',style:'width:100%;font-size:.84rem;font-family:monospace'});
+ return h('section',{class:'card',style:'border:2px solid var(--sky)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'☁️ Transfert entre téléphones (Code & WhatsApp)'),
+   h('span',{class:'pill info'},'Sans compte')),
+  h('p',{class:'small muted'},'Tu changes de téléphone ? Envoie ton code de sauvegarde sur WhatsApp : tu retrouves aussitôt le prénom, la classe, les étoiles, les univers, Zézé et les séances !'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn orange small',onclick:()=>openWhatsApp(`☁️ *Cap Sixième — Sauvegarde de ${prenom()} (${curClasse()})*\nGarde ce message pour restaurer le profil sur un autre téléphone :\n\n${link||code}`)},'📲 Sauvegarder sur WhatsApp'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>copyShare(code,'Code de transfert copié !')},'📋 Copier le code CAP6')),
+  h('hr',{style:'margin:6px 0'}),
+  h('b',{class:'small'},'📥 Restaurer sur un nouveau téléphone :'),
+  inBox,
+  h('div',{class:'row'},
+   h('button',{type:'button',class:'btn small',onclick:async()=>{if(!inBox.value.trim()){toast('Colle d’abord un code CAP6-…');return}try{const d=await importTransferCode(inBox.value);playSfx('win');burstConfetti(70);toast(`Profil de ${(d.p&&d.p.prenom)||'l’élève'} restauré ! 🎉`)}catch(e){toast('Code invalide ou incomplet.')}}},'✅ Restaurer ce profil')));
+}
+try{if(location.hash&&location.hash.startsWith('#restore=CAP6-')){const _rc=location.hash.slice(9);setTimeout(()=>{if(confirm('Restaurer cette sauvegarde Cap Sixième sur ce téléphone ?')){importTransferCode(_rc).then(()=>{history.replaceState(null,'',location.pathname);toast('Sauvegarde restaurée ! 🎉')}).catch(()=>toast('Lien de sauvegarde invalide.'))}},900)}}catch(e){}
+
+/* ===== Extension progressive CE2 → CM1 → CM2 → 6e ===== */
+const CLASSES_NIVEAUX=[
+ {id:'CE2',lab:'CE2',badge:'Fondamentaux',desc:'4 opérations simples, bases de lecture, orthographe et éveil.',lessons:['OP','CMT','M1','F1','F2','E1','S1']},
+ {id:'CM1',lab:'CM1',badge:'Pré-CM2',desc:'Fractions, décimaux, accords, conjugaison et préparation au CM2.',lessons:['M1','M2','M4','F3','F6','F10','S3','H4','E3']},
+ {id:'CM2',lab:'CM2',badge:'Complet officiel CEPE',desc:'Programme complet MENA CM2, 18 sujets CEPE par matière et simulateur.',lessons:[]},
+ {id:'6e',lab:'6e (Passerelle)',badge:'Pont Collège',desc:'Défis renforcés pour les admis en 6e : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
+];
+function curClasse(){const c=S.profil&&S.profil.classe;return CLASSES_NIVEAUX.some(x=>x.id===c)?c:'CM2'}
+function startPasserelle(cid){
+ const info=CLASSES_NIVEAUX.find(x=>x.id===cid)||CLASSES_NIVEAUX[2];
+ const pool=(info.lessons&&info.lessons.length?info.lessons:['M1','M2','F1','S1','E1']).map(id=>LBY[id]).filter(Boolean);
+ const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];let g=0;
+ while(qs.length<6&&g++<60){let q=null;try{q=makeQ(R.pick(pool),R)}catch(e){}if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}
+ if(!qs.length)return;
+ S.quiz={mode:'entr',lecon:'NIVEAU_'+cid.toUpperCase(),date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};
+ S.route='aujourdhui';render();window.scrollTo(0,0);
+}
+function passerelleCard(){
+ const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
+ if(!info||cid==='CM2')return null;
+ return h('section',{class:'card',style:'border:2px solid var(--sky)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,`🎓 Parcours Passerelle ${info.lab}`),
+   h('span',{class:'pill info'},info.badge)),
+  h('p',{class:'small muted'},info.desc),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série ${info.lab} (6 questions)`),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')));
+}
+function classeNiveauCard(){
+ const cur=curClasse();
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'🎓 Niveau scolaire (CE2 → CM1 → CM2 → 6e)'),
+   h('span',{class:'pill good'},cur)),
+  h('p',{class:'small muted'},'Le CM2 dispose du programme officiel complet CEPE. Les niveaux CE2, CM1 et 6e proposent des parcours passerelles adaptés pour toute la fratrie !'),
+  h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},CLASSES_NIVEAUX.map(x=>
+   h('button',{type:'button',class:'btn small '+(cur===x.id?'orange':'ghost'),onclick:async()=>{
+    const np=Object.assign({},S.profil||{prenom:prenom()}, {classe:x.id});S.profil=np;render();
+    try{await Store.put('config','profil',np)}catch(e){}
+    toast(`Niveau réglé sur ${x.lab} ! 🎓`);
+   }},`${x.lab}`))));
+}
+
 {const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(shopCard(),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
-{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(ficheMaitreCard(),b?b.nextSibling:null);w.insertBefore(suiviClasseCard(),b?b.nextSibling:null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
+{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(transfertCard(),w.children[2]||null);w.insertBefore(classeNiveauCard(),w.children[3]||null);w.insertBefore(ficheMaitreCard(),b?b.nextSibling:null);w.insertBefore(suiviClasseCard(),b?b.nextSibling:null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
 function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
@@ -7698,7 +7786,7 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=s;return
 /* ----- Interface : en-tête et navigation ----- */
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['aide','Aide photo','camera'],['parent','Parent','lock']];
 function renderTabs(){const t=$('#tabs');t.replaceChildren(...ROUTES.map(([id,lab,ic])=>h('button',{class:'tab','aria-current':S.route===id?'page':null,onclick:()=>go(id)},ico(ic),h('span',null,lab))))}
-function renderTop(){const st=stats();$('#hello').textContent=`Bonjour ${prenom()} · ${rankTitle(st.lvl)}`;
+function renderTop(){const st=stats();$('#hello').textContent=`Bonjour ${prenom()} · ${curClasse()} · ${rankTitle(st.lvl)}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));
  $('#chipLevel').replaceChildren(ico('star',true),h('span',{class:'num'},`Niv. ${st.lvl}`))}
@@ -8144,7 +8232,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'kid-ico','aria-hidden':'true'},em),
     h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub)),
     bg?h('span',{class:'kid-badge'},bg):null)))));
-  addSafe(questsCard,journalCardMaybe);
+  addSafe(passerelleCard,questsCard,journalCardMaybe);
   const moreBox=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:8px'});
   addTo(moreBox,expressCard,defiCard,srCard,ranCard,pbNRCard,erreursCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
