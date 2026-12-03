@@ -1,6 +1,6 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
 const CACHE_NAME = 'cap6-offline-v49';
-const CACHE_NAME = 'cap6-offline-v57';
+const CACHE_NAME = 'cap6-offline-v58';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [

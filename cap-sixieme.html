@@ -3464,7 +3464,8 @@ function fichesGroups(){const P=plan(today());return[
  ['Sciences et Technologie',seen(SCI,P.sc)],
  ['Histoire',seen(HG,P.hg).filter(l=>l.m==='histoire')],
  ['Géographie',seen(HG,P.hg).filter(l=>l.m==='geo')],
- ['EDHC',seen(EDHC,P.c)]]}
+ ['EDHC',seen(EDHC,P.c)],
+ ['Révision CM1 (Programme officiel MENA)',typeof CM1_LESSONS!=='undefined'?CM1_LESSONS:[]]]}
 function ficheHTML(l){const st=stats();const R=newRng();const tests=[];
  if(Array.isArray(l.q)&&l.q.length){R.shuffle(l.q.slice()).slice(0,3).forEach(it=>tests.push({p:esc(it[0]),a:esc(it[1][0]),e:esc(it[2]||'')}))}
  else{for(let k=0;k<12&&tests.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(q&&(q.type==='qcm'||q.type==='num'||q.type==='conj')&&!tests.some(t=>t.p===q.p))tests.push({p:q.p,a:esc(String(q.at!=null&&q.at!==''?q.at:q.a)),e:esc(q.e||'')})}}
@@ -6071,9 +6072,19 @@ function startPasserelle(cid,subjFilter,lessonId){
 }
 function passerelleCard(){
  const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
- if(!info||cid==='CM2')return null;
+ if(!info)return null;
+ const cm1Subjs=[['maths','🔢 Maths CM1'],['fr','📖 Français CM1'],['sci','🔬 Sciences CM1'],['hg','🗺️ H-Géo CM1'],['edhc','🤝 EDHC CM1']];
+ if(cid==='CM2'){
+  return h('details',{class:'card soft',style:'padding:12px 14px;border:1.5px solid rgba(13,122,77,.28)'},
+   h('summary',{style:'cursor:pointer;font-weight:800;color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none'},
+    h('span',null,'🔄 Réviser les bases du CM1 (programme officiel)'),
+    h('span',{class:'pill good'},`${CM1_LESSONS.length} leçons`)),
+   h('p',{class:'small muted',style:'margin:8px 0'},'Consolide tes acquis du CM1 (fractions, homophones, vertébrés, royaumes de CI, citoyenneté…) pour réussir le CEPE sans faille.'),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle('CM1')}},'🚀 Révision CM1 complète (8 questions)'),
+    ...cm1Subjs.map(([k,lab])=>h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))));
+ }
  if(cid==='CM1'){
-  const subjs=[['maths','🔢 Maths CM1'],['fr','📖 Français CM1'],['sci','🔬 Sciences CM1'],['hg','🗺️ H-Géo CM1'],['edhc','🤝 EDHC CM1']];
   const det=h('details',{style:'margin-top:8px'},
    h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${CM1_LESSONS.length} leçons officielles CM1 (cours + exercices)`),
    h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},CM1_LESSONS.map(l=>
@@ -6090,7 +6101,7 @@ function passerelleCard(){
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle('CM1')}},'🚀 Série complète CM1 (8 questions)'),
     h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')),
-   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},subjs.map(([k,lab])=>
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},cm1Subjs.map(([k,lab])=>
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))),
    det);
  }
@@ -8579,7 +8590,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   addSafe(amiDefiCard,gamesCard,famCard,motCard,motJourCard);
  }
  return wrap}
-function practiceCard(){const P=plan(today());const opts=[['Mathématiques',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences',seen(SCI,P.sc)],['Histoire-Géographie',seen(HG,P.hg)],['EDHC',seen(EDHC,P.c)]];
+function practiceCard(){const P=plan(today());const opts=[['Mathématiques (CM2)',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['Révision CM1 (Programme officiel MENA)',CM1_LESSONS]];
  const sel=h('select',{id:'practiceSel'},opts.map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id},l.t)))));
  const st=stats();const weak=Object.keys(st.by).filter(k=>st.by[k].n>=2&&acc(st.by[k])<.7).map(k=>LBY[k]).filter(Boolean);
  const grp=(title,btns)=>h('div',{class:'pgrp'},h('h4',null,title),h('div',{class:'row',style:'gap:8px'},btns));
@@ -8611,10 +8622,18 @@ function practiceCard(){const P=plan(today());const opts=[['Mathématiques',OPSL
     h('button',{class:'btn ghost small',onclick:()=>startHG(true)},'Dates clés'),
     h('button',{class:'btn ghost small',onclick:startCroquis},'Croquis et schémas'),
     h('button',{class:'btn ghost small',onclick:startEdhc},'EDHC')
+   ]),
+   grp('🔄 Révision CM1 (bases du CEPE)',[
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1')},'Mélange CM1 (8 q.)'),
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1','maths')},'🔢 Maths CM1'),
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1','fr')},'📖 Français CM1'),
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1','sci')},'🔬 Sciences CM1'),
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1','hg')},'🗺️ H-Géo CM1'),
+    h('button',{class:'btn ghost small',onclick:()=>startPasserelle('CM1','edhc')},'🤝 EDHC CM1')
    ])
   ))}
 function startDaily(){const ds=today();const dr=LS.get('cap6:draft:'+ds);if(dr&&dr.qs){S.quiz=dr}else{const {qs}=buildDaily(ds);S.quiz={mode:'jour',date:ds,qs,i:0,tries:0,res:[],start:Date.now(),elim:[]}}render()}
-function startPractice(id){if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
+function startPractice(id){if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set('cap6:draft:'+S.quiz.date,S.quiz)}
 
 /* ----- Vue : quiz ----- */
