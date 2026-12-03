@@ -1,5 +1,6 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v50';
+const CACHE_NAME = 'cap6-offline-v49';
+const CACHE_NAME = 'cap6-offline-v51';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -146,7 +147,7 @@ async function cacheBatch(cache, urls) {
           await cache.put(url, res);
           okCount++;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, urls.length) }, worker));
@@ -219,7 +220,7 @@ self.addEventListener('fetch', (event) => {
           cache.put(req, net.clone());
           return net;
         }
-      } catch (e) {}
+      } catch (e) { }
       return (
         (await cache.match(req, { ignoreSearch: true })) ||
         (await cache.match('./index.html')) ||

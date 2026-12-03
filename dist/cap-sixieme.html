@@ -5671,8 +5671,100 @@ function weeklyWaCard(){
    h('button',{type:'button',class:'btn ghost small',onclick:openWeeklyErrorsPrint},`🖨️ Fiche erreurs (${s.errs7.length})`)))
 }
 
+function openFicheMaitre(lessonId,count,ecole,seed){
+ const l=LBY[lessonId]||MATHS[0];const n=Math.max(4,Math.min(12,+count||8));
+ const s0=(seed>>>0)||((Date.now()^Math.floor(Math.random()*1e9))>>>0);const R=makeRng(s0);
+ const qs=[];let g=0;while(qs.length<n&&g++<90){let q=null;try{q=makeQ(l,R)}catch(e){}if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}
+ const old=document.getElementById('ficheMaitreView');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='ficheMaitreView';
+ const coursHtml=(Array.isArray(l.cours)&&l.cours.length)?`<div class="rappel"><b>Rappel de cours :</b> ${l.cours.slice(0,2).map(esc).join(' · ')}</div>`:'';
+ const exosHtml=qs.map((q,i)=>{
+  const body=q.type==='qcm'&&Array.isArray(q.ch)?`<div class="opts">${q.ch.map(c=>`<span>☐ ${esc(c)}</span>`).join('')}</div>`:'<div class="ansline">Réponse : ________________________________________</div>';
+  return `<div class="exo"><div class="exop"><b>${i+1}.</b> ${q.p}</div>${body}</div>`;
+ }).join('');
+ const corrHtml=qs.map((q,i)=>`<li><b>Question ${i+1} :</b> <span class="ok">${esc(q.at!=null?q.at:String(q.a))}</span>${q.e?` — <i>${esc(q.e)}</i>`:''}</li>`).join('');
+ const ecTxt=ecole?esc(ecole)+' · ':'';
+ ov.innerHTML=`<style>#ficheMaitreView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#ficheMaitreView .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:780px;margin:0 auto 10px}#ficheMaitreView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#ficheMaitreView .bar button.g{background:#fff;color:#0D7A4D}#ficheMaitreView .pg{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45}#ficheMaitreView .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0D7A4D;padding-bottom:8px;margin-bottom:10px;gap:12px}#ficheMaitreView h1{font-size:1.25rem;margin:0;color:#0D7A4D}#ficheMaitreView .meta{font-size:.88rem;color:#333;margin-top:4px}#ficheMaitreView .rappel{background:#F4F7F2;border-left:4px solid #E8800F;padding:8px 10px;font-size:.88rem;margin:8px 0 12px}#ficheMaitreView .exo{margin:10px 0;padding-bottom:8px;border-bottom:1px dashed #ddd}#ficheMaitreView .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.94rem}#ficheMaitreView .ansline{margin-top:10px;color:#444;font-size:.92rem}#ficheMaitreView .pg2{page-break-before:always;margin-top:28px;border-top:2px solid #E8800F;padding-top:14px}#ficheMaitreView .ok{color:#0D7A4D;font-weight:700}@media print{body>*:not(#ficheMaitreView){display:none!important}#ficheMaitreView{position:static;padding:0}#ficheMaitreView .bar{display:none}}</style>
+ <div class="bar"><button data-n>🔀 Sujet B (nouvelles questions)</button><button data-p>🖨️ Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>
+ <div class="pg">
+  <div class="hd"><div><h1>Fiche d’exercices CM2 — ${esc(l.t)}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
+  ${coursHtml}${exosHtml}
+  <div class="pg2"><h1>Corrigé du Maître — ${esc(l.t)}</h1><ol>${corrHtml}</ol></div>
+ </div>`;
+ document.body.appendChild(ov);
+ ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.n!=null)openFicheMaitre(lessonId,n,ecole,(s0+7919)>>>0);else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
+}
+function ficheMaitreCard(){
+ const groups=[['Mathématiques',OPSL.concat([CONVL,PBL],MATHS)],['Français',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences',SCI],['Histoire-Géographie',HG],['EDHC',EDHC]];
+ const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.t)))));
+ const cnt=h('select',{id:'fmCount'},[6,8,10].map(v=>h('option',{value:v,selected:v===8||null},`${v} exercices`)));
+ const ec=h('input',{id:'fmEcole',type:'text',placeholder:'Nom de l’école (facultatif)',value:LS.get('cap6:ecole')||''});
+ return h('section',{class:'card',style:'border:2px solid var(--green)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'📋 Générateur de fiches d’exercices + Corrigé (PDF)'),
+   h('span',{class:'pill good'},'Maîtres & Parents')),
+  h('p',{class:'small muted'},'Choisis une leçon du programme CM2 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
+  h('div',{class:'grid2'},fld('Leçon du programme','fmLesson',sel),fld('Nombre d’exercices','fmCount',cnt)),
+  fld('École / Classe (facultatif)','fmEcole',ec),
+  h('div',{class:'row'},
+   h('button',{type:'button',class:'btn orange',onclick:()=>{try{LS.set('cap6:ecole',ec.value.trim())}catch(e){}openFicheMaitre(sel.value,+cnt.value,ec.value.trim())}},'🖨️ Générer Fiche Élève + Corrigé (PDF)')));
+}
+const CLASSE_KEY='cap6:classeSuivi';
+function classeList(){try{const l=LS.get(CLASSE_KEY);return Array.isArray(l)?l:[]}catch(e){return[]}}
+function classeSave(l){try{LS.set(CLASSE_KEY,l.slice(0,120))}catch(e){}}
+function parseWaNote(txt){
+ const s=String(txt||'').trim();if(!s)return null;
+ const nm=s.match(/([A-ZÀ-Ÿ][a-zà-ÿ'-]{1,20})\s+(?:a terminé|vient d[’']obtenir|a eu)/i);
+ const nt=s.match(/\*?(\d{1,2}(?:[.,]\d)?)\s*\/\s*20\*?/);
+ const mt=s.match(/«\s*([^»]{2,40})\s*»/);
+ if(!nt)return null;
+ const note=Math.min(20,Math.max(0,parseFloat(nt[1].replace(',','.'))));
+ return{nom:nm?nm[1]:'Élève',mat:mt?mt[1].trim():'Évaluation CM2',note};
+}
+function openClassePrint(){
+ const L=classeList();const old=document.getElementById('classePrintView');if(old)old.remove();
+ const avg=L.length?Math.round(L.reduce((s,x)=>s+x.note,0)/L.length*10)/10:0;
+ const okPct=L.length?Math.round(L.filter(x=>x.note>=10).length/L.length*100):0;
+ const ov=document.createElement('div');ov.id='classePrintView';
+ ov.innerHTML=`<style>#classePrintView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#classePrintView .bar{display:flex;gap:8px;justify-content:flex-end;max-width:760px;margin:0 auto 10px}#classePrintView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#classePrintView .bar button.g{background:#fff;color:#0D7A4D}#classePrintView .rp{max-width:760px;margin:0 auto;font-family:Arial,sans-serif}#classePrintView table{width:100%;border-collapse:collapse;margin-top:10px}#classePrintView th,#classePrintView td{border:1px solid #ccc;padding:6px;text-align:left}@media print{body>*:not(#classePrintView){display:none!important}#classePrintView{position:static;padding:0}#classePrintView .bar{display:none}}</style><div class="bar"><button data-p>Imprimer / PDF</button><button class="g" data-c>Fermer</button></div><div class="rp"><h1>Relevé de suivi de classe CM2</h1><p>${L.length} notes · Moyenne : <b>${nf(avg)}/20</b> · Réussite (≥ 10/20) : <b>${okPct} %</b> · ${new Date().toLocaleDateString('fr-FR')}</p><table><tr><th>Élève</th><th>Matière / Leçon</th><th>Note</th><th>Date</th></tr>${L.map(x=>`<tr><td>${esc(x.nom)}</td><td>${esc(x.mat)}</td><td><b>${nf(x.note)}/20</b></td><td>${esc(x.date||'')}</td></tr>`).join('')}</table></div>`;
+ document.body.appendChild(ov);
+ ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){}}});
+}
+function suiviClasseCard(){
+ const L=classeList();
+ const avg=L.length?Math.round(L.reduce((s,x)=>s+x.note,0)/L.length*10)/10:null;
+ const okPct=L.length?Math.round(L.filter(x=>x.note>=10).length/L.length*100):null;
+ const byMat={};L.forEach(x=>{const k=x.mat||'Général';(byMat[k]=byMat[k]||[]).push(x.note)});
+ const bloq=Object.entries(byMat).map(([k,vs])=>({k,m:vs.reduce((a,b)=>a+b,0)/vs.length})).filter(x=>x.m<10).sort((a,b)=>a.m-b.m);
+ const nomIn=h('input',{placeholder:'Prénom de l’élève',maxlength:24,style:'flex:1;min-width:120px'});
+ const matIn=h('input',{placeholder:'Matière / Leçon (ex. Fractions)',maxlength:36,style:'flex:1;min-width:140px'});
+ const noteIn=h('input',{type:'number',min:0,max:20,step:0.5,placeholder:'Note /20',style:'width:95px'});
+ const waIn=h('input',{placeholder:'Colle ici un message WhatsApp d’élève (ex. Awa a terminé… avec 15/20)',style:'flex:1;min-width:180px'});
+ const addRec=(nom,mat,note)=>{const nxt=[{id:Date.now().toString(36),nom,mat,note,date:today()}].concat(classeList());classeSave(nxt);render();toast(`Note ajoutée pour ${nom} !`)};
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'🏫 Tableau de suivi multi-élèves (Classe / Fratrie)'),
+   h('span',{class:'pill info num'},`${L.length} note${L.length>1?'s':''}`)),
+  h('p',{class:'small muted'},'Suis plusieurs élèves ou toute ta classe de CM2 : saisis une note ou colle directement un message WhatsApp reçu d’un élève.'),
+  L.length?h('div',{class:'tiles'},tile(nf(avg)+'/20','Moyenne classe'),tile(okPct+' %','Réussite ≥ 10'),tile(nf(Math.max(...L.map(x=>x.note)))+'/20','Meilleure note'),tile(bloq.length,'Notions à revoir')):null,
+  bloq.length?h('div',{class:'fb hint'},h('strong',null,'⚠️ Leçons qui bloquent la classe (< 10/20) : '),bloq.slice(0,3).map(x=>`${x.k} (${nf(Math.round(x.m*10)/10)}/20)`).join(' · ')):null,
+  h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+   nomIn,matIn,noteIn,
+   h('button',{type:'button',class:'btn small',onclick:()=>{const nm=nomIn.value.trim(),nt=parseFloat(noteIn.value);if(!nm||isNaN(nt)||nt<0||nt>20){toast('Indique le prénom et une note entre 0 et 20.');return}addRec(nm,matIn.value.trim()||'CM2',Math.round(nt*2)/2)}},'+ Ajouter')),
+  h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+   waIn,
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseWaNote(waIn.value);if(!p){toast('Aucune note /20 détectée dans ce message.');return}addRec(p.nom,p.mat,p.note)}},'📲 Importer WhatsApp')),
+  L.length?h('div',{class:'list',style:'max-height:220px;overflow:auto'},L.slice(0,20).map(x=>
+   h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
+    h('span',{class:'small'},h('b',null,x.nom),' · ',x.mat,' ',h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)}/20`)),
+    h('button',{type:'button',class:'btn ghost small',style:'min-height:28px;padding:2px 8px',onclick:()=>{classeSave(classeList().filter(r=>r.id!==x.id));render()}},'✕')))):null,
+  L.length?h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn ghost small',onclick:openClassePrint},'🖨️ Imprimer le relevé'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>openWhatsApp(`🏫 *Cap Sixième — Bilan de classe CM2*\n${L.length} notes · Moyenne : *${nf(avg)}/20* · Réussite : *${okPct} %*`+(bloq.length?`\n⚠️ À retravailler : ${bloq.slice(0,3).map(x=>x.k).join(', ')}`:''))},'📲 Partager sur WhatsApp')):null);
+}
+
 {const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(shopCard(),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
-{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
+{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(ficheMaitreCard(),b?b.nextSibling:null);w.insertBefore(suiviClasseCard(),b?b.nextSibling:null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
 function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
@@ -8077,7 +8169,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
  }else if(tab==='entrainer'){
-  addSafe(practiceCard,devoirMaitreCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
+  addSafe(practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
  }else if(tab==='cepe'){
   const lc=S.entr.filter(e=>e.lecon==='CEPEX').sort((x,y)=>(y.ts||0)-(x.ts||0));
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
