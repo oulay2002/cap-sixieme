@@ -5756,13 +5756,13 @@ function ardoiseBox(){
 function zezeQuizCoach(Q){try{
  const res=Q.res||[];const n=res.length;let streak=0;for(let k=n-1;k>=0;k--){if(res[k].ok>=1)streak++;else break}
  const last=n?res[n-1]:null;const zst=zezeStade(stats());
- let mood='happy',msg='';
- if(streak>=3){mood='love';msg=`🔥 ${streak} bonnes réponses de suite ! Tu es incroyable ${prenom()} !`}
- else if(streak===2){mood='proud';msg=`Super série ${prenom()} ! Continue sur cette lancée ✨`}
- else if(last&&last.ok<1){mood='soft';msg=`Pas grave ${prenom()}, on respire et on relit calmement. Je suis avec toi 💚`}
- else if(Q.i===0){mood='happy';msg=`Allez ${prenom()}, on réussit cette série ensemble ! 🐘`}
+ let mood='happy',msg='',clip='coach_start';
+ if(streak>=3){mood='love';clip='coach_streak';msg=`🔥 ${streak} bonnes réponses de suite ! Tu es incroyable ${prenom()} !`}
+ else if(streak===2){mood='proud';clip='coach_ok';msg=`Super série ${prenom()} ! Continue sur cette lancée ✨`}
+ else if(last&&last.ok<1){mood='soft';clip='coach_retry';msg=`Pas grave ${prenom()}, on respire et on relit calmement. Je suis avec toi 💚`}
+ else if(Q.i===0){mood='happy';clip='coach_start';msg=`Allez ${prenom()}, on réussit cette série ensemble ! 🐘`}
  else return null;
- return h('div',{class:'card soft',id:'zezeCoach',style:'padding:8px 12px;flex-direction:row;align-items:center;gap:10px;cursor:pointer',title:'Touche Zézé pour l’écouter',onclick:()=>{playSfx('hug');zezeSpeak(msg)}},
+ return h('div',{class:'card soft',id:'zezeCoach',style:'padding:8px 12px;flex-direction:row;align-items:center;gap:10px;cursor:pointer',title:'Touche Zézé pour l’écouter',onclick:()=>zezeSpeak(msg,clip)},
   h('div',{class:'zeze'+(streak>=3?' hop':''),html:zezeSVG(44,zst.acc,mood)}),
   h('span',{class:'small',style:'font-weight:700'},msg));
 }catch(e){return null}}
@@ -7667,18 +7667,29 @@ function zezeHugMsg(st,doneToday,total){const p=prenom();
   `Ma trompe fait un grand check avec toi, ${p} ! T’es génial(e) ! 🎺🌟`
  ];
  return L[(total-1)%L.length]}
-function zezeSpeak(text){try{if(isMuted()||!S.tts)return;const clean=String(text||'').replace(/\([^)]*💕[^)]*\)/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\(e\)/g,'').replace(/⭐/g,'étoiles').replace(/\s+/g,' ').trim();if(clean)say(clean,0.96,1.22)}catch(e){}}
+function zezeSpeak(text,clipId){try{if(isMuted())return;
+ const fallback=()=>{if(!S.tts)return;const clean=String(text||'').replace(/\([^)]*💕[^)]*\)/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\(e\)/g,'').replace(/⭐/g,'étoiles').replace(/\s+/g,' ').trim();if(clean)say(clean,0.95,1)};
+ if(clipId){try{
+  if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}
+  const url=`./audio/zeze/${clipId}.mp3`;
+  const a=S._zAud&&S._zAud._u===url?S._zAud:new Audio(url);
+  a._u=url;S._zAud=a;a.currentTime=0;a.playbackRate=1.02;
+  const p=a.play();if(p&&p.catch)p.catch(fallback);
+  return;
+ }catch(e){}}
+ fallback();
+}catch(e){}}
 function zezePet(boxEl,talkEl,size,acc,baseMood,st,doneToday){
  const cur=zezeHugs();const nxt={total:(cur.total||0)+1,today:(cur.today||0)+1,date:today()};
  try{LS.set(zezeHugKey(),nxt)}catch(e){}
- try{playSfx('hug')}catch(e){}
  const zEl=boxEl.querySelector('.zeze')||boxEl;
  zEl.innerHTML=zezeSVG(size,acc,'love');
  zEl.classList.remove('hug');void zEl.offsetWidth;zEl.classList.add('hug');
  const hEl=boxEl.querySelector('.zeze-hint');if(hEl)hEl.textContent='💕 '+nxt.today;
  const msg=zezeHugMsg(st,doneToday,nxt.total);
  if(talkEl)talkEl.textContent=msg;
- zezeSpeak(msg);
+ const clip=doneToday?'hug_done':'hug_'+((nxt.total-1)%5);
+ zezeSpeak(msg,clip);
  try{
   if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
    const rc=boxEl.getBoundingClientRect();
