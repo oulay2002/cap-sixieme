@@ -1,6 +1,6 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
 const CACHE_NAME = 'cap6-offline-v49';
-const CACHE_NAME = 'cap6-offline-v51';
+const CACHE_NAME = 'cap6-offline-v52';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -121,6 +121,7 @@ const IMAGE_ASSETS = [
   "./worlds/drapeau.jpg",
   "./worlds/etoiles.jpg",
   "./worlds/galaxie.jpg",
+  "./worlds/maison_zeze.jpg",
   "./audio/zeze/hug_0.mp3",
   "./audio/zeze/hug_1.mp3",
   "./audio/zeze/hug_2.mp3",
