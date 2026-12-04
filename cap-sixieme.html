@@ -7397,6 +7397,7 @@ function aserCard(){
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserClasse()}},'📊 Fiche ASER Classe (PDF)'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserGroupes()}},'🎯 Groupes & Remédiation (PDF)'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserEvolution()}},'📈 Évolution T1–T3 (PDF)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openProgressionAser()}},'📋 Progression inter-ASER (PDF)'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openPlanSessionPnapas()}},'📅 Plan hebdo PNAPAS (PDF)')));
 }
 
@@ -7781,13 +7782,323 @@ function pnapasAteliersCard(){
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openCalculine()}},'⚡ Calculine (3 min)'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openOperationsPosees()}},'🧮 Opérations posées'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openDiagrammeBarres()}},'📊 Diagrammes en barres'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openBase10Lab()}},'🧱 Base 10 & Numération'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openHorlogeFcfa()}},'🕐 Horloge & FCFA'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openQuadrillageGeo()}},'📐 Quadrillage & Droites'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openSauterCases()}},'🎮 Sauter (Nombres/Syllabes)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openJeuxLecturePnapas()}},'🧺 Panier · Bingo · Chaîne'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openSyllabairePnapas('syl')}},'🔤 Syllabaire & Phrases'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureKaraoke()}},'✨ Lecture Karaoké'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureFluide()}},'🎙️ Lecture au micro'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openDicteeParlante()}},'📝 Dictée parlante'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openTableauMaitre()}},'🖥️ Tableau du Maître')));
+}
+
+/* ===== v85-1 : Atelier visuel « Matériel Base 10 & Tableau de numération » (CE1–CM2 PNAPAS) ===== */
+function openBase10Lab(){
+ const ov=gameOverlay('base10Ov','🧱 Matériel Base 10 & Tableau de numération','Manipule les cubes (1 000), plaques (100), barres (10) et unités (1) pour construire ou lire les nombres jusqu’à 9 999 !');
+ const body=ov.querySelector('.gbody');
+ let mode='build',score=0,done=0;
+ const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ const mkTarget=()=>{const cl=curClasse();return cl==='CE1'?rI(105,3495):rI(205,6995)};
+ let target=mkTarget(),m=0,c=0,d=0,u=0;
+ const blocksSvg=(mm,cc,dd,uu)=>{
+  let s='';let x=8;
+  for(let i=0;i<mm;i++){s+=`<g transform="translate(${x},12)"><rect x="4" y="0" width="24" height="24" fill="#6D28D9" stroke="#4C1D95"/><polygon points="4,0 10,-6 34,-6 28,0" fill="#8B5CF6"/><polygon points="28,0 34,-6 34,18 28,24" fill="#5B21B6"/><text x="16" y="16" text-anchor="middle" fill="#FFF" font-size="9" font-weight="800">1000</text></g>`;x+=38}
+  if(mm)x+=6;
+  for(let i=0;i<cc;i++){s+=`<rect x="${x}" y="14" width="22" height="22" rx="3" fill="#0D7A4D" stroke="#065F46"/><text x="${x+11}" y="29" text-anchor="middle" fill="#FFF" font-size="9" font-weight="800">100</text>`;x+=25}
+  if(cc)x+=6;
+  for(let i=0;i<dd;i++){s+=`<rect x="${x}" y="12" width="8" height="26" rx="2" fill="#E06A00" stroke="#9A3412"/>`;x+=11}
+  if(dd)x+=6;
+  for(let i=0;i<uu;i++){s+=`<rect x="${x+(i%5)*11}" y="${i<5?14:27}" width="9" height="9" rx="2" fill="#2563EB" stroke="#1E40AF"/>`}
+  const w=Math.max(320,x+64);
+  return `<svg viewBox="0 0 ${w} 48" style="width:100%;max-height:76px;display:block;margin:4px auto">${s||'<text x="160" y="28" text-anchor="middle" fill="#64748B" font-size="12">Clique sur + pour ajouter des blocs base 10</text>'}</svg>`;
+ };
+ const draw=()=>{
+  const tabs=h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-bottom:10px'},
+   h('button',{type:'button',class:mode==='build'?'go':'cl',onclick:()=>{mode='build';target=mkTarget();m=c=d=u=0;draw()}},'🧱 Construire le nombre'),
+   h('button',{type:'button',class:mode==='read'?'go':'cl',onclick:()=>{mode='read';target=mkTarget();draw()}},'🔢 Lire le matériel base 10'),
+   h('span',{class:'pill good'},`Score ${score}/${done}`));
+  if(mode==='build'){
+   const val=m*1000+c*100+d*10+u;
+   const viz=h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:8px;margin:8px 0'});
+   viz.innerHTML=blocksSvg(m,c,d,u);
+   const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0'});
+   const ctrl=(lab,col,v,inc,dec)=>h('div',{style:'flex:1;min-width:110px;border:1.5px solid var(--line);border-radius:10px;padding:6px;text-align:center'},
+    h('div',{class:'small',style:`font-weight:800;color:${col}`},lab),
+    h('div',{class:'row',style:'justify-content:center;gap:6px;margin-top:4px;align-items:center'},
+     h('button',{type:'button',class:'cl',style:'padding:3px 9px;font-weight:900',onclick:()=>{dec();playSfx('tap');draw()}},'−'),
+     h('b',{style:'font-size:1.1rem;min-width:20px'},String(v)),
+     h('button',{type:'button',class:'go',style:'padding:3px 9px;font-weight:900',onclick:()=>{inc();playSfx('tap');draw()}},'+')));
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft'},
+     h('p',{style:'font-weight:800;font-size:1.08rem;margin:0 0 6px'},`Construis le nombre : ${nf(target)}`),
+     viz,
+     h('table',{style:'width:100%;max-width:340px;margin:6px auto;border-collapse:collapse;text-align:center;font-size:.9rem'},
+      h('thead',null,h('tr',null,...['Milliers (m)','Centaines (c)','Dizaines (d)','Unités (u)'].map(t=>h('th',{style:'border:1px solid var(--line);padding:4px;background:var(--surface-2)'},t)))),
+      h('tbody',null,h('tr',null,...[m,c,d,u].map(n=>h('td',{style:'border:1px solid var(--line);padding:5px;font-weight:900;font-size:1.1rem'},String(n)))))),
+     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin:8px 0'},
+      ctrl('Cubes (1 000)','#6D28D9',m,()=>{if(m<9)m++},()=>{if(m>0)m--}),
+      ctrl('Plaques (100)','#0D7A4D',c,()=>{if(c<9)c++},()=>{if(c>0)c--}),
+      ctrl('Barres (10)','#E06A00',d,()=>{if(d<9)d++},()=>{if(d>0)d--}),
+      ctrl('Unités (1)','#2563EB',u,()=>{if(u<9)u++},()=>{if(u>0)u--})),
+     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+      h('button',{type:'button',class:'go',onclick:()=>{
+       done++;
+       if(val===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',score,done)}catch(e){}burstConfetti(30);toast(`✅ Bravo ! ${nf(target)} = ${m}m ${c}c ${d}d ${u}u`);target=mkTarget();m=c=d=u=0;draw()}
+       else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ Tu as construit ${nf(val)} au lieu de ${nf(target)}. Ajuste tes blocs !`}
+      }},`✅ Vérifier (${nf(val)})`),
+      h('button',{type:'button',class:'cl',onclick:()=>{m=c=d=u=0;draw()}},'🗑️ Vider')),
+     fb));
+   return;
+  }
+  const tm=Math.floor(target/1000),tc=Math.floor((target%1000)/100),td=Math.floor((target%100)/10),tu=target%10;
+  const viz=h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0'});
+  viz.innerHTML=blocksSvg(tm,tc,td,tu);
+  const inp=h('input',{type:'number',inputmode:'numeric',placeholder:'Écris le nombre…',style:'flex:1;min-width:130px;font:800 1.15rem/1.3 inherit;padding:9px 12px;border:2px solid var(--sky);border-radius:10px'});
+  const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0'});
+  const check=()=>{
+   if(!inp.value.trim()){toast('Écris un nombre.');return}
+   done++;
+   if(Number(inp.value.trim())===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',score,done)}catch(e){}toast(`✅ Exact ! ${nf(target)}`);target=mkTarget();draw()}
+   else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ Compte bien : ${tm} cube(s), ${tc} plaque(s), ${td} barre(s), ${tu} unité(s) = ${nf(target)}.`}
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+  body.replaceChildren(tabs,
+   h('div',{class:'card soft'},
+    h('p',{style:'font-weight:800;margin:0 0 6px'},`Quel nombre est représenté par ce matériel base 10 ? (${tm} cube${tm>1?'s':''}, ${tc} plaque${tc>1?'s':''}, ${td} barre${td>1?'s':''}, ${tu} unité${tu>1?'s':''})`),
+    viz,
+    h('div',{class:'row',style:'gap:8px;align-items:center'},inp,h('button',{type:'button',class:'go',onclick:check},'Valider')),
+    fb));
+  setTimeout(()=>inp.focus(),50);
+ };
+ draw();
+}
+
+/* ===== v85-2 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
+function openJeuxLecturePnapas(){
+ const ov=gameOverlay('jeuxLectOv','🧺 Jeux officiels PNAPAS : Panier · Bingo · Chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) en version interactive parlante !');
+ const body=ov.querySelector('.gbody');
+ let tab='panier',score=0;
+ const PANIER_ITEMS=['a','e','i','o','u','blé','flou','plan','soin','verre','ma','pa','li','ro','tu','pha','gno','chou','pou','cra','gro','trou'];
+ let drawn='blé';
+ // Bingo state
+ const BINGO_ALL=['ma','pa','li','ro','tu','blé','flou','plan','soin','chou','pha','gno'];
+ let bBoard=[],bCard=[],bCalled=[],bLast='';
+ const initBingo=()=>{bBoard=BINGO_ALL.slice().sort(()=>Math.random()-.5).slice(0,8);bCard=bBoard.slice().sort(()=>Math.random()-.5).slice(0,4).map(s=>({s,hit:false}));bCalled=[];bLast=''};
+ initBingo();
+ // Chaine des mots state
+ const CHAINE_BANK=['crabe','éléphant','tableau','usine','école','étoile','escargot','tomate','enfant','tortue','eau','un','natte','éponge','église','ananas','soleil','livre','épée','écorce','élan','nappe','épice','orange','écureuil','lampe','écharpe','épi','igname','échelle','entrée','évier','riz','zèbre','étable','étagère'];
+ let chain=['crabe'],chFb='';
+ const normL=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const draw=()=>{
+  const tabs=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:10px'},
+   h('button',{type:'button',class:tab==='panier'?'go':'cl',onclick:()=>{tab='panier';draw()}},'🧺 Jeu du Panier'),
+   h('button',{type:'button',class:tab==='bingo'?'go':'cl',onclick:()=>{tab='bingo';draw()}},'🎯 Bingo des Syllabes'),
+   h('button',{type:'button',class:tab==='chaine'?'go':'cl',onclick:()=>{tab='chaine';draw()}},'🔗 Chaîne des mots'));
+  if(tab==='panier'){
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft',style:'text-align:center'},
+     h('p',{class:'small muted',style:'margin:0 0 6px'},'« Le panier passe-passe chez le voisin ! » Tire une carte, lis-la à voix haute puis trouve un mot avec ce son.'),
+     h('div',{style:'font-size:3rem;font-weight:900;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2.5px solid var(--orange);border-radius:16px;padding:18px;max-width:240px;margin:10px auto'},drawn),
+     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px'},
+      h('button',{type:'button',class:'btn orange small',onclick:()=>{drawn=PANIER_ITEMS[Math.floor(Math.random()*PANIER_ITEMS.length)];playSfx('tap');draw()}},'🧺 Tirer une nouvelle carte'),
+      h('button',{type:'button',class:'go',onclick:()=>{try{say(drawn,0.78)}catch(e){}score++;try{gameSave('JEUX_LECT_PNAPAS',score,Math.max(1,score))}catch(e){}}},'🔊 Écouter la prononciation'))));
+   return;
+  }
+  if(tab==='bingo'){
+   const won=bCard.every(x=>x.hit);
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft',style:'text-align:center'},
+     h('p',{class:'small muted',style:'margin:0 0 8px'},'Écoute la syllabe tirée par le maître et clique dessus sur ton ardoise. Barre tes 4 syllabes pour crier BINGO !'),
+     bLast?h('div',{class:'pill warn',style:'font-size:1.1rem;margin-bottom:8px'},`🔊 Syllabe appelée : « ${bLast} »`):null,
+     h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:260px;margin:10px auto'},
+      ...bCard.map(it=>h('button',{type:'button',style:`padding:16px;border-radius:14px;border:2px solid ${it.hit?'#0D7A4D':'var(--line)'};background:${it.hit?'#DCFCE7':'var(--surface-2,#FFFDF7)'};color:${it.hit?'#14532D':'var(--ink,#13251B)'};font-size:1.35rem;font-weight:900;text-decoration:${it.hit?'line-through':'none'};cursor:pointer`,onclick:()=>{
+       if(it.hit)return;
+       if(bCalled.includes(it.s)){it.hit=true;playSfx('ok',2);if(bCard.every(x=>x.hit)){score+=4;try{gameSave('JEUX_LECT_PNAPAS',score,score)}catch(e){}playSfx('win');burstConfetti(50);toast('🎉 BINGO ! Bravo champion !')}draw()}
+       else{playSfx('bad');toast('Cette syllabe n’a pas encore été appelée !')}
+      }},it.s))),
+     won?h('p',{style:'font-weight:900;color:#0D7A4D;font-size:1.2rem'},'🎉 BINGO ! Toutes tes syllabes sont barrées !'):null,
+     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px'},
+      !won?h('button',{type:'button',class:'btn orange small',onclick:()=>{
+       const rem=bBoard.filter(s=>!bCalled.includes(s));if(!rem.length)return;
+       bLast=rem[Math.floor(Math.random()*rem.length)];bCalled.push(bLast);try{say(bLast,0.78)}catch(e){}draw();
+      }},'🔊 Tirer la syllabe suivante'):null,
+      h('button',{type:'button',class:'cl',onclick:()=>{initBingo();draw()}},'🔁 Nouvelle grille Bingo'))));
+   return;
+  }
+  const lastW=chain[chain.length-1],needChar=normL(lastW[lastW.length-1]);
+  const inp=h('input',{type:'text',placeholder:`Mot commençant par « ${needChar} » (ou é/è)…`,style:'flex:1;min-width:160px;padding:9px 12px;border:2px solid var(--sky);border-radius:10px;font:700 1rem inherit'});
+  const tryWord=(wRaw)=>{
+   const w=String(wRaw||'').trim().toLowerCase();if(w.length<2){toast('Écris un vrai mot (au moins 2 lettres).');return}
+   if(chain.includes(w)){playSfx('bad');chFb='⚠️ Ce mot a déjà été utilisé dans la chaîne !';draw();return}
+   if(normL(w[0])!==needChar){playSfx('bad');chFb=`❌ Le mot doit commencer par la lettre « ${needChar} » (fin de « ${lastW} ») !`;draw();return}
+   chain.push(w);score++;playSfx('ok',2);try{gameSave('JEUX_LECT_PNAPAS',score,Math.max(1,score))}catch(e){}chFb=`✅ Super ! Chaîne de ${chain.length} mots !`;draw();
+  };
+  const suggs=CHAINE_BANK.filter(w=>!chain.includes(w)&&normL(w[0])===needChar).slice(0,3);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')tryWord(inp.value)});
+  body.replaceChildren(tabs,
+   h('div',{class:'card soft'},
+    h('p',{class:'small muted',style:'margin:0 0 6px'},'Règle DPFC (p. 47) : propose un mot qui commence par la DERNIÈRE lettre du mot précédent (e = é / è acceptés).'),
+    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-weight:800;line-height:1.6'},chain.join(' → ')),
+    h('p',{class:'small',style:'font-weight:800;margin:4px 0'},`Mot actuel : « ${lastW} » → trouve un mot commençant par « ${needChar.toUpperCase()} »`),
+    h('div',{class:'row',style:'gap:8px;align-items:center;margin:6px 0'},inp,h('button',{type:'button',class:'go',onclick:()=>tryWord(inp.value)},'Ajouter')),
+    suggs.length?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},h('span',{class:'small muted'},'Idées :'),...suggs.map(w=>h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.82rem',onclick:()=>tryWord(w)},w))):null,
+    chFb?h('p',{class:'small',style:'font-weight:700;margin:8px 0 0'},chFb):null));
+ };
+ draw();
+}
+
+/* ===== v85-3 : Atelier « Quadrillage (4 ; E) & Droites (Parallèles / Perpendiculaires / Segment) » ===== */
+function openQuadrillageGeo(){
+ const ov=gameOverlay('quadGeoOv','📐 Quadrillage (4 ; E) & Droites (CE1–CM2)','Place des nœuds sur le quadrillage et reconnais droites parallèles, perpendiculaires, segments et figures !');
+ const body=ov.querySelector('.gbody');
+ let tab='grid',gScore=0,gDone=0,dScore=0,dDone=0;
+ const COLS=[1,2,3,4,5,6],ROWS=['A','B','C','D','E','F'];
+ const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ let tCol=rI(1,6),tRow=ROWS[rI(0,5)],clicked=null;
+ const GEO_QS=[
+  {q:'Comment appelle-t-on ces deux droites qui ne se coupent jamais (écart constant) ?',a:'Droites parallèles',o:['Droites parallèles','Droites perpendiculaires','Un segment'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="20" y1="28" x2="220" y2="28" stroke="#0D7A4D" stroke-width="4"/><line x1="20" y1="62" x2="220" y2="62" stroke="#0D7A4D" stroke-width="4"/></svg>'},
+  {q:'Comment appelle-t-on ces deux droites qui se coupent en formant un angle droit ?',a:'Droites perpendiculaires',o:['Droites perpendiculaires','Droites parallèles','Un rayon'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="25" y1="55" x2="215" y2="55" stroke="#1D4ED8" stroke-width="4"/><line x1="120" y1="10" x2="120" y2="82" stroke="#1D4ED8" stroke-width="4"/><rect x="120" y="43" width="12" height="12" fill="none" stroke="#DC2626" stroke-width="2.5"/></svg>'},
+  {q:'Comment note-t-on cette portion de droite limitée par les deux points A et B ?',a:'Le segment [AB]',o:['Le segment [AB]','La droite infinie','Un angle droit'],svg:'<svg viewBox="0 0 240 80" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="40" y1="45" x2="200" y2="45" stroke="#E06A00" stroke-width="4"/><circle cx="40" cy="45" r="5" fill="#13251B"/><circle cx="200" cy="45" r="5" fill="#13251B"/><text x="40" y="30" text-anchor="middle" font-weight="800" fill="currentColor">A</text><text x="200" y="30" text-anchor="middle" font-weight="800" fill="currentColor">B</text></svg>'},
+  {q:'Quelle figure a 4 angles droits et ses 4 côtés de même longueur ?',a:'Le carré',o:['Le carré','Le rectangle','Le triangle'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><rect x="85" y="10" width="70" height="70" fill="#0D7A4D" fill-opacity=".18" stroke="#0D7A4D" stroke-width="3.5"/></svg>'}
+ ];
+ let dqIdx=0;
+ const draw=()=>{
+  const tabs=h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-bottom:10px'},
+   h('button',{type:'button',class:tab==='grid'?'go':'cl',onclick:()=>{tab='grid';draw()}},'🎯 Nœuds sur quadrillage'),
+   h('button',{type:'button',class:tab==='geo'?'go':'cl',onclick:()=>{tab='geo';draw()}},'📐 Droites & Segments'));
+  if(tab==='grid'){
+   const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0;text-align:center'});
+   const wrap=h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center'});
+   let lines='';
+   COLS.forEach((c,ci)=>{const x=42+ci*44;lines+=`<line x1="${x}" y1="26" x2="${x}" y2="246" stroke="#94A3B8" stroke-width="1.5"/><text x="${x}" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${c}</text>`});
+   ROWS.forEach((r,ri)=>{const y=26+ri*44;lines+=`<line x1="42" y1="${y}" x2="262" y2="${y}" stroke="#94A3B8" stroke-width="1.5"/><text x="18" y="${y+5}" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${r}</text>`});
+   let dots='';
+   COLS.forEach((c,ci)=>ROWS.forEach((r,ri)=>{
+    const x=42+ci*44,y=26+ri*44,isHit=clicked&&clicked.c===c&&clicked.r===r;
+    dots+=`<circle data-c="${c}" data-r="${r}" cx="${x}" cy="${y}" r="11" fill="${isHit?(c===tCol&&r===tRow?'#0D7A4D':'#DC2626'):'transparent'}" stroke="${isHit?'#FFF':'transparent'}" stroke-width="2" style="cursor:pointer"/><circle data-c="${c}" data-r="${r}" cx="${x}" cy="${y}" r="4" fill="#64748B" style="cursor:pointer"/>`;
+   }));
+   wrap.innerHTML=`<svg viewBox="0 0 290 268" style="width:100%;max-width:300px;display:block;margin:0 auto">${lines}${dots}</svg>`;
+   wrap.addEventListener('click',e=>{
+    const el=e.target.closest('circle[data-c]');if(!el)return;
+    const c=Number(el.dataset.c),r=el.dataset.r;clicked={c,r};gDone++;
+    if(c===tCol&&r===tRow){gScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',gScore,gDone)}catch(e){}toast(`✅ Exact ! Nœud (${tCol} ; ${tRow})`);setTimeout(()=>{tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;draw()},550)}
+    else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ Tu as cliqué sur (${c} ; ${r}). Cherche (${tCol} ; ${tRow}) !`}
+    draw();
+   });
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
+      h('b',{style:'font-size:1.05rem'},`Clique sur le nœud : (${tCol} ; ${tRow})`),
+      h('span',{class:'pill good'},`Score ${gScore}/${gDone}`)),
+     wrap,fb));
+   return;
+  }
+  const cur=GEO_QS[dqIdx%GEO_QS.length];
+  const opts=cur.o.slice().sort(()=>Math.random()-.5);
+  const fig=h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:8px;margin:8px 0'});
+  fig.innerHTML=cur.svg;
+  const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0'});
+  body.replaceChildren(tabs,
+   h('div',{class:'card soft'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+     h('b',null,cur.q),
+     h('span',{class:'pill good'},`Score ${dScore}/${dDone}`)),
+    fig,
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
+     ...opts.map(op=>h('button',{type:'button',class:'cl',style:'padding:9px 14px;font-weight:800',onclick:()=>{
+      dDone++;
+      if(op===cur.a){dScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',dScore,dDone)}catch(e){}toast('✅ Bravo !');dqIdx++;draw()}
+      else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne réponse était : ${cur.a}.`}
+     }},op))),
+    fb));
+ };
+ draw();
+}
+
+/* ===== v85-4 : Fiche officielle de Progression inter-ASER (Protocole DPFC en 3 étapes + Migration 1 clic — PDF Maître) ===== */
+const aserProgKey=()=>'cap6:aserProgLog';
+function aserProgLoad(){try{const a=LS.get(aserProgKey());return Array.isArray(a)?a:[]}catch(e){return[]}}
+function aserProgSave(a){try{LS.set(aserProgKey(),a)}catch(e){}}
+function openProgressionAser(){
+ const ov=gameOverlay('aserProgOv','📋 Fiche de Progression inter-ASER (DPFC)','Protocole officiel en 3 étapes (p. 57–58 & 64) : observe les progrès, valide l’exercice de confirmation, migre l’élève au groupe supérieur en 1 clic et imprime la fiche pour le Directeur (DEP).');
+ const body=ov.querySelector('.gbody');
+ const ACT_CONFIRM={
+  'Débutant':'Tableau phonético-syllabique ou Sauter sur les lettres',
+  'Lettre':'Carte des mots ou Compétition de création de mots',
+  'Mot':'Lecture de paragraphe simple',
+  'Paragraphe':'Lecture ou Création d’historiettes',
+  'Histoire':'Lecture de texte + 2 questions de compréhension',
+  '1 chiffre':'Grille 0–99 / Sauter sur les nombres',
+  '2 chiffres':'2 soustractions avec retenue sur ardoise',
+  'Soustraction':'2 divisions à 1 chiffre sur ardoise'
+ };
+ let cl=aserClasseLoad(),logs=aserProgLoad(),dom='fr';
+ const migrate=(idx)=>{
+  const el=cl.eleves[idx];if(!el)return;
+  const arr=dom==='fr'?ASER_FR_NIV:ASER_MA_NIV;
+  const curN=dom==='fr'?el.fr:el.maths;
+  const pos=arr.indexOf(curN);
+  if(pos<0||pos>=arr.length-1){toast('Cet élève est déjà au niveau maximal !');return}
+  const nextN=arr[pos+1];
+  if(dom==='fr')el.fr=nextN;else el.maths=nextN;
+  cl.date=today();aserClasseSave(cl);
+  logs.unshift({date:today(),nom:el.nom,dom:dom==='fr'?'Lecture':'Maths',de:curN,vers:nextN,act:ACT_CONFIRM[curN]||'Exercice de confirmation'});
+  aserProgSave(logs);playSfx('ok',2);toast(`⬆️ ${el.nom} migré(e) : ${curN} → ${nextN} !`);draw();
+ };
+ const printProg=()=>{
+  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rows=logs.map((g,i)=>`<tr><td>${i+1}</td><td>${escH(g.date)}</td><td>${escH(g.nom)}</td><td>${escH(g.dom)}</td><td>${escH(g.de)}</td><td><b>${escH(g.vers)}</b></td><td>${escH(g.act)}</td><td style="text-align:center">☐ Oui / ☐ Non</td></tr>`).join('');
+  const pov=document.createElement('div');pov.id='aserProgPrint';
+  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
+  pov.innerHTML=`<style>@media print{body>*:not(#aserProgPrint){display:none!important}#aserProgPrint{position:static!important;padding:0!important}.no-pr{display:none!important}}#aserProgPrint table{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0}#aserProgPrint th,#aserProgPrint td{border:1px solid #222;padding:5px 7px}#aserProgPrint th{background:#DCFCE7;font-weight:800}</style>
+   <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer Fiche de Progression (PDF)</button>
+    <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;color:#111;font-weight:700;cursor:pointer">✕ Fermer</button>
+   </div>
+   <div style="max-width:880px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap;gap:10px">
+     <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENA / DPFC · PNAPAS</div><h2 style="margin:3px 0;font-size:17px">FICHE OFFICIELLE DE PROGRESSION DES ÉLÈVES ENTRE DEUX TESTS ASER</h2></div>
+     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(cl.ecole||'........................')}</div><div><b>Classe :</b> ${escH(cl.classe||curClasse())} · <b>Date :</b> ${today()}</div><div><b>Enseignant(e) :</b> ${escH(cl.maitre||'........................')}</div></div>
+    </div>
+    <p style="font-size:11.5px;margin:4px 0"><b>Protocole officiel (DPFC p. 57 & 64) :</b> 1. Identification des progrès · 2. Observation renforcée (1–2 semaines) · 3. Exercices de confirmation validés par le Directeur (DEP).</p>
+    <table><thead><tr><th>N°</th><th>Date</th><th>Nom & Prénoms</th><th>Domaine</th><th>Niveau initial</th><th>Nouveau niveau</th><th>Activité de confirmation</th><th>Contre-test DEP</th></tr></thead><tbody>${rows||'<tr><td colspan="8" style="text-align:center">Aucune migration enregistrée pour le moment</td></tr>'}</tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12px;flex-wrap:wrap;gap:12px">
+     <div><b>L’Enseignant(e)</b><br><br>______________________</div>
+     <div><b>Contre-test & Visa du Directeur (DEP)</b><br><br>______________________</div>
+     <div><b>Mentor CPPP / IEPP</b><br><br>______________________</div>
+    </div>
+   </div>`;
+  document.body.appendChild(pov);
+  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
+ };
+ const draw=()=>{
+  cl=aserClasseLoad();
+  const arr=dom==='fr'?ASER_FR_NIV:ASER_MA_NIV;
+  body.replaceChildren(
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+    h('button',{type:'button',class:dom==='fr'?'go':'cl',onclick:()=>{dom='fr';draw()}},'📖 Progression Lecture'),
+    h('button',{type:'button',class:dom==='maths'?'go':'cl',onclick:()=>{dom='maths';draw()}},'🔢 Progression Maths'),
+    h('button',{type:'button',class:'go',onclick:printProg},'🖨️ Imprimer Fiche Progression (PDF)'),
+    h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();openAserClasse()}},'✏️ Gérer la classe')),
+   !cl.eleves.length?h('p',{class:'small muted'},'Ajoute d’abord tes élèves dans « Fiche ASER Classe » pour suivre leurs migrations de niveau.'):
+   h('div',{style:'overflow-x:auto;margin-bottom:10px'},
+    h('table',{style:'width:100%;border-collapse:collapse;font-size:.84rem;min-width:480px'},
+     h('thead',null,h('tr',null,...['Élève','Niveau actuel','Activité de confirmation (DPFC)','Action'].map(x=>h('th',{style:'border:1px solid var(--line);padding:6px;background:var(--surface-2)'},x)))),
+     h('tbody',null,...cl.eleves.map((el,i)=>{
+      const curN=dom==='fr'?el.fr:el.maths,pos=arr.indexOf(curN),canUp=pos>=0&&pos<arr.length-1;
+      return h('tr',null,
+       h('td',{style:'border:1px solid var(--line);padding:6px;font-weight:700'},el.nom),
+       h('td',{style:'border:1px solid var(--line);padding:6px'},curN),
+       h('td',{style:'border:1px solid var(--line);padding:6px'},canUp?(ACT_CONFIRM[curN]||'Exercice de confirmation'):'🏆 Niveau maximal atteint'),
+       h('td',{style:'border:1px solid var(--line);padding:6px;text-align:center'},canUp?h('button',{type:'button',class:'go',style:'padding:4px 9px;font-size:.8rem',onclick:()=>migrate(i)},`⬆️ → ${arr[pos+1]}`):'✅'));
+     })))),
+   logs.length?h('div',{class:'card soft'},
+    h('b',{class:'small'},`📜 Historique des migrations (${logs.length})`),
+    h('ul',{class:'small',style:'margin:6px 0 0 18px;padding:0'},...logs.slice(0,8).map(g=>h('li',null,`${g.date} · `,h('b',null,g.nom),` (${g.dom}) : ${g.de} → `,h('b',{style:'color:#0D7A4D'},g.vers))))):null);
+ };
+ draw();
 }
 
 /* ===== v84-1 : Atelier visuel « Problèmes à diagramme en barres » (8 types PNAPAS CE1–CM2) ===== */
@@ -10230,6 +10541,9 @@ const ATELIERS=[
  ['maths','DIAG_BARRES','📊','Problèmes à diagramme en barres','8 types PNAPAS avec schémas visuels et pièges de vocabulaire.',()=>openDiagrammeBarres()],
  ['maths','HORLOGE_FCFA','🕐','Horloge interactive & Monnaie FCFA','Lire l’heure (matin/soir) et payer/rendre la monnaie en FCFA.',()=>openHorlogeFcfa()],
  ['maths','SAUTER_PNAPAS','🎮','Sauter sur les nombres & syllabes','Jeu officiel PNAPAS sur grille 3×3 parlante avec Zézé.',()=>openSauterCases()],
+ ['maths','BASE10_LAB','🧱','Matériel Base 10 & Numération','Manipule cubes (1 000), plaques (100), barres (10) et unités.',()=>openBase10Lab()],
+ ['maths','QUAD_GEO','📐','Quadrillage (4 ; E) & Droites','Place des nœuds sur quadrillage et reconnais parallèles/perpendiculaires.',()=>openQuadrillageGeo()],
+ ['fr','JEUX_LECT_PNAPAS','🧺','Jeu du Panier, Bingo & Chaîne','Les 3 jeux officiels de remédiation Lecture PNAPAS.',()=>openJeuxLecturePnapas()],
  ['fr','DICTEE_VOC','📝','Dictée parlante (CE1–CM2)','Écoute phrase par phrase et corrige tes fautes mot par mot.',()=>openDicteeParlante()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
