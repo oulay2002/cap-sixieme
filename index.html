@@ -4579,23 +4579,25 @@ function openZezeDash(){
  markArcadePlay();playSfx('tap');
  const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions !');
  const body=ov.querySelector('.gbody');
- let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,fbTxt='',fbCol='';
+ let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,fbTxt='',fbCol='',tNext=null,t0=Date.now();
  try{best=+(localStorage.getItem('cap6:zezeDashBest')||0)}catch(e){}
+ ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const draw=()=>{
   const isBoss=(step>0&&(step+1)%5===0);
   const mult=combo>=6?3:combo>=3?2:1;
   const pct=Math.min(92,8+(step%5)*21);
   if(hearts<=0){
    if(pts>best){best=pts;try{localStorage.setItem('cap6:zezeDashBest',String(best))}catch(e){}}
-   try{gameSave('ZEZE_DASH',mangues,Math.max(1,step))}catch(e){}
+   const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));
+   gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    if(pts>=100){playSfx('win');burstConfetti(50)}
    body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
     h('div',{style:'font-size:2.8rem'},pts>=120?'🏆🐘':'🐘🥭'),
     h('h3',null,`Course terminée : ${pts} pts !`),
     h('p',{class:'small'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
-     h('button',{type:'button',class:'btn orange small',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;cur=zezePickQ();fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
-     h('button',{type:'button',class:'cl',onclick:()=>ov.remove()},'Fermer'))));
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'cl',onclick:()=>{if(ov._stop)ov._stop();ov.remove();render()}},'Fermer'))));
    return;
   }
   const track=h('div',{style:'position:relative;height:66px;border-radius:14px;background:linear-gradient(180deg,#BAE6FD 0%,#FEF3C7 62%,#86EFAC 62%,#15803D 100%);border:2px solid var(--line);overflow:hidden;margin-bottom:10px'},
@@ -4617,11 +4619,11 @@ function openZezeDash(){
        combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;
        playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
        fbCol='#0D7A4D';fbTxt=`✅ +${gain} pts ! ${cur.e}`;
-       setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},950);
+       tNext=setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},950);
       }else{
        hearts--;combo=0;playSfx('bad');
        fbCol='#B91C1C';fbTxt=`❌ Oups ! Bonne réponse : ${cur.a} — ${cur.e}`;
-       setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},1900);
+       tNext=setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},1900);
       }
       draw();
      }},op))),
@@ -4657,28 +4659,30 @@ function openDetectiveZeze(){
   ['Le VIH/SIDA ne se transmet jamais par une poignée de main ni par un repas partagé.',true,'VRAI ! Il se transmet par le sang contaminé, les rapports non protégés et de la mère à l’enfant.']
  ];
  const deck=CASES.slice().sort(()=>Math.random()-.5).slice(0,10);
- let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,best=0,locked=false,fb='';
+ let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,tNext=null,best=0,locked=false,fb='',closed=false,t0=Date.now();
  try{best=+(localStorage.getItem('cap6:detectiveZezeBest')||0)}catch(e){}
- const stopT=()=>{if(tm){clearInterval(tm);tm=null}};
- ov.querySelector('.gx').addEventListener('click',stopT);
+ const stopT=()=>{if(tm){clearInterval(tm);tm=null}if(tNext){clearTimeout(tNext);tNext=null}};
+ ov._stop=()=>{closed=true;stopT()};
  const startT=()=>{
-  stopT();sec=12;
-  tm=setInterval(()=>{sec--;const el=document.getElementById('detSec');if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;if(sec<=0){stopT();answer(null)}},1000);
+  stopT();if(closed)return;sec=12;
+  tm=setInterval(()=>{if(closed){stopT();return}sec--;const el=document.getElementById('detSec');if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;if(sec<=0){stopT();answer(null)}},1000);
  };
  const answer=(choice)=>{
-  if(locked)return;locked=true;stopT();
+  if(locked||closed)return;locked=true;stopT();
   const c=deck[idx];
   const ok=(choice===c[1]);
   if(ok){combo++;score++;const g=10*Math.min(4,1+Math.floor(combo/2));pts+=g;playSfx('ok',combo);fb=`✅ Bien vu Détective ! +${g} pts — ${c[2]}`}
   else{combo=0;playSfx('bad');fb=(choice===null?'⏰ Temps écoulé ! ':'❌ Piégé ! ')+c[2]}
   draw(true);
-  setTimeout(()=>{idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1850);
+  tNext=setTimeout(()=>{if(closed)return;idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1850);
  };
  const draw=(showingFb)=>{
+  if(closed)return;
   if(idx>=deck.length){
    stopT();
    if(pts>best){best=pts;try{localStorage.setItem('cap6:detectiveZezeBest',String(best))}catch(e){}}
-   try{gameSave('DETECTIVE_ZEZE',score,deck.length)}catch(e){}
+   const reps=Array.from({length:deck.length},(_,i)=>({ok:i<score?1:0}));
+   gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
    if(score>=7){playSfx('win');burstConfetti(50)}
    body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
@@ -4686,7 +4690,7 @@ function openDetectiveZeze(){
     h('h3',null,`${rank}`),
     h('p',{style:'font-weight:800;font-size:1.1rem'},`${score} / ${deck.length} pièges démasqués · ${pts} pts`),
     h('p',{class:'small muted'},`🏆 Meilleur score : ${best} pts`),
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête')));
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{stopT();ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête')));
    return;
   }
   const c=deck[idx];
@@ -4718,7 +4722,8 @@ function openZezeBossArena(){
  ];
  const loadMedals=()=>{try{const a=LS.get('cap6:zezeBosses');return Array.isArray(a)?a:[]}catch(e){return[]}};
  const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set('cap6:zezeBosses',a)}catch(e){}}};
- let boss=null,zHp=100,bHp=100,streak=0,cur=null,fb='',locked=false;
+ let boss=null,zHp=100,bHp=100,streak=0,cur=null,fb='',locked=false,tNext=null,t0=Date.now();
+ ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const hpBar=(lab,val,col)=>h('div',{style:'flex:1;min-width:130px'},
   h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
   h('div',{style:'height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px'},
@@ -4729,7 +4734,7 @@ function openZezeBossArena(){
    body.replaceChildren(
     h('p',{class:'small',style:'font-weight:800;margin:0 0 8px'},`🏅 Médailles de Boss gagnées : ${medals.length} / 4 ${medals.length===4?'· 👑 GRAND MAÎTRE DE LA SAVANE !':''}`),
     h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px'},
-     ...BOSSES.map(b=>h('button',{type:'button',class:'card soft',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:12px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;cur=zezePickQ(b.id);fb='';locked=false;playSfx('combo');draw()}},
+     ...BOSSES.map(b=>h('button',{type:'button',class:'card soft',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:12px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(b.id);fb='';locked=false;playSfx('combo');draw()}},
       h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
        h('span',{style:'font-size:2rem'},b.ico),
        medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
@@ -4739,7 +4744,7 @@ function openZezeBossArena(){
   }
   if(bHp<=0||zHp<=0){
    const win=bHp<=0;
-   if(win){saveMedal(boss.id);try{gameSave('ZEZE_BOSS',4,4)}catch(e){}playSfx('win');burstConfetti(60)}
+   if(win){saveMedal(boss.id);gameSave('ZEZE_BOSS',[{ok:1},{ok:1},{ok:1},{ok:1}],Math.max(1,Math.round((Date.now()-t0)/1000)),8);playSfx('win');burstConfetti(60)}
    else playSfx('bad');
    body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
     h('div',{style:'font-size:3rem'},win?'🏆🐘':'💪🐘'),
@@ -4747,7 +4752,7 @@ function openZezeBossArena(){
     h('p',{class:'small'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
      h('button',{type:'button',class:'btn orange small',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
-     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;cur=zezePickQ(boss.id);fb='';locked=false;draw()}},'🔁 Revanche'))));
+     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(boss.id);fb='';locked=false;draw()}},'🔁 Revanche'))));
    return;
   }
   body.replaceChildren(
@@ -4757,7 +4762,7 @@ function openZezeBossArena(){
    h('div',{class:'card soft'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
      h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−35 PV) !':'⚡ Attaque normale (−25 PV)'),
-     h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.8rem',onclick:()=>{boss=null;draw()}},'← Boss')),
+     h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.8rem',onclick:()=>{if(tNext){clearTimeout(tNext);tNext=null}boss=null;draw()}},'← Boss')),
     h('p',{style:'font-weight:800;font-size:1.03rem;margin:4px 0 10px'},cur.p),
     h('div',{style:'display:flex;flex-direction:column;gap:8px'},
      ...cur.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
@@ -4766,11 +4771,11 @@ function openZezeBossArena(){
        const dmg=streak>=2?35:25;streak++;bHp-=dmg;playSfx('ok',streak);
        floatPop(dmg===35?'🔥 COUP CRITIQUE −35 !':'⚡ ATTAQUE −25 !');
        fb=`✅ Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
-       setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1050);
+       tNext=setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1050);
       }else{
        streak=0;zHp-=20;playSfx('bad');
        fb=`💥 ${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a} — ${cur.e}`;
-       setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1950);
+       tNext=setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1950);
       }
       draw();
      }},op))),
@@ -7487,7 +7492,7 @@ function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
    if(aStream){aStream.getTracks().forEach(t=>t.stop());aStream=null}
    if(!keepUrl&&aUrl){try{URL.revokeObjectURL(aUrl)}catch(e){}aUrl=null;aSpoken='';aErr='';aSec=0}
   };
-  ov.querySelector('.gx').addEventListener('click',()=>stopAserMic(false));
+  ov._stop=()=>stopAserMic(false);
   const startAserMic=async()=>{
    stopAserMic(false);
    aSec=0;aErr='';aSpoken='';aT0=Date.now();
@@ -7839,13 +7844,14 @@ function openCalculine(){
  const qs=mkQ();
  let idx=0,ok=0,secLeft=180,tm=null,done=false;
  const stopTm=()=>{if(tm){clearInterval(tm);tm=null}};
- ov.querySelector('.gx').addEventListener('click',stopTm);
+ ov._stop=stopTm;
  const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
  const timerEl=h('span',{class:'pill info'},'⏱️ 3:00');
  tm=setInterval(()=>{if(done){stopTm();return}secLeft--;if(secLeft<=0){secLeft=0;timerEl.textContent='⏱️ 0:00';finish();return}timerEl.textContent='⏱️ '+fmt(secLeft)},1000);
  const finish=()=>{
   if(done)return;done=true;stopTm();
-  try{gameSave('CALCULINE',ok,qs.length)}catch(e){}
+  const reps=Array.from({length:qs.length},(_,i)=>({ok:i<ok?1:0}));
+  gameSave('CALCULINE',reps,Math.max(1,180-secLeft),5);
   const msg=ok>=8?'🏆 Champion de la Calculine !':ok>=5?'🌟 Très bon échauffement !':'🌱 Continue chaque matin, tu vas vite accélérer !';
   if(ok>=7){playSfx('win');burstConfetti(45)}else playSfx('ok',1);
   body.replaceChildren(
@@ -8870,7 +8876,7 @@ function openLectureKaraoke(){
  ];
  let idx=0,speed=0.72,playing=false,tm=null,curW=-1;
  const stopK=()=>{playing=false;if(tm){clearTimeout(tm);tm=null}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
- ov.querySelector('.gx').addEventListener('click',stopK);
+ ov._stop=stopK;
  const draw=()=>{
   const cur=texts[idx%texts.length];
   const words=String(cur.x||'').trim().split(/\s+/).filter(Boolean);
