@@ -1,5 +1,9 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v96';
+const CACHE_NAME = 'cap6-offline-v97';
+/* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
+   téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
+   existante est remplacée par une autre portant le même nom de fichier. */
+const STATIC_CACHE = 'cap6-static-v1';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -147,7 +151,7 @@ const IMAGE_ASSETS = [
   "./audio/zeze/coach_retry.mp3"
 ];
 
-async function cacheBatch(cache, urls) {
+async function cacheBatch(cache, urls, reload) {
   const CONCURRENCY = 8;
   let idx = 0;
   let okCount = 0;
@@ -155,7 +159,7 @@ async function cacheBatch(cache, urls) {
     while (idx < urls.length) {
       const url = urls[idx++];
       try {
-        const req = new Request(url, { cache: 'reload' });
+        const req = new Request(url, { cache: reload ? 'reload' : 'default' });
         const res = await fetch(req);
         if (res && res.ok) {
           await cache.put(url, res);
@@ -168,11 +172,36 @@ async function cacheBatch(cache, urls) {
   return okCount;
 }
 
+/* Récupère dans les anciens caches versionnés les images déjà téléchargées (migration). */
+async function reuseOld(staticCache, urls) {
+  const missing = [];
+  const olds = (await caches.keys()).filter((k) => k.startsWith('cap6-offline-') && k !== CACHE_NAME);
+  for (const url of urls) {
+    if (await staticCache.match(url, { ignoreSearch: true })) continue;
+    let found = null;
+    for (const k of olds) {
+      const c = await caches.open(k);
+      found = await c.match(url, { ignoreSearch: true });
+      if (found) break;
+    }
+    if (found) await staticCache.put(url, found.clone());
+    else missing.push(url);
+  }
+  return missing;
+}
+
+async function cacheStatic(urls) {
+  const staticCache = await caches.open(STATIC_CACHE);
+  const missing = await reuseOld(staticCache, urls);
+  if (missing.length) await cacheBatch(staticCache, missing, false);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS);
-    await cacheBatch(cache, [...OPTIONAL_HTML, ...IMAGE_ASSETS]);
+    await cacheBatch(cache, OPTIONAL_HTML, true);
+    await cacheStatic(IMAGE_ASSETS);
     await self.skipWaiting();
   })());
 });
@@ -181,7 +210,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter((k) => k !== CACHE_NAME && k !== FONTS_CACHE).map((k) => caches.delete(k))
+      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_CACHE && k !== FONTS_CACHE).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -194,10 +223,10 @@ self.addEventListener('message', (event) => {
   }
   if (event.data && event.data.type === 'CACHE_STATUS') {
     event.waitUntil((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const keys = await cache.keys();
+      const core = await (await caches.open(CACHE_NAME)).keys();
+      const stat = await (await caches.open(STATIC_CACHE)).keys();
       const port = event.ports && event.ports[0];
-      if (port) port.postMessage({ cached: keys.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length });
+      if (port) port.postMessage({ cached: core.length + stat.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length });
     })());
   }
 });
@@ -250,12 +279,12 @@ self.addEventListener('fetch', (event) => {
 
   // Images et ressources statiques locales : cache d'abord pour zéro consommation de data
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(req, { ignoreSearch: true });
+    const staticCache = await caches.open(STATIC_CACHE);
+    const cached = (await staticCache.match(req, { ignoreSearch: true })) || (await (await caches.open(CACHE_NAME)).match(req, { ignoreSearch: true }));
     if (cached) return cached;
     try {
       const net = await fetch(req);
-      if (net && net.ok) cache.put(req, net.clone());
+      if (net && net.ok) staticCache.put(req, net.clone());
       return net;
     } catch (e) {
       return new Response('', { status: 404 });
