@@ -7213,7 +7213,8 @@ function aserCard(){
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openAserTest('fr')}},'📖 Test ASER Lecture'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserTest('maths')}},'🔢 Test ASER Maths'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserClasse()}},'📊 Fiche ASER Classe (PDF)'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserGroupes()}},'🎯 Groupes & Remédiation (PDF)')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserGroupes()}},'🎯 Groupes & Remédiation (PDF)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserEvolution()}},'📈 Évolution T1–T3 (PDF)')));
 }
 
 /* ===== Fiche de résultats ASER de toute la classe (PDF imprimable — Format officiel DEP/CPPP PNAPAS) ===== */
@@ -7303,6 +7304,40 @@ function openAserClasse(){
    const maSum=ASER_MA_NIV.filter(k=>st.ma[k].T>0).map(k=>`${k}: ${st.ma[k].T}`).join(', ')||'aucun';
    openWhatsApp(`📊 Fiche ASER PNAPAS — ${data.ecole||'Classe'} (${data.classe||curClasse()})\nEffectif évalué : ${st.tot} (${st.g} G · ${st.f} F)\n📖 Lecture : ${frSum}\n🔢 Maths : ${maSum}\n— Généré hors-ligne avec Cap Sixième`);
   };
+  const exportCsv=()=>{
+   if(!data.eleves.length){toast('Ajoute au moins un élève avant d’exporter.');return}
+   const escC=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+   const lines=['N°;Nom et Prénoms;Sexe;Niveau Lecture ASER;Niveau Maths ASER'];
+   data.eleves.forEach((el,i)=>lines.push(`${i+1};${escC(el.nom)};${el.sexe||'G'};${escC(el.fr)};${escC(el.maths)}`));
+   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download=`aser_classe_${(data.classe||curClasse()).toLowerCase()}_${today()}.csv`;
+   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+   toast(`Fichier Excel (.csv) exporté (${data.eleves.length} élèves) !`);
+  };
+  const parseBulkText=txt=>{
+   const rows=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+   let added=0;
+   rows.forEach(line=>{
+    if(/^(n°|num|nom\s*(et|&)?\s*pr[eé]nom)/i.test(line))return;
+    const parts=line.split(/[;,\t]+/).map(s=>s.replace(/^"|"$/g,'').trim()).filter(Boolean);
+    if(!parts.length)return;
+    let idx0=0;if(/^\d+$/.test(parts[0])&&parts.length>1)idx0=1;
+    const nom=parts[idx0];if(!nom)return;
+    const sxRaw=(parts[idx0+1]||'G').toUpperCase();
+    const sexe=sxRaw.startsWith('F')?'F':'G';
+    const frMatch=ASER_FR_NIV.find(n=>n.toLowerCase()===(parts[idx0+2]||'').toLowerCase())||'Débutant';
+    const maMatch=ASER_MA_NIV.find(n=>n.toLowerCase()===(parts[idx0+3]||'').toLowerCase())||'Débutant';
+    data.eleves.push({nom,sexe,fr:frMatch,maths:maMatch});added++;
+   });
+   if(added){data.date=today();aserClasseSave(data);playSfx('ok',2);toast(`${added} élève${added>1?'s':''} importé${added>1?'s':''} !`);draw()}
+   else toast('Aucun nom détecté. Exemple : KOUASSI Aya;F');
+  };
+  const bulkTa=h('textarea',{rows:3,placeholder:'Colle une liste d’élèves (1 par ligne) :\nKOUASSI Aya;F\nYAO Koffi;G;Paragraphe;Soustraction\nDIALLO Moussa',style:'width:100%;font:inherit;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B);box-sizing:border-box'});
+  const csvIn=h('input',{type:'file',accept:'.csv,.txt',style:'display:none',onchange:e=>{
+   const f=e.target.files&&e.target.files[0];if(!f)return;
+   const rd=new FileReader();rd.onload=()=>parseBulkText(rd.result);rd.readAsText(f,'utf-8');
+  }});
   body.replaceChildren(
    h('div',{class:'card soft',style:'margin-bottom:10px'},
     h('b',null,'🏫 En-tête officiel (DEP / CPPP)'),
@@ -7313,10 +7348,18 @@ function openAserClasse(){
     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
      h('button',{type:'button',class:'go',onclick:addEl},'➕ Ajouter à la fiche'),
      h('button',{type:'button',class:'cl',onclick:importActif},'📥 Importer l’élève actif'))),
+   h('details',{class:'card soft',style:'margin-bottom:10px'},
+    h('summary',{style:'cursor:pointer;font-weight:800'},'📥 Import rapide Excel / Liste complète (40–60 élèves en 1 clic)'),
+    h('p',{class:'small muted',style:'margin:6px 0'},'Colle directement ta liste d’élèves (format : Nom Prénom;F ou ;G) ou importe un fichier .csv Excel.'),
+    bulkTa,csvIn,
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},
+     h('button',{type:'button',class:'go',onclick:()=>parseBulkText(bulkTa.value)},'✅ Importer la liste collée'),
+     h('button',{type:'button',class:'cl',onclick:()=>csvIn.click()},'📂 Choisir un fichier .csv'))),
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0'},
     h('span',{class:'small'},h('b',null,`Effectif : ${st.tot} élève${st.tot>1?'s':''}`),` (${st.g} G · ${st.f} F)`),
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
      h('button',{type:'button',class:'go',onclick:printSheet},'🖨️ Imprimer / PDF officiel'),
+     h('button',{type:'button',class:'cl',onclick:exportCsv},'📤 Exporter Excel (.csv)'),
      h('button',{type:'button',class:'cl',onclick:waShare},'📲 Synthèse WhatsApp'))),
    h('div',{class:'tblw'},
     h('table',null,
@@ -7550,12 +7593,352 @@ function pnapasAteliersCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'⚡ Ateliers Quotidiens PNAPAS (CE2–CM2)'),
    h('span',{class:'pill warn'},'Nouveau 2026-2027')),
-  h('p',{class:'small muted'},'Les routines officielles chaque jour : Calculine 3 min, Syllabaire parlant, Lecture enregistrée au micro et Dictée vocale corrigée mot par mot.'),
+  h('p',{class:'small muted'},'Les routines officielles chaque jour : Calculine 3 min, Opérations posées, Syllabaire parlant, Lecture Karaoké & Micro, Dictée vocale et Tableau du Maître.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openCalculine()}},'⚡ Calculine (3 min)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openOperationsPosees()}},'🧮 Opérations posées'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openSyllabairePnapas('syl')}},'🔤 Syllabaire & Phrases'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureKaraoke()}},'✨ Lecture Karaoké'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureFluide()}},'🎙️ Lecture au micro'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openDicteeParlante()}},'📝 Dictée parlante')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openDicteeParlante()}},'📝 Dictée parlante'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openTableauMaitre()}},'🖥️ Tableau du Maître')));
+}
+
+/* ===== A. Suivi d'évolution ASER (T1 -> T2 -> T3) + Rapport IEPP (PDF) ===== */
+const aserCampKey=()=>'cap6:aserCampagnes';
+function aserCampLoad(){try{const d=LS.get(aserCampKey());if(d&&typeof d==='object')return d}catch(e){}return {}}
+function aserCampSave(d){try{LS.set(aserCampKey(),d)}catch(e){}}
+function aserSnapStats(eleves){
+ const tot=eleves.length||0;
+ const fr={},ma={};
+ ASER_FR_NIV.forEach(k=>fr[k]=0);
+ ASER_MA_NIV.forEach(k=>ma[k]=0);
+ eleves.forEach(e=>{if(fr[e.fr]!=null)fr[e.fr]++;if(ma[e.maths]!=null)ma[e.maths]++});
+ const lectOk=(fr['Paragraphe']||0)+(fr['Histoire']||0)+(fr['Compréhension']||0);
+ const maOk=(ma['Soustraction']||0)+(ma['Division']||0);
+ const lectG1=(fr['Débutant']||0)+(fr['Lettre']||0);
+ const maG1=(ma['Débutant']||0)+(ma['1 chiffre']||0);
+ return {tot,fr,ma,pctLect:tot?Math.round(lectOk*100/tot):0,pctMa:tot?Math.round(maOk*100/tot):0,pctLectG1:tot?Math.round(lectG1*100/tot):0,pctMaG1:tot?Math.round(maG1*100/tot):0};
+}
+function openAserEvolution(){
+ const ov=gameOverlay('aserEvoOv','📈 Évolution ASER (T1 → T2 → T3) & Bilan IEPP','Enregistre les passations de début, mi-parcours et fin d’année pour mesurer les progrès réels de ta classe et imprimer le rapport officiel.');
+ const body=ov.querySelector('.gbody');
+ const CAMPS=[['T1','T1 · Début d’année'],['T2','T2 · Mi-parcours'],['T3','T3 · Fin d’année']];
+ let camps=aserCampLoad();
+ const saveCurrent=(cid)=>{
+  const cl=aserClasseLoad();
+  if(!cl.eleves.length){toast('Saisis d’abord tes élèves dans « Fiche ASER Classe ».');return}
+  camps[cid]={date:today(),ecole:cl.ecole||'',classe:cl.classe||curClasse(),maitre:cl.maitre||'',stats:aserSnapStats(cl.eleves)};
+  aserCampSave(camps);playSfx('ok',2);toast(`Campagne ${cid} enregistrée (${cl.eleves.length} élèves) !`);draw();
+ };
+ const printReport=()=>{
+  const keys=CAMPS.map(c=>c[0]).filter(k=>camps[k]);
+  if(!keys.length){toast('Enregistre au moins une campagne (T1, T2 ou T3).');return}
+  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const last=camps[keys[keys.length-1]];
+  const first=camps[keys[0]];
+  const dLect=keys.length>1?(last.stats.pctLect-first.stats.pctLect):null;
+  const dMa=keys.length>1?(last.stats.pctMa-first.stats.pctMa):null;
+  const frRows=ASER_FR_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?camps[k].stats.fr[n]:'—'}</td>`).join('')}</tr>`).join('');
+  const maRows=ASER_MA_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?camps[k].stats.ma[n]:'—'}</td>`).join('')}</tr>`).join('');
+  const pov=document.createElement('div');
+  pov.id='aserEvoPrint';
+  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
+  pov.innerHTML=`<style>@media print{body>*:not(#aserEvoPrint){display:none!important}#aserEvoPrint{position:static!important;padding:0!important}.no-pr{display:none!important}}#aserEvoPrint table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}#aserEvoPrint th,#aserEvoPrint td{border:1px solid #333;padding:6px 8px}#aserEvoPrint th{background:#EEF5F0}</style>
+   <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer / Enregistrer en PDF</button>
+    <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;color:#111;font-weight:700;cursor:pointer">✕ Fermer l’aperçu</button>
+   </div>
+   <div style="max-width:820px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;gap:12px;flex-wrap:wrap">
+     <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / IEPP / CPPP</div><h2 style="margin:3px 0;font-size:17px">RAPPORT D’ÉVOLUTION ASER — PNAPAS (T1 → T2 → T3)</h2></div>
+     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(last.ecole||'........................')}</div><div><b>Classe :</b> ${escH(last.classe||curClasse())} · <b>Maître :</b> ${escH(last.maitre||'........................')}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0">
+     <div style="border:1.5px solid #0D7A4D;border-radius:8px;padding:10px;background:#F0FDF4"><b>📖 Maîtrise Lecture (≥ Paragraphe)</b><div style="font-size:20px;font-weight:800;margin-top:4px">${last.stats.pctLect} % ${dLect!=null?`(${dLect>=0?'+':''}${dLect} pts)`:''}</div></div>
+     <div style="border:1.5px solid #1D4ED8;border-radius:8px;padding:10px;background:#EFF6FF"><b>🔢 Maîtrise Maths (≥ Soustraction)</b><div style="font-size:20px;font-weight:800;margin-top:4px">${last.stats.pctMa} % ${dMa!=null?`(${dMa>=0?'+':''}${dMa} pts)`:''}</div></div>
+    </div>
+    <h3 style="font-size:13px;margin:10px 0 4px">1. Évolution Lecture par niveau</h3>
+    <table><thead><tr><th>Niveau Lecture</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+camps[k].date+' · n='+camps[k].stats.tot+')</small>':''}</th>`).join('')}</tr></thead><tbody>${frRows}</tbody></table>
+    <h3 style="font-size:13px;margin:10px 0 4px">2. Évolution Mathématiques par niveau</h3>
+    <table><thead><tr><th>Niveau Maths</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+camps[k].date+' · n='+camps[k].stats.tot+')</small>':''}</th>`).join('')}</tr></thead><tbody>${maRows}</tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12px;gap:12px;flex-wrap:wrap">
+     <div><b>L’Enseignant(e)</b><br><br>______________________</div>
+     <div><b>Le Directeur / La Directrice</b><br><br>______________________</div>
+     <div><b>L’Inspecteur (IEPP) / CPPP</b><br><br>______________________</div>
+    </div>
+   </div>`;
+  document.body.appendChild(pov);
+  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilise Imprimer dans le menu du navigateur.')}}});
+ };
+ const mkBar=(label,pct,col)=>h('div',{style:'margin:6px 0'},
+  h('div',{class:'row',style:'justify-content:space-between;font-size:.86rem;font-weight:700'},h('span',null,label),h('span',null,pct+' %')),
+  h('div',{style:'height:10px;border-radius:99px;background:var(--line,#D9E3D6);overflow:hidden;margin-top:3px'},
+   h('div',{style:`width:${Math.max(2,pct)}%;height:100%;background:${col};border-radius:99px`})));
+ const draw=()=>{
+  const cur=aserClasseLoad();
+  const keys=CAMPS.map(c=>c[0]).filter(k=>camps[k]);
+  const dLect=keys.length>1?camps[keys[keys.length-1]].stats.pctLect-camps[keys[0]].stats.pctLect:null;
+  const dMa=keys.length>1?camps[keys[keys.length-1]].stats.pctMa-camps[keys[0]].stats.pctMa:null;
+  body.replaceChildren(
+   h('div',{class:'card soft',style:'margin-bottom:10px'},
+    h('b',null,`💾 Capturer la fiche classe actuelle (${cur.eleves.length} élève${cur.eleves.length>1?'s':''})`),
+    h('p',{class:'small muted',style:'margin:4px 0 8px'},'Enregistre un instantané de ta classe actuelle dans la période souhaitée pour suivre les progrès dans le temps.'),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+     ...CAMPS.map(([k,lb])=>h('button',{type:'button',class:camps[k]?'cl':'go',onclick:()=>saveCurrent(k)},`${camps[k]?'🔄 Mettre à jour':'💾 Enregistrer'} ${k}`)),
+     h('button',{type:'button',class:'go',onclick:printReport},'🖨️ Rapport IEPP (PDF)'))),
+   keys.length>1?h('div',{class:'card soft',style:'margin-bottom:10px;border:2px solid var(--green)'},
+    h('b',null,`🏆 Progression constatée (${keys[0]} → ${keys[keys.length-1]})`),
+    h('div',{class:'row',style:'gap:10px;flex-wrap:wrap;margin-top:6px'},
+     h('span',{class:'pill '+(dLect>=0?'good':'bad')},`📖 Lecture : ${dLect>=0?'+':''}${dLect} %`),
+     h('span',{class:'pill '+(dMa>=0?'good':'bad')},`🔢 Maths : ${dMa>=0?'+':''}${dMa} %`))):null,
+   h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px'},
+    ...CAMPS.map(([k,lb])=>{
+     const cp=camps[k];
+     if(!cp)return h('div',{class:'card soft',style:'opacity:.75'},h('b',null,lb),h('p',{class:'small muted',style:'margin:6px 0 0'},'Pas encore enregistrée.'));
+     return h('div',{class:'card soft'},
+      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+       h('b',null,lb),
+       h('span',{class:'pill info'},`${cp.stats.tot} él.`)),
+      h('p',{class:'small muted',style:'margin:3px 0 8px'},`Date : ${cp.date}`),
+      mkBar('📖 Lecture ≥ Paragraphe',cp.stats.pctLect,'#0D7A4D'),
+      mkBar('🔢 Maths ≥ Soustraction',cp.stats.pctMa,'#2563EB'),
+      mkBar('⚠️ Groupe 1 Lecture (urgent)',cp.stats.pctLectG1,'#D97706'),
+      h('button',{type:'button',class:'cl',style:'margin-top:8px;padding:4px 9px;font-size:.8rem',onclick:()=>{delete camps[k];aserCampSave(camps);draw()}},'🗑️ Effacer'));
+    })));
+ };
+ draw();
+}
+
+/* ===== B. Atelier « Opérations posées pas à pas » (+, -, x, ÷) ===== */
+function openOperationsPosees(){
+ const ov=gameOverlay('opsPoseesOv','🧮 Opérations posées pas à pas','Pose tes opérations en colonnes (avec retenues !) et vérifie ton calcul colonne par colonne.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#opsPoseesOv .opgrid{display:inline-grid;gap:6px;align-items:center;justify-items:center;padding:14px 18px;border-radius:14px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:1.35rem;font-weight:800}#opsPoseesOv .opcell{width:40px;height:40px;display:grid;place-items:center}#opsPoseesOv input.opd{width:40px;height:42px;text-align:center;font:800 1.25rem ui-monospace,Consolas,monospace;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)}#opsPoseesOv input.opret{width:30px;height:28px;text-align:center;font:700 .88rem ui-monospace,Consolas,monospace;border:1.5px dashed var(--orange);border-radius:8px;background:var(--surface,#FFF);color:var(--orange)}#opsPoseesOv input.ok{border-color:#15803D;background:#DCFCE7;color:#14532D}#opsPoseesOv input.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>');
+ const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ let mode='add',a=0,b=0,score=0,done=0;
+ const newProb=()=>{
+  const ce2=curClasse()==='CE2';
+  if(mode==='add'){a=ce2?rInt(145,689):rInt(458,4879);b=ce2?rInt(128,295):rInt(267,3958)}
+  else if(mode==='sub'){b=ce2?rInt(126,389):rInt(278,2489);a=b+rInt(ce2?85:245,ce2?480:3500)}
+  else if(mode==='mul'){a=ce2?rInt(24,89):rInt(125,489);b=ce2?rInt(3,9):rInt(4,9)}
+  else{b=rInt(2,ce2?6:9);const q=rInt(ce2?6:12,ce2?25:68);a=b*q+rInt(0,b-1)}
+ };
+ newProb();
+ const draw=()=>{
+  const tabs=h('div',{class:'fl-tabs'},
+   [['add','➕ Addition'],['sub','➖ Soustraction'],['mul','✖️ Multiplication'],['div','➗ Division']].map(([k,lb])=>
+    h('button',{class:'fl-tab'+(mode===k?' on':''),onclick:()=>{mode=k;newProb();draw()}},lb)));
+  const fb=h('div',{class:'small',style:'margin-top:10px;font-weight:700;min-height:24px'});
+  if(mode==='div'){
+   const qExp=Math.floor(a/b),rExp=a%b;
+   const qIn=h('input',{type:'number',inputmode:'numeric',placeholder:'Quotient',style:'width:110px;padding:9px;font:800 1.15rem inherit;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)'});
+   const rIn=h('input',{type:'number',inputmode:'numeric',placeholder:'Reste',style:'width:90px;padding:9px;font:800 1.15rem inherit;border:2px solid var(--orange);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)'});
+   const checkDiv=()=>{
+    const qv=Number(qIn.value),rv=Number(rIn.value);
+    if(qIn.value===''||rIn.value===''){toast('Remplis le quotient et le reste.');return}
+    done++;
+    if(qv===qExp&&rv===rExp){
+     score++;playSfx('ok',2);try{gameSave('OPS_POSEES',score,done)}catch(e){}
+     fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} = (${b} × ${qExp}) + ${rExp} (et ${rExp} < ${b}).`;
+    }else{
+     playSfx('bad');fb.style.color='#DC2626';
+     fb.textContent=`❌ Vérification : ${b} × ${qExp} = ${b*qExp}, et ${a} − ${b*qExp} = ${rExp}. Donc Quotient = ${qExp} et Reste = ${rExp}.`;
+    }
+   };
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft',style:'text-align:center'},
+     h('div',{class:'row',style:'justify-content:space-between;margin-bottom:8px'},h('span',{class:'pill info'},'Division euclidienne'),h('span',{class:'small muted'},`Réussites : ${score} / ${done}`)),
+     h('div',{style:'display:inline-flex;align-items:stretch;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:16px 22px;font-family:ui-monospace,Consolas,monospace;font-size:1.5rem;font-weight:800;margin:6px 0'},
+      h('div',{style:'padding-right:18px;border-right:3px solid var(--ink,#13251B);text-align:right'},h('div',null,String(a)),h('div',{style:'font-size:.85rem;color:var(--orange);margin-top:10px'},'Reste = ?')),
+      h('div',{style:'padding-left:18px;text-align:left'},h('div',{style:'border-bottom:3px solid var(--ink,#13251B);padding-bottom:6px'},String(b)),h('div',{style:'font-size:.9rem;color:var(--sky);margin-top:8px'},'Quotient = ?'))),
+     h('div',{class:'row',style:'justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px'},
+      h('label',{class:'small'},'Quotient : ',qIn),h('label',{class:'small'},'Reste : ',rIn)),
+     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
+      h('button',{type:'button',class:'go',onclick:checkDiv},'✅ Vérifier'),
+      h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
+     fb));
+   return;
+  }
+  const ans=mode==='add'?a+b:mode==='sub'?a-b:a*b;
+  const sym=mode==='add'?'+':mode==='sub'?'−':'×';
+  const sA=String(a),sB=String(b),sAns=String(ans);
+  const cols=Math.max(sA.length,sB.length,sAns.length);
+  const pad=s=>s.padStart(cols,' ').split('');
+  const pA=pad(sA),pB=pad(sB),pAns=pad(sAns);
+  const colNames=['M','C','D','U'].slice(4-cols);
+  const inputs=[];
+  const grid=h('div',{class:'opgrid',style:`grid-template-columns:28px repeat(${cols},42px)`});
+  grid.append(h('div',null,''));
+  colNames.forEach(c=>grid.append(h('div',{style:'font-size:.75rem;color:var(--muted)'},c)));
+  // Row retenues
+  grid.append(h('div',{style:'font-size:.7rem;color:var(--orange)'},'ret.'));
+  for(let i=0;i<cols;i++){
+   grid.append(i<cols-1?h('input',{class:'opret',maxlength:1,inputmode:'numeric',placeholder:'·','aria-label':'Retenue'}):h('div',null,''));
+  }
+  // Row A
+  grid.append(h('div',null,''));
+  pA.forEach(ch=>grid.append(h('div',{class:'opcell'},ch===' '?'':ch)));
+  // Row B
+  grid.append(h('div',{style:'color:var(--orange)'},sym));
+  pB.forEach(ch=>grid.append(h('div',{class:'opcell'},ch===' '?'':ch)));
+  // Separator
+  grid.append(h('div',{style:`grid-column:1 / span ${cols+1};height:3px;width:100%;background:var(--ink,#13251B);border-radius:2px`}));
+  // Row Result inputs
+  grid.append(h('div',null,'='));
+  for(let i=0;i<cols;i++){
+   const inp=h('input',{class:'opd',maxlength:1,inputmode:'numeric','aria-label':'Chiffre réponse'});
+   inputs.push(inp);grid.append(inp);
+  }
+  const checkCol=()=>{
+   let allOk=true,firstErr='';
+   for(let i=cols-1;i>=0;i--){
+    const got=(inputs[i].value||'').trim(),exp=pAns[i].trim();
+    const ok=(got===exp)||(exp===''&&(got===''||got==='0'));
+    inputs[i].classList.remove('ok','ko');inputs[i].classList.add(ok?'ok':'ko');
+    if(!ok&&!firstErr){allOk=false;const cname=colNames[i]||'colonne';firstErr=`Regarde la colonne ${cname} : on attendait le chiffre ${exp}.`}
+   }
+   done++;
+   if(allOk){
+    score++;playSfx('ok',2);try{gameSave('OPS_POSEES',score,done)}catch(e){}
+    fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} ${sym} ${b} = ${ans} !`;
+   }else{
+    playSfx('bad');fb.style.color='#DC2626';fb.textContent=`❌ ${firstErr} (Réponse complète : ${ans})`;
+   }
+  };
+  body.replaceChildren(tabs,
+   h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{class:'row',style:'justify-content:space-between;margin-bottom:8px'},
+     h('span',{class:'pill info'},'Commence toujours par les Unités (U) à droite !'),
+     h('span',{class:'small muted'},`Réussites : ${score} / ${done}`)),
+    grid,
+    h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px'},
+     h('button',{type:'button',class:'go',onclick:checkCol},'✅ Vérifier colonne par colonne'),
+     h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
+    fb));
+ };
+ draw();
+}
+
+/* ===== C. Mode « Lecture Karaoké » (surlignage mot par mot) ===== */
+function openLectureKaraoke(){
+ const ov=gameOverlay('karaokeOv','✨ Lecture Karaoké (Mot par mot)','Écoute le texte lu doucement : chaque mot s’illumine au fur et à mesure ! Touche un mot pour l’écouter seul.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#karaokeOv .kw{display:inline-block;padding:2px 5px;margin:2px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}#karaokeOv .kw:hover{background:rgba(255,138,61,.2)}#karaokeOv .kw.hi{background:#FF8A3D;color:#FFF;font-weight:800;transform:scale(1.06)}</style>');
+ const texts=[
+  {t:'Paragraphe ASER (CE2)',x:'Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade.'},
+  {t:'Histoire ASER · Le petit singe',x:'Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger. Puis, le petit singe se sauve.'},
+  ...(typeof LECT!=='undefined'?LECT.slice(0,6):[])
+ ];
+ let idx=0,speed=0.72,playing=false,tm=null,curW=-1;
+ const stopK=()=>{playing=false;if(tm){clearTimeout(tm);tm=null}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
+ ov.querySelector('.gx').addEventListener('click',stopK);
+ const draw=()=>{
+  const cur=texts[idx%texts.length];
+  const words=String(cur.x||'').trim().split(/\s+/).filter(Boolean);
+  const spans=words.map((w,i)=>h('span',{class:'kw'+(i===curW?' hi':''),onclick:()=>{stopK();curW=i;spans.forEach((s,j)=>s.classList.toggle('hi',j===i));try{say(w,0.75)}catch(e){}}},w));
+  const highlight=i=>{curW=i;spans.forEach((s,j)=>s.classList.toggle('hi',j===i))};
+  const playK=()=>{
+   stopK();playing=true;curW=0;highlight(0);
+   const ss=window.speechSynthesis;
+   let usedBoundary=false;
+   if(ss&&typeof SpeechSynthesisUtterance==='function'){
+    const u=new SpeechSynthesisUtterance(words.join(' '));
+    u.lang='fr-FR';u.rate=speed;u.volume=1;
+    const offsets=[];let pos=0;words.forEach(w=>{offsets.push(pos);pos+=w.length+1});
+    u.onboundary=ev=>{
+     if(!playing||ev.name==='sentence')return;
+     usedBoundary=true;
+     let wi=0;for(let k=0;k<offsets.length;k++){if(offsets[k]<=ev.charIndex)wi=k;else break}
+     highlight(wi);
+    };
+    u.onend=()=>{if(playing){playing=false;highlight(-1);try{gameSave('KARAOKE',1,1)}catch(e){}draw()}};
+    u.onerror=()=>{playing=false};
+    ss.speak(u);
+   }
+   // Fallback timer smooth sync if browser doesn't fire onboundary (e.g. Android WebView)
+   const stepMs=Math.round(460/speed);
+   let fi=0;
+   const tick=()=>{
+    if(!playing)return;
+    if(!usedBoundary){highlight(fi);fi++;if(fi<words.length)tm=setTimeout(tick,stepMs);else{playing=false;setTimeout(()=>{highlight(-1);draw()},500)}}
+   };
+   tm=setTimeout(tick,stepMs);
+   draw();
+  };
+  body.replaceChildren(
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+    h('button',{type:'button',class:speed===0.62?'go':'cl',onclick:()=>{speed=0.62;draw()}},'🐢 Très lent'),
+    h('button',{type:'button',class:speed===0.72?'go':'cl',onclick:()=>{speed=0.72;draw()}},'🚶 Lent'),
+    h('button',{type:'button',class:speed===0.92?'go':'cl',onclick:()=>{speed=0.92;draw()}},'🏃 Normal'),
+    h('button',{type:'button',class:'cl',onclick:()=>{stopK();curW=-1;idx=(idx+1)%texts.length;draw()}},'🔀 Autre texte')),
+   h('div',{class:'card soft'},
+    h('b',null,cur.t),
+    h('div',{style:'margin:10px 0;padding:14px;border-radius:12px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-size:1.22rem;line-height:1.95'},...spans),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+     !playing?h('button',{type:'button',class:'go',onclick:playK},'▶️ Lire en Karaoké')
+      :h('button',{type:'button',class:'btn small',style:'background:#DC2626;color:#FFF',onclick:()=>{stopK();highlight(-1);draw()}},'⏹️ Arrêter'),
+     h('span',{class:'small muted'},'💡 Touche n’importe quel mot pour l’écouter seul.'))));
+ };
+ draw();
+}
+
+/* ===== D. Mode « Tableau du Maître / Classe entière » (Affichage XXL) ===== */
+function openTableauMaitre(){
+ const old=document.getElementById('tableauMaitreOv');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='tableauMaitreOv';
+ let darkBoard=true,scale=1,tab='calc',showAns=false,item=null;
+ const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ const pickItem=()=>{
+  showAns=false;
+  const ce2=curClasse()==='CE2';
+  if(tab==='calc'){
+   const kinds=[
+    ()=>{const a=rInt(ce2?12:35,ce2?75:180),b=rInt(ce2?8:15,ce2?45:95);return{q:`${a} + ${b} = ?`,a:`${a} + ${b} = ${a+b}`,say:`Combien font ${a} plus ${b} ?`}},
+    ()=>{const b=rInt(ce2?9:18,ce2?38:85),a=b+rInt(ce2?14:35,ce2?65:150);return{q:`${a} − ${b} = ?`,a:`${a} − ${b} = ${a-b}`,say:`Combien font ${a} moins ${b} ?`}},
+    ()=>{const a=rInt(3,9),b=rInt(4,9);return{q:`${a} × ${b} = ?`,a:`${a} × ${b} = ${a*b}`,say:`Combien font ${a} fois ${b} ?`}},
+    ()=>{const d=rInt(2,ce2?5:9),q=rInt(4,12);return{q:`${d*q} ÷ ${d} = ?`,a:`${d*q} ÷ ${d} = ${q}`,say:`Combien font ${d*q} divisé par ${d} ?`}}
+   ];
+   item=kinds[Math.floor(Math.random()*kinds.length)]();
+  }else if(tab==='syl'){
+   const c=PNAPAS_CONS[Math.floor(Math.random()*PNAPAS_CONS.length)];
+   const v=PNAPAS_VOW[Math.floor(Math.random()*PNAPAS_VOW.length)];
+   const syl=c+v;
+   item={q:`${c}  +  ${v}  =  ?`,a:syl.toUpperCase()+'  ·  '+syl,say:syl};
+  }else{
+   const pool=curClasse()==='CE2'?CE2_LESSONS:curClasse()==='CM1'?CM1_LESSONS:[...MATHS,...FR];
+   const l=pool[Math.floor(Math.random()*pool.length)];
+   const qit=l&&l.q&&l.q.length?l.q[Math.floor(Math.random()*l.q.length)]:null;
+   if(qit)item={q:qit[0],a:qit[1][0]+' — '+(qit[2]||''),say:qit[0],sub:l.t};
+   else item={q:'Cite les 4 grands groupes ethnoculturels de Côte d’Ivoire.',a:'Akan, Krou, Gour (Voltaïques) et Mandé.',say:'Cite les quatre grands groupes ethnoculturels de Côte d’Ivoire.'};
+  }
+ };
+ pickItem();
+ const draw=()=>{
+  const bg=darkBoard?'#0B3B28':'#FFFFFF',fg=darkBoard?'#F8FAFC':'#111827',acc=darkBoard?'#FDE047':'#0D7A4D';
+  ov.style.cssText=`position:fixed;inset:0;z-index:10002;background:${bg};color:${fg};display:flex;flex-direction:column;padding:16px;box-sizing:border-box;overflow:auto;font-family:system-ui,Segoe UI,Arial,sans-serif`;
+  const btnSt=`padding:8px 13px;border-radius:10px;border:1.5px solid ${darkBoard?'rgba(255,255,255,.3)':'#CBD5E1'};background:${darkBoard?'rgba(255,255,255,.12)':'#F1F5F9'};color:${fg};font-weight:800;cursor:pointer;font-size:.95rem`;
+  ov.replaceChildren(
+   h('div',{style:'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px'},
+    h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},
+     [['calc','⚡ Calculine XXL'],['syl','🔤 Syllabaire XXL'],['q','❓ Question du jour']].map(([k,lb])=>
+      h('button',{type:'button',style:btnSt+(tab===k?';background:#FF8A3D;color:#FFF;border-color:#FF8A3D':''),onclick:()=>{tab=k;pickItem();draw()}},lb))),
+    h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},
+     h('button',{type:'button',style:btnSt,onclick:()=>{scale=Math.max(0.7,+(scale-0.15).toFixed(2));draw()}},'A−'),
+     h('button',{type:'button',style:btnSt,onclick:()=>{scale=Math.min(1.6,+(scale+0.15).toFixed(2));draw()}},'A+'),
+     h('button',{type:'button',style:btnSt,onclick:()=>{darkBoard=!darkBoard;draw()}},darkBoard?'☀️ Fond blanc':'🟩 Tableau vert'),
+     h('button',{type:'button',style:btnSt,onclick:()=>ov.remove()},'✕ Quitter'))),
+   h('div',{style:'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px'},
+    item.sub?h('div',{style:`font-size:${1.05*scale}rem;opacity:.8;margin-bottom:12px;font-weight:700`},item.sub):null,
+    h('div',{style:`font-size:${(tab==='q'?2.1:3.6)*scale}rem;font-weight:900;line-height:1.25;max-width:960px`},item.q),
+    showAns?h('div',{style:`margin-top:24px;padding:16px 24px;border-radius:16px;border:3px solid ${acc};font-size:${(tab==='q'?1.5:2.8)*scale}rem;font-weight:900;color:${acc};max-width:920px`},'✅ ',item.a):null,
+    h('div',{style:'display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:28px'},
+     h('button',{type:'button',style:'padding:14px 22px;border-radius:14px;border:none;background:#FF8A3D;color:#FFF;font-weight:900;font-size:1.1rem;cursor:pointer',onclick:()=>{showAns=!showAns;if(showAns)playSfx('ok',2);draw()}},showAns?'🙈 Masquer la réponse':'👁️ Afficher la réponse'),
+     h('button',{type:'button',style:'padding:14px 22px;border-radius:14px;border:none;background:#0D7A4D;color:#FFF;font-weight:900;font-size:1.1rem;cursor:pointer',onclick:()=>{pickItem();playSfx('tap');draw()}},'➡️ Suivant'),
+     h('button',{type:'button',style:btnSt+';padding:14px 18px;font-size:1.05rem',onclick:()=>{try{say(item.say,0.85)}catch(e){}}},'🔊 Prononcer'))));
+ };
+ draw();
+ document.body.appendChild(ov);
 }
 
 /* ===== 1. Dictée parlante & Correction mot par mot (CE2 PNAPAS · CM1 · CM2 CEPE) ===== */
@@ -9340,6 +9723,8 @@ const ATELIERS=[
  ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','45 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
  ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute (Micro)','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
  ['fr','PNAPAS_LECT','🔤','Syllabaire & Phrases PNAPAS','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
+ ['fr','KARAOKE','✨','Lecture Karaoké (Mot par mot)','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
+ ['maths','OPS_POSEES','🧮','Opérations posées pas à pas','Pose additions, soustractions, multiplications et divisions en colonnes.',()=>openOperationsPosees()],
  ['fr','DICTEE_VOC','📝','Dictée parlante (CE2–CM2)','Écoute phrase par phrase et corrige tes fautes mot par mot.',()=>openDicteeParlante()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
