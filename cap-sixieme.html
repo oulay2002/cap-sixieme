@@ -3953,7 +3953,7 @@ function whyBox(q){if(!S.sample)return null;const box=h('div',{style:'margin-top
 /* ===== Jeu des dates : associer chaque date à son événement ===== */
 const GAME_DATES=[[1637,'Les missionnaires français s’installent à Assinie','H1'],[1687,'Aniaba est emmené en France','H1'],[1701,'Construction du fort Saint-Louis à Assinie','H1'],[1843,'Les Français s’installent à Grand-Bassam','H1'],[1848,'La France abolit définitivement l’esclavage','H2'],[1893,'La Côte d’Ivoire devient une colonie française','H3'],[1900,'Bingerville devient capitale de la colonie','H3'],[1934,'Abidjan devient capitale de la colonie','H3'],[1950,'Ouverture du canal de Vridi','H4'],[1944,'Création du Syndicat agricole africain','H5'],[1946,'Suppression du travail forcé','H5'],[1949,'Marche des femmes sur Grand-Bassam','H5'],[1958,'Proclamation de la République de Côte d’Ivoire','H5'],[1960,'Indépendance de la Côte d’Ivoire','H5'],[1983,'Yamoussoukro devient capitale politique','G2'],[1990,'Retour du multipartisme','H6'],[1993,'Mort de Félix Houphouët-Boigny','H6'],[2016,'Constitution de la IIIe République','H6']];
 function gamePool(){const P=plan(today());const ids=new Set(seen(HG,P.hg).map(l=>l.id));return GAME_DATES.filter(d=>ids.has(d[2]))}
-function bestGame(){try{return JSON.parse(localStorage.getItem('cap6:jeuDates')||'null')}catch(e){return null}}
+function bestGame(){try{return JSON.parse(localStorage.getItem(kidKey('cap6:jeuDates'))||'null')}catch(e){return null}}
 function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s’ouvrira quand tu auras étudié au moins 4 dates en histoire.');return}
  const R=newRng();const pick=R.shuffle(pool.slice()).slice(0,Math.min(5,pool.length)).sort((a,b)=>a[0]-b[0]);const evs=R.shuffle(pick.slice());
  const ov=gameOverlay('gameView','📅 Jeu des dates — Chronologie CI','Touche une date, puis l’événement historique qui lui correspond. Va le plus vite possible sans erreur !');
@@ -3965,7 +3965,7 @@ function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s
   <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)">0 / ${pick.length}</span>
  </div>
  <div class="zg-stage"><div class="cols"><div class="col">${pick.map(d=>`<button class="it y" data-y="${d[0]}">${d[0]}</button>`).join('')}</div><div class="col">${evs.map(d=>`<button class="it" data-e="${d[0]}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
- const finish=async()=>{const secs=Math.round((Date.now()-t0)/1000);const best=bestGame();const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);if(rec)try{localStorage.setItem('cap6:jeuDates',JSON.stringify({secs,errs}))}catch(e){}
+ const finish=async()=>{const secs=Math.round((Date.now()-t0)/1000);const best=bestGame();const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);if(rec)try{localStorage.setItem(kidKey('cap6:jeuDates'),JSON.stringify({secs,errs}))}catch(e){}
   if(errs===0||rec){playSfx('win');burstConfetti(60)}
   body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'🏆 Parfait !':'🎉 Bravo, c’est fini !'}</b> ${pick.length} dates en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
   const reps=pick.map(d=>({l:d[2],m:d[2].startsWith('G')?'geo':'histoire',ok:errByYear[d[0]]?0:1,q:'En quelle année : '+d[1]+' ?',r:errByYear[d[0]]?'erreur au jeu':String(d[0]),c:String(d[0])}));
@@ -4054,7 +4054,7 @@ function openGameVilles(){const R=newRng();const names=R.shuffle(Object.keys(CIT
  const show=()=>{body.querySelector('.tgt').textContent=names[k];body.querySelector('.prog').textContent=`Ville ${k+1}/${names.length} · ${errs} err.`};show();
  body.addEventListener('click',async e=>{const c=e.target.closest('circle[data-c]');if(!c||k>=names.length)return;
   if(c.dataset.c===names[k]){playSfx('ok',k+1);c.setAttribute('fill','#1A9356');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);k++;
-   if(k>=names.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord('cap6:jeuVilles',{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
+   if(k>=names.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord(kidKey('cap6:jeuVilles'),{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
     if(errs<=1||rec){playSfx('win');burstConfetti(60)}
     body.querySelector('.big').textContent='🏆 Carte terminée !';body.querySelector('.prog').textContent=`${secs} s`;body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Parfait !':'Bravo !'}</b> ${names.length} villes en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
     body.querySelector('[data-again]').onclick=openGameVilles;
@@ -4063,7 +4063,7 @@ function openGameVilles(){const R=newRng();const names=R.shuffle(Object.keys(CIT
   else{playSfx('bad');errs++;errTarget[names[k]]=1;c.setAttribute('fill','#555');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);show()}})}
 
 function openGameCalcul(){const ov=gameOverlay('calculView','🧮 Course de calcul (60 s)','60 secondes pour faire un maximum de calculs justes. Tape ta réponse puis appuie sur Entrée.');const body=ov.querySelector('.gbody');
- let rec0=null;try{rec0=JSON.parse(localStorage.getItem('cap6:jeuCalcul')||'null')}catch(e){}
+ let rec0=null;try{rec0=JSON.parse(localStorage.getItem(kidKey('cap6:jeuCalcul'))||'null')}catch(e){}
  const hdr=`<div class="zg-scene" style="height:124px;background-image:url('./images_maths/m_pieces.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
   <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🧮 CHRONO CALCUL MENTAL</div><div style="font-size:1rem;font-weight:900">60 secondes de vitesse pure !</div></div>
   <span style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.4)">${rec0!=null?`🏆 ${rec0}`:'60 s'}</span>
@@ -4077,7 +4077,7 @@ function openGameCalcul(){const ov=gameOverlay('calculView','🧮 Course de calc
    reps.push({l:'CMT',m:'maths',ok:good?1:0,q:stripHtml(it.p).slice(0,170),r:v,c:String(it.at)});sc.textContent=`${ok} juste${ok>1?'s':''}`;it=G.CMT(R);showQ()};
   body.querySelector('.ok').onclick=submit;inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
   const tick=setInterval(async()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));clk.textContent='⏱️ '+left+' s';if(left<=0){clearInterval(tick);inp.disabled=true;
-   const {rec,best}=gameRecord('cap6:jeuCalcul',ok,(a,b)=>a>b);if(rec&&ok>0){playSfx('win');burstConfetti(60)}
+   const {rec,best}=gameRecord(kidKey('cap6:jeuCalcul'),ok,(a,b)=>a>b);if(rec&&ok>0){playSfx('win');burstConfetti(60)}
    body.querySelector('.zg-stage').insertAdjacentHTML('beforeend',`<div class="end"><b>⏱️ Temps écoulé !</b> ${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${tot}.${rec&&ok>0?' <b>Nouveau record !</b>':best!=null?` Ton record : ${best}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`);
    body.querySelector('[data-again]').onclick=openGameCalcul;if(reps.length)await gameSave('JEU_CALCUL',reps.slice(0,40),60,2)}},250);ov._stop=()=>clearInterval(tick)}}
 /* ===== Moteur Ludique : Sons Web Audio, Confettis, Popups, Quêtes & Arcade ===== */
@@ -4138,13 +4138,13 @@ function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-
  requestAnimationFrame(step)}catch(e){}}
 function floatPop(txt){try{const el=document.createElement('div');el.className='xp-pop';el.textContent=txt;document.body.appendChild(el);setTimeout(()=>el.remove(),1150)}catch(e){}}
 function rankTitle(lvl){if(lvl>=15)return '👑 Légende CEPE';if(lvl>=10)return '🦁 Élite CM2';if(lvl>=6)return '🚀 As du CM2';if(lvl>=3)return gForm('🧭 Explorateur','🧭 Exploratrice');return gForm('🌱 Apprenti Champion','🌱 Apprentie Championne')}
-const markArcadePlay=()=>{try{LS.set('cap6:play:'+today(),1)}catch(e){}};
+const markArcadePlay=()=>{try{LS.set(kidKey('cap6:play:'+today()),1)}catch(e){}};
 function questsState(){const ds=today();const jDone=S.jours.some(j=>j.date===ds&&j.fini);
  const eToday=S.entr.filter(e=>e.date===ds&&!/^COFFRE_/.test(e.lecon||''));
  const q1=jDone||eToday.length>0;
  const okToday=(S.jours.find(j=>j.date===ds)?.reponses||[]).filter(r=>!r.x&&r.ok>=0.5).length+eToday.reduce((s,e)=>s+(e.reponses||[]).filter(r=>!r.x&&r.ok>=0.5).length,0);
  const q2=okToday>=5;
- const q3=!!LS.get('cap6:play:'+ds)||S.entr.some(e=>e.date===ds&&/^(JEU_|AT_|DUEL_|BLITZ_)/.test(e.lecon||''));
+ const q3=!!LS.get(kidKey('cap6:play:'+ds))||S.entr.some(e=>e.date===ds&&/^(JEU_|AT_|DUEL_|BLITZ_)/.test(e.lecon||''));
  const chest=S.entr.some(e=>e.date===ds&&e.lecon==='COFFRE_JOUR');
  const list=[
   {t:'Séance ou entraînement du jour',done:q1,prog:q1?'1/1':'0/1'},
@@ -4273,8 +4273,8 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
  body.replaceChildren(scene,h('div',{class:'zg-hud'},clkEl,cmbEl,ptsEl),stage);
  tick=setInterval(async()=>{if(done)return;timeLeft--;clkEl.textContent=`⏱️ ${Math.max(0,timeLeft)} s`;
   if(timeLeft<=0){done=true;clearInterval(tick);
-   let best=0;try{best=+(localStorage.getItem('cap6:blitzBest')||0)}catch(e){}
-   const rec=pts>best;if(rec)try{localStorage.setItem('cap6:blitzBest',String(pts))}catch(e){}
+   let best=0;try{best=+(localStorage.getItem(kidKey('cap6:blitzBest'))||0)}catch(e){}
+   const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:blitzBest'),String(pts))}catch(e){}
    const xpGain=Math.min(45,Math.max(5,right*3+5));
    if(rec&&pts>0||pts>=100){playSfx('win');burstConfetti(85)}else playSfx('ok',3);
    floatPop(`+${xpGain} ⭐`);
@@ -4319,7 +4319,7 @@ function openGameGeoCI(){markArcadePlay();playSfx('tap');
   const marks=body.querySelectorAll(`[data-geo="${pickId}"]`);
   if(pickId===curId){playSfx('ok',k+1);marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#1A9356');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',cur.col)},450)});
    fb.textContent=`✅ Bravo ! ${cur.tip}`;k++;
-   if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord('cap6:jeuGeoCI',{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
+   if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord(kidKey('cap6:jeuGeoCI'),{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
     if(errs<=1||rec){playSfx('win');burstConfetti(80)}
     const reps=ids.map(id=>({l:'G3',m:'geo',ok:errMap[id]?0:1,q:'Carte CI : '+GEO_CI_SPOTS[id].lab,r:errMap[id]?'erreur':'juste',c:GEO_CI_SPOTS[id].lab}));
     qEl.textContent='🏆 Carte maîtrisée !';progEl.textContent=`${secs} s`;
@@ -4346,7 +4346,7 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'📚 BIBLIOTHÈQUE · SPRINT CONJUGAISON'),
     h('div',{style:'font-size:.96rem;font-weight:900'},sub))),
   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'45 s'));
- const setup=()=>{let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
+ const setup=()=>{let best=0;try{best=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0)}catch(e){}
   const sel=h('select',null,[['ALL','Tous les temps CM2'],['BASE','Présent & Futur simple'],['PASSE','Imparfait, Passé composé & Passé simple']].map(([v,t])=>h('option',{value:v,selected:v===mode||null},t)));
   const goBtn=h('button',{class:'btn orange block'},'⏱️ Démarrer le Sprint (45 s)');
   goBtn.onclick=()=>{mode=sel.value;playSfx('combo');run()};
@@ -4370,8 +4370,8 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
     h('p',{class:'big',style:'margin:6px 0 10px'},`« ${it.p===0&&new Set(it.ch.map(c=>cjPron(0,c,it.t,false))).size>1?'je / j’ ':it.pron}___ »`),ch)};
   body.replaceChildren(conjScene('Choisis la bonne terminaison !'),h('div',{class:'zg-hud'},clk,cmb,ptsEl),stage);
   tick=setInterval(async()=>{if(done)return;left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;
-   if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
-    const rec=pts>best;if(rec)try{localStorage.setItem('cap6:jeuConjSprint',String(pts))}catch(e){}
+   if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0)}catch(e){}
+    const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:jeuConjSprint'),String(pts))}catch(e){}
     const xp=Math.min(45,Math.max(5,right*3+5));if((rec&&pts>0)||pts>=80){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
     floatPop(`+${xp} ⭐`);
     stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
@@ -4625,8 +4625,8 @@ function openVraiFaux(){
   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'×3 MAX'));
  const finish=()=>{
   if(over)return;over=true;if(iv){clearInterval(iv);iv=null}
-  const prev=+(localStorage.getItem('cap6:vfBest')||0);const isRec=score>prev;
-  if(isRec)try{localStorage.setItem('cap6:vfBest',String(score))}catch(e){}
+  const prev=+(localStorage.getItem(kidKey('cap6:vfBest'))||0);const isRec=score>prev;
+  if(isRec)try{localStorage.setItem(kidKey('cap6:vfBest'),String(score))}catch(e){}
   playSfx('win');burstConfetti(75);floatPop('+15 ⭐ Vrai/Faux !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:15,duree:60,reponses:[],ts:Date.now()}).catch(()=>{});
   body.replaceChildren(
@@ -4708,14 +4708,14 @@ function openZezeDash(){
  const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions.');
  const body=ov.querySelector('.gbody');
  let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
- try{best=+(localStorage.getItem('cap6:zezeDashBest')||0)}catch(e){}
+ try{best=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0)}catch(e){}
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const draw=()=>{
   const isBoss=(step>0&&(step+1)%5===0);
   const mult=combo>=6?3:combo>=3?2:1;
   const pct=Math.min(84,6+(step%5)*19);
   if(hearts<=0){
-   if(pts>best){best=pts;try{localStorage.setItem('cap6:zezeDashBest',String(best))}catch(e){}}
+   if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:zezeDashBest'),String(best))}catch(e){}}
    const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));
    gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    if(pts>=100){playSfx('win');burstConfetti(50)}
@@ -4795,7 +4795,7 @@ function openDetectiveZeze(){
  ];
  const deck=CASES.slice().sort(()=>Math.random()-.5).slice(0,10);
  let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,tNext=null,best=0,locked=false,fb='',fbOk=true,closed=false,t0=Date.now();
- try{best=+(localStorage.getItem('cap6:detectiveZezeBest')||0)}catch(e){}
+ try{best=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0)}catch(e){}
  const stopT=()=>{if(tm){clearInterval(tm);tm=null}if(tNext){clearTimeout(tNext);tNext=null}};
  ov._stop=()=>{closed=true;stopT()};
  const startT=()=>{
@@ -4822,7 +4822,7 @@ function openDetectiveZeze(){
   if(closed)return;
   if(idx>=deck.length){
    stopT();
-   if(pts>best){best=pts;try{localStorage.setItem('cap6:detectiveZezeBest',String(best))}catch(e){}}
+   if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:detectiveZezeBest'),String(best))}catch(e){}}
    const reps=Array.from({length:deck.length},(_,i)=>({ok:i<score?1:0}));
    gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
@@ -4871,8 +4871,8 @@ function openZezeBossArena(){
   {id:'hg',nom:'Gardien du Bandama',ico:'🐊',col:'#0D7A4D',desc:'Boss Histoire-Géo & EDHC · Côte d’Ivoire'},
   {id:'sci',nom:'Docteur Savant',ico:'🧪',col:'#2563EB',desc:'Boss Sciences & Technologie · Corps, nature & énergie'}
  ];
- const loadMedals=()=>{try{const a=LS.get('cap6:zezeBosses');return Array.isArray(a)?a:[]}catch(e){return[]}};
- const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set('cap6:zezeBosses',a)}catch(e){}}};
+ const loadMedals=()=>{try{const a=LS.get(kidKey('cap6:zezeBosses'));return Array.isArray(a)?a:[]}catch(e){return[]}};
+ const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set(kidKey('cap6:zezeBosses'),a)}catch(e){}}};
  let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now();
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const hpBar=(lab,val,col)=>h('div',{style:'width:100%'},
@@ -4957,9 +4957,9 @@ function openDefiJourZeze(){
  const dayKey=today(),cl=curClasse();
  const ov=gameOverlay('defiJourZezeOv',`🎯 Défi du Jour de Zézé (${cl})`,'5 questions spéciales du jour (Maths, Français, Sciences, H-Géo) · Ouvre le Coffre du Jour 🎁 et fais grandir ta série 🔥 !');
  const body=ov.querySelector('.gbody');
- const doneKey='cap6:zezeDailyDone:'+dayKey+':'+cl;
+ const doneKey=kidKey('cap6:zezeDailyDone:'+dayKey+':'+cl);
  let streak=0,lastDay='',already=null;
- try{streak=+(localStorage.getItem('cap6:zezeDailyStreak')||0);lastDay=localStorage.getItem('cap6:zezeDailyLast')||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
+ try{streak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);lastDay=localStorage.getItem(kidKey('cap6:zezeDailyLast'))||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
  const seedStr=dayKey+'-'+cl+'-zeze';
  let sd=2166136261;for(let i=0;i<seedStr.length;i++){sd^=seedStr.charCodeAt(i);sd=Math.imul(sd,16777619)}
  const rng=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
@@ -5007,7 +5007,7 @@ function openDefiJourZeze(){
     const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
     streak=(lastDay===yest)?streak+1:(lastDay===dayKey?Math.max(1,streak):1);
     already={score:okCnt,dots};
-    try{localStorage.setItem(doneKey,JSON.stringify(already));localStorage.setItem('cap6:zezeDailyStreak',String(streak));localStorage.setItem('cap6:zezeDailyLast',dayKey)}catch(e){}
+    try{localStorage.setItem(doneKey,JSON.stringify(already));localStorage.setItem(kidKey('cap6:zezeDailyStreak'),String(streak));localStorage.setItem(kidKey('cap6:zezeDailyLast'),dayKey)}catch(e){}
     gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),8);
     playSfx('win');burstConfetti(65);floatPop(`🎁 COFFRE DU JOUR +${okCnt*8} ⭐ !`);
    }
@@ -5271,7 +5271,7 @@ function openMotMystereZeze(){
  draw();
 }
 
-function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0);vfBest=+(localStorage.getItem('cap6:vfBest')||0);dashBest=+(localStorage.getItem('cap6:zezeDashBest')||0);detBest=+(localStorage.getItem('cap6:detectiveZezeBest')||0);const bm=LS.get('cap6:zezeBosses');bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem('cap6:zezeDailyStreak')||0);dailyDone=!!localStorage.getItem('cap6:zezeDailyDone:'+today()+':'+curClasse())}catch(e){}
+function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{blitzBest=+(localStorage.getItem(kidKey('cap6:blitzBest'))||0);conjBest=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0);vfBest=+(localStorage.getItem(kidKey('cap6:vfBest'))||0);dashBest=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0);detBest=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0);const bm=LS.get(kidKey('cap6:zezeBosses'));bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);dailyDone=!!localStorage.getItem(kidKey('cap6:zezeDailyDone:'+today()+':'+curClasse()))}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
@@ -11790,6 +11790,23 @@ function parentQEditor(){const box=h('section',{class:'card'},h('h3',null,`📝 
    l.length?h('div',{class:'pqx',style:'margin-top:12px'},h('b',null,`${l.length} question${l.length>1?'s':''}`),h('div',{class:'list'},l.map(x=>{const r=last&&(last.reponses||[]).find(rr=>rr.q&&stripHtml(esc(x.q)).slice(0,60)===String(rr.q).slice(0,60));return h('div',{class:'li row',style:'justify-content:space-between;gap:8px;align-items:center'},h('span',{class:'small'},`${x.q} → `,h('b',null,x.a+(x.u?' '+x.u:'')),r?h('span',{style:'margin-left:6px'},r.ok===1?'✅':r.ok>0?'🟠':'❌'):null),h('button',{class:'btn ghost small','aria-label':'Supprimer',onclick:async()=>{await pqSave(pqList().filter(y=>y.id!==x.id));draw()}},'✕'))})),last?h('p',{class:'small muted'},`Dernière série : ${last.score}/${last.total} (${shortDate(last.date)})`):h('p',{class:'small muted'},'Pas encore de réponse.')):null].filter(Boolean))};draw();return box}
 {const _db25=dashboard;dashboard=function(wrap){const w=_db25(wrap);try{w.append(parentQEditor())}catch(e){}return w}}
 
+
+/* ===== Stockage local : nettoyage, alerte « mémoire pleine », stockage persistant (audit déc. 2026) ===== */
+function compactStorage(force){const t=today();let freed=0;try{if(!force&&localStorage.getItem('cap6:compact')===t)return 0}catch(e){return 0}
+ const d=new Date();d.setDate(d.getDate()-60);const cut=ymd(d);const d2=new Date();d2.setDate(d2.getDate()-14);const cut2=ymd(d2);const keys=[];
+ try{for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i))}catch(e){return 0}
+ for(const k of keys){if(!k)continue;
+  if(/^cap6:(entrainements|jours)(-.+)?$/.test(k)){let m=null;try{m=JSON.parse(localStorage.getItem(k))}catch(e){}if(!m||typeof m!=='object')continue;let ch=false;
+   for(const id of Object.keys(m)){const x=m[id];if(x&&x.date&&x.date<cut&&Array.isArray(x.reponses)&&x.reponses.length){x.reponses=[];ch=true}}
+   if(ch){const before=(localStorage.getItem(k)||'').length;try{localStorage.setItem(k,JSON.stringify(m));freed+=before-JSON.stringify(m).length}catch(e){}}}
+  else{const mm=k.match(/^cap6:(?:play|zezeDailyDone):(\d{4}-\d{2}-\d{2})/);if(mm&&mm[1]<cut2){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}}}}
+ try{localStorage.setItem('cap6:compact',t)}catch(e){}return freed}
+let _storageWarnAt=0;
+function storageFull(){try{S.storageFull=true}catch(e){}const now=Date.now();if(now-_storageWarnAt<60000)return;_storageWarnAt=now;try{toast('⚠️ La mémoire de l’appareil est pleine : la progression n’a pas pu être enregistrée. Demande à un parent de faire une sauvegarde (espace Parent).')}catch(e){}try{render()}catch(e){}}
+function storagePersist(){try{if(navigator.storage&&navigator.storage.persist&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{if(!p)return navigator.storage.persist()}).catch(()=>{})}catch(e){}}
+function storageFullCard(){if(!S.storageFull)return null;return h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Mémoire pleine'),h('p',{class:'small'},'Les dernières réponses n’ont pas pu être enregistrées sur cet appareil. Un parent peut faire une sauvegarde depuis l’espace Parent, puis libérer de la place (autres applications, photos).'),h('button',{class:'btn small',onclick:()=>go('parent')},'Aller à l’espace Parent'))}
+function updateCard(){if(!S.updateReady)return null;return h('section',{class:'card',style:'border:2px solid var(--green,#0D7A4D)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🔄 Nouvelle version prête'),h('p',{class:'small muted'},'Cap Sixième a été mise à jour. Termine ce que tu fais, puis touche le bouton.')),h('button',{class:'btn',onclick:()=>{try{saveDraft()}catch(e){}location.reload()}},'Mettre à jour')))}
+
 {const _mkHG=makeQ;makeQ=function(lesson,R){const q=_mkHG(lesson,R);if(q&&(q.m==='histoire'||q.m==='geo'||q.m==='sciences'||q.m==='edhc'||q.m==='maths')&&(q.type==='qcm'||q.type==='num'||q.type==='frac')&&!q.croq){const pic=hgPicFor(q);if(pic)q.pic=pic}return q}}
 
 /* ===== Application ===== */
@@ -11825,7 +11842,7 @@ const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','
 function longDate(s){const d=pYmd(s);return `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`}
 const MOIS_C=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];function shortDate(s){const d=pYmd(s);return `${d.getDate()} ${MOIS_C[d.getMonth()]}`}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,3200)}
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){try{if(e&&(e.name==='QuotaExceededError'||e.code===22||e.code===1014||/quota/i.test(String(e.message||''))))storageFull()}catch(e2){}return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ----- Stockage : base partagée de l'artifact, sinon navigateur ----- */
 const Store={mode:'local',db:null,subs:{},
@@ -11834,10 +11851,11 @@ const Store={mode:'local',db:null,subs:{},
  _emit(c){const m=this._m(c);(this.subs[c]||[]).forEach(cb=>cb(Object.keys(m).map(id=>Object.assign({id},m[id]))))},
  watch(c,cb,onErr){if(this.mode==='db'){return this.db.collection(c).onSnapshot(s=>cb(s.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>onErr&&onErr(e))}
   (this.subs[c]=this.subs[c]||[]).push(cb);const m=this._m(c);setTimeout(()=>cb(Object.keys(m).map(id=>Object.assign({id},m[id]))),0)},
- async put(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).set(data);const m=this._m(c);m[id]=data;LS.set('cap6:'+c,m);this._emit(c)},
- async patch(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).update(data);const m=this._m(c);m[id]=Object.assign({},m[id],data);LS.set('cap6:'+c,m);this._emit(c)}};
+ async put(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).set(data);const m=this._m(c);m[id]=data;if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=data;if(!LS.set('cap6:'+c,m2))storageFull()}this._emit(c)},
+ async patch(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).update(data);const m=this._m(c);m[id]=Object.assign({},m[id],data);if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=Object.assign({},m2[id],data);if(!LS.set('cap6:'+c,m2))storageFull()}this._emit(c)}};
 
 const KID=(()=>{try{return localStorage.getItem('cap6:enfant')||''}catch(e){return ''}})();
+const kidKey=k=>KID?k+'@'+KID:k;
 const kidCol=c=>(KID&&c!=='config')?c+'-'+KID:c;const kidDoc=(c,id)=>(KID&&c==='config'&&(id==='profil'||id==='recompenses'||id==='avatar'))?id+'-'+KID:id;
 {const _w=Store.watch.bind(Store),_p=Store.put.bind(Store),_pa=Store.patch.bind(Store);Store.watch=(c,cb,e)=>_w(kidCol(c),cb,e);Store.put=(c,id,d)=>_p(kidCol(c),kidDoc(c,id),d);Store.patch=(c,id,d)=>_pa(kidCol(c),kidDoc(c,id),d)}
 const S={profil:null,mainProfil:null,enfants:[],jours:[],entr:[],aides:[],messages:[],redacs:[],loaded:new Set(),route:'aujourdhui',todayTab:'jour',quiz:null,result:null,parentOk:false,chat:null,sample:undefined,imgOK:false,slow:false,booting:true,offline:!navigator.onLine,installPrompt:null,swReady:false,swCached:null,pendingDefi:null,pendingDevoir:null,redacStep:1,redacId:null};
@@ -12367,7 +12385,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const ds=today();const P=plan(ds);const st=stats();const doneToday=S.jours.find(j=>j.date===ds&&j.fini);const dow=pYmd(ds).getDay();const wrap=h('div',{class:'wrap'});
  const addTo=(target,...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&target.append(x));else if(c)target.append(c)}catch(e){}});
  const addSafe=(...fns)=>addTo(wrap,...fns);
- addSafe(pwaCard,incomingDevoirCard,incomingDefiCard,childVoiceNoteCard,parentNote,newDiplomaCard);
+ addSafe(storageFullCard,updateCard,pwaCard,incomingDevoirCard,incomingDefiCard,childVoiceNoteCard,parentNote,newDiplomaCard);
  const hasNewPQ=(()=>{try{return pqNew().length>0}catch(e){return false}})();
  if(hasNewPQ)addSafe(parentQCard);
  const nx=nextStade(st.cur);
@@ -13287,13 +13305,15 @@ function initDevoirFromUrl(){try{const saved=LS.get(devoirKey());if(saved&&Array
    history.replaceState(null,'',location.pathname+(location.hash||''))}}catch(e){}}
 
 function initPWA(){
+ try{storagePersist()}catch(e){}
+ try{setTimeout(()=>{try{compactStorage(false)}catch(e){}},4000)}catch(e){}
  window.addEventListener('online',()=>{S.offline=false;render()});
  window.addEventListener('offline',()=>{S.offline=true;render()});
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installPrompt=e;render()});
  window.addEventListener('appinstalled',()=>{S.installPrompt=null;toast('Cap Sixième installée !');render()});
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  let reloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}});
+  let hadCtrl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;S.updateReady=true;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}});
   navigator.serviceWorker.register('./sw.js').then(reg=>{
    S.swReady=true;
    try{reg.update()}catch(e){}
