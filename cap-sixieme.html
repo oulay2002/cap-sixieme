@@ -3621,7 +3621,8 @@ function fichesGroups(){const P=plan(today());return[
  ['Histoire',seen(HG,P.hg).filter(l=>l.m==='histoire')],
  ['Géographie',seen(HG,P.hg).filter(l=>l.m==='geo')],
  ['EDHC',seen(EDHC,P.c)],
- ['Révision CM1 (Programme officiel MENA)',typeof CM1_LESSONS!=='undefined'?CM1_LESSONS:[]]]}
+ ['Révision CM1 (Programme officiel MENA)',typeof CM1_LESSONS!=='undefined'?CM1_LESSONS:[]],
+ ['Révision CE2 (Programme officiel MENA)',typeof CE2_LESSONS!=='undefined'?CE2_LESSONS:[]]]}
 function ficheHTML(l){const st=stats();const R=newRng();const tests=[];
  if(Array.isArray(l.q)&&l.q.length){R.shuffle(l.q.slice()).slice(0,3).forEach(it=>tests.push({p:esc(it[0]),a:esc(it[1][0]),e:esc(it[2]||'')}))}
  else{for(let k=0;k<12&&tests.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(q&&(q.type==='qcm'||q.type==='num'||q.type==='conj')&&!tests.some(t=>t.p===q.p))tests.push({p:q.p,a:esc(String(q.at!=null&&q.at!==''?q.at:q.a)),e:esc(q.e||'')})}}
@@ -6012,7 +6013,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  ov.innerHTML=`<style>#ficheMaitreView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#ficheMaitreView .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:780px;margin:0 auto 10px}#ficheMaitreView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#ficheMaitreView .bar button.g{background:#fff;color:#0D7A4D}#ficheMaitreView .pg{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45}#ficheMaitreView .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0D7A4D;padding-bottom:8px;margin-bottom:10px;gap:12px}#ficheMaitreView h1{font-size:1.25rem;margin:0;color:#0D7A4D}#ficheMaitreView .meta{font-size:.88rem;color:#333;margin-top:4px}#ficheMaitreView .rappel{background:#F4F7F2;border-left:4px solid #E8800F;padding:8px 10px;font-size:.88rem;margin:8px 0 12px}#ficheMaitreView .exo{margin:10px 0;padding-bottom:8px;border-bottom:1px dashed #ddd}#ficheMaitreView .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.94rem}#ficheMaitreView .ansline{margin-top:10px;color:#444;font-size:.92rem}#ficheMaitreView .pg2{page-break-before:always;margin-top:28px;border-top:2px solid #E8800F;padding-top:14px}#ficheMaitreView .ok{color:#0D7A4D;font-weight:700}@media print{body>*:not(#ficheMaitreView){display:none!important}#ficheMaitreView{position:static;padding:0}#ficheMaitreView .bar{display:none}}</style>
  <div class="bar"><button data-n>🔀 Sujet B (nouvelles questions)</button><button data-p>🖨️ Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>
  <div class="pg">
-  <div class="hd"><div><h1>Fiche d’exercices ${String(l.id||'').startsWith('CM1_')?'CM1':'CM2'} — ${esc(l.t)}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
+  <div class="hd"><div><h1>Fiche d’exercices ${String(l.id||'').startsWith('CE2_')?'CE2':String(l.id||'').startsWith('CM1_')?'CM1':'CM2'} — ${esc(l.t)}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
   ${coursHtml}${exosHtml}
   <div class="pg2"><h1>Corrigé du Maître — ${esc(l.t)}</h1><ol>${corrHtml}</ol></div>
  </div>`;
@@ -6020,7 +6021,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.n!=null)openFicheMaitre(lessonId,n,ecole,(s0+7919)>>>0);else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
 }
 function ficheMaitreCard(){
- const groups=[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['Programme officiel CM1 (MENA)',CM1_LESSONS]];
+ const groups=[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['Programme officiel CM1 (MENA)',CM1_LESSONS],['Programme officiel CE2 (MENA)',CE2_LESSONS]];
  const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.t)))));
  const cnt=h('select',{id:'fmCount'},[6,8,10].map(v=>h('option',{value:v,selected:v===8||null},`${v} exercices`)));
  const ec=h('input',{id:'fmEcole',type:'text',placeholder:'Nom de l’école (facultatif)',value:LS.get('cap6:ecole')||''});
@@ -6028,7 +6029,7 @@ function ficheMaitreCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'📋 Générateur de fiches d’exercices + Corrigé (PDF)'),
    h('span',{class:'pill good'},'Maîtres & Parents')),
-  h('p',{class:'small muted'},'Choisis une leçon du programme CM2 ou CM1 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
+  h('p',{class:'small muted'},'Choisis une leçon du programme CE2, CM1 ou CM2 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
   h('div',{class:'grid2'},fld('Leçon du programme','fmLesson',sel),fld('Nombre d’exercices','fmCount',cnt)),
   fld('École / Classe (facultatif)','fmEcole',ec),
   h('div',{class:'row'},
@@ -6749,9 +6750,142 @@ function diplomeCard(){
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openDiplome()}},'🏆 Ouvrir mon Diplôme d’Honneur')));
 }
 
+/* ===== Programme officiel CE2 (MENA Côte d’Ivoire — 15 leçons, 5 disciplines) ===== */
+const CE2_LESSONS=[
+ {id:'CE2_M1',m:'maths',t:'CE2 · Nombres jusqu’à 1 000 000, addition & soustraction',
+  cours:['Au CE2, on lit, écrit et compare les nombres entiers de 0 à 1 000 000 (un million = 1 suivi de 6 zéros).','Pour poser une addition ou une soustraction, on aligne bien les unités sous les unités, les dizaines sous les dizaines, puis on calcule de droite à gauche sans oublier les retenues.'],
+  q:[
+   ['Comment s’écrit en chiffres « un million » ?',['1 000 000','100 000','10 000'],'Un million s’écrit 1 suivi de 6 zéros : 1 000 000.'],
+   ['Dans le nombre 45 820, que représente le chiffre 5 ?',['Les unités de mille','Les centaines','Les dizaines'],'45 820 = 4 dizaines de mille, 5 unités de mille, 8 centaines, 2 dizaines.'],
+   ['Combien font 348 + 257 ?',['605','595','615'],'8 + 7 = 15 (je pose 5, je retiens 1) ; 4 + 5 + 1 = 10 ; 3 + 2 + 1 = 6 → 605.'],
+   ['Combien font 600 − 245 ?',['355','365','455'],'245 + 355 = 600.'],
+   ['Lequel de ces nombres est le plus grand ?',['98 400','89 999','98 040'],'On compare de gauche à droite : 98 400 > 98 040 > 89 999.']
+  ]},
+ {id:'CE2_M2',m:'maths',t:'CE2 · Multiplication, division & proportionnalité',
+  cours:['La multiplication permet de calculer rapidement une addition répétée (ex. 6 × 8 = 48). Pour multiplier par 10, 100 ou 1 000, on ajoute 1, 2 ou 3 zéros à droite.','La division permet de partager équitablement une quantité en parts égales.','Dans un tableau de proportionnalité, on passe d’une ligne à l’autre en multipliant (ou divisant) toujours par le même nombre.'],
+  q:[
+   ['Combien font 7 × 8 ?',['56','54','63'],'Table de 7 : 7 × 8 = 56.'],
+   ['Combien font 45 × 100 ?',['4 500','450','45 000'],'Multiplier un entier par 100 revient à ajouter deux zéros à droite : 4 500.'],
+   ['On partage équitablement 36 mangues entre 4 enfants. Combien de mangues reçoit chacun ?',['9 mangues','8 mangues','7 mangues'],'36 ÷ 4 = 9 car 4 × 9 = 36.'],
+   ['Si 1 cahier coûte 300 F, combien coûtent 4 cahiers ?',['1 200 F','900 F','1 500 F'],'4 × 300 F = 1 200 F (situation de proportionnalité).'],
+   ['Combien font 24 × 3 ?',['72','62','82'],'3 × 20 = 60 et 3 × 4 = 12 ; 60 + 12 = 72.']
+  ]},
+ {id:'CE2_M3',m:'maths',t:'CE2 · Rectangle, carré, quadrillage & mesures',
+  cours:['Le rectangle a 4 angles droits et ses côtés opposés égaux. Le carré a 4 angles droits et ses 4 côtés de même longueur.','On repère une case ou un nœud sur un quadrillage grâce à sa colonne et sa ligne (ex. B3).','Mesures : 1 m = 100 cm ; 1 km = 1 000 m ; 1 kg = 1 000 g ; 1 L = 100 cL ; 1 h = 60 min ; 1 jour = 24 h.'],
+  q:[
+   ['Qu’est-ce qui distingue le carré du rectangle ?',['Le carré a ses 4 côtés de même longueur','Le carré a 3 côtés','Le carré n’a pas d’angle droit'],'Le carré et le rectangle ont tous les deux 4 angles droits, mais les 4 côtés du carré sont égaux.'],
+   ['Combien y a-t-il de centimètres dans 2 mètres ?',['200 cm','20 cm','2 000 cm'],'1 m = 100 cm, donc 2 m = 200 cm.'],
+   ['Combien y a-t-il de grammes dans 1 kilogramme (1 kg) ?',['1 000 g','100 g','10 g'],'1 kg = 1 000 g.'],
+   ['Combien de minutes dure une heure (1 h) ?',['60 minutes','100 minutes','24 minutes'],'1 heure = 60 minutes ; 1 jour = 24 heures.'],
+   ['Quelle unité utilise-t-on pour mesurer la quantité d’eau dans un bidon ?',['Le litre (L)','Le mètre (m)','Le gramme (g)'],'Le litre (L) et le centilitre (cL) mesurent les capacités (liquides).']
+  ]},
+ {id:'CE2_F1',m:'fr',t:'CE2 · Orthographe, homophones & pluriels',
+  cours:['Devant m, b, p, on écrit m au lieu de n (chambre, lampe, emmener ; sauf bonbon). On met une cédille (ç) devant a, o, u pour obtenir le son [s] (garçon, leçon).','Homophones : son (possessif) / sont (verbe être) ; ou (choix) / où (lieu) ; ces (démonstratif) / ses (possessif) ; -er (infinitif, remplaçable par vendre) / -é (participe passé, remplaçable par vendu).','Pluriels : -al → -aux (cheval/chevaux) ; -eau/-au/-eu → -x (bateaux) ; les noms en -s, -x, -z ne changent pas au pluriel.'],
+  q:[
+   ['Quel mot est bien orthographié selon la règle « m devant m, b, p » ?',['Une lampe','Une lanpe','Une chanbre'],'Devant b, p et m, le n devient m : lampe, chambre, tomber.'],
+   ['Complète : « Les élèves ___ dans la cour avec ___ ballon. »',['sont … son','son … sont','sont … sont'],'« sont » = verbe être (étaient) ; « son » = déterminant possessif (le sien).'],
+   ['Complète : « ___ vas-tu : au marché ___ à l’école ? »',['Où … ou','Ou … où','Où … où'],'« Où » avec accent indique le lieu ; « ou » sans accent indique un choix (ou bien).'],
+   ['Complète : « Aya aime ___ dans la cour. »',['jouer','joué','joués'],'On peut dire « Aya aime vendre » → infinitif en -er : jouer.'],
+   ['Quel est le pluriel de « un cheval » et « un nez » ?',['Des chevaux · des nez','Des chevals · des nezs','Des chevaux · des nezes'],'Les noms en -al font leur pluriel en -aux ; les noms terminés par s, x, z sont invariables.']
+  ]},
+ {id:'CE2_F2',m:'fr',t:'CE2 · Grammaire, COD/COI & accords',
+  cours:['Les déterminants accompagnent le nom : articles (le, la, un, des), possessifs (mon, ta, ses), démonstratifs (ce, cette, ces), numéraux cardinaux (trois, dix).','Le COD répond à la question « qui ? » ou « quoi ? » après le verbe ; le COI répond à « à qui ? », « à quoi ? », « de qui ? », « de quoi ? ».','Le verbe s’accorde toujours avec son sujet. Le participe passé avec être s’accorde avec le sujet.'],
+  q:[
+   ['Dans « Koffi mange une mangue », quel est le COD ?',['une mangue','Koffi','mange'],'Koffi mange quoi ? « une mangue » → Complément d’Objet Direct (COD).'],
+   ['Dans « Maman parle à sa voisine », quelle est la fonction de « à sa voisine » ?',['COI','COD','Sujet'],'Maman parle à qui ? « à sa voisine » (introduit par « à ») → COI.'],
+   ['Quel est l’adjectif possessif dans « Mon frère range ses livres » ?',['Mon et ses','frère et livres','range'],'Mon, ma, mes, ton, ta, tes, son, sa, ses sont des déterminants/adjectifs possessifs.'],
+   ['Complète l’accord du verbe : « Les enfants ___ au ballon. »',['jouent','joue','joues'],'Le sujet « Les enfants » est au pluriel (ils) → terminaison -ent : jouent.'],
+   ['Complète : « Les filles sont ___ à l’heure. »',['arrivées','arrivé','arrivés'],'Avec l’auxiliaire être, le participe passé s’accorde avec « Les filles » (féminin pluriel) : arrivées.']
+  ]},
+ {id:'CE2_F3',m:'fr',t:'CE2 · Conjugaison (présent, futur, imparfait, passé composé)',
+  cours:['Au futur simple : 1er groupe (-erai, -eras, -era, -erons, -erez, -eront) ; 2e groupe (-irai…) ; aller → j’irai ; prendre → je prendrai ; mettre → je mettrai.','À l’imparfait : terminaisons -ais, -ais, -ait, -ions, -iez, -aient pour tous les verbes !','Au passé composé : auxiliaire avoir ou être au présent + participe passé (j’ai décidé, ils sont montés, nous avons applaudi).'],
+  q:[
+   ['Conjugue « chanter » au futur simple avec « nous » :',['Nous chanterons','Nous chantons','Nous chantions'],'Au futur simple : je chanterai, nous chanterons.'],
+   ['Conjugue « aller » au futur simple avec « je » :',['J’irai','J’allerai','Je vais'],'Le verbe aller a un radical irrégulier au futur : j’irai, tu iras, il ira.'],
+   ['Conjugue « finir » à l’imparfait avec « ils » :',['Ils finissaient','Ils finiront','Ils finissent'],'À l’imparfait, les verbes du 2e groupe prennent -iss- : ils finissaient.'],
+   ['Conjugue « être » à l’imparfait avec « tu » :',['Tu étais','Tu seras','Tu es'],'À l’imparfait : j’étais, tu étais, il était.'],
+   ['Conjugue « applaudir » au passé composé avec « nous » :',['Nous avons applaudi','Nous applaudissons','Nous applaudirons'],'Passé composé = auxiliaire avoir au présent (avons) + participe passé (applaudi).']
+  ]},
+ {id:'CE2_S1',m:'sci',t:'CE2 · Actions de l’homme sur les écosystèmes',
+  cours:['Actions néfastes : feux de brousse, coupe abusive des arbres (déforestation), braconnage, rejet d’ordures et d’eaux usées dans les rivières.','Actions protectrices : reboisement (planter des arbres), création de parcs nationaux, utilisation de poubelles et respect des points d’eau.'],
+  q:[
+   ['Laquelle de ces actions est NÉFASTE pour la forêt et les animaux ?',['Allumer des feux de brousse','Planter des arbres','Jeter les déchets dans une poubelle'],'Les feux de brousse détruisent la végétation, appauvrissent le sol et chassent les animaux.'],
+   ['Quelle action protège efficacement un écosystème ?',['Le reboisement (planter des arbres)','La coupe abusive de la forêt','Le rejet d’ordures dans la rivière'],'Planter des arbres (reboisement) protège le sol, l’air et les animaux.'],
+   ['Que provoque le rejet d’eaux sales et de plastiques dans une rivière ?',['La pollution de l’eau et la mort des poissons','Une eau plus potable','La croissance des arbres'],'Les déchets polluent l’eau, tuent les poissons et rendent les populations malades.'],
+   ['À quoi servent les parcs nationaux (comme Taï ou la Comoé) ?',['À protéger la forêt et les animaux sauvages','À construire des usines','À jeter les ordures'],'Les parcs nationaux préservent la faune et la flore protégées.']
+  ]},
+ {id:'CE2_S2',m:'sci',t:'CE2 · Corps humain, organes des sens, digestion & respiration',
+  cours:['Le corps humain comprend 3 grandes parties : la tête, le tronc et les membres. Les mouvements sont assurés par les os, les muscles et les articulations.','Les 5 organes des sens : les yeux (vue), les oreilles (ouïe), le nez (odorat), la langue (goût) et la peau (toucher).','Le tube digestif (bouche → œsophage → estomac → intestins) digère les aliments. L’appareil respiratoire (nez, trachée, poumons) apporte l’air au corps.'],
+  q:[
+   ['Quelles sont les 3 grandes parties du corps humain ?',['La tête, le tronc et les membres','Les os, le sang et les cheveux','Les mains, les pieds et le nez'],'Le corps humain se divise en tête, tronc et membres (supérieurs et inférieurs).'],
+   ['Quels sont les organes qui permettent au corps de faire des mouvements ?',['Les os, les muscles et les articulations','Les yeux et les oreilles','Uniquement la peau'],'Les muscles tirent sur les os qui pivotent grâce aux articulations.'],
+   ['Quel organe des sens permet de sentir les odeurs ?',['Le nez (l’odorat)','La langue (le goût)','L’oreille (l’ouïe)'],'Le nez est l’organe de l’odorat ; la langue est celui du goût.'],
+   ['Dans quel organe principal l’air arrive-t-il quand nous respirons ?',['Les poumons','L’estomac','Le foie'],'L’appareil respiratoire conduit l’air jusqu’aux poumons.'],
+   ['Par où commencent la mastication et la digestion des aliments ?',['Par la bouche','Par les poumons','Par les oreilles'],'Les dents broient les aliments dans la bouche, début du tube digestif.']
+  ]},
+ {id:'CE2_S3',m:'sci',t:'CE2 · Maladies courantes, vaccins & objets techniques',
+  cours:['Maladies courantes : paludisme (transmis par le moustique, prévention par moustiquaire imprégnée), diarrhée (lavage des mains, eau potable), toux/rhume.','Le vaccin PRÉVIENT la maladie avant qu’on soit malade ; le médicament SOIGNE (guérit) quand on est déjà malade (sur avis du médecin).','Objets techniques : le thermomètre médical mesure la température du corps (normale ≈ 37 °C) ; la planche graduée (toise) mesure la taille ; la balance de Roberval mesure la masse.'],
+  q:[
+   ['Quelle est la différence entre un vaccin et un médicament ?',['Le vaccin protège avant la maladie ; le médicament soigne quand on est malade','Ils servent exactement à la même chose','Le vaccin sert à mesurer la fièvre'],'La vaccination est préventive ; les médicaments sont curatifs.'],
+   ['À quoi sert un thermomètre médical ?',['À mesurer la température du corps (fièvre)','À mesurer la taille d’un enfant','À peser un sac de riz'],'La température normale du corps humain est d’environ 37 °C.'],
+   ['Quel objet technique utilise-t-on pour mesurer la taille d’un élève ?',['La planche graduée (toise)','La balance de Roberval','Le thermomètre'],'La planche graduée (ou toise) mesure la taille en centimètres/mètres.'],
+   ['Comment se protéger du paludisme chaque nuit ?',['Dormir sous une moustiquaire imprégnée','Ne pas boire d’eau','Marcher pieds nus'],'La moustiquaire imprégnée empêche les piqûres du moustique anophèle.']
+  ]},
+ {id:'CE2_H1',m:'hg',t:'CE2 · Les mois de l’année, le siècle & l’Histoire',
+  cours:['Une année compte 12 mois et 365 jours (366 jours les années bissextiles, quand février a 29 jours).','Un siècle dure 100 ans. L’Histoire étudie les événements importants du passé des hommes.'],
+  q:[
+   ['Combien de mois compte une année ?',['12 mois','10 mois','24 mois'],'De janvier à décembre, une année compte exactement 12 mois.'],
+   ['Combien de jours compte une année normale (non bissextile) ?',['365 jours','300 jours','400 jours'],'Une année normale compte 365 jours (et 366 jours tous les 4 ans, année bissextile).'],
+   ['Combien d’années dure un siècle ?',['100 ans','10 ans','50 ans'],'1 siècle = 100 ans.'],
+   ['Qu’étudie l’Histoire ?',['Le passé des hommes et des sociétés','Uniquement la météo de demain','Les opérations de calcul'],'L’Histoire permet de connaître notre passé et nos origines.']
+  ]},
+ {id:'CE2_H2',m:'hg',t:'CE2 · Les 4 grands groupes ethnoculturels de Côte d’Ivoire',
+  cours:['La Côte d’Ivoire compte 4 grands groupes ethnoculturels : les Akan (Centre, Est, Sud-Est : Baoulé, Agni, Ébrié…), les Krou (Sud-Ouest, Ouest : Bété, Dida, Guéré, Wê…), les Gour / Voltaïques (Nord, Nord-Est : Sénoufo, Lobi, Koulango…) et les Mandé (Nord-Ouest, Ouest : Malinké, Dan/Yacouba, Gouro…).','Tous ces peuples vivent ensemble dans le brassage, la paix, les alliances interethniques et l’unité nationale.'],
+  q:[
+   ['Quels sont les 4 grands groupes ethnoculturels de Côte d’Ivoire ?',['Akan, Krou, Gour et Mandé','Français, Anglais, Espagnol et Arabe','Plaines, plateaux, montagnes et fleuves'],'Les 4 grands groupes sont les Akan, les Krou, les Gour (Voltaïques) et les Mandé.'],
+   ['À quel grand groupe appartiennent les Baoulé, les Agni et les Ébrié ?',['Les Akan','Les Gour','Les Krou'],'Les Akan occupent principalement le Centre, l’Est et le Sud-Est.'],
+   ['À quel grand groupe appartiennent les Sénoufo et les Lobi du Nord ?',['Les Gour (Voltaïques)','Les Akan','Les Krou'],'Les Gour (Sénoufo, Lobi, Koulango…) vivent surtout au Nord et au Nord-Est.'],
+   ['À quel grand groupe appartiennent les Bété, Dida et Guéré ?',['Les Krou','Les Gour','Les Mandé'],'Les Krou vivent surtout au Sud-Ouest et à l’Ouest.'],
+   ['Qu’est-ce qui favorise l’intégration et la paix entre les peuples de Côte d’Ivoire ?',['Le respect mutuel, le brassage et les alliances interethniques','Le rejet des autres','Les disputes quotidiennes'],'Le vivre-ensemble, les alliances à plaisanterie et le respect renforcent l’unité nationale.']
+  ]},
+ {id:'CE2_G1',m:'hg',t:'CE2 · Outils de la Géographie & plan de la classe',
+  cours:['En Géographie, on représente l’espace grâce à la photographie, le croquis, le plan (représentation vue d’en haut d’un petit espace comme la classe ou l’école) et la carte (pour un pays ou le monde).','Un plan comporte toujours un titre et une légende qui explique les symboles.'],
+  q:[
+   ['Comment appelle-t-on le dessin vu d’en haut qui représente l’intérieur de ta salle de classe ?',['Le plan de la classe','Un poème','Une frise chronologique'],'Le plan représente un petit espace (classe, maison, école) vu de dessus.'],
+   ['À quoi sert la légende sur un plan ou une carte ?',['À expliquer la signification des symboles et des couleurs','À écrire la date du jour','À mesurer le poids d’un objet'],'Sans légende, on ne peut pas lire facilement les symboles d’un plan ou d’une carte.'],
+   ['Quel outil utilise-t-on pour représenter tout un pays comme la Côte d’Ivoire ?',['Une carte géographique','Un thermomètre','Une balance'],'La carte représente un vaste territoire (région, pays, continent, monde).'],
+   ['Quels sont les 4 points cardinaux pour s’orienter ?',['Nord, Sud, Est, Ouest','Haut, bas, devant, derrière','Printemps, été, automne, hiver'],'Le soleil se lève à l’Est et se couche à l’Ouest.']
+  ]},
+ {id:'CE2_G2',m:'hg',t:'CE2 · Activités économiques (agriculture, élevage, artisanat, commerce)',
+  cours:['Agriculture : cultures vivrières pour se nourrir (igname, manioc, riz, banane plantain, maïs) et cultures d’exportation/industrielles (cacao, café, hévéa, coton, anacarde).','Élevage (bœufs, moutons, volailles) et pêche (en mer, lagune, fleuve) fournissent viande et poisson.','Artisanat (travail manuel en petit atelier : tisserand, potier, forgeron) vs Industrie (usines avec machines produisant en grande quantité). Le commerce est l’achat et la vente de produits.'],
+  q:[
+   ['Laquelle de ces cultures est une culture VIVRIÈRE (pour la nourriture quotidienne) ?',['L’igname et le manioc','L’hévéa (caoutchouc)','Le coton'],'L’igname, le manioc, le riz et la banane plantain sont des cultures vivrières.'],
+   ['Quelle est la différence entre l’artisanat et l’industrie ?',['L’artisan travaille à la main en petite quantité ; l’industrie utilise de grandes machines en usine','L’artisanat se fait uniquement en mer','Il n’y a aucune différence'],'Le potier ou le tisserand fait de l’artisanat ; une usine de chocolat fait de l’industrie.'],
+   ['Que désigne le commerce ?',['L’achat et la vente de marchandises','Uniquement la pêche en lagune','La construction d’une école'],'Les commerçants achètent et vendent des produits sur les marchés et dans les boutiques.'],
+   ['Que nous fournissent principalement l’élevage et la pêche ?',['De la viande, du lait, des œufs et du poisson','Des cahiers et des stylos','De l’électricité'],'Élevage et pêche assurent les protéines animales de notre alimentation.']
+  ]},
+ {id:'CE2_E1',m:'edhc',t:'CE2 · Autorités administratives, vote, différence & honnêteté',
+  cours:['Autorités administratives : le Maire dirige la commune, le Sous-préfet dirige la sous-préfecture, le Préfet représente l’État dans le département/région, et le Président dirige la République.','Le vote permet à chacun de participer aux décisions de la communauté (ex. élire le chef de classe ou les dirigeants).','Droit à la différence : respecter chacun quels que soient son origine, son sexe ou son handicap. Liberté d’expression : donner son avis poliment sans insulter. Honnêteté : dire la vérité et ne pas tricher ni voler.'],
+  q:[
+   ['Qui dirige la commune (la mairie) ?',['Le Maire','Le Préfet de région','Le directeur d’école'],'Le Maire est élu pour administrer la commune ; le Préfet représente l’État dans le département.'],
+   ['Que signifie respecter le droit à la différence ?',['Accepter et respecter chaque enfant même s’il est différent de nous','Se moquer des camarades différents','Refuser de jouer avec les nouveaux élèves'],'Tous les enfants ont les mêmes droits et méritent le respect.'],
+   ['Comment exercer sa liberté d’expression en classe ?',['Donner son avis calmement et poliment en écoutant les autres','Crier et insulter ses camarades','Empêcher les autres de parler'],'La liberté d’expression va toujours avec le respect d’autrui.'],
+   ['Lequel de ces comportements montre l’honnêteté ?',['Rendre un objet trouvé à son propriétaire et ne pas tricher','Copier sur son voisin','Mentir pour éviter une punition'],'Une personne honnête inspire confiance et s’intègre bien dans sa communauté.']
+  ]},
+ {id:'CE2_E2',m:'edhc',t:'CE2 · Agent de circulation, asphyxies, ordures & métier d’électricien',
+  cours:['L’agent de circulation règle le passage aux carrefours pour protéger piétons et conducteurs : il faut toujours obéir à ses signes.','Asphyxies (noyade, fumée, sac plastique sur la tête, électrocution) : éviter les jeux dangereux et appeler vite un adulte ou les secours.','Ordures ménagères : ne pas jeter par terre, utiliser une poubelle fermée et la vider au lieu prévu pour garder un cadre de vie sain. L’électricien en bâtiment installe et répare le courant en sécurité.'],
+  q:[
+   ['Quel est le rôle principal de l’agent de circulation au carrefour ?',['Régler la circulation et assurer la sécurité des usagers','Vendre des légumes','Réparer les vélos'],'Ses gestes protègent les piétons et les automobilistes contre les accidents.'],
+   ['Où doit-on jeter les ordures ménagères pour préserver la propreté du quartier ?',['Dans une poubelle fermée puis au dépôt prévu','Dans le caniveau de la rue','Devant la porte du voisin'],'Les ordures jetées dans les caniveaux bouchent l’évacuation des eaux et attirent les maladies.'],
+   ['Quel jeu est très dangereux car il peut provoquer une asphyxie ?',['Mettre un sac plastique sur sa tête ou jouer dans un vieux frigo','Jouer à la marelle','Faire une partie de ludo'],'Un sac plastique ou un endroit fermé prive rapidement le corps d’air (asphyxie).'],
+   ['Que fait l’électricien en bâtiment ?',['Il installe et entretient le réseau électrique des maisons en toute sécurité','Il cultive le cacao','Il coud des vêtements'],'L’électricien en bâtiment est un métier technique indispensable au confort et à la sécurité.']
+  ]}
+];
+CE2_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pick(l.q);return{p:esc(it[0]),type:'qcm',a:it[1][0],ch:it[1].slice(),e:it[2]}}}});
+
 /* ===== Extension progressive CE2 → CM1 → CM2 → 6e ===== */
 const CLASSES_NIVEAUX=[
- {id:'CE2',lab:'CE2',badge:'Fondamentaux',desc:'4 opérations simples, bases de lecture, orthographe et éveil.',lessons:['OP','CMT','M1','F1','F2','E1','S1']},
+ {id:'CE2',lab:'CE2',badge:'Programme officiel MENA',desc:'15 leçons officielles CE2 (Maths, Français, Sciences, Histoire-Géo, EDHC) issues du programme MENA Côte d’Ivoire.',lessons:CE2_LESSONS.map(l=>l.id)},
  {id:'CM1',lab:'CM1',badge:'Programme officiel MENA',desc:'17 leçons officielles CM1 (Maths, Français, Sciences, Histoire-Géo, EDHC) issues du programme MENA Côte d’Ivoire.',lessons:CM1_LESSONS.map(l=>l.id)},
  {id:'CM2',lab:'CM2',badge:'Complet officiel CEPE',desc:'Programme complet MENA CM2, 18 sujets CEPE par matière et simulateur.',lessons:[]},
  {id:'6e',lab:'6e (Passerelle)',badge:'Pont Collège',desc:'Défis renforcés pour les admis en 6e : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
@@ -6762,7 +6896,7 @@ function startPasserelle(cid,subjFilter,lessonId){
  let pool=(lessonId&&LBY[lessonId])?[LBY[lessonId]]:(info.lessons&&info.lessons.length?info.lessons:['M1','M2','F1','S1','E1']).map(id=>LBY[id]).filter(Boolean);
  if(!lessonId&&subjFilter)pool=pool.filter(l=>l.m===subjFilter);
  if(!pool.length)return;
- const targetN=lessonId?Math.min(5,(pool[0].q&&pool[0].q.length)||5):(cid==='CM1'&&!subjFilter?8:6);
+ const targetN=lessonId?Math.min(5,(pool[0].q&&pool[0].q.length)||5):((cid==='CM1'||cid==='CE2')&&!subjFilter?8:6);
  const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];let g=0;
  while(qs.length<targetN&&g++<90){let q=null;try{q=makeQ(R.pick(pool),R)}catch(e){}if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}
  if(!qs.length)return;
@@ -6773,7 +6907,7 @@ function startPasserelle(cid,subjFilter,lessonId){
 function passerelleCard(){
  const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
  if(!info)return null;
- const cm1Subjs=[['maths','🔢 Maths CM1'],['fr','📖 Français CM1'],['sci','🔬 Sciences CM1'],['hg','🗺️ H-Géo CM1'],['edhc','🤝 EDHC CM1']];
+ const mkSubjs=lvl=>[['maths',`🔢 Maths ${lvl}`],['fr',`📖 Français ${lvl}`],['sci',`🔬 Sciences ${lvl}`],['hg',`🗺️ H-Géo ${lvl}`],['edhc',`🤝 EDHC ${lvl}`]];
  if(cid==='CM2'){
   return h('details',{class:'card soft',style:'padding:12px 14px;border:1.5px solid rgba(13,122,77,.28)'},
    h('summary',{style:'cursor:pointer;font-weight:800;color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none'},
@@ -6782,27 +6916,29 @@ function passerelleCard(){
    h('p',{class:'small muted',style:'margin:8px 0'},'Consolide tes acquis du CM1 (fractions, homophones, vertébrés, royaumes de CI, citoyenneté…) pour réussir le CEPE sans faille.'),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle('CM1')}},'🚀 Révision CM1 complète (8 questions)'),
-    ...cm1Subjs.map(([k,lab])=>h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))));
+    ...mkSubjs('CM1').map(([k,lab])=>h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))));
  }
- if(cid==='CM1'){
+ if(cid==='CM1'||cid==='CE2'){
+  const L=cid==='CE2'?CE2_LESSONS:CM1_LESSONS;
+  const rx=cid==='CE2'?/^CE2 · /:/^CM1 · /;
   const det=h('details',{style:'margin-top:8px'},
-   h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${CM1_LESSONS.length} leçons officielles CM1 (cours + exercices)`),
-   h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},CM1_LESSONS.map(l=>
+   h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons officielles ${cid} (cours + exercices)`),
+   h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},L.map(l=>
     h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
      h('div',{style:'flex:1;min-width:160px'},
-      h('b',{class:'small'},l.t.replace(/^CM1 · /,'')),
+      h('b',{class:'small'},l.t.replace(rx,'')),
       h('div',{class:'small muted'},l.cours[0])),
-     h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');startPasserelle('CM1',null,l.id)}},'▶ Pratiquer')))));
+     h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');startPasserelle(cid,null,l.id)}},'▶ Pratiquer')))));
   return h('section',{class:'card',style:'border:2px solid var(--green)'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-    h('h3',null,'🎓 Programme officiel CM1 (MENA)'),
-    h('span',{class:'pill good'},`${CM1_LESSONS.length} leçons`)),
+    h('h3',null,`🎓 Programme officiel ${cid} (MENA)`),
+    h('span',{class:'pill good'},`${L.length} leçons`)),
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle('CM1')}},'🚀 Série complète CM1 (8 questions)'),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`),
     h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')),
-   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},cm1Subjs.map(([k,lab])=>
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CM1',k)}},lab))),
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},mkSubjs(cid).map(([k,lab])=>
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid,k)}},lab))),
    det);
  }
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
@@ -6820,7 +6956,7 @@ function classeNiveauCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎓 Niveau scolaire (CE2 → CM1 → CM2 → 6e)'),
    h('span',{class:'pill good'},cur)),
-  h('p',{class:'small muted'},'CM2 (CEPE complet) et CM1 (17 leçons officielles MENA) sont intégrés ! Les niveaux CE2 et 6e proposent aussi des parcours passerelles adaptés pour toute la fratrie.'),
+  h('p',{class:'small muted'},'Programmes officiels MENA intégrés pour CE2 (15 leçons), CM1 (17 leçons) et CM2 (CEPE complet) ! La passerelle 6e prépare l’entrée au collège.'),
   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},CLASSES_NIVEAUX.map(x=>
    h('button',{type:'button',class:'btn small '+(cur===x.id?'orange':'ghost'),onclick:async()=>{
     const np=Object.assign({},S.profil||{prenom:prenom()}, {classe:x.id});S.profil=np;render();
@@ -9333,7 +9469,7 @@ function practiceCard(){const P=plan(today());const opts=[['Mathématiques (CM2)
    ])
   ))}
 function startDaily(){const ds=today();const dr=LS.get('cap6:draft:'+ds);if(dr&&dr.qs){S.quiz=dr}else{const {qs}=buildDaily(ds);S.quiz={mode:'jour',date:ds,qs,i:0,tries:0,res:[],start:Date.now(),elim:[]}}render()}
-function startPractice(id){if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
+function startPractice(id){if(String(id||'').startsWith('CE2_'))return startPasserelle('CE2',null,id);if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set('cap6:draft:'+S.quiz.date,S.quiz)}
 
 /* ----- Vue : quiz ----- */
