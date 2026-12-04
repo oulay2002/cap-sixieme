@@ -232,7 +232,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 }
 .subtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 3px 10px rgba(19,37,27,.05)}
 .subtabs::-webkit-scrollbar{display:none}
-@media (min-width:700px){.subtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}}
+@media (min-width:700px){.subtabs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}}
 .subtab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:10px 11px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-family:var(--f-display);font-weight:700;font-size:.92rem;cursor:pointer;white-space:nowrap;transition:transform .12s ease,background .15s ease,color .15s ease}
 .subtab:hover{background:var(--surface-2);color:var(--ink);transform:translateY(-1px)}
 .subtab[aria-selected="true"]{background:linear-gradient(135deg,var(--green),#0B935C);color:var(--green-ink);box-shadow:0 3px 0 rgba(0,0,0,.16)}
@@ -11870,6 +11870,150 @@ let _a11yT=null;function a11yScan(){_a11yT=null;try{document.querySelectorAll('s
 try{new MutationObserver(()=>{if(!_a11yT)_a11yT=setTimeout(a11yScan,120)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 try{const st=document.createElement('style');st.textContent='#prepPnapasOverlay table,#planHebdoOv table,#aserClasseOv table{display:block;max-width:100%;overflow-x:auto}#opsPoseesOv .pill{white-space:normal}#ficheMaitreView [style*="display:flex"],#ficheMaitreView .row{flex-wrap:wrap}#ateliersView .at>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#ateliersView .at .md{flex-shrink:0}';document.head.appendChild(st)}catch(e){}
 
+
+/* ===== Tables de multiplication : grille de maîtrise (déc. 2026) ===== */
+const TB_KEY=()=>kidKey('cap6:tables');
+function tbGet(){const d=LS.get(TB_KEY());return d&&typeof d==='object'?d:{}}
+function tbLevel(f){if(!f||!f.n)return 0;if(f.st>=3)return 3;if(f.st>=1)return 2;return 1}
+function tbMastered(){const d=tbGet();let n=0;for(let a=2;a<=10;a++)for(let b=1;b<=10;b++)if(tbLevel(d[a+'x'+b])===3)n++;return n}
+const TB_TIPS={2:'× 2, c’est le double : 7 × 2 = 7 + 7 = 14.',3:'× 3, c’est le double plus encore une fois : 6 × 3 = 12 + 6 = 18.',4:'× 4, c’est le double du double : 6 × 4 → 12 → 24.',5:'× 5 : le résultat finit par 0 ou par 5. C’est la moitié de × 10 : 8 × 5 = 80 ÷ 2 = 40.',6:'× 6, c’est × 5 plus encore une fois : 7 × 6 = 35 + 7 = 42.',7:'× 7 : retiens les plus difficiles : 7 × 7 = 49 et 7 × 8 = 56 (5, 6, 7, 8 !).',8:'× 8, c’est le double du double du double : 3 × 8 → 6 → 12 → 24.',9:'× 9, c’est × 10 moins une fois : 6 × 9 = 60 − 6 = 54. Les deux chiffres du résultat font 9 (5 + 4).',10:'× 10 : on écrit un zéro à droite du nombre : 7 × 10 = 70.'};
+const TB_COL=['#E4E8E2','#F5B7B1','#F9D98C','#8FD6A8'];
+function tablesGrid(d,hl){let g='';const s=26,o=30;
+ for(let b=1;b<=10;b++)g+=`<text x="${o+(b-1)*s+s/2-1}" y="20" font-size="11" text-anchor="middle" fill="#555">${b}</text>`;
+ for(let a=2;a<=10;a++){const y=o+(a-2)*s;g+=`<text x="15" y="${y+s/2+3}" font-size="11" text-anchor="middle" fill="#555" font-weight="700">${a}</text>`;
+  for(let b=1;b<=10;b++){const lv=tbLevel(d[a+'x'+b]);g+=`<rect x="${o+(b-1)*s}" y="${y}" width="${s-3}" height="${s-3}" rx="4" fill="${TB_COL[lv]}"${hl===a?' stroke="#0D7A4D" stroke-width="2"':''}/>`}}
+ return `<svg viewBox="0 0 ${o+10*s+2} ${o+9*s+2}" width="300" role="img" aria-label="Grille de maîtrise des tables de 2 à 10">${g}</svg>`}
+function tablesCard(){const m=tbMastered();return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'✖️ Tables de multiplication'),h('p',{class:'small muted'},m?`${m} résultats sur 90 maîtrisés. Continue jusqu’à remplir la grille en vert !`:'De la table de 2 à la table de 10, avec une grille qui se colore au fil des réussites.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openTables()}},'S’entraîner')))}
+function openTables(){const ov=gameOverlay('tablesView','✖️ Tables de multiplication','Choisis une table, ou le mélange pour réviser les résultats qui te résistent. Un résultat est maîtrisé après 3 bonnes réponses d’affilée.');const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin',ATELIER_CSS('tablesView')+'<style>#tablesView .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#tablesView .tb button{min-width:56px}#tablesView .big{font-size:2.1rem;font-weight:800;text-align:center;margin:12px 0;font-family:var(--f-display)}#tablesView .leg{display:flex;gap:10px;flex-wrap:wrap;font-size:.85rem;justify-content:center}#tablesView .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}#tablesView .fig svg{max-width:100%;height:auto}</style>');
+ const legend=()=>h('div',{class:'leg'},...[[0,'pas encore vu'],[1,'à revoir'],[2,'en cours'],[3,'maîtrisé']].map(([c,l])=>h('span',null,h('i',{style:'background:'+TB_COL[c]}),l)));
+ const home=()=>{const d=tbGet();body.replaceChildren(h('div',{class:'fig',html:tablesGrid(d)}),legend(),h('p',{class:'small muted',style:'text-align:center'},`${tbMastered()} résultats maîtrisés sur 90`),
+  h('h4',null,'Quelle table veux-tu travailler ?'),h('div',{class:'tb'},...[2,3,4,5,6,7,8,9,10].map(t=>h('button',{type:'button',class:'btn ghost',onclick:()=>run(t)},'× '+t)),h('button',{type:'button',class:'btn orange',onclick:()=>run(0)},'🔀 Mélange')))};
+ const run=t=>{const R=newRng();const d=tbGet();let facts=[];
+  if(t){facts=R.shuffle([1,2,3,4,5,6,7,8,9,10].map(b=>[t,b]));facts=facts.concat(R.shuffle(facts.slice(2)).slice(0,2))}
+  else{const all=[];for(let a=2;a<=10;a++)for(let b=2;b<=10;b++)all.push([a,b]);const w=all.map(f=>({f,k:tbLevel(d[f[0]+'x'+f[1]]),r:R.f()}));w.sort((x,y)=>(x.k===3)-(y.k===3)||x.k-y.k||x.r-y.r);facts=R.shuffle(w.slice(0,12).map(x=>x.f))}
+  let k=0,ok1=0,fast=0;const reps=[];const t0=Date.now();
+  const end=()=>{gameSave('TABLES',reps,Math.round((Date.now()-t0)/1000),2);playSfx(ok1>=facts.length-1?'win':'ok');body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok1} sur ${facts.length} du premier coup · ${fast} rapide${fast>1?'s':''} ⚡`)),h('div',{class:'fig',html:tablesGrid(tbGet(),t)}),legend(),t?h('div',{class:'meth'},h('b',null,'Astuce : '),TB_TIPS[t]):null,h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:()=>run(t)},'Recommencer'),h('button',{class:'cl',onclick:home},'Autre table'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')))};
+  const one=()=>{if(k>=facts.length)return end();const [a,b0]=facts[k];const sw=!t&&R.f()<.5;const x=sw?b0:a,y=sw?a:b0;const ans=a*b0;let errs=0;const q0=Date.now();
+   const inp=h('input',{class:'n',inputmode:'numeric',autocomplete:'off','aria-label':`Résultat de ${x} fois ${y}`,style:'width:110px;font-size:1.5rem;text-align:center'});const fb=h('div');
+   const chk=()=>{if(inp.disabled)return;const v=parseAns(inp.value);if(isNaN(v))return;const key=a+'x'+b0;const f=d[key]||{n:0,st:0};f.n=(f.n||0)+1;
+    if(v===ans){const quick=Date.now()-q0<6000;f.st=errs?0:(f.st||0)+1;if(!errs){ok1++;if(quick)fast++}reps.push({l:'TABLES',m:'maths',ok:errs?0:1,q:`${x} × ${y}`,r:errs?errs+' erreur(s)':'juste',c:String(ans)});inp.disabled=true;inp.classList.add('ok');playSfx(errs?'ok':'good');k++;
+     const nx=h('button',{class:'go',style:'margin-top:8px',onclick:one},k<facts.length?'Suivant':'Voir mon bilan');fb.replaceChildren(h('div',{class:'end'},h('b',null,quick&&!errs?'Juste et rapide ! ⚡ ':'Juste ! '),`${x} × ${y} = ${ans}`),nx);setTimeout(()=>nx.focus(),30)}
+    else{errs++;f.st=0;playSfx('ko');inp.value='';fb.replaceChildren(h('div',{class:errs>=2?'meth':'tip'},errs>=2?`${x} × ${y} = ${ans}. Écris-le pour continuer.`:(TB_TIPS[t||Math.max(x,y)]||'Pense à une table que tu connais bien.')));inp.focus()}
+    d[key]=f;LS.set(TB_KEY(),d)};
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+   body.replaceChildren(h('p',{class:'small muted'},`${t?'Table de '+t:'Mélange'} · question ${k+1} sur ${facts.length}`),h('div',{class:'big'},`${x} × ${y} = ?`),h('div',{class:'st',style:'justify-content:center'},inp,h('button',{class:'go',onclick:chk},'Vérifier')),fb);setTimeout(()=>inp.focus(),30)};
+  one()};
+ home()}
+
+/* ===== Atelier de géométrie : rapporteur et compas (déc. 2026) ===== */
+function geoProtSvg(o){const W=340,H=200,Ox=170,Oy=180,Rp=150;const P=(deg,r)=>{const t=deg*Math.PI/180;return[+(Ox+r*Math.cos(t)).toFixed(1),+(Oy-r*Math.sin(t)).toFixed(1)]};let g='';
+ if(o.prot!==false){g+=`<path d="M${Ox-Rp},${Oy} A${Rp},${Rp} 0 0 1 ${Ox+Rp},${Oy} Z" fill="rgba(28,118,174,.10)" stroke="#1C76AE" stroke-width="1.5"/>`;
+  for(let d=0;d<=180;d+=5){const len=d%10?7:12;const [x1,y1]=P(d,Rp),[x2,y2]=P(d,Rp-len);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1C76AE" stroke-width="${d%10?0.8:1.4}"/>`;
+   if(d%10===0){const [tx,ty]=P(d,Rp-21);g+=`<text x="${tx}" y="${ty+3}" font-size="8.5" text-anchor="middle" fill="#0B4F75" font-weight="700">${d}</text>`;const [ix,iy]=P(d,Rp-36);g+=`<text x="${ix}" y="${iy+3}" font-size="8" text-anchor="middle" fill="#B45309">${180-d}</text>`}}}
+ const r1=o.left?180:0;const a2=o.left?180-o.a:o.a;const [ax,ay]=P(r1,165),[bx,by]=P(a2,165);
+ const lo=Math.min(r1,a2),hi=Math.max(r1,a2);
+ if(o.a===90&&o.prot===false){const [c1x,c1y]=P(r1,16),[c3x,c3y]=P(a2,16);const cx=c1x+c3x-Ox,cy=c1y+c3y-Oy;g+=`<path d="M${c1x},${c1y} L${cx},${cy} L${c3x},${c3y}" fill="none" stroke="#E8800F" stroke-width="2"/>`}
+ else{const [s1x,s1y]=P(lo,26),[s2x,s2y]=P(hi,26);g+=`<path d="M${s1x},${s1y} A26,26 0 0 0 ${s2x},${s2y}" fill="none" stroke="#E8800F" stroke-width="2.5"/>`}
+ g+=`<line x1="${Ox}" y1="${Oy}" x2="${ax}" y2="${ay}" stroke="#222" stroke-width="2.5" stroke-linecap="round"/><line x1="${Ox}" y1="${Oy}" x2="${bx}" y2="${by}" stroke="#222" stroke-width="2.5" stroke-linecap="round"/><circle cx="${Ox}" cy="${Oy}" r="3.5" fill="#222"/>`;
+ if(o.build){const [hx,hy]=P(a2,150);g+=`<circle data-h cx="${hx}" cy="${hy}" r="11" fill="#E8800F" fill-opacity=".85" stroke="#fff" stroke-width="2" style="cursor:grab"/>`}
+ return `<svg viewBox="0 0 ${W} ${H}" width="340" style="max-width:100%;height:auto;touch-action:none" role="img" aria-label="${o.prot===false?'Un angle':'Un angle et un rapporteur'}">${g}</svg>`}
+function geoCompSvg(op,done,cm){const S=20,cx=150,cy=130;let g='';
+ for(let x=10;x<=350;x+=S)g+=`<line x1="${x}" y1="0" x2="${x}" y2="250" stroke="#E3EAE1" stroke-width="1"/>`;for(let y=10;y<=250;y+=S)g+=`<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="#E3EAE1" stroke-width="1"/>`;
+ if(done)g+=`<circle data-c cx="${cx}" cy="${cy}" r="${done*S}" fill="none" stroke="${cm?'#0D7A4D':'#C9413C'}" stroke-width="2.5" stroke-dasharray="${(2*Math.PI*done*S).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*done*S).toFixed(1)}" style="transition:stroke-dashoffset 1.2s ease"/>`;
+ g+=`<rect x="${cx-6}" y="${cy+4}" width="${7*S+14}" height="24" rx="3" fill="#FFF4D6" stroke="#B88A1E"/>`;
+ for(let i=0;i<=14;i++){const x=cx+i*S/2;const big=i%2===0;g+=`<line x1="${x}" y1="${cy+4}" x2="${x}" y2="${cy+4+(big?10:6)}" stroke="#6B4E0B" stroke-width="1"/>`;if(big)g+=`<text x="${x}" y="${cy+24}" font-size="8.5" text-anchor="middle" fill="#6B4E0B">${i/2}</text>`}
+ const px=cx+op*S,hx=cx+op*S/2,hy=cy-78;
+ g+=`<line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#555" stroke-width="4" stroke-linecap="round"/><line x1="${px}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#555" stroke-width="4" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="6" fill="#1C76AE"/><rect x="${hx-3}" y="${hy-20}" width="6" height="14" rx="2" fill="#1C76AE"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="#222"/><path d="M${px-3},${cy-10} L${px+3},${cy-10} L${px},${cy}Z" fill="#E8800F"/><text x="${cx-4}" y="${cy-6}" font-size="11" text-anchor="end" fill="#222" font-weight="700">O</text>`;
+ return `<svg viewBox="0 0 360 250" width="340" style="max-width:100%;height:auto" role="img" aria-label="Un compas posé sur une règle graduée en centimètres">${g}</svg>`}
+function geoOutilsCard(){const st=atStats('GEOOUTILS');return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'📐 Rapporteur et compas'),h('p',{class:'small muted'},st.n?`${st.n} séance${st.n>1?'s':''} · meilleur : ${Math.round(st.best*100)} %`:'Mesurer et construire des angles, tracer des cercles au compas.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openGeoOutils()}},'Ouvrir l’atelier')))}
+function openGeoOutils(){const R=newRng();const types=R.shuffle(['lire','lire','lireG','construire','construire','nature','compasR','compasD']);
+ atelierRun('geoOutView','📐 Rapporteur et compas','Pour mesurer un angle : le centre du rapporteur sur le sommet, le 0 sur une demi-droite, puis on lit la graduation qui part de ce 0. Pour un cercle : l’écartement du compas, c’est le rayon.',8,'GEOOUTILS',3,(k,A)=>{const t=types[k];
+  if(t==='lire'||t==='lireG'){const left=t==='lireG';const a=R.pick([15,20,25,30,35,40,50,55,60,65,70,75,80,100,105,110,115,120,125,130,135,140,145,150,160,165]);
+   const q=`Mesurer un angle de ${a}°`;return[h('div',{class:'sit'},left?'Ici, la demi-droite de départ part vers la gauche. Quelle est la mesure de l’angle orange ?':'Quelle est la mesure de l’angle orange ?'),h('div',{class:'fig',html:geoProtSvg({a,left})}),h('p',{class:'small muted'},'Graduation bleue : le 0 est à droite. Graduation orange : le 0 est à gauche.'),
+    stepsUI([{lab:'L’angle mesure :',a,u:'degrés',h:left?'Le 0 qui est sur la demi-droite de départ est à gauche : lis la graduation orange.':'Le 0 qui est sur la demi-droite de départ est à droite : lis la graduation bleue.',h2:`Il mesure ${a}°. ${left?'Sur la graduation bleue, on aurait lu '+(180-a)+'° : c’est le piège !':''}`}],A.win(q,`L’angle mesure ${a}°.`,'GEO','maths'))]}
+  if(t==='construire'){const tg=R.pick([30,40,45,60,70,80,110,120,135,150]);let cur=R.pick([10,170]);const fig=h('div',{class:'fig'});const fb=h('div');let errs=0,done=false;
+   const rng=h('input',{type:'range',min:0,max:180,step:1,value:cur,'aria-label':'Ouverture de l’angle (en degrés)',style:'width:100%'});
+   const upd=()=>{fig.innerHTML=geoProtSvg({a:cur,build:true});rng.value=cur};
+   let dragging=false;
+   const onMove=e=>{if(!dragging||done)return;const sv=fig.querySelector('svg');const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=sv.getScreenCTM();if(!m)return;const p=pt.matrixTransform(m.inverse());let d=Math.atan2(180-p.y,p.x-170)*180/Math.PI;if(d<0)d=d<-90?180:0;const nv=Math.max(0,Math.min(180,Math.round(d)));if(nv!==cur){cur=nv;upd()}};
+   fig.addEventListener('pointerdown',e=>{if(done)return;dragging=true;try{fig.setPointerCapture(e.pointerId)}catch(_){}onMove(e)});fig.addEventListener('pointermove',onMove);fig.addEventListener('pointerup',()=>{dragging=false});fig.addEventListener('pointercancel',()=>{dragging=false});fig.style.touchAction='none';
+   rng.addEventListener('input',()=>{if(done)return;cur=+rng.value;fig.innerHTML=geoProtSvg({a:cur,build:true})});
+   fig.innerHTML=geoProtSvg({a:cur,build:true});
+   const chk=h('button',{class:'go',onclick:()=>{if(done)return;if(Math.abs(cur-tg)<=2){done=true;chk.remove();rng.disabled=true;playSfx('good');A.win(`Construire un angle de ${tg}°`,`Ton angle mesure ${cur}° : c’est bien un angle de ${tg}°.`,'GEO','maths')(errs,fb)}else{errs++;playSfx('ko');fb.replaceChildren(h('div',{class:errs>=2?'meth':'tip'},errs>=2?`Ton angle mesure ${cur}°. Il doit mesurer ${tg}° : ${cur<tg?'ouvre-le davantage':'referme-le un peu'}. Suis la graduation bleue à partir du 0 de droite.`:'Pas encore. Pars du 0 de droite et suis la graduation bleue jusqu’au bon nombre.'))}}},'Vérifier');
+   return[h('div',{class:'sit'},`Construis un angle de ${tg}° : fais glisser la poignée orange (ou utilise le curseur).`),fig,rng,chk,fb]}
+  if(t==='nature'){const a=R.pick([25,40,60,90,90,110,135,160]);const good=a<90?'Aigu':a===90?'Droit':'Obtus';const fb=h('div');let errs=0;
+   const box=h('div',{class:'ch'},...['Aigu','Droit','Obtus'].map(o=>{const b=h('button',{type:'button'},o);b.onclick=()=>{if(box.dataset.done)return;if(o===good){b.classList.add('ok');box.dataset.done=1;playSfx('good');A.win('Nature d’un angle',`C’est un angle ${good.toLowerCase()} : ${good==='Aigu'?'il est plus petit qu’un angle droit (moins de 90°).':good==='Droit'?'il mesure exactement 90°, comme le coin d’une feuille.':'il est plus grand qu’un angle droit (entre 90° et 180°).'}`,'GEO','maths')(errs,fb)}else{errs++;b.classList.add('ko');b.disabled=true;playSfx('ko');fb.replaceChildren(h('div',{class:'tip'},'Compare avec le coin d’une feuille (angle droit, 90°) : l’angle est-il plus petit, pareil ou plus grand ?'))}};return b}));
+   return[h('div',{class:'sit'},'Cet angle est-il aigu, droit ou obtus ?'),h('div',{class:'fig',html:geoProtSvg({a,prot:false})}),box,fb]}
+  // compas
+  const diam=t==='compasD';const r=diam?R.pick([2,2.5,3,3.5,4]):R.pick([2,2.5,3,3.5,4,4.5,5]);let op=R.pick([1,1.5,6.5]);let errs=0,done=false;const fig=h('div',{class:'fig',html:geoCompSvg(op)});const fb=h('div');
+  const rng=h('input',{type:'range',min:0.5,max:7,step:0.5,value:op,'aria-label':'Écartement du compas',style:'width:100%'});rng.addEventListener('input',()=>{if(done)return;op=+rng.value;fig.innerHTML=geoCompSvg(op)});
+  const go=h('button',{class:'go',onclick:()=>{if(done)return;const ok=Math.abs(op-r)<1e-9;fig.innerHTML=geoCompSvg(op,op,ok);requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=fig.querySelector('[data-c]');if(c)c.style.strokeDashoffset='0'}));
+   if(ok){done=true;go.remove();rng.disabled=true;playSfx('good');A.win(diam?`Cercle de diamètre ${nf(r*2)} cm`:`Cercle de rayon ${nf(r)} cm`,diam?`Diamètre ${nf(r*2)} cm, donc rayon ${nf(r*2)} ÷ 2 = ${nf(r)} cm : l’écartement du compas est de ${nf(r)} cm.`:`L’écartement du compas est égal au rayon : ${nf(r)} cm.`,'GEO','maths')(errs,fb)}
+   else{errs++;playSfx('ko');fb.replaceChildren(h('div',{class:errs>=2?'meth':'tip'},errs>=2?(diam?`Le rayon est la moitié du diamètre : ${nf(r*2)} ÷ 2 = ${nf(r)} cm. Écarte le compas de ${nf(r)} cm sur la règle.`:`Écarte le compas de ${nf(r)} cm : la pointe sur le 0, la mine sur le ${nf(r)}.`):`Ton cercle a un rayon de ${nf(op)} cm. ${diam?'Attention : on te donne le diamètre, pas le rayon.':'Regarde bien la règle : la mine doit être sur la bonne graduation.'}`))}}},'Tracer le cercle');
+  return[h('div',{class:'sit'},diam?`Trace un cercle de centre O et de diamètre ${nf(r*2)} cm.`:`Trace un cercle de centre O et de rayon ${nf(r)} cm.`),fig,h('label',{class:'small muted'},'Écartement du compas : fais glisser le curseur, puis regarde la mine sur la règle.'),rng,go,fb]},
+  h('div',null,h('b',null,'À retenir : '),'un angle aigu mesure moins de 90°, un angle droit 90°, un angle obtus entre 90° et 180°. On lit le rapporteur en partant du 0 posé sur la demi-droite. Le rayon d’un cercle est la moitié de son diamètre.'),openGeoOutils)}
+
+/* ===== Problème du jour : lire, chercher, calculer, répondre (déc. 2026) ===== */
+const PJ_DONE=()=>kidKey('cap6:pbjour:'+today());
+function pjMake(R,cl){const L=cl==='CE1'?1:cl==='CE2'?2:cl==='CM1'?3:4;const p=R.pick(['Awa','Koffi','Yao','Aya','Mariam','Ibrahim','Adjoua','Moussa','Fanta','Kouamé','Akissi','Drissa']);
+ const big=(a,b,c,d)=>L===1?a:L===2?b:L===3?c:d;const T=[
+  ()=>{const it=R.pick([['kg de tomates','le kilo'],['tas de piments','le tas'],['boîtes de sardines','la boîte'],['cahiers','le cahier'],['régimes de bananes plantain','le régime']]);const q=R.int(2,big(5,9,12,25)),pu=R.pick(big([50,100,200],[100,150,250,300],[250,350,450,600],[350,475,750,1250]));
+   return{txt:`Au marché d’Adjamé, ${p} achète ${q} ${it[0]} à ${nf(pu)} F ${it[1]}. Combien faut-il payer en tout ?`,ask:'Le prix total à payer',askBad:['Le prix d’un seul article','Le nombre d’articles achetés'],op:'×',a:q,b:pu,res:q*pu,wrong:q+pu,u:'F',ans:r=>`${p} doit payer ${nf(r)} F.`,why:`On achète ${q} fois le même article : on multiplie le nombre d’articles par le prix d’un article.`}},
+  ()=>{const B=R.pick(big([500,1000],[1000,2000],[2000,5000],[5000,10000]));const c=R.int(2,Math.floor(B*0.9/25))*25;return{txt:`${p} achète un sac de riz à ${nf(c)} F et donne un billet de ${nf(B)} F à la marchande. Combien la marchande doit-elle rendre ?`,ask:'La monnaie que la marchande rend',askBad:['Le prix du sac de riz','La valeur du billet'],op:'−',a:B,b:c,res:B-c,wrong:B+c,u:'F',ans:r=>`La marchande rend ${nf(r)} F.`,why:'On enlève le prix de l’achat à l’argent donné : c’est une soustraction.'}},
+  ()=>{const k=R.int(2,big(4,6,8,12)),per=R.int(big(2,4,6,12),big(6,12,25,45));const obj=R.pick(['mangues','oranges','bonbons','beignets']);return{txt:`${p} partage ${k*per} ${obj} en parts égales entre ${k} enfants. Combien de ${obj} chaque enfant reçoit-il ?`,ask:'La part de chaque enfant',askBad:[`Le nombre total de ${obj}`,'Le nombre d’enfants'],op:'÷',a:k*per,b:k,res:per,wrong:k*per-k,u:obj,ans:r=>`Chaque enfant reçoit ${nf(r)} ${obj}.`,why:'On partage en parts égales : c’est une division.'}},
+  ()=>{const v=R.pick(['Yamoussoukro','Bouaké','Daloa','San-Pedro','Korhogo']);const d1=R.int(big(12,40,80,120),big(45,150,250,340)),d2=R.int(big(10,30,60,90),big(40,120,200,310));return{txt:`Un car part d’Abidjan pour ${v}. Le matin, il roule ${d1} km. L’après-midi, il roule encore ${d2} km. Quelle distance a-t-il parcourue dans la journée ?`,ask:'La distance totale de la journée',askBad:['La distance du matin','La différence entre les deux distances'],op:'+',a:d1,b:d2,res:d1+d2,wrong:Math.abs(d1-d2),u:'km',ans:r=>`Le car a parcouru ${nf(r)} km.`,why:'On met ensemble les deux distances : c’est une addition.'}},
+  ()=>{const a=R.int(big(40,200,600,1200),big(95,600,1500,3000));const b=a-R.int(big(8,40,90,150),big(30,150,400,900));return{txt:`L’école de ${p} compte ${nf(a)} élèves. L’école du quartier voisin en compte ${nf(b)}. Combien d’élèves l’école de ${p} a-t-elle de plus ?`,ask:'La différence entre les deux écoles',askBad:['Le nombre total d’élèves des deux écoles','Le nombre d’élèves de l’école voisine'],op:'−',a,b,res:a-b,wrong:a+b,u:'élèves',ans:r=>`L’école de ${p} a ${nf(r)} élèves de plus.`,why:'« Combien de plus » : on cherche l’écart entre les deux nombres, c’est une soustraction.'}},
+  ()=>{const kg=R.pick(big([5,10],[10,20,25],[50,60,65],[60,65,80])),n=R.int(big(2,4,8,12),big(5,9,25,48));return{txt:`Dans un village près de Soubré, une coopérative remplit ${n} sacs de cacao de ${kg} kg chacun. Quelle est la masse totale de cacao ?`,ask:'La masse totale de cacao',askBad:['La masse d’un seul sac','Le nombre de sacs'],op:'×',a:n,b:kg,res:n*kg,wrong:n+kg,u:'kg',ans:r=>`La coopérative a ${nf(r)} kg de cacao.`,why:`${n} sacs qui pèsent chacun ${kg} kg : on multiplie.`}},
+  ()=>{const e=R.pick(big([25,50,100],[100,150,200],[250,500,750],[500,750,1250])),w=R.int(big(2,4,6,8),big(5,10,15,26));return{txt:`${p} met ${nf(e)} F dans sa tirelire chaque semaine, pendant ${w} semaines. Combien d’argent y a-t-il dans la tirelire à la fin ?`,ask:'L’argent économisé en tout',askBad:['L’argent mis en une semaine','Le nombre de semaines'],op:'×',a:w,b:e,res:w*e,wrong:w+e,u:'F',ans:r=>`Il y a ${nf(r)} F dans la tirelire.`,why:'On ajoute chaque semaine la même somme : on multiplie la somme par le nombre de semaines.'}},
+  ()=>{const c=R.pick(big([10,20],[20,25,30],[40,50,60],[45,55,70])),k=R.int(big(2,3,4,5),big(5,8,12,18));return{txt:`Pour une sortie au parc national du Banco, ${k*c} élèves montent dans des cars de ${c} places. Tous les cars sont pleins. Combien de cars faut-il ?`,ask:'Le nombre de cars nécessaires',askBad:['Le nombre total d’élèves','Le nombre de places dans un car'],op:'÷',a:k*c,b:c,res:k,wrong:k*c-c,u:'cars',ans:r=>`Il faut ${nf(r)} cars.`,why:`On cherche combien de fois il y a ${c} dans ${k*c} : c’est une division.`}}
+ ];return R.pick(T)()}
+function pbJourCard(){let d=null;try{d=LS.get(PJ_DONE())}catch(e){}return h('section',{class:'card',style:'border:2px solid var(--sky,#1C76AE)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧩 Problème du jour'),h('p',{class:'small muted'},d?`Résolu aujourd’hui : ${d.s} étape${d.s>1?'s':''} sur 4 du premier coup. Reviens demain pour un nouveau problème !`:'Un petit problème en 4 étapes : je lis, je cherche, je calcule, je réponds.')),d?h('button',{class:'btn ghost',onclick:()=>{playSfx('tap');openProblemeJour(true)}},'Un autre problème'):h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openProblemeJour()}},'Résoudre')))}
+function openProblemeJour(extra){const cl=curClasse();const daily=!extra&&!LS.get(PJ_DONE());const R=daily?makeRng(hashStr(today()+':'+cl+':'+(KID||''))):newRng();const P=pjMake(R,cl);const R2=newRng();const t0=Date.now();const reps=[];let firstOk=0;
+ const ov=gameOverlay('pbJourView','🧩 Problème du jour','Prends ton temps : on lit, on cherche, on calcule, puis on répond par une phrase.');const body=ov.querySelector('.gbody');body.insertAdjacentHTML('beforebegin',ATELIER_CSS('pbJourView')+'<style>#pbJourView .stp{border-left:4px solid var(--green,#0D7A4D);padding:4px 0 4px 12px;margin:14px 0}#pbJourView .stp h4{margin:0 0 6px}</style>');
+ const rec=(step,errs,c)=>{reps.push({l:'PBJOUR',m:'maths',ok:errs?0:1,q:step+' · '+P.txt.slice(0,120),r:errs?errs+' erreur(s)':'juste',c:String(c)});if(!errs)firstOk++};
+ const choose=(opts,good,okTxt,tip,done)=>{let errs=0;const fb=h('div');const box=h('div',{class:'ch'},...R2.shuffle(opts.slice()).map(o=>{const b=h('button',{type:'button'},o);b.onclick=()=>{if(box.dataset.done)return;if(o===good){b.classList.add('ok');box.dataset.done=1;playSfx('good');fb.replaceChildren(h('div',{class:'meth'},okTxt));done(errs)}else{errs++;b.classList.add('ko');b.disabled=true;playSfx('ko');fb.replaceChildren(h('div',{class:'tip'},tip))}};return b}));return h('div',null,box,fb)};
+ const area=h('div');const step=(n,t,...c)=>{const s=h('div',{class:'stp'},h('h4',null,`${n}. ${t}`),...c);area.append(s);setTimeout(()=>{try{s.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}},40);return s};
+ const ops={'+':'Une addition (+)','−':'Une soustraction (−)','×':'Une multiplication (×)','÷':'Une division (÷)'};
+ const s4=()=>{const bad1=P.ans(P.wrong),good=P.ans(P.res);const bad2=P.ans(P.a!==P.res?P.a:P.b);const bad3=P.ans(P.res+(P.res>20?10:1));
+   step(4,'Je réponds par une phrase',h('p',null,'Quelle phrase répond à la question ?'),choose([good,bad1,bad2,bad3].filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),good,'Bravo : la phrase reprend la question et donne le bon résultat avec la bonne unité.','Vérifie le nombre et l’unité.',e=>{rec('Réponse',e,good);fin()}))};
+ const s3=()=>{step(3,'Je calcule',h('p',null,`${nf(P.a)} ${P.op} ${nf(P.b)} = ?`),stepsUI([{lab:'Résultat :',a:P.res,u:P.u,h:'Pose l’opération sur ton cahier si besoin, puis vérifie.',h2:`${nf(P.a)} ${P.op} ${nf(P.b)} = ${nf(P.res)}.`}],(errs,fb)=>{rec('Calcul',errs,P.res);fb.replaceChildren(h('div',{class:'end'},h('b',null,'Juste ! '),`${nf(P.a)} ${P.op} ${nf(P.b)} = ${nf(P.res)}`));s4()}))};
+ const s2=()=>{step(2,'Je cherche l’opération',h('p',null,'Quelle opération faut-il faire ?'),choose(Object.values(ops),ops[P.op],P.why,'Relis l’énoncé : on réunit, on enlève, on répète ou on partage ?',e=>{rec('Opération',e,ops[P.op]);s3()}))};
+ const fin=()=>{gameSave('PBJOUR',reps,Math.round((Date.now()-t0)/1000),3);if(daily){try{LS.set(PJ_DONE(),{s:firstOk})}catch(e){}}playSfx(firstOk>=3?'win':'ok');
+  area.append(h('div',{class:'end',style:'margin-top:12px'},h('b',{style:'font-size:1.1rem'},`${firstOk} étape${firstOk>1?'s':''} sur 4 réussie${firstOk>1?'s':''} du premier coup !`),h('div',{class:'meth'},'La méthode : 1. je lis et je trouve ce qu’on cherche ; 2. je choisis l’opération ; 3. je calcule ; 4. je réponds par une phrase avec l’unité.'),h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:()=>openProblemeJour(true)},'Un autre problème'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))};
+ body.replaceChildren(h('div',{class:'sit'},P.txt),area);
+ step(1,'Je lis et je trouve ce qu’on cherche',h('p',null,'Que cherche-t-on ?'),choose([P.ask,...P.askBad],P.ask,'Oui : c’est la question posée à la fin de l’énoncé.','Relis la dernière phrase de l’énoncé : c’est elle qui dit ce qu’on cherche.',e=>{rec('Lecture',e,P.ask);s2()}))}
+
+/* ===== Cartes mentales : une leçon en un schéma en étoile (déc. 2026) ===== */
+function cmLessons(){const cl=curClasse();const ok=a=>(a||[]).filter(l=>l&&l.cours&&l.cours.length);
+ if(cl==='CE1')return ok(CE1_LESSONS);if(cl==='CE2')return ok(CE2_LESSONS).concat(ok(CE1_LESSONS));if(cl==='CM1')return ok(CM1_LESSONS).concat(ok(CE2_LESSONS));
+ return ok([...MATHS,...FR,...SCI,...HG,...EDHC]).concat(ok(CM1_LESSONS))}
+function cmLabel(t){const s=String(t).replace(/<[^>]+>/g,'').trim();const c=s.indexOf(' : ');if(c>2&&c<=40)return s.slice(0,c);const m=s.match(/^(.{6,48}?)[.;:](\s|$)/);let x=m?m[1]:s;const w=x.split(/\s+/);if(w.length>7||x.length>52)x=w.slice(0,6).join(' ')+'…';return x}
+function cmWrap(t,n,max){const w=String(t).split(/\s+/);const L=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>n&&cur){L.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)L.push(cur);if(L.length>max){L.length=max;L[max-1]=L[max-1].replace(/[,;:]?$/,'')+'…'}return L}
+const CM_COL=['#0D7A4D','#1C76AE','#E8800F','#7C3AED','#C9413C','#B88A1E','#0F766E','#BE185D'];
+function cmSvg(L){const ideas=L.cours.slice(0,8);const n=ideas.length;const W=640,H=460,cx=320,cy=230;let g='';const pos=ideas.map((_,i)=>{const t=(-90+360*i/n)*Math.PI/180;return[cx+232*Math.cos(t),cy+168*Math.sin(t)]});
+ pos.forEach(([x,y],i)=>{const mx=(cx+x)/2+(y-cy)*.12,my=(cy+y)/2-(x-cx)*.12;g+=`<path d="M${cx},${cy} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}" fill="none" stroke="${CM_COL[i%8]}" stroke-width="4" stroke-linecap="round" opacity=".75"/>`});
+ const tl=cmWrap(L.t.replace(/^(CE1|CE2|CM1|CM2) · /,''),22,3);g+=`<ellipse cx="${cx}" cy="${cy}" rx="128" ry="${30+tl.length*10}" fill="#FFF7E6" stroke="#E8800F" stroke-width="3"/>`+tl.map((l,j)=>`<text x="${cx}" y="${cy+(j-(tl.length-1)/2)*19+6}" font-size="16" font-weight="800" text-anchor="middle" fill="#3B2A06" font-family="var(--f-display),sans-serif">${esc(l)}</text>`).join('');
+ pos.forEach(([x,y],i)=>{const lab=cmWrap(cmLabel(ideas[i]),20,3);const hh=22+lab.length*17;g+=`<g data-i="${i}" role="button" tabindex="0" aria-label="Idée ${i+1} : ${esc(cmLabel(ideas[i]))}" style="cursor:pointer"><rect x="${(x-88).toFixed(1)}" y="${(y-hh/2).toFixed(1)}" width="176" height="${hh}" rx="14" fill="#fff" stroke="${CM_COL[i%8]}" stroke-width="3"/><circle cx="${(x-88).toFixed(1)}" cy="${(y-hh/2).toFixed(1)}" r="12" fill="${CM_COL[i%8]}"/><text x="${(x-88).toFixed(1)}" y="${(y-hh/2+4.5).toFixed(1)}" font-size="13" font-weight="800" text-anchor="middle" fill="#fff">${i+1}</text>`+lab.map((l,j)=>`<text x="${x.toFixed(1)}" y="${(y+(j-(lab.length-1)/2)*17+5).toFixed(1)}" font-size="14" text-anchor="middle" fill="#1d2a22">${esc(l)}</text>`).join('')+'</g>'});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte mentale : ${esc(L.t)}" style="width:100%;min-width:560px;height:auto">${g}</svg>`}
+function carteMentaleCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧠 Cartes mentales'),h('p',{class:'small muted'},'Chaque leçon résumée en un schéma en étoile : une idée par branche. Touche une branche pour la relire, imprime-la pour ton cahier.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openCarteMentale()}},'Ouvrir')))}
+function openCarteMentale(lid){const ls=cmLessons();if(!ls.length){toast('Pas de leçon disponible.');return}let cur=(lid&&LBY[lid]&&LBY[lid].cours)?LBY[lid]:null;if(!cur){try{const td=(curClasse()==='CM2'||curClasse()==='6e')?lessonsOfToday():[];cur=td[0]||null}catch(e){}}if(!cur)cur=ls[0];
+ const ov=gameOverlay('cmView','🧠 Carte mentale','Une leçon en un coup d’œil : le titre au centre, une idée par branche. Touche une branche pour lire l’idée en entier.');const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#cmView .map{overflow-x:auto;background:var(--surface,#fff);border-radius:16px;border:1px solid var(--line,#ddd);padding:6px;margin:8px 0}#cmView .map g:focus{outline:none}#cmView .map g:focus rect,#cmView .map g.on rect{stroke-width:5;fill:#FFFBEA}#cmView .det{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;min-height:44px;margin:6px 0}#cmView ol{padding-left:22px;line-height:1.5}#cmView ol li{margin:4px 0}#cmView select{font:inherit;padding:8px;border-radius:10px;max-width:100%;border:2px solid var(--line,#ddd)}@media print{body>*:not(#cmView){display:none!important}#cmView{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}#cmView .bar,#cmView .gintro,#cmView .noprint,#cmView .det{display:none!important}#cmView .map{border:0;overflow:visible}#cmView .map svg{min-width:0!important}}</style>');
+ const subj={};ls.forEach(l=>{const k=SUBJ[l.m]||l.m;(subj[k]=subj[k]||[]).push(l)});
+ const sel=h('select',{'aria-label':'Choisir une leçon'},...Object.keys(subj).map(k=>h('optgroup',{label:k},...subj[k].map(l=>h('option',{value:l.id},l.t)))));
+ const map=h('div',{class:'map'});const det=h('div',{class:'det','aria-live':'polite'},'👆 Touche une branche de la carte.');const list=h('ol');const head=h('h3',{style:'margin:6px 0 0'});
+ const draw=()=>{sel.value=cur.id;head.textContent=`${SUBJ[cur.m]||''} · ${cur.t}`;map.innerHTML=cmSvg(cur);list.replaceChildren(...cur.cours.slice(0,8).map(c=>h('li',{html:c})));det.replaceChildren('👆 Touche une branche de la carte.');
+  map.querySelectorAll('g[data-i]').forEach(gn=>{const show=()=>{map.querySelectorAll('g.on').forEach(x=>x.classList.remove('on'));gn.classList.add('on');const i=+gn.dataset.i;det.replaceChildren(h('b',null,`Idée ${i+1} : `),h('span',{html:cur.cours[i]}));playSfx('tap')};gn.addEventListener('click',show);gn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})};
+ sel.onchange=()=>{const l=LBY[sel.value];if(l){cur=l;draw()}};
+ body.replaceChildren(h('div',{class:'row noprint',style:'gap:8px;flex-wrap:wrap;align-items:center'},sel),head,map,det,h('h4',null,'Les idées de la leçon'),list,
+  h('div',{class:'row noprint',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'go',onclick:()=>{try{window.print()}catch(e){toast('Utilisez le menu Imprimer de votre navigateur.')}}},'🖨️ Imprimer'),h('button',{class:'cl',onclick:()=>{const id=cur.id;ov.remove();openDiapo(id)}},'▶️ Diaporama'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')));
+ draw()}
+
+/* ===== Onglet « Révisions » : aide quand le cahier d’erreurs est vide ===== */
+function erreursVideCard(){let n=0;try{n=errList().length}catch(e){return null}if(n)return null;return h('section',{class:'card soft',style:'padding:12px 14px'},h('p',{class:'small',style:'margin:0'},'📕 Ton cahier d’erreurs est vide : bravo ! Les questions ratées viendront s’y ranger pour que tu les retentes.'))}
+ATELIERS.push(['maths','TABLES','✖️','Tables de multiplication','De 2 à 10, avec une grille de maîtrise.',()=>openTables()],['maths','GEOOUTILS','📐','Rapporteur et compas','Mesurer et construire des angles, tracer des cercles.',()=>openGeoOutils()],['maths','PBJOUR','🧩','Problème du jour','Lire, chercher, calculer, répondre.',()=>openProblemeJour(!!LS.get(PJ_DONE()))]);
+
 {const _mkHG=makeQ;makeQ=function(lesson,R){const q=_mkHG(lesson,R);if(q&&(q.m==='histoire'||q.m==='geo'||q.m==='sciences'||q.m==='edhc'||q.m==='maths')&&(q.type==='qcm'||q.type==='num'||q.type==='frac')&&!q.croq){const pic=hgPicFor(q);if(pic)q.pic=pic}return q}}
 
 /* ===== Application ===== */
@@ -12501,7 +12645,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const TABS=[
-  ['jour','🌟 Ma journée',revCount>0?String(revCount):null],
+  ['jour','🌟 Ma journée',null],
+  ['revisions','🔁 Révisions',revCount>0?String(revCount):null],
   ['entrainer','📚 S’entraîner',null],
   ...(isCepeLvl?[['cepe','🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
   ['jeux','🎮 Jeux & Mots',null],
@@ -12530,27 +12675,30 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'kid-ico','aria-hidden':'true'},em),
     h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub)),
     bg?h('span',{class:'kid-badge'},bg):null)))));
-  addSafe(passerelleCard,questsCard,journalCardMaybe);
+  addSafe(pbJourCard,passerelleCard,questsCard,journalCardMaybe);
   const moreBox=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:8px'});
-  addTo(moreBox,expressCard,defiCard,srCard,ranCard,pbNRCard,erreursCard);
+  addTo(moreBox,defiCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
   if(isCepeLvl){
-   addTo(moreBox,programmeCard);
    if(!doneToday&&!P.revision)moreBox.append(lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false));
   }
   if(moreBox.children.length){
    wrap.append(h('details',{class:'card lesson',id:'homeMore'},
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center'},
-     h('span',null,'📖 Leçons du jour & révisions rapides'),
-     revCount>0?h('span',{class:'pill warn'},`${revCount} à revoir`):null)),
+     h('span',null,'📖 Leçons du jour'),
+     revCount>0?h('button',{type:'button',class:'pill warn',style:'border:0;cursor:pointer;font:inherit',onclick:e=>{e.preventDefault();e.stopPropagation();S.todayTab='revisions';render()}},`${revCount} à revoir →`):null)),
     moreBox));
   }
   if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
+ }else if(tab==='revisions'){
+  wrap.append(h('p',{class:'small muted',style:'margin:2px 4px'},'Ici, tout ce qui sert à réviser : les questions à revoir, ton cahier d’erreurs et les cartes mentales des leçons.'));
+  addSafe(expressCard,srCard,ranCard,pbNRCard,erreursCard,erreursVideCard,carteMentaleCard);
+  if(isCepeLvl)addSafe(programmeCard);
  }else if(tab==='entrainer'){
-  addSafe(planRevisionCard,pnapasAteliersCard,practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
+  addSafe(planRevisionCard,pnapasAteliersCard,practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,tablesCard,geoOutilsCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
  }else if(tab==='cepe'){
   const lc=S.entr.filter(e=>e.lecon==='CEPEX').sort((x,y)=>(y.ts||0)-(x.ts||0));
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
