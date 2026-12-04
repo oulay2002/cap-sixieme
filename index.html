@@ -4014,6 +4014,13 @@ function gameOverlay(id,title,intro){const old=document.getElementById(id);if(ol
   .zg-key.hit{background:#0D7A4D;color:#fff;border-color:#0D7A4D;box-shadow:0 2px 0 #064E3B}
   .zg-key.miss{opacity:.32;box-shadow:none;transform:translateY(2px)}
   .zg-tile{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:44px;border-radius:11px;border:2px solid var(--line);background:var(--surface-2,#FFFDF7);color:var(--ink);font-weight:900;font-size:1.25rem;box-shadow:0 3px 0 rgba(0,0,0,.10)}
+  .zg-scene{position:relative;height:152px;border-radius:20px;overflow:hidden;border:2px solid rgba(255,255,255,.18);background-size:cover;background-position:center;margin-bottom:12px;box-shadow:0 14px 32px rgba(0,0,0,.24)}
+  .zg-scene::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.18) 0%,rgba(15,23,42,.10) 45%,rgba(15,23,42,.74) 100%);pointer-events:none}
+  .zg-scene>*{position:relative;z-index:2}
+  .zg-wood-tile{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:46px;padding:0 6px;border-radius:11px;border:2px solid #9A6324;background:linear-gradient(155deg,#FEF3C7,#F5D08A 55%,#D9A04A);color:#3B1F0B;font-weight:900;font-size:1.28rem;box-shadow:0 5px 0 #7C4A15,inset 0 2px 3px rgba(255,255,255,.78)}
+  .zg-wood-key{padding:9px 0;border-radius:10px;border:1.5px solid #B47B38;background:linear-gradient(180deg,#FEF9E7,#F3D08D);color:#3B1F0B;font-weight:900;font-size:.95rem;box-shadow:0 4px 0 #8C581A,inset 0 1px 2px rgba(255,255,255,.8)}
+  .zg-wood-key.hit{background:linear-gradient(180deg,#16A34A,#0D7A4D);color:#fff;border-color:#065F46;box-shadow:0 2px 0 #064E3B}
+  .zg-wood-key.miss{opacity:.30;box-shadow:none;transform:translateY(2px)}
   .zg-hero{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#F97316,#EA580C 55%,#0D7A4D);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(234,88,12,.25);margin-bottom:12px}
   .zg-hero:hover{filter:brightness(1.04)}
  </style>
@@ -4659,28 +4666,13 @@ function openZezeDash(){
      h('button',{type:'button',class:'cl',onclick:()=>{if(ov._stop)ov._stop();ov.remove();render()}},'Quitter'))));
    return;
   }
-  const scenery=document.createElement('div');
-  scenery.style.cssText='position:relative;height:112px;border-radius:18px;overflow:hidden;border:2px solid var(--line);margin-bottom:12px;box-shadow:0 8px 20px rgba(0,0,0,.14)';
-  scenery.innerHTML=`<svg viewBox="0 0 600 112" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-   <defs>
-    <linearGradient id="zdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${isBoss?'#4C1D95':'#0284C7'}"/><stop offset="65%" stop-color="${isBoss?'#F59E0B':'#FDE68A'}"/></linearGradient>
-    <linearGradient id="zdGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22C55E"/><stop offset="100%" stop-color="#15803D"/></linearGradient>
-   </defs>
-   <rect width="600" height="112" fill="url(#zdSky)"/>
-   <circle cx="515" cy="28" r="18" fill="#FEF08A" opacity=".9"/>
-   <path d="M0 78 Q120 48 250 72 T600 66 L600 112 L0 112 Z" fill="#16A34A" opacity=".55"/>
-   <g fill="#14532D" opacity=".75"><rect x="92" y="54" width="4" height="22"/><ellipse cx="94" cy="52" rx="18" ry="6"/><rect x="330" y="50" width="4" height="26"/><ellipse cx="332" cy="48" rx="22" ry="7"/></g>
-   <rect y="76" width="600" height="36" fill="url(#zdGr)"/>
-   <rect y="84" width="600" height="20" fill="#D97706" opacity=".82"/>
-   <line x1="12" y1="94" x2="588" y2="94" stroke="#FEF3C7" stroke-width="2" stroke-dasharray="14 12" opacity=".75"/>
-  </svg>`;
-  const runner=h('div',{style:`position:absolute;bottom:10px;left:${pct}%;transition:left .42s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))`},
-   mult>=2?h('span',{style:'font-size:1.3rem;margin-right:-6px'},'🔥'):null,
-   zgZeze(50,mult>=2?'happy':''));
-  const goal=h('div',{style:'position:absolute;bottom:14px;right:14px;font-size:2rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))'},isBoss?'👑🎁':'🥭');
-  const banner=h('div',{style:'position:absolute;top:8px;left:10px;padding:3px 10px;border-radius:99px;background:rgba(15,23,42,.68);color:#fff;font-size:.76rem;font-weight:800;backdrop-filter:blur(4px)'},
-   isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`);
-  scenery.append(banner,runner,goal);
+  const scenery=h('div',{class:'zg-scene',style:"background-image:url('./croquis/jeux/zeze_dash.jpg')"},
+   h('div',{style:'position:absolute;top:10px;left:12px;padding:4px 12px;border-radius:99px;background:rgba(15,23,42,.72);color:#fff;font-size:.78rem;font-weight:900;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18)'},
+    isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`),
+   h('div',{style:`position:absolute;bottom:14px;left:${pct}%;transition:left .42s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))`},
+    mult>=2?h('span',{style:'font-size:1.45rem;margin-right:-6px'},'🔥'):null,
+    zgZeze(58,mult>=2?'happy':'')),
+   h('div',{style:'position:absolute;bottom:16px;right:16px;font-size:2.3rem;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))'},isBoss?'👑🎁':'🥭'));
 
   body.replaceChildren(
    h('div',{class:'zg-hud'},
@@ -4787,12 +4779,16 @@ function openDetectiveZeze(){
     h('span',{class:'pill info'},`📁 Dossier ${idx+1}/${deck.length}`),
     h('span',{id:'detSec',class:'pill warn num'},`⏱️ ${sec} s`),
     h('span',{class:'pill good num'},`${pts} pts · 🔥×${Math.min(4,1+Math.floor(combo/2))}`)),
+   h('div',{class:'zg-scene',style:"height:126px;background-image:url('./croquis/jeux/detective_zeze.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px"},
+    h('div',{style:'display:flex;align-items:center;gap:10px'},
+     zgZeze(54,''),
+     h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)'},
+      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.1em;opacity:.9'},'BUREAU D’ENQUÊTE · CONFIDENTIEL'),
+      h('div',{style:'font-size:1rem;font-weight:900'},`Dossier #0${idx+1} sur ${deck.length}`))),
+    h('span',{style:'font-size:1.7rem;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))'},'🔍')),
    h('div',{class:'zg-stage'},
     h('div',{class:'zg-bar-wrap',style:'margin-bottom:12px'},
      h('div',{id:'detBar',class:'zg-bar-fill',style:`width:${Math.max(0,sec/12*100)}%;background:${sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}`})),
-    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:4px'},
-     h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.08em'},`DOSSIER #0${idx+1} · VÉRIFICATION`),
-     h('span',{style:'font-size:1.25rem'},'🕵️‍♂️🔍')),
     h('div',{class:'zg-dossier'},
      h('div',{style:'font-size:1.12rem;font-weight:900;line-height:1.45'},'« ',c[0],' »')),
     !showingFb?h('div',{class:'row',style:'gap:12px'},
@@ -4825,9 +4821,13 @@ function openZezeBossArena(){
   const medals=loadMedals();
   if(!boss){
    body.replaceChildren(
-    h('div',{class:'zg-hud'},
-     h('span',{style:'font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`),
-     medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill info'},'Choisis ton adversaire')),
+    h('div',{class:'zg-scene',style:"height:132px;background-image:url('./croquis/jeux/boss_arena.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px"},
+     h('div',{style:'display:flex;align-items:center;gap:10px'},
+      zgZeze(56,'happy'),
+      h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75)'},
+       h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.1em;opacity:.92'},'ARÈNE LÉGENDAIRE DE LA SAVANE'),
+       h('div',{style:'font-size:1.05rem;font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`))),
+     medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill warn'},'⚔️ Choisis')),
     h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px'},
      ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(b.id);picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
       h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
@@ -4851,13 +4851,13 @@ function openZezeBossArena(){
    return;
   }
   body.replaceChildren(
-   h('div',{class:'zg-arena'},
+   h('div',{class:'zg-arena',style:"background:linear-gradient(180deg,rgba(15,23,42,.38),rgba(15,23,42,.78)),url('./croquis/jeux/boss_arena.jpg') center/cover no-repeat"},
     h('div',{class:hitSide==='z'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
-     zgZeze(62,hitSide==='z'?'sad':streak>=2?'happy':''),
+     zgZeze(66,hitSide==='z'?'sad':streak>=2?'happy':''),
      hpBar('🐘 Zézé',zHp,'#22C55E')),
     h('div',{style:'text-align:center'},
-     h('div',{style:'font-weight:900;font-size:1.15rem;color:#FBBF24'},'VS'),
-     h('span',{class:'pill warn',style:'font-size:.72rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −35':'⚡ −25 PV')),
+     h('div',{style:'font-weight:900;font-size:1.3rem;color:#FBBF24;text-shadow:0 3px 10px rgba(0,0,0,.7)'},'VS'),
+     h('span',{class:'pill warn',style:'font-size:.74rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −35':'⚡ −25 PV')),
     h('div',{class:hitSide==='b'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
      h('span',{class:'zg-boss-ico'},boss.ico),
      hpBar(boss.nom,bHp,boss.col))),
@@ -4922,15 +4922,20 @@ function openDefiJourZeze(){
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const drawDone=(score,dots,isNew)=>{
   const shareTxt=`🐘 Cap Sixième · Défi du Jour (${dayKey}, ${cl}) : ${score}/5 ${dots.join('')} · 🔥 Série ${streak} j !`;
-  body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-   h('div',{style:'margin-bottom:6px'},zgZeze(84,score>=4?'happy':'')),
-   h('h3',{style:'margin:4px 0;font-size:1.35rem'},isNew?'🎁 Coffre du Jour débloqué !':`Défi du ${dayKey} déjà accompli !`),
-   h('div',{style:'font-size:1.6rem;letter-spacing:5px;margin:10px 0'},dots.join(' ')),
-   h('p',{style:'font-weight:900;font-size:1.12rem;margin:4px 0'},`Score : ${score} / 5 · 🔥 Série : ${streak} jour${streak>1?'s':''}`),
-   h('p',{class:'small muted'},'Reviens demain pour un nouveau Défi du Jour et garder ta flamme 🔥 allumée !'),
-   h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'go',onclick:()=>{try{navigator.clipboard.writeText(shareTxt);toast('Résultat copié ! Colle-le dans WhatsApp 🎉')}catch(e){toast(shareTxt)}}},'📋 Copier mon résultat'),
-    h('button',{type:'button',class:'cl',onclick:()=>{replay=true;idx=0;okCnt=0;res=[];picked=null;locked=false;fb='';t0=Date.now();draw()}},'🔁 S’entraîner encore'))));
+  body.replaceChildren(
+   h('div',{class:'zg-scene',style:"height:146px;background-image:url('./croquis/jeux/defi_jour.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 16px"},
+    h('div',{style:'display:flex;align-items:center;gap:10px'},
+     zgZeze(62,score>=4?'happy':''),
+     h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.65)'},
+      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},isNew?'🎁 COFFRE DÉBLOQUÉ !':`✅ DÉFI DU ${dayKey}`),
+      h('div',{style:'font-size:1.1rem;font-weight:900'},`Score : ${score}/5 · 🔥 Série ${streak} j`))),
+    h('span',{style:'padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.82rem;border:1px solid rgba(253,230,138,.45)'},'🏆 Coffre')),
+   h('div',{class:'zg-stage',style:'text-align:center;padding:18px'},
+    h('div',{style:'font-size:1.6rem;letter-spacing:5px;margin:4px 0 10px'},dots.join(' ')),
+    h('p',{class:'small muted',style:'margin:0'},'Reviens demain pour un nouveau Défi du Jour et garder ta flamme 🔥 allumée !'),
+    h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'go',onclick:()=>{try{navigator.clipboard.writeText(shareTxt);toast('Résultat copié ! Colle-le dans WhatsApp 🎉')}catch(e){toast(shareTxt)}}},'📋 Copier mon résultat'),
+     h('button',{type:'button',class:'cl',onclick:()=>{replay=true;idx=0;okCnt=0;res=[];picked=null;locked=false;fb='';t0=Date.now();draw()}},'🔁 S’entraîner encore'))));
  };
  const draw=()=>{
   if(already&&!replay){drawDone(already.score,already.dots||[],false);return}
@@ -4952,6 +4957,13 @@ function openDefiJourZeze(){
     h('span',{class:'pill info'},`🎯 Défi ${idx+1}/5 · ${q.tag}`),
     h('span',{class:'pill warn'},`🔥 Série : ${streak} j`),
     h('span',{style:'letter-spacing:2px;font-size:.95rem'},[0,1,2,3,4].map(k=>k<res.length?(res[k]?'🟩':'🟥'):(k===idx?'🟨':'⬜')).join(''))),
+   h('div',{class:'zg-scene',style:"height:126px;background-image:url('./croquis/jeux/defi_jour.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+    h('div',{style:'display:flex;align-items:center;gap:10px'},
+     zgZeze(54,'happy'),
+     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)'},
+      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},`🎁 COFFRE DU JOUR · ${q.tag}`),
+      h('div',{style:'font-size:.92rem;font-weight:900'},`Question ${idx+1} sur 5`))),
+    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#fff;font-weight:900;font-size:.8rem;border:1px solid rgba(255,255,255,.25)'},`🔥 ${streak} j`)),
    h('div',{class:'zg-stage'},
     h('div',{class:'zg-bar-wrap',style:'margin-bottom:12px'},
      h('div',{class:'zg-bar-fill',style:`width:${(idx/5)*100}%;background:linear-gradient(90deg,#F59E0B,#0D7A4D)`})),
@@ -5018,11 +5030,13 @@ function openMarcheZeze(){
    const reps=Array.from({length:6},(_,i)=>({ok:i<okCnt?1:0}));
    gameSave('MARCHE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
    if(okCnt>=4){playSfx('win');burstConfetti(55)}
-   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-    h('div',{style:'margin-bottom:6px'},zgZeze(84,okCnt>=4?'happy':'')),
-    h('h3',{style:'margin:4px 0;font-size:1.35rem'},okCnt>=5?'🏆 Roi / Reine du Marché d’Adjamé !':'💰 Belle journée au marché !'),
-    h('p',{style:'font-weight:900;font-size:1.12rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
-    h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;tray=[];t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
+   body.replaceChildren(
+    h('div',{class:'zg-scene',style:"height:142px;background-image:url('./croquis/jeux/marche_adjame.jpg');display:flex;align-items:flex-end;justify-content:center;padding:12px"},
+     zgZeze(76,okCnt>=4?'happy':'')),
+    h('div',{class:'zg-stage',style:'text-align:center;padding:20px 18px'},
+     h('h3',{style:'margin:4px 0;font-size:1.35rem'},okCnt>=5?'🏆 Roi / Reine du Marché d’Adjamé !':'💰 Belle journée au marché !'),
+     h('p',{style:'font-weight:900;font-size:1.12rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
+     h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;tray=[];t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
    return;
   }
   body.replaceChildren(
@@ -5030,6 +5044,13 @@ function openMarcheZeze(){
     h('span',{class:'pill info'},`🛍️ Client ${step+1}/6`),
     h('span',{class:'pill warn'},`🔥 Série ${combo}`),
     h('span',{class:'pill good num'},`💰 ${pts} pts`)),
+   h('div',{class:'zg-scene',style:"height:128px;background-image:url('./croquis/jeux/marche_adjame.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+    h('div',{style:'display:flex;align-items:center;gap:10px'},
+     zgZeze(54,'happy'),
+     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)'},
+      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🛍️ MARCHÉ D’ADJAMÉ · ÉTAL DE ZÉZÉ'),
+      h('div',{style:'font-size:.92rem;font-weight:900'},order.mode==='change'?`Rends la monnaie sur ${order.paid.toLocaleString('fr-FR')} F`:'Calcule le total du panier'))),
+    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'FCFA')),
    h('div',{class:'zg-stage',style:'padding-top:10px'},
     h('div',{class:'zg-awning'}),
     h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px'},
@@ -5074,7 +5095,7 @@ function openMarcheZeze(){
 function openMotMystereZeze(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse();
- const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché du programme avant que Zézé ne perde ses 6 mangues 🥭 !');
+ const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché du programme sur le plateau en bois avant que Zézé ne perde ses 6 mangues 🥭 !');
  const body=ov.querySelector('.gbody');
  const WORDS=[
   {w:'BANDAMA',cat:'Géographie CI',hint:'Le plus long fleuve entièrement ivoirien.',lv:1},
@@ -5113,11 +5134,13 @@ function openMotMystereZeze(){
    const reps=Array.from({length:deck.length},(_,i)=>({ok:i<okCnt?1:0}));
    gameSave('MOT_MYSTERE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
    if(okCnt>=3){playSfx('win');burstConfetti(55)}
-   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-    h('div',{style:'margin-bottom:6px'},zgZeze(84,okCnt>=3?'happy':'')),
-    h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
-    h('p',{style:'font-weight:900;font-size:1.1rem'},`Score : ${pts} pts`),
-    h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer')));
+   body.replaceChildren(
+    h('div',{class:'zg-scene',style:"height:142px;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:center;padding:12px"},
+     zgZeze(76,okCnt>=3?'happy':'')),
+    h('div',{class:'zg-stage',style:'text-align:center;padding:20px 18px'},
+     h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
+     h('p',{style:'font-weight:900;font-size:1.1rem'},`Score : ${pts} pts`),
+     h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer')));
    return;
   }
   const cur=deck[idx],target=norm(cur.w);
@@ -5134,18 +5157,20 @@ function openMotMystereZeze(){
     h('span',{class:'pill info'},`🧩 Mot ${idx+1}/${deck.length} · ${cur.cat}`),
     h('span',{class:'pill warn'},'🥭'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,6-lives))),
     h('span',{class:'pill good num'},`${pts} pts`)),
-   h('div',{class:'zg-stage',style:'text-align:center'},
-    h('div',{style:'display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:8px'},
-     zgZeze(58,won?'happy':(lost||lives<=2?'sad':'')),
-     h('div',{style:'text-align:left'},
-      h('div',{class:'small muted',style:'font-weight:800'},`CATÉGORIE : ${cur.cat.toUpperCase()}`),
+   h('div',{class:'zg-scene',style:"height:128px;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+    h('div',{style:'display:flex;align-items:center;gap:10px'},
+     zgZeze(56,won?'happy':(lost||lives<=2?'sad':'')),
+     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.72);text-align:left'},
+      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},`CATÉGORIE : ${cur.cat.toUpperCase()}`),
       h('div',{style:'font-weight:900;font-size:.95rem'},won?'🎉 Zézé danse de joie !':lost?'😢 Les mangues sont tombées...':`${lives} mangue${lives>1?'s':''} restante${lives>1?'s':''}`))),
-    h('div',{style:'display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:12px 0 14px'},
-     ...chars.map(ch=>h('span',{class:'zg-tile',style:won?'border-color:#0D7A4D;color:#0D7A4D':lost?'border-color:#DC2626;color:#DC2626':''},(tried.has(ch)||lost)?ch:''))),
+    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},`${chars.length} lettres`)),
+   h('div',{class:'zg-stage',style:'text-align:center'},
+    h('div',{style:'display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:6px 0 14px'},
+     ...chars.map(ch=>h('span',{class:'zg-wood-tile',style:won?'border-color:#0D7A4D;color:#065F46;box-shadow:0 5px 0 #065F46':lost?'border-color:#DC2626;color:#991B1B;box-shadow:0 5px 0 #991B1B':''},(tried.has(ch)||lost)?ch:''))),
     showHint||won||lost?h('p',{class:'small',style:'font-weight:800;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface-2,#FFFDF7);border:1px solid var(--line)'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:12px;font-size:.86rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
     !(won||lost)?h('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:6px'},
      ...ALPHA.map(L=>{
-      const cls='zg-key'+(tried.has(L)?(target.includes(L)?' hit':' miss'):'');
+      const cls='zg-wood-key'+(tried.has(L)?(target.includes(L)?' hit':' miss'):'');
       return h('button',{type:'button',class:cls,disabled:tried.has(L),onclick:()=>{
        if(tried.has(L)||doneWord)return;
        tried.add(L);
@@ -5165,20 +5190,28 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   h('span',{style:'flex:1;min-width:0'},
    h('div',{class:'row',style:'gap:6px;align-items:center'},h('b',null,title),badge?h('span',{class:'pill warn'},badge):null),
    h('div',{class:'small muted'},sub)));
+ const coverCard=(img,title,sub,fn,badge)=>h('button',{type:'button',style:'display:flex;flex-direction:column;padding:0;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink,#13251B);text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(15,23,42,.10);transition:transform .16s ease,box-shadow .16s ease',onclick:()=>{markArcadePlay();fn()}},
+  h('div',{style:`position:relative;height:112px;width:100%;background:linear-gradient(180deg,rgba(15,23,42,.06) 0%,rgba(15,23,42,.55) 100%),url('${img}') center/cover`},
+   badge?h('span',{style:'position:absolute;top:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.72rem;border:1px solid rgba(253,230,138,.45);backdrop-filter:blur(4px)'},badge):null,
+   h('span',{style:'position:absolute;left:10px;bottom:8px;color:#fff;font-weight:900;font-size:.96rem;text-shadow:0 2px 6px rgba(0,0,0,.78)'},title)),
+  h('div',{style:'padding:10px 12px;font-size:.82rem;line-height:1.35;font-weight:700;color:var(--muted,#475569)'},sub));
  const flRev=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
- const heroDaily=h('button',{type:'button',style:'display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#F97316,#EA580C 52%,#0D7A4D);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(234,88,12,.22);margin-bottom:12px',onclick:()=>{markArcadePlay();openDefiJourZeze()}},
-  zgZeze(56,'happy'),
-  h('div',{style:'flex:1;min-width:0'},
-   h('div',{style:'font-size:.75rem;font-weight:900;letter-spacing:.08em;opacity:.92'},dailyDone?`✅ DÉFI DU JOUR ACCOMPLI · 🔥 SÉRIE ${dailyStreak} J`:`🎁 DÉFI DU JOUR · CLASSE ${curClasse()}`),
-   h('div',{style:'font-size:1.08rem;font-weight:900;margin:2px 0'},'Défi Quotidien de Zézé (5 questions)'),
-   h('div',{style:'font-size:.82rem;opacity:.92'},dailyDone?'Coffre ouvert ! Rejoue ou partage ton résultat 📋':'Ouvre le Coffre du Jour 🎁 et fais grandir ta flamme 🔥 !')),
-  h('span',{style:'padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.22);font-weight:900;font-size:.85rem;white-space:nowrap'},dailyDone?'Voir →':'Jouer →'));
+ const heroDaily=h('button',{type:'button',style:"display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(115deg,rgba(15,23,42,.76),rgba(13,122,77,.62)),url('./croquis/jeux/defi_jour.jpg') center/cover;color:#fff;border:1.5px solid rgba(253,230,138,.45);width:100%;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(15,23,42,.22);margin-bottom:14px",onclick:()=>{markArcadePlay();openDefiJourZeze()}},
+  zgZeze(58,'happy'),
+  h('div',{style:'flex:1;min-width:0;text-shadow:0 2px 6px rgba(0,0,0,.55)'},
+   h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},dailyDone?`✅ DÉFI DU JOUR ACCOMPLI · 🔥 SÉRIE ${dailyStreak} J`:`🎁 DÉFI DU JOUR · CLASSE ${curClasse()}`),
+   h('div',{style:'font-size:1.1rem;font-weight:900;margin:2px 0'},'Défi Quotidien de Zézé (5 questions)'),
+   h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Coffre ouvert ! Rejoue ou partage ton résultat 📋':'Ouvre le Coffre du Jour 🎁 et fais grandir ta flamme 🔥 !')),
+  h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
+ const featured=[
+  coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Turbo ×3`:'Course savane 3D · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top 3D'),
+  coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Record : ${detBest} pts · Dossiers 12 s`:'Bureau d’enquête · Démasque les vrais pièges !',openDetectiveZeze,'Enquête'),
+  coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'4 Boss'),
+  coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'FCFA'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Tuiles Scrabble en bois · Devine le mot avant 0 🥭 !',openMotMystereZeze,'Mots'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de Mots PNAPAS','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture')
+ ];
  const items=[
-  tile('🐘','var(--orange-soft)','Zézé Dash : Course Savane',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Turbo ×3`:'Course illustrée · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top'),
-  tile('🕵️‍♂️','var(--sky-soft)','Détective Zézé : Pièges !',detBest?`Record : ${detBest} pts · Dossiers 12 s`:'12 s chrono · Démasque les vrais pièges du programme !',openDetectiveZeze,'Top'),
-  tile('⚔️','var(--good-soft)','Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Coups critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'Boss'),
-  tile('💰','var(--warn-soft)','Marché d’Adjamé FCFA',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'FCFA'),
-  tile('🧩','var(--sky-soft)','Mot Mystère de Zézé','Clavier 3D · Devine le mot avant de perdre tes 6 🥭 !',openMotMystereZeze,'Mots'),
   tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux),
   tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards()),
   tile('👥','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
@@ -5191,9 +5224,11 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau',()=>openOie())
  ].filter(Boolean);
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${items.length+1} jeux`)),
-  h('p',{class:'small muted'},'Joue avec Zézé, ouvre le Coffre du Jour, bats les 4 Boss et progresse sans t’en rendre compte !'),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length+items.length+1} jeux`)),
+  h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, ouvre le Coffre du Jour, bats les 4 Boss et progresse sans t’en rendre compte !'),
   heroDaily,
+  h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-bottom:14px'},featured),
+  h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.06em;margin:4px 0 8px'},'AUTRES JEUX & DÉFIS RAPIDES'),
   h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
@@ -8505,9 +8540,9 @@ function openBase10Lab(){
  draw();
 }
 
-/* ===== v85-2 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
+/* ===== v85-2 / v90 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
 function openJeuxLecturePnapas(){
- const ov=gameOverlay('jeuxLectOv','🧺 Jeux officiels PNAPAS : Panier · Bingo · Chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) en version interactive parlante !');
+ const ov=gameOverlay('jeuxLectOv','🧺 Jeux de Mots PNAPAS : Panier · Bingo · Chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) sur table en bois sculpté avec Zézé !');
  const body=ov.querySelector('.gbody');
  let tab='panier',score=0;
  const PANIER_ITEMS=['a','e','i','o','u','blé','flou','plan','soin','verre','ma','pa','li','ro','tu','pha','gno','chou','pou','cra','gro','trou'];
@@ -8519,37 +8554,46 @@ function openJeuxLecturePnapas(){
  initBingo();
  // Chaine des mots state
  const CHAINE_BANK=['crabe','éléphant','tableau','usine','école','étoile','escargot','tomate','enfant','tortue','eau','un','natte','éponge','église','ananas','soleil','livre','épée','écorce','élan','nappe','épice','orange','écureuil','lampe','écharpe','épi','igname','échelle','entrée','évier','riz','zèbre','étable','étagère'];
- let chain=['crabe'],chFb='';
+ let chain=['crabe'],chFb='',chOk=true;
  const normL=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const draw=()=>{
+  const modeLabel=tab==='panier'?'🧺 JEU DU PANIER':tab==='bingo'?'🎯 BINGO DES SYLLABES':'🔗 CHAÎNE DES MOTS';
+  const scene=h('div',{class:'zg-scene',style:"height:126px;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+   h('div',{style:'display:flex;align-items:center;gap:10px'},
+    zgZeze(54,'happy'),
+    h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.72)'},
+     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'ATELIER LECTURE PNAPAS · TABLE EN BOIS'),
+     h('div',{style:'font-size:.95rem;font-weight:900'},modeLabel))),
+   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${score} pts`));
   const tabs=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:10px'},
    h('button',{type:'button',class:tab==='panier'?'go':'cl',onclick:()=>{tab='panier';draw()}},'🧺 Jeu du Panier'),
    h('button',{type:'button',class:tab==='bingo'?'go':'cl',onclick:()=>{tab='bingo';draw()}},'🎯 Bingo des Syllabes'),
    h('button',{type:'button',class:tab==='chaine'?'go':'cl',onclick:()=>{tab='chaine';draw()}},'🔗 Chaîne des mots'));
   if(tab==='panier'){
-   body.replaceChildren(tabs,
-    h('div',{class:'card soft',style:'text-align:center'},
-     h('p',{class:'small muted',style:'margin:0 0 6px'},'« Le panier passe-passe chez le voisin ! » Tire une carte, lis-la à voix haute puis trouve un mot avec ce son.'),
-     h('div',{style:'font-size:3rem;font-weight:900;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2.5px solid var(--orange);border-radius:16px;padding:18px;max-width:240px;margin:10px auto'},drawn),
-     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px'},
-      h('button',{type:'button',class:'btn orange small',onclick:()=>{drawn=PANIER_ITEMS[Math.floor(Math.random()*PANIER_ITEMS.length)];playSfx('tap');draw()}},'🧺 Tirer une nouvelle carte'),
-      h('button',{type:'button',class:'go',onclick:()=>{try{say(drawn,0.78)}catch(e){}score++;try{gameSave('JEUX_LECT_PNAPAS',score,Math.max(1,score))}catch(e){}}},'🔊 Écouter la prononciation'))));
+   body.replaceChildren(scene,tabs,
+    h('div',{class:'zg-stage',style:'text-align:center'},
+     h('p',{class:'small muted',style:'margin:0 0 10px;font-weight:700'},'« Le panier passe-passe chez le voisin ! » Tire une tuile en bois, lis-la à voix haute puis trouve un mot avec ce son.'),
+     h('div',{style:'margin:12px auto'},
+      h('span',{class:'zg-wood-tile',style:'min-width:190px;height:104px;font-size:3rem;border-radius:20px;padding:0 24px'},drawn)),
+     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px'},
+      h('button',{type:'button',class:'btn orange small',onclick:()=>{drawn=PANIER_ITEMS[Math.floor(Math.random()*PANIER_ITEMS.length)];playSfx('tap');draw()}},'🧺 Tirer une nouvelle tuile'),
+      h('button',{type:'button',class:'go',onclick:()=>{try{say(drawn,0.78)}catch(e){}score++;try{gameSave('JEUX_LECT_PNAPAS',[{ok:1}],2,3)}catch(e){}draw()}},'🔊 Écouter la prononciation'))));
    return;
   }
   if(tab==='bingo'){
    const won=bCard.every(x=>x.hit);
-   body.replaceChildren(tabs,
-    h('div',{class:'card soft',style:'text-align:center'},
-     h('p',{class:'small muted',style:'margin:0 0 8px'},'Écoute la syllabe tirée par le maître et clique dessus sur ton ardoise. Barre tes 4 syllabes pour crier BINGO !'),
-     bLast?h('div',{class:'pill warn',style:'font-size:1.1rem;margin-bottom:8px'},`🔊 Syllabe appelée : « ${bLast} »`):null,
-     h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:260px;margin:10px auto'},
-      ...bCard.map(it=>h('button',{type:'button',style:`padding:16px;border-radius:14px;border:2px solid ${it.hit?'#0D7A4D':'var(--line)'};background:${it.hit?'#DCFCE7':'var(--surface-2,#FFFDF7)'};color:${it.hit?'#14532D':'var(--ink,#13251B)'};font-size:1.35rem;font-weight:900;text-decoration:${it.hit?'line-through':'none'};cursor:pointer`,onclick:()=>{
+   body.replaceChildren(scene,tabs,
+    h('div',{class:'zg-stage',style:'text-align:center'},
+     h('p',{class:'small muted',style:'margin:0 0 8px;font-weight:700'},'Écoute la syllabe tirée par le maître et touche la tuile en bois correspondante. Barre tes 4 syllabes pour crier BINGO !'),
+     bLast?h('div',{class:'pill warn',style:'font-size:1.08rem;margin-bottom:10px'},`🔊 Syllabe appelée : « ${bLast} »`):null,
+     h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:280px;margin:10px auto'},
+      ...bCard.map(it=>h('button',{type:'button',class:'zg-wood-tile',style:`width:100%;height:70px;font-size:1.5rem;border-radius:16px;cursor:pointer;${it.hit?'background:linear-gradient(180deg,#16A34A,#0D7A4D);color:#fff;border-color:#065F46;box-shadow:0 3px 0 #064E3B;text-decoration:line-through':''}`,onclick:()=>{
        if(it.hit)return;
-       if(bCalled.includes(it.s)){it.hit=true;playSfx('ok',2);if(bCard.every(x=>x.hit)){score+=4;try{gameSave('JEUX_LECT_PNAPAS',score,score)}catch(e){}playSfx('win');burstConfetti(50);toast('🎉 BINGO ! Bravo champion !')}draw()}
+       if(bCalled.includes(it.s)){it.hit=true;playSfx('ok',2);if(bCard.every(x=>x.hit)){score+=4;try{gameSave('JEUX_LECT_PNAPAS',[{ok:1},{ok:1},{ok:1},{ok:1}],8,5)}catch(e){}playSfx('win');burstConfetti(50);toast('🎉 BINGO ! Bravo champion !')}draw()}
        else{playSfx('bad');toast('Cette syllabe n’a pas encore été appelée !')}
       }},it.s))),
-     won?h('p',{style:'font-weight:900;color:#0D7A4D;font-size:1.2rem'},'🎉 BINGO ! Toutes tes syllabes sont barrées !'):null,
-     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px'},
+     won?zgFb(true,'🎉 BINGO ! Toutes tes tuiles en bois sont validées !'):null,
+     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px'},
       !won?h('button',{type:'button',class:'btn orange small',onclick:()=>{
        const rem=bBoard.filter(s=>!bCalled.includes(s));if(!rem.length)return;
        bLast=rem[Math.floor(Math.random()*rem.length)];bCalled.push(bLast);try{say(bLast,0.78)}catch(e){}draw();
@@ -8558,23 +8602,28 @@ function openJeuxLecturePnapas(){
    return;
   }
   const lastW=chain[chain.length-1],needChar=normL(lastW[lastW.length-1]);
-  const inp=h('input',{type:'text',placeholder:`Mot commençant par « ${needChar} » (ou é/è)…`,style:'flex:1;min-width:160px;padding:9px 12px;border:2px solid var(--sky);border-radius:10px;font:700 1rem inherit'});
+  const inp=h('input',{type:'text',placeholder:`Mot commençant par « ${needChar} » (ou é/è)…`,style:'flex:1;min-width:160px;padding:10px 12px;border:2px solid var(--sky);border-radius:12px;font:700 1rem inherit;background:var(--surface-2,#FFFDF7);color:var(--ink)'});
   const tryWord=(wRaw)=>{
    const w=String(wRaw||'').trim().toLowerCase();if(w.length<2){toast('Écris un vrai mot (au moins 2 lettres).');return}
-   if(chain.includes(w)){playSfx('bad');chFb='⚠️ Ce mot a déjà été utilisé dans la chaîne !';draw();return}
-   if(normL(w[0])!==needChar){playSfx('bad');chFb=`❌ Le mot doit commencer par la lettre « ${needChar} » (fin de « ${lastW} ») !`;draw();return}
-   chain.push(w);score++;playSfx('ok',2);try{gameSave('JEUX_LECT_PNAPAS',score,Math.max(1,score))}catch(e){}chFb=`✅ Super ! Chaîne de ${chain.length} mots !`;draw();
+   if(chain.includes(w)){playSfx('bad');chOk=false;chFb='⚠️ Ce mot a déjà été utilisé dans la chaîne !';draw();return}
+   if(normL(w[0])!==needChar){playSfx('bad');chOk=false;chFb=`Le mot doit commencer par la lettre « ${needChar} » (fin de « ${lastW} ») !`;draw();return}
+   chain.push(w);score++;playSfx('ok',2);try{gameSave('JEUX_LECT_PNAPAS',[{ok:1}],3,4)}catch(e){}chOk=true;chFb=`Super ! Chaîne de ${chain.length} mots en bois !`;draw();
   };
   const suggs=CHAINE_BANK.filter(w=>!chain.includes(w)&&normL(w[0])===needChar).slice(0,3);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')tryWord(inp.value)});
-  body.replaceChildren(tabs,
-   h('div',{class:'card soft'},
-    h('p',{class:'small muted',style:'margin:0 0 6px'},'Règle DPFC (p. 47) : propose un mot qui commence par la DERNIÈRE lettre du mot précédent (e = é / è acceptés).'),
-    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-weight:800;line-height:1.6'},chain.join(' → ')),
-    h('p',{class:'small',style:'font-weight:800;margin:4px 0'},`Mot actuel : « ${lastW} » → trouve un mot commençant par « ${needChar.toUpperCase()} »`),
-    h('div',{class:'row',style:'gap:8px;align-items:center;margin:6px 0'},inp,h('button',{type:'button',class:'go',onclick:()=>tryWord(inp.value)},'Ajouter')),
-    suggs.length?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},h('span',{class:'small muted'},'Idées :'),...suggs.map(w=>h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.82rem',onclick:()=>tryWord(w)},w))):null,
-    chFb?h('p',{class:'small',style:'font-weight:700;margin:8px 0 0'},chFb):null));
+  const chainNodes=[];
+  chain.forEach((w,i)=>{
+   if(i>0)chainNodes.push(h('span',{style:'font-weight:900;color:var(--orange,#D97706);font-size:1.1rem'},'→'));
+   chainNodes.push(h('span',{class:'zg-wood-tile',style:'height:36px;font-size:.95rem;padding:0 11px;border-radius:10px'},w));
+  });
+  body.replaceChildren(scene,tabs,
+   h('div',{class:'zg-stage'},
+    h('p',{class:'small muted',style:'margin:0 0 8px;font-weight:700'},'Règle DPFC (p. 47) : propose un mot qui commence par la DERNIÈRE lettre du mot précédent (e = é / è acceptés).'),
+    h('div',{style:'display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px;border-radius:14px;background:var(--surface-2,#FFFDF7);border:1.5px solid var(--line);margin:8px 0'},...chainNodes),
+    h('p',{class:'small',style:'font-weight:900;margin:6px 0'},`Mot actuel : « ${lastW} » → trouve un mot commençant par « ${needChar.toUpperCase()} »`),
+    h('div',{class:'row',style:'gap:8px;align-items:center;margin:8px 0'},inp,h('button',{type:'button',class:'go',onclick:()=>tryWord(inp.value)},'Ajouter')),
+    suggs.length?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center'},h('span',{class:'small muted',style:'font-weight:700'},'Idées :'),...suggs.map(w=>h('button',{type:'button',class:'zg-wood-key',style:'padding:5px 11px;font-size:.84rem',onclick:()=>tryWord(w)},w))):null,
+    zgFb(chOk,chFb)));
  };
  draw();
 }

@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v89';
+const CACHE_NAME = 'cap6-offline-v90';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -20,6 +20,12 @@ const IMAGE_ASSETS = [
   "./croquis/feuilles.jpg",
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
+  "./croquis/jeux/boss_arena.jpg",
+  "./croquis/jeux/defi_jour.jpg",
+  "./croquis/jeux/detective_zeze.jpg",
+  "./croquis/jeux/marche_adjame.jpg",
+  "./croquis/jeux/mot_mystere.jpg",
+  "./croquis/jeux/zeze_dash.jpg",
   "./croquis/mais.jpg",
   "./croquis/oiseau.jpg",
   "./croquis/panthere.jpg",
