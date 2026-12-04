@@ -3969,8 +3969,55 @@ function gameCard(){const n=gamePool().length;const best=bestGame();return h('se
 
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
 function gameOverlay(id,title,intro){const old=document.getElementById(id);if(old)old.remove();const ov=document.createElement('div');ov.id=id;ov.className='gameOv';
- ov.innerHTML=`<style>.gameOv{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(12px,env(safe-area-inset-top,12px)) max(12px,env(safe-area-inset-right,12px)) max(20px,env(safe-area-inset-bottom,20px)) max(12px,env(safe-area-inset-left,12px))}.gameOv .in{max-width:720px;margin:0 auto;width:100%}.gameOv .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.gameOv button{font:inherit;cursor:pointer;min-height:40px}.gameOv .cl{background:transparent;border:1px solid var(--green,#0D7A4D);color:var(--green,#0D7A4D);border-radius:10px;padding:6px 12px}.gameOv .go{background:var(--green,#0D7A4D);color:#fff;border:0;border-radius:10px;padding:10px 16px}.gameOv .end{margin-top:12px;padding:12px;border-radius:12px;background:var(--good-soft,#DDF3E6)}.gameOv .big{font-size:clamp(1.08rem,3.4vw,1.3rem);font-weight:800;margin:8px 0}</style>
- <div class="in"><div class="bar"><b style="font-size:1.15rem">${title}</b><button class="cl" data-close>Fermer</button></div><p class="small muted">${intro}</p><div class="gbody"></div></div>`;
+ ov.innerHTML=`<style>
+  @keyframes zgPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes zgShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  @keyframes zgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .gameOv{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at top right,rgba(245,158,11,.10),transparent 42%),radial-gradient(circle at bottom left,rgba(13,122,77,.10),transparent 45%),var(--bg,#fff);color:var(--ink,#111);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(26px,env(safe-area-inset-bottom,26px)) max(14px,env(safe-area-inset-left,14px))}
+  .gameOv .in{max-width:740px;margin:0 auto;width:100%}
+  .gameOv .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:10px 14px;border-radius:18px;background:var(--surface,#fff);border:1.5px solid var(--line,rgba(0,0,0,.1));box-shadow:0 6px 20px rgba(0,0,0,.07)}
+  .gameOv .bar b{font-size:clamp(1.02rem,3vw,1.22rem);font-weight:900;letter-spacing:-.01em}
+  .gameOv .gintro{margin:0 4px 12px;font-size:.88rem;line-height:1.4;opacity:.85}
+  .gameOv button{font:inherit;cursor:pointer;min-height:42px;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}
+  .gameOv button:active:not(:disabled){transform:translateY(2px)}
+  .gameOv .cl{background:var(--surface,#fff);border:1.5px solid var(--line,rgba(0,0,0,.16));color:var(--ink,#13251B);border-radius:13px;padding:8px 14px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+  .gameOv .cl:hover:not(:disabled){border-color:var(--green,#0D7A4D)}
+  .gameOv .cl[data-close]{background:var(--surface-2,#F8FAFC);border-color:var(--line);color:var(--ink);font-weight:800;border-radius:12px;padding:7px 14px;box-shadow:none}
+  .gameOv .go{background:linear-gradient(135deg,#0D7A4D,#15803D);color:#fff;border:0;border-radius:14px;padding:11px 18px;font-weight:800;box-shadow:0 4px 0 #085233}
+  .gameOv .end{margin-top:12px;padding:14px;border-radius:16px;background:var(--good-soft,#DDF3E6)}
+  .gameOv .big{font-size:clamp(1.08rem,3.4vw,1.3rem);font-weight:800;margin:8px 0}
+  .zg-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 13px;border-radius:16px;background:var(--surface,#fff);border:1.5px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.06);margin-bottom:12px}
+  .zg-stage{background:var(--surface,#fff);border:1.5px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.09);animation:zgPop .24s ease both}
+  .zg-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-weight:800;font-size:.98rem;box-shadow:0 4px 0 rgba(0,0,0,.10)}
+  .zg-opt:hover:not(:disabled){border-color:var(--orange,#F59E0B);transform:translateY(-1px)}
+  .zg-opt .zg-let{flex:0 0 30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--line);font-weight:900;font-size:.85rem}
+  .zg-opt.ok{border-color:#0D7A4D!important;background:#DCFCE7!important;color:#064E3B!important;box-shadow:0 4px 0 #0D7A4D!important}
+  .zg-opt.ok .zg-let{background:#0D7A4D;color:#fff}
+  .zg-opt.ko{border-color:#DC2626!important;background:#FEE2E2!important;color:#7F1D1D!important;box-shadow:0 4px 0 #DC2626!important;animation:zgShake .32s}
+  .zg-opt.ko .zg-let{background:#DC2626;color:#fff}
+  .zg-fb{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:11px 13px;border-radius:14px;border-left:5px solid #0D7A4D;background:var(--surface-2,#FFFDF7);color:var(--ink);font-size:.9rem;font-weight:700;line-height:1.4;animation:zgPop .2s ease}
+  .zg-fb.bad{border-left-color:#DC2626}
+  .zg-bar-wrap{height:12px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;box-shadow:inset 0 2px 4px rgba(0,0,0,.15)}
+  .zg-bar-fill{height:100%;border-radius:99px;transition:width .35s cubic-bezier(.22,1,.36,1);background-image:linear-gradient(180deg,rgba(255,255,255,.32),transparent)}
+  .zg-dossier{position:relative;border-radius:18px;padding:18px 16px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2px solid var(--line);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.07);margin:10px 0 14px;text-align:center}
+  .zg-stamp{flex:1;padding:14px 12px;border-radius:15px;border:none;font-size:1.05rem;font-weight:900;letter-spacing:.02em;color:#fff}
+  .zg-stamp.trap{background:linear-gradient(180deg,#EF4444,#B91C1C);box-shadow:0 5px 0 #7F1D1D}
+  .zg-stamp.true{background:linear-gradient(180deg,#16A34A,#0D7A4D);box-shadow:0 5px 0 #064E3B}
+  .zg-arena{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:14px;border-radius:18px;background:radial-gradient(circle at 50% 20%,rgba(245,158,11,.18),rgba(15,23,42,.88));color:#fff;border:2px solid rgba(255,255,255,.14);margin-bottom:12px}
+  .zg-boss-ico{font-size:2.9rem;display:inline-block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:zgFloat 2.4s ease-in-out infinite}
+  .zg-hit{animation:zgShake .35s}
+  .zg-awning{height:18px;border-radius:14px 14px 4px 4px;background:repeating-linear-gradient(90deg,#EA580C 0 22px,#FFF7ED 22px 44px);border:1.5px solid rgba(0,0,0,.15);margin-bottom:10px;box-shadow:0 4px 8px rgba(0,0,0,.12)}
+  .zg-bill{border-radius:11px;padding:9px 6px;border:2px solid rgba(255,255,255,.45);color:#fff;font-weight:900;font-size:.86rem;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .zg-bill small{font-size:.62rem;opacity:.88;letter-spacing:.06em}
+  .zg-coin{border-radius:999px;aspect-ratio:1/1;max-height:58px;margin:0 auto;width:58px;border:3px solid rgba(255,255,255,.65);color:#1E293B;font-weight:900;font-size:.8rem;box-shadow:0 4px 0 rgba(0,0,0,.22),inset 0 2px 5px rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .zg-key{padding:9px 0;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2,#FFFDF7);color:var(--ink);font-weight:900;font-size:.95rem;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+  .zg-key.hit{background:#0D7A4D;color:#fff;border-color:#0D7A4D;box-shadow:0 2px 0 #064E3B}
+  .zg-key.miss{opacity:.32;box-shadow:none;transform:translateY(2px)}
+  .zg-tile{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:44px;border-radius:11px;border:2px solid var(--line);background:var(--surface-2,#FFFDF7);color:var(--ink);font-weight:900;font-size:1.25rem;box-shadow:0 3px 0 rgba(0,0,0,.10)}
+  .zg-hero{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#F97316,#EA580C 55%,#0D7A4D);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(234,88,12,.25);margin-bottom:12px}
+  .zg-hero:hover{filter:brightness(1.04)}
+ </style>
+ <div class="in"><div class="bar"><b>${title}</b><button class="cl" data-close>✕ Quitter</button></div><p class="gintro">${intro}</p><div class="gbody"></div></div>`;
  document.body.appendChild(ov);ov.querySelector('[data-close]').onclick=()=>{if(ov._stop)ov._stop();ov.remove();render()};return ov}
 function gameRecord(key,val,better){let best=null;try{best=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}const rec=best==null||better(val,best);if(rec)try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}return{rec,best}}
 async function gameSave(lecon,reps,secs,xpPer){const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-'+lecon.toLowerCase()+'-'+Date.now().toString(36),{date:today(),lecon,score,total:reps.length,duree:secs,xp:score*xpPer,reponses:reps,ts:Date.now()})}catch(e){}}
@@ -4575,66 +4622,100 @@ function zezePickQ(subjFilter){
  return{p:it[0],a:it[1][0],opts:it[1].slice().sort(()=>Math.random()-.5),e:it[2]||''};
 }
 
+function zgZeze(sz,mood){
+ const s=document.createElement('span');
+ s.style.cssText='display:inline-flex;align-items:center;justify-content:center;flex-shrink:0';
+ try{s.innerHTML=zezeSVG(sz||42,'',mood||'')}catch(e){s.textContent='🐘'}
+ return s;
+}
+function zgFb(isOk,txt){
+ if(!txt)return null;
+ return h('div',{class:'zg-fb'+(isOk?'':' bad')},zgZeze(38,isOk?'happy':'sad'),h('div',null,txt));
+}
+const ZG_LETS=['A','B','C','D'];
+
 function openZezeDash(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions !');
+ const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions.');
  const body=ov.querySelector('.gbody');
- let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,fbTxt='',fbCol='',tNext=null,t0=Date.now();
+ let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
  try{best=+(localStorage.getItem('cap6:zezeDashBest')||0)}catch(e){}
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const draw=()=>{
   const isBoss=(step>0&&(step+1)%5===0);
   const mult=combo>=6?3:combo>=3?2:1;
-  const pct=Math.min(92,8+(step%5)*21);
+  const pct=Math.min(84,6+(step%5)*19);
   if(hearts<=0){
    if(pts>best){best=pts;try{localStorage.setItem('cap6:zezeDashBest',String(best))}catch(e){}}
    const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));
    gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    if(pts>=100){playSfx('win');burstConfetti(50)}
-   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:2.8rem'},pts>=120?'🏆🐘':'🐘🥭'),
-    h('h3',null,`Course terminée : ${pts} pts !`),
-    h('p',{class:'small'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
-    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
-     h('button',{type:'button',class:'btn orange small',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(ov._stop)ov._stop();ov.remove();render()}},'Fermer'))));
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+    h('div',{style:'margin-bottom:8px'},zgZeze(82,pts>=100?'happy':'')),
+    h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Course terminée : ${pts} pts !`),
+    h('p',{class:'small',style:'font-weight:700'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
+    h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
+     h('button',{type:'button',class:'go',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'cl',onclick:()=>{if(ov._stop)ov._stop();ov.remove();render()}},'Quitter'))));
    return;
   }
-  const track=h('div',{style:'position:relative;height:66px;border-radius:14px;background:linear-gradient(180deg,#BAE6FD 0%,#FEF3C7 62%,#86EFAC 62%,#15803D 100%);border:2px solid var(--line);overflow:hidden;margin-bottom:10px'},
-   h('div',{style:`position:absolute;bottom:8px;left:${pct}%;transition:left .35s ease;font-size:2rem;transform:scaleX(-1)`},mult>=2?'🔥🐘':'🐘'),
-   h('div',{style:'position:absolute;bottom:10px;right:12px;font-size:1.7rem'},isBoss?'👑🎁':'🥭'),
-   h('div',{style:'position:absolute;top:4px;left:10px;font-size:.78rem;font-weight:800;color:#0F172A'},isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`));
+  const scenery=document.createElement('div');
+  scenery.style.cssText='position:relative;height:112px;border-radius:18px;overflow:hidden;border:2px solid var(--line);margin-bottom:12px;box-shadow:0 8px 20px rgba(0,0,0,.14)';
+  scenery.innerHTML=`<svg viewBox="0 0 600 112" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+   <defs>
+    <linearGradient id="zdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${isBoss?'#4C1D95':'#0284C7'}"/><stop offset="65%" stop-color="${isBoss?'#F59E0B':'#FDE68A'}"/></linearGradient>
+    <linearGradient id="zdGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22C55E"/><stop offset="100%" stop-color="#15803D"/></linearGradient>
+   </defs>
+   <rect width="600" height="112" fill="url(#zdSky)"/>
+   <circle cx="515" cy="28" r="18" fill="#FEF08A" opacity=".9"/>
+   <path d="M0 78 Q120 48 250 72 T600 66 L600 112 L0 112 Z" fill="#16A34A" opacity=".55"/>
+   <g fill="#14532D" opacity=".75"><rect x="92" y="54" width="4" height="22"/><ellipse cx="94" cy="52" rx="18" ry="6"/><rect x="330" y="50" width="4" height="26"/><ellipse cx="332" cy="48" rx="22" ry="7"/></g>
+   <rect y="76" width="600" height="36" fill="url(#zdGr)"/>
+   <rect y="84" width="600" height="20" fill="#D97706" opacity=".82"/>
+   <line x1="12" y1="94" x2="588" y2="94" stroke="#FEF3C7" stroke-width="2" stroke-dasharray="14 12" opacity=".75"/>
+  </svg>`;
+  const runner=h('div',{style:`position:absolute;bottom:10px;left:${pct}%;transition:left .42s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))`},
+   mult>=2?h('span',{style:'font-size:1.3rem;margin-right:-6px'},'🔥'):null,
+   zgZeze(50,mult>=2?'happy':''));
+  const goal=h('div',{style:'position:absolute;bottom:14px;right:14px;font-size:2rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))'},isBoss?'👑🎁':'🥭');
+  const banner=h('div',{style:'position:absolute;top:8px;left:10px;padding:3px 10px;border-radius:99px;background:rgba(15,23,42,.68);color:#fff;font-size:.76rem;font-weight:800;backdrop-filter:blur(4px)'},
+   isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`);
+  scenery.append(banner,runner,goal);
+
   body.replaceChildren(
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+   h('div',{class:'zg-hud'},
     h('span',{class:'pill bad'},'❤️'.repeat(hearts)+'🖤'.repeat(3-hearts)),
-    h('span',{class:'pill warn'},`🥭 ${mangues} · 🔥 ×${mult}`),
-    h('span',{class:'pill good num'},`${pts} pts`)),
-   track,
-   h('div',{class:'card soft'},
-    h('p',{style:'font-weight:800;font-size:1.03rem;margin:0 0 10px'},cur.p),
-    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
-     ...cur.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
-      if(locked)return;locked=true;step++;
-      if(op===cur.a){
-       combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;
-       playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
-       fbCol='#0D7A4D';fbTxt=`✅ +${gain} pts ! ${cur.e}`;
-       tNext=setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},950);
-      }else{
-       hearts--;combo=0;playSfx('bad');
-       fbCol='#B91C1C';fbTxt=`❌ Oups ! Bonne réponse : ${cur.a} — ${cur.e}`;
-       tNext=setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},1900);
-      }
-      draw();
-     }},op))),
-    fbTxt?h('p',{class:'small',style:`font-weight:700;color:${fbCol};margin:10px 0 0`},fbTxt):null));
+    h('span',{class:'pill warn'},`🥭 ${mangues} · ⚡ ×${mult}`),
+    h('span',{class:'pill good num'},`🏆 ${pts} pts`)),
+   scenery,
+   h('div',{class:'zg-stage'},
+    h('p',{style:'font-weight:900;font-size:1.08rem;line-height:1.4;margin:0 0 12px'},cur.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:9px'},
+     ...cur.opts.map((op,i)=>{
+      const cls='zg-opt'+(picked!==null?(op===cur.a?' ok':(op===picked?' ko':'')):'');
+      return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
+       if(locked)return;locked=true;picked=op;step++;
+       if(op===cur.a){
+        combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;fbOk=true;
+        playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
+        fbTxt=`Bravo ! +${gain} pts. ${cur.e}`;
+        tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1050);
+       }else{
+        hearts--;combo=0;fbOk=false;playSfx('bad');
+        fbTxt=`Bonne réponse : ${cur.a}. ${cur.e}`;
+        tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1950);
+       }
+       draw();
+      }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
+     })),
+    zgFb(fbOk,fbTxt)));
  };
  draw();
 }
 
 function openDetectiveZeze(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('detectiveZezeOv','🕵️‍♂️ Détective Zézé : Chasse aux Pièges !','Démasque les pièges en 12 secondes ! Clique 🚨 PIÈGE ! si l’affirmation est fausse, ou ✅ VRAI ! si elle est exacte.');
+ const ov=gameOverlay('detectiveZezeOv','🕵️‍♂️ Détective Zézé : Chasse aux Pièges !','Inspecte chaque dossier en 12 secondes : tamponne 🚨 PIÈGE ! si l’affirmation est fausse, ou ✅ VRAI ! si elle est exacte.');
  const body=ov.querySelector('.gbody');
  const CASES=[
   ['Les fillettes étaient tout surprises.',false,'PIÈGE ! Devant un adjectif féminin pluriel commençant par une consonne, on écrit « toutes surprises ».'],
@@ -4659,22 +4740,29 @@ function openDetectiveZeze(){
   ['Le VIH/SIDA ne se transmet jamais par une poignée de main ni par un repas partagé.',true,'VRAI ! Il se transmet par le sang contaminé, les rapports non protégés et de la mère à l’enfant.']
  ];
  const deck=CASES.slice().sort(()=>Math.random()-.5).slice(0,10);
- let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,tNext=null,best=0,locked=false,fb='',closed=false,t0=Date.now();
+ let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,tNext=null,best=0,locked=false,fb='',fbOk=true,closed=false,t0=Date.now();
  try{best=+(localStorage.getItem('cap6:detectiveZezeBest')||0)}catch(e){}
  const stopT=()=>{if(tm){clearInterval(tm);tm=null}if(tNext){clearTimeout(tNext);tNext=null}};
  ov._stop=()=>{closed=true;stopT()};
  const startT=()=>{
   stopT();if(closed)return;sec=12;
-  tm=setInterval(()=>{if(closed){stopT();return}sec--;const el=document.getElementById('detSec');if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;if(sec<=0){stopT();answer(null)}},1000);
+  tm=setInterval(()=>{
+   if(closed){stopT();return}
+   sec--;
+   const el=document.getElementById('detSec'),bar=document.getElementById('detBar');
+   if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;
+   if(bar){bar.style.width=`${Math.max(0,sec/12*100)}%`;bar.style.background=sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}
+   if(sec<=0){stopT();answer(null)}
+  },1000);
  };
  const answer=(choice)=>{
   if(locked||closed)return;locked=true;stopT();
   const c=deck[idx];
-  const ok=(choice===c[1]);
-  if(ok){combo++;score++;const g=10*Math.min(4,1+Math.floor(combo/2));pts+=g;playSfx('ok',combo);fb=`✅ Bien vu Détective ! +${g} pts — ${c[2]}`}
-  else{combo=0;playSfx('bad');fb=(choice===null?'⏰ Temps écoulé ! ':'❌ Piégé ! ')+c[2]}
+  const ok=(choice===c[1]);fbOk=ok;
+  if(ok){combo++;score++;const g=10*Math.min(4,1+Math.floor(combo/2));pts+=g;playSfx('ok',combo);floatPop(`🕵️ +${g} pts !`);fb=`Bien vu Détective ! +${g} pts — ${c[2]}`}
+  else{combo=0;playSfx('bad');fb=(choice===null?'Temps écoulé ! ':'Piégé ! ')+c[2]}
   draw(true);
-  tNext=setTimeout(()=>{if(closed)return;idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1850);
+  tNext=setTimeout(()=>{if(closed)return;idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1950);
  };
  const draw=(showingFb)=>{
   if(closed)return;
@@ -4685,34 +4773,39 @@ function openDetectiveZeze(){
    gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5);
    const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
    if(score>=7){playSfx('win');burstConfetti(50)}
-   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:2.7rem'},'🕵️‍♂️🐘'),
-    h('h3',null,`${rank}`),
-    h('p',{style:'font-weight:800;font-size:1.1rem'},`${score} / ${deck.length} pièges démasqués · ${pts} pts`),
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+    h('div',{style:'margin-bottom:8px'},zgZeze(82,score>=7?'happy':'')),
+    h('h3',{style:'margin:4px 0;font-size:1.3rem'},rank),
+    h('p',{style:'font-weight:900;font-size:1.12rem'},`${score} / ${deck.length} pièges démasqués · ${pts} pts`),
     h('p',{class:'small muted'},`🏆 Meilleur score : ${best} pts`),
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{stopT();ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête')));
+    h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{stopT();ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête')));
    return;
   }
   const c=deck[idx];
   body.replaceChildren(
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
-    h('span',{class:'pill info'},`Affaire ${idx+1}/${deck.length}`),
+   h('div',{class:'zg-hud'},
+    h('span',{class:'pill info'},`📁 Dossier ${idx+1}/${deck.length}`),
     h('span',{id:'detSec',class:'pill warn num'},`⏱️ ${sec} s`),
-    h('span',{class:'pill good num'},`${pts} pts · 🔥${combo}`)),
-   h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:2rem;margin-bottom:4px'},'🕵️‍♂️🔍'),
-    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2px solid var(--line);border-radius:14px;padding:16px;font-size:1.1rem;font-weight:800;line-height:1.45;margin:8px 0'},'« ',c[0],' »'),
-    !showingFb?h('div',{class:'row',style:'justify-content:center;gap:12px;margin-top:12px'},
-     h('button',{type:'button',style:'flex:1;padding:13px;border-radius:14px;border:none;background:#DC2626;color:#FFF;font-size:1.05rem;font-weight:900;cursor:pointer',onclick:()=>answer(false)},'🚨 PIÈGE ! (Faux)'),
-     h('button',{type:'button',style:'flex:1;padding:13px;border-radius:14px;border:none;background:#0D7A4D;color:#FFF;font-size:1.05rem;font-weight:900;cursor:pointer',onclick:()=>answer(true)},'✅ VRAI !')):null,
-    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0;text-align:left'},fb):null));
+    h('span',{class:'pill good num'},`${pts} pts · 🔥×${Math.min(4,1+Math.floor(combo/2))}`)),
+   h('div',{class:'zg-stage'},
+    h('div',{class:'zg-bar-wrap',style:'margin-bottom:12px'},
+     h('div',{id:'detBar',class:'zg-bar-fill',style:`width:${Math.max(0,sec/12*100)}%;background:${sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}`})),
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:4px'},
+     h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.08em'},`DOSSIER #0${idx+1} · VÉRIFICATION`),
+     h('span',{style:'font-size:1.25rem'},'🕵️‍♂️🔍')),
+    h('div',{class:'zg-dossier'},
+     h('div',{style:'font-size:1.12rem;font-weight:900;line-height:1.45'},'« ',c[0],' »')),
+    !showingFb?h('div',{class:'row',style:'gap:12px'},
+     h('button',{type:'button',class:'zg-stamp trap',onclick:()=>answer(false)},'🚨 PIÈGE !'),
+     h('button',{type:'button',class:'zg-stamp true',onclick:()=>answer(true)},'✅ VRAI !')):null,
+    zgFb(fbOk,fb)));
  };
  draw(false);startT();
 }
 
 function openZezeBossArena(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeBossOv',`⚔️ Arène des Boss avec Zézé (${curClasse()})`,'Choisis un Boss, réponds juste pour lancer les Super Attaques de Zézé (−25 PV · Coup Critique −35 PV) et collectionne les 4 médailles !');
+ const ov=gameOverlay('zezeBossOv',`⚔️ Arène des Boss avec Zézé (${curClasse()})`,'Choisis un Boss, enchaîne les bonnes réponses pour lancer des Super Attaques (−25 PV · Coup Critique −35 PV) et remporte les 4 médailles !');
  const body=ov.querySelector('.gbody');
  const BOSSES=[
   {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:'Boss Mathématiques · Calculs, mesures & problèmes'},
@@ -4722,64 +4815,76 @@ function openZezeBossArena(){
  ];
  const loadMedals=()=>{try{const a=LS.get('cap6:zezeBosses');return Array.isArray(a)?a:[]}catch(e){return[]}};
  const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set('cap6:zezeBosses',a)}catch(e){}}};
- let boss=null,zHp=100,bHp=100,streak=0,cur=null,fb='',locked=false,tNext=null,t0=Date.now();
+ let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now();
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
- const hpBar=(lab,val,col)=>h('div',{style:'flex:1;min-width:130px'},
-  h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
-  h('div',{style:'height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px'},
-   h('div',{style:`height:100%;width:${Math.max(0,val)}%;background:${col};transition:width .35s`})));
+ const hpBar=(lab,val,col)=>h('div',{style:'width:100%'},
+  h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between;color:#F8FAFC;margin-bottom:4px'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
+  h('div',{class:'zg-bar-wrap',style:'background:rgba(255,255,255,.18)'},
+   h('div',{class:'zg-bar-fill',style:`width:${Math.max(0,val)}%;background:${col}`})));
  const draw=()=>{
   const medals=loadMedals();
   if(!boss){
    body.replaceChildren(
-    h('p',{class:'small',style:'font-weight:800;margin:0 0 8px'},`🏅 Médailles de Boss gagnées : ${medals.length} / 4 ${medals.length===4?'· 👑 GRAND MAÎTRE DE LA SAVANE !':''}`),
-    h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px'},
-     ...BOSSES.map(b=>h('button',{type:'button',class:'card soft',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:12px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(b.id);fb='';locked=false;playSfx('combo');draw()}},
-      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-       h('span',{style:'font-size:2rem'},b.ico),
+    h('div',{class:'zg-hud'},
+     h('span',{style:'font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`),
+     medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill info'},'Choisis ton adversaire')),
+    h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px'},
+     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(b.id);picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
+      h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
+       h('span',{style:'font-size:2.4rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))'},b.ico),
        medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
-      h('b',{style:`display:block;margin-top:4px;color:${b.col}`},b.nom),
-      h('div',{class:'small muted'},b.desc)))));
+      h('b',{style:`display:block;font-size:1.08rem;color:${b.col}`},b.nom),
+      h('div',{class:'small muted',style:'margin-top:3px'},b.desc)))));
    return;
   }
   if(bHp<=0||zHp<=0){
    const win=bHp<=0;
    if(win){saveMedal(boss.id);gameSave('ZEZE_BOSS',[{ok:1},{ok:1},{ok:1},{ok:1}],Math.max(1,Math.round((Date.now()-t0)/1000)),8);playSfx('win');burstConfetti(60)}
    else playSfx('bad');
-   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:3rem'},win?'🏆🐘':'💪🐘'),
-    h('h3',null,win?`VICTOIRE ! ${boss.nom} est vaincu !`:`${boss.nom} a résisté cette fois !`),
-    h('p',{class:'small'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
-    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
-     h('button',{type:'button',class:'btn orange small',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
-     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(boss.id);fb='';locked=false;draw()}},'🔁 Revanche'))));
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+    h('div',{style:'margin-bottom:8px'},zgZeze(84,win?'happy':'sad')),
+    h('h3',{style:'margin:4px 0;font-size:1.35rem'},win?`VICTOIRE ! ${boss.nom} est vaincu !`:`${boss.nom} a résisté cette fois !`),
+    h('p',{class:'small',style:'font-weight:700'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
+    h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
+     h('button',{type:'button',class:'go',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
+     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(boss.id);picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'))));
    return;
   }
   body.replaceChildren(
-   h('div',{class:'row',style:'gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'},
-    hpBar('🐘 Zézé',zHp,'#0D7A4D'),
-    hpBar(`${boss.ico} ${boss.nom}`,bHp,boss.col)),
-   h('div',{class:'card soft'},
-    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
+   h('div',{class:'zg-arena'},
+    h('div',{class:hitSide==='z'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
+     zgZeze(62,hitSide==='z'?'sad':streak>=2?'happy':''),
+     hpBar('🐘 Zézé',zHp,'#22C55E')),
+    h('div',{style:'text-align:center'},
+     h('div',{style:'font-weight:900;font-size:1.15rem;color:#FBBF24'},'VS'),
+     h('span',{class:'pill warn',style:'font-size:.72rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −35':'⚡ −25 PV')),
+    h('div',{class:hitSide==='b'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
+     h('span',{class:'zg-boss-ico'},boss.ico),
+     hpBar(boss.nom,bHp,boss.col))),
+   h('div',{class:'zg-stage'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:8px'},
      h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−35 PV) !':'⚡ Attaque normale (−25 PV)'),
-     h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.8rem',onclick:()=>{if(tNext){clearTimeout(tNext);tNext=null}boss=null;draw()}},'← Boss')),
-    h('p',{style:'font-weight:800;font-size:1.03rem;margin:4px 0 10px'},cur.p),
-    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
-     ...cur.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
-      if(locked)return;locked=true;
-      if(op===cur.a){
-       const dmg=streak>=2?35:25;streak++;bHp-=dmg;playSfx('ok',streak);
-       floatPop(dmg===35?'🔥 COUP CRITIQUE −35 !':'⚡ ATTAQUE −25 !');
-       fb=`✅ Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
-       tNext=setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1050);
-      }else{
-       streak=0;zHp-=20;playSfx('bad');
-       fb=`💥 ${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a} — ${cur.e}`;
-       tNext=setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1950);
-      }
-      draw();
-     }},op))),
-    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+     h('button',{type:'button',class:'cl',style:'padding:4px 10px;font-size:.82rem;min-height:32px',onclick:()=>{if(tNext){clearTimeout(tNext);tNext=null}boss=null;draw()}},'← Boss')),
+    h('p',{style:'font-weight:900;font-size:1.06rem;line-height:1.4;margin:4px 0 12px'},cur.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:9px'},
+     ...cur.opts.map((op,i)=>{
+      const cls='zg-opt'+(picked!==null?(op===cur.a?' ok':(op===picked?' ko':'')):'');
+      return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
+       if(locked)return;locked=true;picked=op;
+       if(op===cur.a){
+        const dmg=streak>=2?35:25;streak++;bHp-=dmg;hitSide='b';fbOk=true;playSfx('ok',streak);
+        floatPop(dmg===35?'🔥 COUP CRITIQUE −35 !':'⚡ ATTAQUE −25 !');
+        fb=`Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
+        tNext=setTimeout(()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()},1100);
+       }else{
+        streak=0;zHp-=20;hitSide='z';fbOk=false;playSfx('bad');
+        fb=`${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a}. ${cur.e}`;
+        tNext=setTimeout(()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()},2000);
+       }
+       draw();
+      }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
+     })),
+    zgFb(fbOk,fb)));
  };
  draw();
 }
@@ -4788,12 +4893,11 @@ function openZezeBossArena(){
 function openDefiJourZeze(){
  markArcadePlay();playSfx('tap');
  const dayKey=today(),cl=curClasse();
- const ov=gameOverlay('defiJourZezeOv',`🎯 Défi du Jour de Zézé (${cl})`,'5 questions spéciales du jour (Maths, Français, Sciences, H-Géo & Piège) · Ouvre le Coffre du Jour 🎁 et fais grandir ta série 🔥 !');
+ const ov=gameOverlay('defiJourZezeOv',`🎯 Défi du Jour de Zézé (${cl})`,'5 questions spéciales du jour (Maths, Français, Sciences, H-Géo) · Ouvre le Coffre du Jour 🎁 et fais grandir ta série 🔥 !');
  const body=ov.querySelector('.gbody');
  const doneKey='cap6:zezeDailyDone:'+dayKey+':'+cl;
  let streak=0,lastDay='',already=null;
  try{streak=+(localStorage.getItem('cap6:zezeDailyStreak')||0);lastDay=localStorage.getItem('cap6:zezeDailyLast')||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
- // Deterministic 5-question mix for today
  const seedStr=dayKey+'-'+cl+'-zeze';
  let sd=2166136261;for(let i=0;i<seedStr.length;i++){sd^=seedStr.charCodeAt(i);sd=Math.imul(sd,16777619)}
  const rng=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
@@ -4814,19 +4918,19 @@ function openDefiJourZeze(){
   return{tag:subj.toUpperCase(),p:it[0],a:it[1][0],opts,e:it[2]||''};
  };
  const qs=['maths','fr','sci','hg','maths'].map(pickDet);
- let idx=0,okCnt=0,res=[],locked=false,fb='',tNext=null,t0=Date.now(),replay=false;
+ let idx=0,okCnt=0,res=[],locked=false,picked=null,fb='',fbOk=true,tNext=null,t0=Date.now(),replay=false;
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const drawDone=(score,dots,isNew)=>{
   const shareTxt=`🐘 Cap Sixième · Défi du Jour (${dayKey}, ${cl}) : ${score}/5 ${dots.join('')} · 🔥 Série ${streak} j !`;
-  body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-   h('div',{style:'font-size:3rem'},score>=4?'🎁🏆🐘':'🎁🐘'),
-   h('h3',null,isNew?'Coffre du Jour débloqué !':`Défi du ${dayKey} déjà accompli !`),
-   h('div',{style:'font-size:1.5rem;letter-spacing:4px;margin:8px 0'},dots.join(' ')),
-   h('p',{style:'font-weight:800;font-size:1.1rem;margin:4px 0'},`Score : ${score} / 5 · 🔥 Série : ${streak} jour${streak>1?'s':''}`),
+  body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+   h('div',{style:'margin-bottom:6px'},zgZeze(84,score>=4?'happy':'')),
+   h('h3',{style:'margin:4px 0;font-size:1.35rem'},isNew?'🎁 Coffre du Jour débloqué !':`Défi du ${dayKey} déjà accompli !`),
+   h('div',{style:'font-size:1.6rem;letter-spacing:5px;margin:10px 0'},dots.join(' ')),
+   h('p',{style:'font-weight:900;font-size:1.12rem;margin:4px 0'},`Score : ${score} / 5 · 🔥 Série : ${streak} jour${streak>1?'s':''}`),
    h('p',{class:'small muted'},'Reviens demain pour un nouveau Défi du Jour et garder ta flamme 🔥 allumée !'),
-   h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{try{navigator.clipboard.writeText(shareTxt);toast('Résultat copié ! Colle-le dans WhatsApp 🎉')}catch(e){toast(shareTxt)}}},'📋 Copier mon résultat'),
-    h('button',{type:'button',class:'cl',onclick:()=>{replay=true;idx=0;okCnt=0;res=[];locked=false;fb='';t0=Date.now();draw()}},'🔁 S’entraîner encore'))));
+   h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'go',onclick:()=>{try{navigator.clipboard.writeText(shareTxt);toast('Résultat copié ! Colle-le dans WhatsApp 🎉')}catch(e){toast(shareTxt)}}},'📋 Copier mon résultat'),
+    h('button',{type:'button',class:'cl',onclick:()=>{replay=true;idx=0;okCnt=0;res=[];picked=null;locked=false;fb='';t0=Date.now();draw()}},'🔁 S’entraîner encore'))));
  };
  const draw=()=>{
   if(already&&!replay){drawDone(already.score,already.dots||[],false);return}
@@ -4844,22 +4948,27 @@ function openDefiJourZeze(){
   }
   const q=qs[idx];
   body.replaceChildren(
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
-    h('span',{class:'pill info'},`Défi ${idx+1}/5 · ${q.tag}`),
+   h('div',{class:'zg-hud'},
+    h('span',{class:'pill info'},`🎯 Défi ${idx+1}/5 · ${q.tag}`),
     h('span',{class:'pill warn'},`🔥 Série : ${streak} j`),
-    h('span',{class:'pill good'},res.map(r=>r?'🟩':'🟥').join('')||'⬜')),
-   h('div',{class:'card soft'},
-    h('p',{style:'font-weight:800;font-size:1.05rem;margin:0 0 10px'},q.p),
-    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
-     ...q.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
-      if(locked)return;locked=true;
-      const ok=(op===q.a);res.push(ok);
-      if(ok){okCnt++;playSfx('ok',okCnt);fb=`✅ Bravo ! ${q.e}`}
-      else{playSfx('bad');fb=`❌ Bonne réponse : ${q.a} — ${q.e}`}
-      draw();
-      tNext=setTimeout(()=>{idx++;locked=false;fb='';draw()},ok?1050:1900);
-     }},op))),
-    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+    h('span',{style:'letter-spacing:2px;font-size:.95rem'},[0,1,2,3,4].map(k=>k<res.length?(res[k]?'🟩':'🟥'):(k===idx?'🟨':'⬜')).join(''))),
+   h('div',{class:'zg-stage'},
+    h('div',{class:'zg-bar-wrap',style:'margin-bottom:12px'},
+     h('div',{class:'zg-bar-fill',style:`width:${(idx/5)*100}%;background:linear-gradient(90deg,#F59E0B,#0D7A4D)`})),
+    h('p',{style:'font-weight:900;font-size:1.08rem;line-height:1.4;margin:0 0 12px'},q.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:9px'},
+     ...q.opts.map((op,i)=>{
+      const cls='zg-opt'+(picked!==null?(op===q.a?' ok':(op===picked?' ko':'')):'');
+      return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
+       if(locked)return;locked=true;picked=op;
+       const ok=(op===q.a);fbOk=ok;res.push(ok);
+       if(ok){okCnt++;playSfx('ok',okCnt);fb=`Bravo ! ${q.e}`}
+       else{playSfx('bad');fb=`Bonne réponse : ${q.a}. ${q.e}`}
+       draw();
+       tNext=setTimeout(()=>{idx++;picked=null;locked=false;fb='';draw()},ok?1050:1950);
+      }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
+     })),
+    zgFb(fbOk,fb)));
  };
  draw();
 }
@@ -4867,14 +4976,25 @@ function openDefiJourZeze(){
 function openMarcheZeze(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse();
- const ov=gameOverlay('marcheZezeOv',`💰 Le Marché d’Adjamé avec Zézé (${cl})`,'Aide Zézé le marchand ! Calcule le prix ou la monnaie à rendre et clique sur les billets/pièces FCFA exacts.');
+ const ov=gameOverlay('marcheZezeOv',`💰 Le Marché d’Adjamé avec Zézé (${cl})`,'Zézé tient son étal ! Lis le ticket du client et clique sur les vrais billets et pièces FCFA pour rendre la monnaie exacte.');
  const body=ov.querySelector('.gbody');
  const ARTICLES=[
   {nom:'Mangue sucrée',ico:'🥭',p:100},{nom:'Beignet gbofloto',ico:'🍩',p:50},{nom:'Jus de bissap',ico:'🧃',p:150},
   {nom:'Plat d’alloco',ico:'🍌',p:250},{nom:'Boule d’attiéké',ico:'🍚',p:200},{nom:'Cahier 96 pages',ico:'📓',p:300},
   {nom:'Stylo bleu',ico:'🖊️',p:100},{nom:'Savon',ico:'🧼',p:350},{nom:'Sachet d’arachides',ico:'🥜',p:150},{nom:'Ananas',ico:'🍍',p:500}
  ];
- const COINS=[5000,2000,1000,500,200,100,50,25];
+ const BILLS=[
+  {v:5000,bg:'linear-gradient(135deg,#047857,#10B981)'},
+  {v:2000,bg:'linear-gradient(135deg,#7E22CE,#C026D3)'},
+  {v:1000,bg:'linear-gradient(135deg,#C2410C,#F97316)'},
+  {v:500,bg:'linear-gradient(135deg,#0369A1,#06B6D4)'}
+ ];
+ const COINS=[
+  {v:200,bg:'radial-gradient(circle at 30% 30%,#FEF08A,#D97706 58%,#CBD5E1 62%,#94A3B8)'},
+  {v:100,bg:'radial-gradient(circle at 30% 30%,#FEF08A,#CA8A04)'},
+  {v:50,bg:'radial-gradient(circle at 30% 30%,#F8FAFC,#94A3B8)'},
+  {v:25,bg:'radial-gradient(circle at 30% 30%,#FDE68A,#B45309)'}
+ ];
  const mkOrder=()=>{
   const a=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
   let b=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
@@ -4882,55 +5002,71 @@ function openMarcheZeze(){
   if(cl==='CE1'){
    const total=a.p+b.p;
    const askChange=Math.random()<0.45&&total<1000;
-   if(askChange){const paid=total<=500?500:1000;return{txt:`Un client achète 1 ${a.ico} ${a.nom} (${a.p} F) et 1 ${b.ico} ${b.nom} (${b.p} F). Il donne ${paid} F. Combien dois-tu lui RENDRE ?`,target:paid-total,hint:`Total = ${a.p} + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}}
-   return{txt:`Zézé achète 1 ${a.ico} ${a.nom} (${a.p} F) et 1 ${b.ico} ${b.nom} (${b.p} F). Compose le prix TOTAL à payer :`,target:total,hint:`${a.p} + ${b.p} = ${total} F.`}
+   if(askChange){const paid=total<=500?500:1000;return{items:[{q:1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Total = ${a.p} + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}}
+   return{items:[{q:1,a},{q:1,a:b}],paid:0,mode:'total',target:total,hint:`${a.p} + ${b.p} = ${total} F.`}
   }
   const q1=(cl==='CE2'?2:2+Math.floor(Math.random()*3));
   const total=q1*a.p+b.p;
   const paid=total<=1000?1000:total<=2000?2000:5000;
-  return{txt:`Un client achète ${q1} × ${a.ico} ${a.nom} (${a.p} F pièce) + 1 ${b.ico} ${b.nom} (${b.p} F). Il paie avec un billet de ${paid} F. Rends-lui la monnaie exacte !`,target:paid-total,hint:`Achats = (${q1} × ${a.p}) + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}
+  return{items:[{q:q1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Achats = (${q1} × ${a.p}) + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}
  };
- let step=0,okCnt=0,pts=0,combo=0,sum=0,order=mkOrder(),fb='',locked=false,tNext=null,t0=Date.now();
+ let step=0,okCnt=0,pts=0,combo=0,sum=0,tray=[],order=mkOrder(),fb='',fbOk=true,locked=false,tNext=null,t0=Date.now();
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
+ const addVal=(v)=>{if(locked)return;sum+=v;tray.push(v);playSfx('tap');draw()};
  const draw=()=>{
   if(step>=6){
    const reps=Array.from({length:6},(_,i)=>({ok:i<okCnt?1:0}));
    gameSave('MARCHE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
    if(okCnt>=4){playSfx('win');burstConfetti(55)}
-   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:2.9rem'},okCnt>=5?'🏆🐘💰':'🐘💰'),
-    h('h3',null,okCnt>=5?'Roi / Reine du Marché d’Adjamé !':'Belle journée au marché !'),
-    h('p',{style:'font-weight:800;font-size:1.1rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+    h('div',{style:'margin-bottom:6px'},zgZeze(84,okCnt>=4?'happy':'')),
+    h('h3',{style:'margin:4px 0;font-size:1.35rem'},okCnt>=5?'🏆 Roi / Reine du Marché d’Adjamé !':'💰 Belle journée au marché !'),
+    h('p',{style:'font-weight:900;font-size:1.12rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
+    h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;tray=[];t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
    return;
   }
   body.replaceChildren(
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
-    h('span',{class:'pill info'},`Client ${step+1}/6`),
+   h('div',{class:'zg-hud'},
+    h('span',{class:'pill info'},`🛍️ Client ${step+1}/6`),
     h('span',{class:'pill warn'},`🔥 Série ${combo}`),
-    h('span',{class:'pill good num'},`${pts} pts`)),
-   h('div',{class:'card soft'},
-    h('p',{style:'font-weight:800;font-size:1.02rem;margin:0 0 10px'},order.txt),
-    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2px dashed var(--green,#0D7A4D);border-radius:14px;padding:12px;text-align:center;margin-bottom:10px'},
-     h('div',{class:'small muted'},'Ta caisse actuelle :'),
-     h('div',{style:'font-size:1.55rem;font-weight:900;color:var(--green,#0D7A4D)'},`${sum.toLocaleString('fr-FR')} FCFA`)),
-    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px'},
-     ...COINS.map(v=>h('button',{type:'button',class:'cl',style:`padding:8px 4px;font-weight:800;font-size:.86rem;${v>=500?'background:var(--good-soft,#DDF3E6)':''}`,onclick:()=>{if(locked)return;sum+=v;playSfx('tap');draw()}},`+${v} F`))),
+    h('span',{class:'pill good num'},`💰 ${pts} pts`)),
+   h('div',{class:'zg-stage',style:'padding-top:10px'},
+    h('div',{class:'zg-awning'}),
+    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
+      h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.06em'},'🧾 COMMANDE DU CLIENT'),
+      order.mode==='change'?h('span',{class:'pill warn'},`Donne : ${order.paid.toLocaleString('fr-FR')} F`):h('span',{class:'pill info'},'Calculer le TOTAL')),
+     ...order.items.map(it=>h('div',{class:'row',style:'justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line);font-weight:800'},
+      h('span',null,`${it.q} × ${it.a.ico} ${it.a.nom}`),
+      h('span',null,`${it.a.p} F${it.q>1?' pièce':''}`))),
+     h('div',{style:'margin-top:8px;font-weight:900;color:var(--orange,#D97706)'},
+      order.mode==='change'?`🎯 Rends la monnaie exacte sur ${order.paid.toLocaleString('fr-FR')} FCFA !`:'🎯 Compose le prix TOTAL à payer !')),
+    h('div',{style:'background:linear-gradient(135deg,rgba(13,122,77,.10),rgba(245,158,11,.10));border:2px dashed var(--green,#0D7A4D);border-radius:16px;padding:11px 14px;text-align:center;margin-bottom:12px'},
+     h('div',{class:'small muted',style:'font-weight:700'},'Ta main / caisse actuelle :'),
+     h('div',{style:'font-size:1.7rem;font-weight:900;color:var(--green,#0D7A4D);line-height:1.15'},`${sum.toLocaleString('fr-FR')} FCFA`),
+     tray.length?h('div',{class:'small muted',style:'margin-top:4px'},tray.map(v=>`${v} F`).join(' + ')):null),
+    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px'},
+     ...BILLS.map(b=>h('button',{type:'button',class:'zg-bill',style:`background:${b.bg}`,onclick:()=>addVal(b.v)},
+      h('small',null,'BCEAO'),h('span',null,`${b.v.toLocaleString('fr-FR')} F`)))),
+    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px'},
+     ...COINS.map(c=>h('button',{type:'button',class:'zg-coin',style:`background:${c.bg}`,onclick:()=>addVal(c.v)},
+      h('span',null,`${c.v}`),h('small',{style:'font-size:.62rem'},'FCFA')))),
     h('div',{class:'row',style:'gap:8px'},
-     h('button',{type:'button',class:'btn orange',style:'flex:1',onclick:()=>{
+     h('button',{type:'button',class:'go',style:'flex:1',onclick:()=>{
       if(locked)return;locked=true;step++;
       if(sum===order.target){
-       combo++;okCnt++;const g=20+combo*5;pts+=g;playSfx('ok',combo);floatPop(`💰 +${g} pts !`);
-       fb=`✅ Exact ! ${order.hint}`;
+       combo++;okCnt++;const g=20+combo*5;pts+=g;fbOk=true;playSfx('ok',combo);floatPop(`💰 +${g} pts !`);
+       fb=`Exact ! ${order.hint}`;
       }else{
-       combo=0;playSfx('bad');
-       fb=`❌ Tu as mis ${sum} F au lieu de ${order.target} F. ${order.hint}`;
+       combo=0;fbOk=false;playSfx('bad');
+       fb=`Tu as mis ${sum.toLocaleString('fr-FR')} F au lieu de ${order.target.toLocaleString('fr-FR')} F. ${order.hint}`;
       }
       draw();
-      tNext=setTimeout(()=>{sum=0;order=mkOrder();fb='';locked=false;draw()},sum===order.target?1250:2300);
-     }},'✅ Donner la monnaie'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(locked)return;sum=0;playSfx('tap');draw()}},'🗑️ Vider')),
-    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+      tNext=setTimeout(()=>{sum=0;tray=[];order=mkOrder();fb='';locked=false;draw()},fbOk?1300:2350);
+     }},order.mode==='change'?'✅ Rendre la monnaie':'✅ Payer ce montant'),
+     h('button',{type:'button',class:'cl',onclick:()=>{if(locked||!tray.length)return;sum-=tray.pop();playSfx('tap');draw()}},'↩️'),
+     h('button',{type:'button',class:'cl',onclick:()=>{if(locked)return;sum=0;tray=[];playSfx('tap');draw()}},'🗑️')),
+    zgFb(fbOk,fb)));
  };
  draw();
 }
@@ -4938,7 +5074,7 @@ function openMarcheZeze(){
 function openMotMystereZeze(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse();
- const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché avant que Zézé ne perde ses 6 mangues 🥭 ! Clique sur les lettres ou demande un indice.');
+ const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché du programme avant que Zézé ne perde ses 6 mangues 🥭 !');
  const body=ov.querySelector('.gbody');
  const WORDS=[
   {w:'BANDAMA',cat:'Géographie CI',hint:'Le plus long fleuve entièrement ivoirien.',lv:1},
@@ -4977,11 +5113,11 @@ function openMotMystereZeze(){
    const reps=Array.from({length:deck.length},(_,i)=>({ok:i<okCnt?1:0}));
    gameSave('MOT_MYSTERE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
    if(okCnt>=3){playSfx('win');burstConfetti(55)}
-   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'font-size:2.9rem'},okCnt>=4?'🏆🧩🐘':'🧩🐘'),
-    h('h3',null,`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
-    h('p',{style:'font-weight:800'},`Score : ${pts} pts`),
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer')));
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+    h('div',{style:'margin-bottom:6px'},zgZeze(84,okCnt>=3?'happy':'')),
+    h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
+    h('p',{style:'font-weight:900;font-size:1.1rem'},`Score : ${pts} pts`),
+    h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer')));
    return;
   }
   const cur=deck[idx],target=norm(cur.w);
@@ -4994,23 +5130,31 @@ function openMotMystereZeze(){
    else playSfx('bad');
   }
   body.replaceChildren(
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
-    h('span',{class:'pill info'},`Mot ${idx+1}/${deck.length} · ${cur.cat}`),
+   h('div',{class:'zg-hud'},
+    h('span',{class:'pill info'},`🧩 Mot ${idx+1}/${deck.length} · ${cur.cat}`),
     h('span',{class:'pill warn'},'🥭'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,6-lives))),
     h('span',{class:'pill good num'},`${pts} pts`)),
-   h('div',{class:'card soft',style:'text-align:center'},
-    h('div',{style:'display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 12px'},
-     ...chars.map(ch=>h('span',{style:`display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:42px;border-radius:10px;border:2px solid ${won?'#0D7A4D':lost?'#DC2626':'var(--line)'};background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-weight:900;font-size:1.2rem`},(tried.has(ch)||lost)?ch:'_'))),
-    showHint||won||lost?h('p',{class:'small',style:'font-weight:700;margin:0 0 10px'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:10px;font-size:.84rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
-    !(won||lost)?h('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:5px'},
-     ...ALPHA.map(L=>h('button',{type:'button',class:'cl',disabled:tried.has(L),style:`padding:8px 0;font-weight:800;font-size:.92rem;${tried.has(L)?(target.includes(L)?'background:#0D7A4D;color:#fff;border-color:#0D7A4D':'opacity:.35'):''}`,onclick:()=>{
-      if(tried.has(L)||doneWord)return;
-      tried.add(L);
-      if(target.includes(L))playSfx('ok',1);else{lives--;playSfx('bad')}
-      draw();
-     }},L))):h('div',{style:'margin-top:8px'},
-     h('p',{style:`font-weight:800;color:${won?'#0D7A4D':'#DC2626'}`},won?`✅ Bravo ! Le mot était bien ${cur.w} !`:`❌ Oups ! Le mot caché était : ${cur.w}`),
-     h('button',{type:'button',class:'btn orange small',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))));
+   h('div',{class:'zg-stage',style:'text-align:center'},
+    h('div',{style:'display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:8px'},
+     zgZeze(58,won?'happy':(lost||lives<=2?'sad':'')),
+     h('div',{style:'text-align:left'},
+      h('div',{class:'small muted',style:'font-weight:800'},`CATÉGORIE : ${cur.cat.toUpperCase()}`),
+      h('div',{style:'font-weight:900;font-size:.95rem'},won?'🎉 Zézé danse de joie !':lost?'😢 Les mangues sont tombées...':`${lives} mangue${lives>1?'s':''} restante${lives>1?'s':''}`))),
+    h('div',{style:'display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:12px 0 14px'},
+     ...chars.map(ch=>h('span',{class:'zg-tile',style:won?'border-color:#0D7A4D;color:#0D7A4D':lost?'border-color:#DC2626;color:#DC2626':''},(tried.has(ch)||lost)?ch:''))),
+    showHint||won||lost?h('p',{class:'small',style:'font-weight:800;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface-2,#FFFDF7);border:1px solid var(--line)'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:12px;font-size:.86rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
+    !(won||lost)?h('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:6px'},
+     ...ALPHA.map(L=>{
+      const cls='zg-key'+(tried.has(L)?(target.includes(L)?' hit':' miss'):'');
+      return h('button',{type:'button',class:cls,disabled:tried.has(L),onclick:()=>{
+       if(tried.has(L)||doneWord)return;
+       tried.add(L);
+       if(target.includes(L))playSfx('ok',1);else{lives--;playSfx('bad')}
+       draw();
+      }},L);
+     })):h('div',{style:'margin-top:8px'},
+     zgFb(won,won?`Bravo ! Le mot était bien ${cur.w}.`:`Le mot caché était : ${cur.w}.`),
+     h('button',{type:'button',class:'go',style:'margin-top:12px',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))));
  };
  draw();
 }
@@ -5022,13 +5166,19 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{class:'row',style:'gap:6px;align-items:center'},h('b',null,title),badge?h('span',{class:'pill warn'},badge):null),
    h('div',{class:'small muted'},sub)));
  const flRev=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
+ const heroDaily=h('button',{type:'button',style:'display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#F97316,#EA580C 52%,#0D7A4D);color:#fff;border:0;width:100%;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(234,88,12,.22);margin-bottom:12px',onclick:()=>{markArcadePlay();openDefiJourZeze()}},
+  zgZeze(56,'happy'),
+  h('div',{style:'flex:1;min-width:0'},
+   h('div',{style:'font-size:.75rem;font-weight:900;letter-spacing:.08em;opacity:.92'},dailyDone?`✅ DÉFI DU JOUR ACCOMPLI · 🔥 SÉRIE ${dailyStreak} J`:`🎁 DÉFI DU JOUR · CLASSE ${curClasse()}`),
+   h('div',{style:'font-size:1.08rem;font-weight:900;margin:2px 0'},'Défi Quotidien de Zézé (5 questions)'),
+   h('div',{style:'font-size:.82rem;opacity:.92'},dailyDone?'Coffre ouvert ! Rejoue ou partage ton résultat 📋':'Ouvre le Coffre du Jour 🎁 et fais grandir ta flamme 🔥 !')),
+  h('span',{style:'padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.22);font-weight:900;font-size:.85rem;white-space:nowrap'},dailyDone?'Voir →':'Jouer →'));
  const items=[
-  tile('🎯','var(--orange-soft)','Défi du Jour de Zézé',dailyDone?`✅ Fait aujourd’hui · 🔥 Série ${dailyStreak} j · Coffre ouvert`:`🎁 5 questions du jour · Ouvre le Coffre !${dailyStreak?' · 🔥 '+dailyStreak+' j':''}`,openDefiJourZeze,dailyDone?'✅ Fait':'🎁 Jour'),
-  tile('🐘','var(--orange-soft)','Zézé Dash : Course des Savoirs',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Mode Turbo ×3`:'Course infinie avec Zézé · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top'),
-  tile('🕵️‍♂️','var(--sky-soft)','Détective Zézé : Chasse aux Pièges',detBest?`Record : ${detBest} pts · Démasque les pièges`:'12 s chrono · Démasque les vrais pièges du programme !',openDetectiveZeze,'Top'),
-  tile('⚔️','var(--good-soft)','Arène des Boss avec Zézé',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Coups critiques −35 PV`:'4 Boss (Maths, Français, H-Géo, Sciences) à battre !',openZezeBossArena,'Boss'),
-  tile('💰','var(--warn-soft)','Marché d’Adjamé FCFA',`Rends la monnaie exacte avec les billets FCFA (${curClasse()})`,openMarcheZeze,'FCFA'),
-  tile('🧩','var(--sky-soft)','Mot Mystère de Zézé','Devine le mot caché avant de perdre tes 6 mangues 🥭 !',openMotMystereZeze,'Mots'),
+  tile('🐘','var(--orange-soft)','Zézé Dash : Course Savane',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Turbo ×3`:'Course illustrée · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top'),
+  tile('🕵️‍♂️','var(--sky-soft)','Détective Zézé : Pièges !',detBest?`Record : ${detBest} pts · Dossiers 12 s`:'12 s chrono · Démasque les vrais pièges du programme !',openDetectiveZeze,'Top'),
+  tile('⚔️','var(--good-soft)','Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Coups critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'Boss'),
+  tile('💰','var(--warn-soft)','Marché d’Adjamé FCFA',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'FCFA'),
+  tile('🧩','var(--sky-soft)','Mot Mystère de Zézé','Clavier 3D · Devine le mot avant de perdre tes 6 🥭 !',openMotMystereZeze,'Mots'),
   tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux),
   tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards()),
   tile('👥','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
@@ -5041,8 +5191,9 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau',()=>openOie())
  ].filter(Boolean);
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${items.length} jeux`)),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${items.length+1} jeux`)),
   h('p',{class:'small muted'},'Joue avec Zézé, ouvre le Coffre du Jour, bats les 4 Boss et progresse sans t’en rendre compte !'),
+  heroDaily,
   h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
