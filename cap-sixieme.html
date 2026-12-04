@@ -6032,8 +6032,9 @@ function ficheMaitreCard(){
   h('p',{class:'small muted'},'Choisis une leçon du programme CE2, CM1 ou CM2 : génère en 1 clic une fiche élève prête à photocopier (Page 1) et son corrigé complet (Page 2), avec variante Sujet B anti-triche.'),
   h('div',{class:'grid2'},fld('Leçon du programme','fmLesson',sel),fld('Nombre d’exercices','fmCount',cnt)),
   fld('École / Classe (facultatif)','fmEcole',ec),
-  h('div',{class:'row'},
-   h('button',{type:'button',class:'btn orange',onclick:()=>{try{LS.set('cap6:ecole',ec.value.trim())}catch(e){}openFicheMaitre(sel.value,+cnt.value,ec.value.trim())}},'🖨️ Générer Fiche Élève + Corrigé (PDF)')));
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn orange',onclick:()=>{try{LS.set('cap6:ecole',ec.value.trim())}catch(e){}openFicheMaitre(sel.value,+cnt.value,ec.value.trim())}},'🖨️ Fiche Élève + Corrigé (PDF)'),
+   h('button',{type:'button',class:'btn ghost',onclick:()=>{try{LS.set('cap6:ecole',ec.value.trim())}catch(e){}openFichePrepPnapas(sel.value,ec.value.trim())}},'📋 Fiche Pédagogique PNAPAS (PDF)')));
 }
 const CLASSE_KEY='cap6:classeSuivi';
 function classeList(){try{const l=LS.get(CLASSE_KEY);return Array.isArray(l)?l:[]}catch(e){return[]}}
@@ -7130,7 +7131,8 @@ function aserCard(){
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openAserTest('fr')}},'📖 Test ASER Lecture'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserTest('maths')}},'🔢 Test ASER Maths'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserClasse()}},'📊 Fiche ASER Classe (PDF)')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserClasse()}},'📊 Fiche ASER Classe (PDF)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserGroupes()}},'🎯 Groupes & Remédiation (PDF)')));
 }
 
 /* ===== Fiche de résultats ASER de toute la classe (PDF imprimable — Format officiel DEP/CPPP PNAPAS) ===== */
@@ -7467,11 +7469,275 @@ function pnapasAteliersCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'⚡ Ateliers Quotidiens PNAPAS (CE2–CM2)'),
    h('span',{class:'pill warn'},'Nouveau 2026-2027')),
-  h('p',{class:'small muted'},'Les 3 routines officielles recommandées chaque jour : Calculine 3 min, Tableau syllabique parlant & Remédiation, et Lecture enregistrée au micro.'),
+  h('p',{class:'small muted'},'Les routines officielles chaque jour : Calculine 3 min, Syllabaire parlant, Lecture enregistrée au micro et Dictée vocale corrigée mot par mot.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openCalculine()}},'⚡ Calculine (3 min)'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openSyllabairePnapas('syl')}},'🔤 Syllabaire & Phrases'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureFluide()}},'🎙️ Lecture au micro')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureFluide()}},'🎙️ Lecture au micro'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openDicteeParlante()}},'📝 Dictée parlante')));
+}
+
+/* ===== 1. Dictée parlante & Correction mot par mot (CE2 PNAPAS · CM1 · CM2 CEPE) ===== */
+const DICTEES_VOC=[
+ {cl:'CE2',t:'La coopérative de l’école',pts:['m devant m, b, p (chambre, ensemble)','Accord du verbe au pluriel','Pluriel des noms'],
+  ph:['Les élèves de la classe travaillent ensemble.','Ils rangent les cahiers propres sur la table.','La coopérative scolaire achète de beaux livres.']},
+ {cl:'CE2',t:'Au marché avec Maman',pts:['ç devant o (garçon, leçon)','Homophones son / sont','Accord de l’adjectif'],
+  ph:['Le petit garçon accompagne sa maman au marché.','Les mangues mûres sont dans un grand panier.','Awa range son argent avec beaucoup de soin.']},
+ {cl:'CE2',t:'Protégeons notre forêt',pts:['Phrase impérative','2 verbes qui se suivent (infinitif)','Pluriel en -aux'],
+  ph:['Protégeons les arbres de notre beau village.','Les enfants veulent planter de jeunes plants.','Les animaux vivent heureux dans la forêt verte.']},
+ {cl:'CM1',t:'La rentrée au village',pts:['Imparfait (-ais, -aient)','Homophones a / à et et / est','Accords dans le GN'],
+  ph:['Ce matin, la cour de l’école est très propre.','Les élèves portaient leurs tenues neuves et propres.','Le maître souriait en accueillant chaque enfant à la porte.']},
+ {cl:'CM1',t:'Les merveilles de Côte d’Ivoire',pts:['Majuscules des noms propres','Présent des verbes en -er / -ir','Pluriel des noms'],
+  ph:['La Côte d’Ivoire possède de magnifiques paysages.','Les touristes admirent les montagnes de Man et les plages.','Nous choisissons de protéger la nature pour demain.']},
+ {cl:'CM1',t:'Une bonne alimentation',pts:['Futur simple','Homophones ou / où','Accords sujet-verbe'],
+  ph:['Pour grandir en bonne santé, nous mangerons des fruits frais.','Où achètes-tu le riz ou le manioc pour le repas ?','Les légumes donnent des forces à notre corps.']},
+ {cl:'CM2',t:'En route vers le CEPE',pts:['Passé composé avec être/avoir','Participe passé accordé','Homophones ces / ses'],
+  ph:['Toute l’année, les candidats ont révisé leurs leçons avec sérieux.','Elles sont arrivées tôt devant la salle d’examen.','Koffi vérifie ses stylos avant de commencer ces épreuves.']},
+ {cl:'CM2',t:'La solidarité au quartier',pts:['Infinitif en -er ou participe en -é','Verbes en -cer / -ger','Accords pluriels'],
+  ph:['Les habitants ont décidé de nettoyer les rues du quartier.','Nous lançons un appel pour garder les caniveaux propres.','Les jeunes partagent leurs outils et travaillent dans la joie.']},
+ {cl:'CM2',t:'Le voyage à Yamoussoukro',pts:['Passé simple / imparfait','Homophones on / ont','Orthographe lexicale'],
+  ph:['Les élèves ont visité la grande basilique de Yamoussoukro.','On admirait les immenses colonnes sous le soleil doré.','Tous les enfants rentrèrent fiers de cette belle journée.']}
+];
+function openDicteeParlante(){
+ let cl=curClasse();if(!['CE2','CM1','CM2'].includes(cl))cl='CM2';
+ const ov=gameOverlay('dicteeVocOv','📝 Dictée parlante & Correction automatique','Écoute chaque phrase lentement, écris ta dictée puis corrige-la automatiquement mot par mot.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#dicteeVocOv .dw-ok{background:#DCFCE7;color:#14532D;padding:2px 5px;border-radius:6px;font-weight:700}#dicteeVocOv .dw-err{background:#FEE2E2;color:#991B1B;padding:2px 5px;border-radius:6px;font-weight:700;text-decoration:line-through}#dicteeVocOv .dw-fix{color:#0D7A4D;font-weight:800;margin-left:2px}#dicteeVocOv textarea{width:100%;min-height:110px;font:600 1rem/1.5 inherit;padding:10px 12px;border:2px solid var(--sky);border-radius:12px;box-sizing:border-box}</style>');
+ let idx=0,phIdx=0,readPunct=true,resNode=null;
+ const speakPhrase=(txt)=>{
+  let t=txt;
+  if(readPunct)t=t.replace(/\./g,' , point.').replace(/,/g,' , virgule,').replace(/\?/g,' , point d’interrogation.');
+  try{say(t,0.72)}catch(e){}
+ };
+ const draw=()=>{
+  const list=DICTEES_VOC.filter(d=>d.cl===cl);
+  if(idx>=list.length)idx=0;
+  const d=list[idx];
+  const fullText=d.ph.join(' ');
+  const ta=h('textarea',{placeholder:'Écris ici ce que tu entends (avec majuscules, accents et points)…'});
+  const out=h('div',{style:'margin-top:10px'});
+  const norm=w=>w.replace(/[.,!?;:«»"()]/g,'').trim();
+  const corriger=()=>{
+   const userTxt=ta.value.trim();
+   if(!userTxt){toast('Écris d’abord ta dictée avant de corriger.');return}
+   const refW=fullText.split(/\s+/).filter(Boolean);
+   const usrW=userTxt.split(/\s+/).filter(Boolean);
+   let okCount=0;
+   const frag=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;line-height:1.9;background:#FFFDF7;padding:12px;border-radius:12px;border:1.5px solid var(--line)'});
+   refW.forEach((rw,i)=>{
+    const uw=usrW[i]||'___';
+    const good=norm(rw).toLowerCase()===norm(uw).toLowerCase()&&norm(rw)===norm(uw);
+    const caseOnly=!good&&norm(rw).toLowerCase()===norm(uw).toLowerCase();
+    if(good){okCount++;frag.append(h('span',{class:'dw-ok'},rw))}
+    else if(caseOnly){okCount+=0.5;frag.append(h('span',null,h('span',{class:'dw-err'},uw),h('span',{class:'dw-fix'},`(${rw})`))) }
+    else{frag.append(h('span',null,h('span',{class:'dw-err'},uw),h('span',{class:'dw-fix'},`→ ${rw}`)))}
+   });
+   const note=Math.max(0,Math.min(10,Math.round((okCount/refW.length)*10)));
+   try{gameSave('DICTEE_VOC',note,10)}catch(e){}
+   if(note>=8){playSfx('win');burstConfetti(45)}else if(note>=5)playSfx('ok',1);else playSfx('bad');
+   out.replaceChildren(
+    h('div',{class:'card soft'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+      h('b',{style:'font-size:1.1rem'},`🎯 Note : ${note} / 10`),
+      h('span',{class:'pill '+(note>=8?'good':note>=5?'warn':'bad')},note>=8?'🏆 Excellent !':note>=5?'🌟 Bien !':'🌱 À revoir')),
+     h('p',{class:'small muted',style:'margin:6px 0'},'Vert = mot exact · Rouge barré → correction attendue :'),
+     frag,
+     h('div',{class:'small',style:'margin-top:8px'},h('b',null,'📌 Points d’orthographe travaillés : '),d.pts.join(' · '))));
+  };
+  body.replaceChildren(
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+    ...['CE2','CM1','CM2'].map(c=>h('button',{type:'button',class:cl===c?'go':'cl',onclick:()=>{cl=c;idx=0;phIdx=0;draw()}},c)),
+    h('span',{style:'flex:1'}),
+    ...list.map((it,i)=>h('button',{type:'button',class:i===idx?'go':'cl',style:'padding:5px 10px;font-size:.82rem',onclick:()=>{idx=i;phIdx=0;draw()}},`Dictée ${i+1}`))),
+   h('div',{class:'card soft',style:'margin-bottom:8px'},
+    h('b',null,`📖 ${d.cl} · ${d.t}`),
+    h('p',{class:'small muted',style:'margin:4px 0 8px'},`Phrase ${phIdx+1} / ${d.ph.length} · Clique sur « Écouter la phrase » puis écris tranquillement.`),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'go',onclick:()=>speakPhrase(d.ph[phIdx])},`🔊 Écouter phrase ${phIdx+1}/${d.ph.length}`),
+     h('button',{type:'button',class:'cl',onclick:()=>{phIdx=(phIdx+1)%d.ph.length;speakPhrase(d.ph[phIdx]);draw()}},'▶️ Phrase suivante'),
+     h('button',{type:'button',class:'cl',onclick:()=>speakPhrase(fullText)},'🔊 Tout lire'),
+     h('button',{type:'button',class:'cl',onclick:()=>{readPunct=!readPunct;toast(readPunct?'Ponctuation lue à voix haute':'Ponctuation silencieuse');draw()}},readPunct?'🔔 Ponctuation : OUI':'🔕 Ponctuation : NON'))),
+   ta,
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
+    h('button',{type:'button',class:'go',onclick:corriger},'✅ Corriger ma dictée'),
+    h('button',{type:'button',class:'cl',onclick:()=>{out.replaceChildren(h('div',{class:'card soft'},h('b',null,'👁️ Texte de référence :'),h('p',{style:'margin:6px 0 0;line-height:1.6'},fullText)))}},'👁️ Voir le modèle')),
+   out);
+ };
+ draw();
+}
+
+/* ===== 2. Générateur de Fiche Pédagogique du Maître — Format officiel PNAPAS (PDF imprimable) ===== */
+function openFichePrepPnapas(lessonId, ecole){
+ const l=LBY[lessonId]||CE2_LESSONS[0];
+ if(!l){toast('Sélectionne d’abord une leçon.');return}
+ const cl=String(l.id||'').startsWith('CE2_')?'CE2':String(l.id||'').startsWith('CM1_')?'CM1':'CM2';
+ const discMap={maths:'Mathématiques',fr:'Français',sci:'Sciences et Technologie',hg:'Histoire-Géographie',histoire:'Histoire',geo:'Géographie',edhc:'EDHC'};
+ const disc=discMap[l.m]||'Enseignement Primaire';
+ const isPnapas=(cl==='CE2'&&(l.m==='maths'||l.m==='fr'));
+ const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const pts=(Array.isArray(l.cours)&&l.cours.length)?l.cours:['Notions clés du programme officiel MENAET.'];
+ const evals=[];
+ if(Array.isArray(l.q)&&l.q.length){l.q.slice(0,3).forEach(it=>evals.push({q:it[0],a:it[1][0],e:it[2]||''}))}
+ else{const R=newRng();for(let k=0;k<8&&evals.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(q&&!evals.some(x=>x.q===q.p))evals.push({q:q.p,a:String(q.at!=null&&q.at!==''?q.at:q.a),e:q.e||''})}}
+ const routine=l.m==='maths'?'La Calculine (3 min) : bande numérique, calcul rapide horizontal et calcul mental.':'Routine de lecture (3 min) : bande de lecture, syllabaire ou lecture fluide à voix haute.';
+ const sit=`Dans la classe de ${cl} de l’${ecole||'EPP du quartier'}, les élèves doivent résoudre une situation concrète de la vie courante portant sur « ${l.t.replace(/^(CE2|CM1) · /,'')} ». Ils décident d’observer, manipuler et appliquer la règle pour réussir l’activité.`;
+ const pov=document.createElement('div');
+ pov.id='prepPnapasOverlay';
+ pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
+ pov.innerHTML=`<style>@media print{body>*:not(#prepPnapasOverlay){display:none!important}#prepPnapasOverlay{position:static!important;padding:0!important}.no-pr{display:none!important}}#prepPnapasOverlay table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}#prepPnapasOverlay th,#prepPnapasOverlay td{border:1px solid #222;padding:6px 8px;vertical-align:top}#prepPnapasOverlay th{background:#EAF1E8;font-weight:800}</style>
+  <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+   <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer / Enregistrer en PDF</button>
+   <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;font-weight:700;cursor:pointer">✕ Fermer</button>
+  </div>
+  <div style="max-width:840px;margin:0 auto">
+   <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;gap:12px;flex-wrap:wrap">
+    <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / DPFC ${isPnapas?'· RÉFORME PNAPAS':''}</div><h2 style="margin:3px 0;font-size:17px">FICHE PÉDAGOGIQUE DE PRÉPARATION DE LEÇON</h2></div>
+    <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(ecole||'........................')}</div><div><b>Classe :</b> ${cl} · <b>Date :</b> ${today()}</div><div><b>Durée :</b> 40 min · <b>Discipline :</b> ${disc}</div></div>
+   </div>
+   <p style="font-size:13px;margin:6px 0"><b>TITRE DE LA LEÇON :</b> ${escH(l.t)}</p>
+   <p style="font-size:12px;margin:4px 0"><b>Matériel didactique :</b> Tableau, ardoises, craies, manuel officiel ${cl}${isPnapas?' (PNAPAS)':''}, cahiers d’exercices.</p>
+   <table><thead><tr><th style="width:28%">HABILETÉS</th><th>CONTENUS</th></tr></thead><tbody>
+    <tr><td><b>Identifier / Connaître</b></td><td>${escH(pts[0])}</td></tr>
+    <tr><td><b>Appliquer / Traiter</b></td><td>${escH(pts[1]||pts[0])}</td></tr>
+   </tbody></table>
+   <div style="border:1px solid #222;padding:8px 10px;background:#FAFAFA;font-size:12px;margin:8px 0"><b>SITUATION D’APPRENTISSAGE :</b><br>${escH(sit)}</div>
+   <table><thead><tr><th style="width:18%">ÉTAPES</th><th style="width:42%">ACTIVITÉS DE L’ENSEIGNANT(E)</th><th style="width:14%">STRATÉGIES</th><th style="width:26%">ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>
+    <tr><td><b>1. PRÉSENTATION</b><br>(5 min)</td><td>• <b>Routine :</b> ${escH(routine)}<br>• Fait lire et expliquer la situation d’apprentissage.</td><td>Travail collectif · PLM (ardoises)</td><td>Exécutent la routine, écoutent la situation et relèvent les données utiles.</td></tr>
+    <tr><td><b>2. DÉVELOPPEMENT</b><br><i>Modèle explicite PNAPAS</i><br>(25 min)</td><td>• <b>JE FAIS (Modelage) :</b> Explique clairement la notion au tableau à voix haute :<br>— ${pts.map(p=>escH(p)).join('<br>— ')}<br>• <b>NOUS FAISONS (Pratique guidée) :</b> Résout 1 exemple pas à pas avec toute la classe.<br>• <b>TU FAIS (Pratique autonome) :</b> Propose un exercice court sur les ardoises et circule pour le feed-back correctif.</td><td>Travail collectif → Travail de groupe → Travail individuel</td><td>Observent, répètent la démarche avec le maître, puis appliquent seuls sur les ardoises et corrigent leurs erreurs.</td></tr>
+    <tr><td><b>3. ÉVALUATION</b><br>(10 min)</td><td>Fait traiter individuellement dans le cahier les exercices ci-dessous :<br>${evals.map((ev,i)=>`<b>${i+1}.</b> ${escH(ev.q)}`).join('<br>')}</td><td>Travail individuel</td><td>Traitent les exercices dans les cahiers d’exercices et participent à la correction collective.</td></tr>
+   </tbody></table>
+   <div style="border:1px dashed #333;padding:7px 10px;font-size:11.5px;margin-top:8px"><b>CORRIGÉ RAPIDE DU MAÎTRE :</b> ${evals.map((ev,i)=>`(${i+1}) ${escH(ev.a)}`).join(' · ')}</div>
+   <div style="display:flex;justify-content:space-between;margin-top:22px;font-size:12px;gap:12px;flex-wrap:wrap">
+    <div><b>L’Enseignant(e)</b><br><br>______________________</div>
+    <div><b>Visa du Directeur</b><br><br>______________________</div>
+    <div><b>Observations CPPP / Inspecteur</b><br><br>______________________</div>
+   </div>
+  </div>`;
+ document.body.appendChild(pov);
+ pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
+}
+
+/* ===== 3. Regroupement automatique ASER & Fiches de Remédiation par groupe (PDF) ===== */
+function openAserGroupes(){
+ const data=aserClasseLoad();
+ const ov=gameOverlay('aserGrpOv','🎯 Groupes de Remédiation ASER (PNAPAS)','Répartition automatique de ta classe en 3 groupes de niveau + fiches d’exercices ciblées imprimables en PDF.');
+ const body=ov.querySelector('.gbody');
+ const grpFr=[
+  {id:'G1',nom:'Groupe 1 — Débutant & Lettre',niv:['Débutant','Lettre'],col:'#B91C1C',act:'Bande de lecture, reconnaissance des voyelles/consonnes et syllabes simples (ma, li, po, tu, fa, re).',ex:['Entoure les voyelles : a · m · i · p · o · t · u · l','Lis les syllabes : ma · pa · li · ro · tu · fa · bi · so','Relie chaque lettre au mot qui commence pareil : m → mangue · p → pain · l → livre']},
+  {id:'G2',nom:'Groupe 2 — Mot & Paragraphe',niv:['Mot','Paragraphe'],col:'#B45309',act:'Tableau phonético-syllabique (ph, gn, ch, ou, oi, on, an), décodage rapide de mots et lecture fluide de paragraphes.',ex:['Forme 4 mots avec les syllabes : pha-re, a-gneau, mar-ché, é-co-le','Lis à voix haute en 1 minute : « Awa range ses cahiers propres dans son sac avant d’aller à l’école. »','Sépare les syllabes : village (vi/lla/ge), calendrier, bibliothèque']},
+  {id:'G3',nom:'Groupe 3 — Histoire & Compréhension',niv:['Histoire','Compréhension'],col:'#15803D',act:'Triangle des phrases (Sujet-Verbe-Complément), Corriger l’erreur (accords) et questions de compréhension fine.',ex:['Corrige les erreurs : « Ces garçons est beaux. » / « Les mangues sont vert. »','Construis 2 phrases complètes avec : (Les élèves / préparent / le jardin scolaire).','Lis un texte court et réponds : Qui ? Où ? Que se passe-t-il ? Pourquoi ?']}
+ ];
+ const grpMa=[
+  {id:'G1',nom:'Groupe 1 — Débutant & 1 chiffre',niv:['Débutant','1 chiffre'],col:'#B91C1C',act:'Reconnaissance des nombres de 0 à 99, bande numérique par bonds de +1/+2/+5 et additions simples.',ex:['Complète la bande : 12 → 14 → ___ → 18 → ___','Calcule : 7 + 5 = ___ · 9 + 6 = ___ · 14 − 4 = ___','Range du plus petit au plus grand : 45 · 19 · 8 · 32']},
+  {id:'G2',nom:'Groupe 2 — 2 chiffres & Soustraction',niv:['2 chiffres','Soustraction'],col:'#B45309',act:'Tableau de numération (u, d, c, m), additions et soustractions avec retenue, petits problèmes additifs.',ex:['Pose et calcule : 348 + 275 = ___ et 524 − 168 = ___','Décompose : 4 508 = ___ + ___ + ___','Problème : Koffi a 850 F et achète un cahier à 475 F. Combien lui reste-t-il ?']},
+  {id:'G3',nom:'Groupe 3 — Division & Approfondissement',niv:['Division'],col:'#15803D',act:'Division à 1 chiffre au diviseur avec reste, découverte des fractions et tableaux de proportionnalité.',ex:['Partage 47 mangues entre 6 enfants : quotient = ___ , reste = ___','Colorie 3/4 d’une bande de 4 carreaux et écris le numérateur et le dénominateur.','3 cahiers coûtent 750 F. Combien coûtent 9 cahiers ?']}
+ ];
+ let mode='fr';
+ const printGroupes=()=>{
+  const grps=mode==='fr'?grpFr:grpMa;
+  const field=mode==='fr'?'fr':'maths';
+  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const blocks=grps.map(g=>{
+   const els=data.eleves.filter(e=>g.niv.includes(e[field]));
+   return `<div style="border:1.5px solid #222;border-radius:8px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid">
+    <h3 style="margin:0 0 4px;font-size:14px">${escH(g.nom)} (${els.length} élève${els.length>1?'s':''})</h3>
+    <p style="font-size:11.5px;margin:3px 0"><b>Élèves du groupe :</b> ${els.length?els.map(e=>escH(e.nom)).join(', '):'<i>Aucun élève saisi dans ce groupe (fiche prête à utiliser)</i>'}</p>
+    <p style="font-size:11.5px;margin:4px 0"><b>Objectif de remédiation PNAPAS :</b> ${escH(g.act)}</p>
+    <div style="font-size:12px;margin-top:6px"><b>Exercices ciblés pour ce groupe :</b><ol style="margin:4px 0 0 18px;padding:0">${g.ex.map(x=>`<li style="margin:3px 0">${escH(x)}</li>`).join('')}</ol></div>
+   </div>`;
+  }).join('');
+  const pov=document.createElement('div');
+  pov.id='aserGrpPrint';
+  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
+  pov.innerHTML=`<style>@media print{body>*:not(#aserGrpPrint){display:none!important}#aserGrpPrint{position:static!important;padding:0!important}.no-pr{display:none!important}}</style>
+   <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer les Fiches Groupes (PDF)</button>
+    <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;font-weight:700;cursor:pointer">✕ Fermer</button>
+   </div>
+   <div style="max-width:820px;margin:0 auto">
+    <h2 style="margin:0 0 4px;font-size:17px">REGROUPEMENT ASER & FICHES DE REMÉDIATION — ${mode==='fr'?'LECTURE':'MATHÉMATIQUES'} (PNAPAS)</h2>
+    <p style="font-size:12px;margin:0 0 12px"><b>École :</b> ${escH(data.ecole||'...............')} · <b>Classe :</b> ${escH(data.classe||curClasse())} · <b>Date :</b> ${today()}</p>
+    ${blocks}
+   </div>`;
+  document.body.appendChild(pov);
+  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
+ };
+ const draw=()=>{
+  const grps=mode==='fr'?grpFr:grpMa;
+  const field=mode==='fr'?'fr':'maths';
+  body.replaceChildren(
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-bottom:10px'},
+    h('button',{type:'button',class:mode==='fr'?'go':'cl',onclick:()=>{mode='fr';draw()}},'📖 Groupes Lecture'),
+    h('button',{type:'button',class:mode==='maths'?'go':'cl',onclick:()=>{mode='maths';draw()}},'🔢 Groupes Maths'),
+    h('button',{type:'button',class:'go',onclick:printGroupes},'🖨️ Imprimer Fiches Remédiation (PDF)'),
+    h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();openAserClasse()}},'✏️ Saisir / Modifier les élèves')),
+   !data.eleves.length?h('p',{class:'small muted'},'Astuce : saisis d’abord tes élèves dans « Fiche ASER Classe » pour voir leurs noms répartis automatiquement. Tu peux déjà imprimer les 3 fiches modèles ci-dessous !'):null,
+   ...grps.map(g=>{
+    const els=data.eleves.filter(e=>g.niv.includes(e[field]));
+    return h('div',{class:'card soft',style:`border-left:4px solid ${g.col};margin-bottom:8px`},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+      h('b',{style:`color:${g.col}`},g.nom),
+      h('span',{class:'pill info'},`${els.length} élève${els.length>1?'s':''}`)),
+     els.length?h('p',{class:'small',style:'margin:4px 0'},h('b',null,'Élèves : '),els.map(e=>e.nom).join(', ')):null,
+     h('p',{class:'small muted',style:'margin:4px 0'},g.act));
+   }));
+ };
+ draw();
+}
+
+/* ===== 4. Plan de Révision Quotidien & Compte à rebours (CEPE / Fin de trimestre) ===== */
+const planRevKey=()=>'cap6:planRev:'+(KID||'');
+function planRevLoad(){
+ try{const d=LS.get(planRevKey());if(d&&typeof d==='object')return d}catch(e){}
+ return {targetDate:'',days:{}};
+}
+function planRevSave(d){try{LS.set(planRevKey(),d)}catch(e){}}
+function planRevisionCard(){
+ const st=stats(),d=planRevLoad(),td=today();
+ const cl=curClasse();
+ const defTarget=()=>{const now=new Date(),y=now.getMonth()>=6?now.getFullYear()+1:now.getFullYear();return `${y}-06-09`};
+ const tgt=d.targetDate||defTarget();
+ const daysLeft=Math.max(0,Math.ceil((new Date(tgt+'T08:00:00')-new Date())/86400000));
+ const dayDone=d.days[td]||{c:false,l:false,v:false};
+ const doneCount=(dayDone.c?1:0)+(dayDone.l?1:0)+(dayDone.v?1:0);
+ // Trouver la leçon prioritaire la plus faible ou adaptée à la classe
+ const weakId=Object.keys(st.by).filter(k=>st.by[k].n>=1&&acc(st.by[k])<0.85&&LBY[k]).sort((a,b)=>acc(st.by[a])-acc(st.by[b]))[0];
+ const fallbackL=cl==='CE2'?CE2_LESSONS[0]:cl==='CM1'?CM1_LESSONS[0]:MATHS[0];
+ const prioL=(weakId&&LBY[weakId])||fallbackL;
+ const mark=(k)=>{
+  const cur=planRevLoad();if(!cur.days)cur.days={};if(!cur.days[td])cur.days[td]={c:false,l:false,v:false};
+  cur.days[td][k]=true;planRevSave(cur);
+  const cnt=(cur.days[td].c?1:0)+(cur.days[td].l?1:0)+(cur.days[td].v?1:0);
+  if(cnt===3){playSfx('win');burstConfetti(45);toast('🎉 Plan du jour 100 % terminé ! Bravo !')}
+  render();
+ };
+ // Mini-calendrier 7 derniers jours
+ const last7=[];
+ for(let i=6;i>=0;i--){
+  const dt=new Date(Date.now()-i*86400000);
+  const k=dt.toISOString().slice(0,10);
+  const dd=d.days[k]||{};
+  const n=(dd.c?1:0)+(dd.l?1:0)+(dd.v?1:0);
+  last7.push({k,lbl:['D','L','M','M','J','V','S'][dt.getDay()],n,isTd:k===td});
+ }
+ const dateIn=h('input',{type:'date',value:tgt,style:'font:inherit;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;max-width:155px',onchange:e=>{const cur=planRevLoad();cur.targetDate=e.target.value;planRevSave(cur);render()}});
+ const mkStep=(done,icon,title,sub,btnLab,onGo)=>h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
+  h('div',{style:'flex:1;min-width:150px'},
+   h('b',{class:'small'},`${done?'✅':'⬜'} ${icon} ${title}`),
+   h('div',{class:'small muted'},sub)),
+  h('button',{type:'button',class:'btn small '+(done?'ghost':'orange'),onclick:onGo},done?'Refaire':btnLab));
+ return h('section',{class:'card',style:'border:2px solid var(--green)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+   h('h3',null,'📅 Mon Plan de Révision du Jour (15 min)'),
+   h('span',{class:'pill '+(doneCount===3?'good':'info')},`J−${daysLeft} · ${doneCount}/3 missions`)),
+  h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px'},
+   h('span',{class:'small muted'},'Objectif (Examen / Trimestre) :'),dateIn,
+   h('div',{style:'display:flex;gap:4px;margin-left:auto'},last7.map(x=>
+    h('span',{title:x.k,style:`display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:.75rem;font-weight:800;border:${x.isTd?'2px solid var(--orange)':'1px solid var(--line)'};background:${x.n===3?'#15803D':x.n>0?'#FEF08A':'#F3F4F6'};color:${x.n===3?'#FFF':'#13251B'}`},x.lbl)))),
+  h('div',{class:'list'},
+   mkStep(dayDone.c,'⚡','Échauffement Calculine (3 min)','Bande numérique, calcul rapide et calcul mental.','▶ Lancer',()=>{mark('c');openCalculine()}),
+   mkStep(dayDone.l,'🎯',`Leçon prioritaire : ${prioL.t.slice(0,42)}`,weakId?'Détectée comme ta notion à renforcer en priorité.':'Leçon clé de ton niveau '+cl+'.','▶ Pratiquer',()=>{mark('l');startPractice(prioL.id)}),
+   mkStep(dayDone.v,'🎙️','Lecture au micro ou Dictée (5 min)','Choisis entre lecture fluide enregistrée ou dictée parlante.','▶ Dictée',()=>{mark('v');openDicteeParlante()})));
 }
 
 /* ===== Message vocal du Parent / Maître (MediaRecorder 100 % hors-ligne) ===== */
@@ -8994,6 +9260,7 @@ const ATELIERS=[
  ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','45 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
  ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute (Micro)','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
  ['fr','PNAPAS_LECT','🔤','Syllabaire & Phrases PNAPAS','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
+ ['fr','DICTEE_VOC','📝','Dictée parlante (CE2–CM2)','Écoute phrase par phrase et corrige tes fautes mot par mot.',()=>openDicteeParlante()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
  ['fr','ACCORDS','🔗','Atelier des accords','Le nom commande, les mots s’accordent.',()=>openAccords()],
@@ -9971,7 +10238,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
  }else if(tab==='entrainer'){
-  addSafe(pnapasAteliersCard,practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
+  addSafe(planRevisionCard,pnapasAteliersCard,practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
  }else if(tab==='cepe'){
   const lc=S.entr.filter(e=>e.lecon==='CEPEX').sort((x,y)=>(y.ts||0)-(x.ts||0));
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
