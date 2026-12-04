@@ -4543,7 +4543,243 @@ function openVraiFaux(){
  iv=setInterval(()=>{left--;tPill.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
  document.body.appendChild(ov);
 }
-function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0);vfBest=+(localStorage.getItem('cap6:vfBest')||0)}catch(e){}
+/* ===== v86 : 3 Jeux Signature Zézé ultra-addictifs (CE1–CM2) : Zézé Dash, Détective Zézé & Arène des Boss ===== */
+function zezePickQ(subjFilter){
+ const cl=curClasse();
+ let pool=[];
+ if(cl==='CE1'&&typeof CE1_LESSONS!=='undefined')pool=CE1_LESSONS;
+ else if(cl==='CE2'&&typeof CE2_LESSONS!=='undefined')pool=CE2_LESSONS;
+ else if(cl==='CM1'&&typeof CM1_LESSONS!=='undefined')pool=CM1_LESSONS;
+ else pool=[...FR,...SCI,...HG,...EDHC];
+ if(subjFilter){
+  const map={maths:['maths'],fr:['fr'],hg:['hg','histoire','geo','edhc'],sci:['sci','sciences']};
+  const okM=map[subjFilter]||[subjFilter];
+  const filt=pool.filter(l=>okM.includes(l.m));
+  if(filt.length)pool=filt;
+ }
+ if(subjFilter==='maths'&&(cl==='CM2'||cl==='6e')){
+  const R=newRng(),keys=['M1','M2','M4','M10','M13','M14','M16','FD','PP'].filter(k=>typeof G[k]==='function');
+  for(let t=0;t<12;t++){
+   const q=G[keys[Math.floor(Math.random()*keys.length)]](R);
+   if(q&&q.type==='qcm'&&q.ch&&q.ch.length>=2)return{p:q.p.replace(/<[^>]+>/g,''),a:q.a,opts:q.ch.slice().sort(()=>Math.random()-.5),e:q.e||''};
+   if(q&&q.type==='num'&&Number.isFinite(q.a)){
+    const v=q.a,u=q.u?' '+q.u:'',d1=Math.max(0,+(v+(v>10?Math.round(v*0.1)+1:1)).toFixed(2)),d2=Math.max(0,+(v-(v>10?Math.round(v*0.1)+1:1)).toFixed(2));
+    const good=nf(v)+u,o1=nf(d1)+u,o2=(d2===v?nf(v+2):nf(d2))+u;
+    if(new Set([good,o1,o2]).size===3)return{p:q.p.replace(/<[^>]+>/g,''),a:good,opts:[good,o1,o2].sort(()=>Math.random()-.5),e:q.e||''};
+   }
+  }
+ }
+ const withQ=pool.filter(l=>Array.isArray(l.q)&&l.q.length);
+ const L=withQ[Math.floor(Math.random()*withQ.length)]||CE2_LESSONS[0];
+ const it=L.q[Math.floor(Math.random()*L.q.length)];
+ return{p:it[0],a:it[1][0],opts:it[1].slice().sort(()=>Math.random()-.5),e:it[2]||''};
+}
+
+function openZezeDash(){
+ markArcadePlay();playSfx('tap');
+ const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions !');
+ const body=ov.querySelector('.gbody');
+ let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,fbTxt='',fbCol='';
+ try{best=+(localStorage.getItem('cap6:zezeDashBest')||0)}catch(e){}
+ const draw=()=>{
+  const isBoss=(step>0&&(step+1)%5===0);
+  const mult=combo>=6?3:combo>=3?2:1;
+  const pct=Math.min(92,8+(step%5)*21);
+  if(hearts<=0){
+   if(pts>best){best=pts;try{localStorage.setItem('cap6:zezeDashBest',String(best))}catch(e){}}
+   try{gameSave('ZEZE_DASH',mangues,Math.max(1,step))}catch(e){}
+   if(pts>=100){playSfx('win');burstConfetti(50)}
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2.8rem'},pts>=120?'🏆🐘':'🐘🥭'),
+    h('h3',null,`Course terminée : ${pts} pts !`),
+    h('p',{class:'small'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
+    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;cur=zezePickQ();fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'cl',onclick:()=>ov.remove()},'Fermer'))));
+   return;
+  }
+  const track=h('div',{style:'position:relative;height:66px;border-radius:14px;background:linear-gradient(180deg,#BAE6FD 0%,#FEF3C7 62%,#86EFAC 62%,#15803D 100%);border:2px solid var(--line);overflow:hidden;margin-bottom:10px'},
+   h('div',{style:`position:absolute;bottom:8px;left:${pct}%;transition:left .35s ease;font-size:2rem;transform:scaleX(-1)`},mult>=2?'🔥🐘':'🐘'),
+   h('div',{style:'position:absolute;bottom:10px;right:12px;font-size:1.7rem'},isBoss?'👑🎁':'🥭'),
+   h('div',{style:'position:absolute;top:4px;left:10px;font-size:.78rem;font-weight:800;color:#0F172A'},isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`));
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+    h('span',{class:'pill bad'},'❤️'.repeat(hearts)+'🖤'.repeat(3-hearts)),
+    h('span',{class:'pill warn'},`🥭 ${mangues} · 🔥 ×${mult}`),
+    h('span',{class:'pill good num'},`${pts} pts`)),
+   track,
+   h('div',{class:'card soft'},
+    h('p',{style:'font-weight:800;font-size:1.03rem;margin:0 0 10px'},cur.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+     ...cur.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
+      if(locked)return;locked=true;step++;
+      if(op===cur.a){
+       combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;
+       playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
+       fbCol='#0D7A4D';fbTxt=`✅ +${gain} pts ! ${cur.e}`;
+       setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},950);
+      }else{
+       hearts--;combo=0;playSfx('bad');
+       fbCol='#B91C1C';fbTxt=`❌ Oups ! Bonne réponse : ${cur.a} — ${cur.e}`;
+       setTimeout(()=>{cur=zezePickQ();locked=false;fbTxt='';draw()},1900);
+      }
+      draw();
+     }},op))),
+    fbTxt?h('p',{class:'small',style:`font-weight:700;color:${fbCol};margin:10px 0 0`},fbTxt):null));
+ };
+ draw();
+}
+
+function openDetectiveZeze(){
+ markArcadePlay();playSfx('tap');
+ const ov=gameOverlay('detectiveZezeOv','🕵️‍♂️ Détective Zézé : Chasse aux Pièges !','Démasque les pièges en 12 secondes ! Clique 🚨 PIÈGE ! si l’affirmation est fausse, ou ✅ VRAI ! si elle est exacte.');
+ const body=ov.querySelector('.gbody');
+ const CASES=[
+  ['Les fillettes étaient tout surprises.',false,'PIÈGE ! Devant un adjectif féminin pluriel commençant par une consonne, on écrit « toutes surprises ».'],
+  ['Un marchand a vendu 40 sacs de riz et il lui en reste 25. Il en avait donc 15 au départ.',false,'PIÈGE « vendu » ! Au départ il avait 40 + 25 = 65 sacs (et non 40 − 25).'],
+  ['La Côte d’Ivoire a obtenu son indépendance le 7 août 1960.',true,'VRAI ! Le 7 août 1960, proclamée par Félix Houphouët-Boigny.'],
+  ['Sur une montre, la petite aiguille indique les minutes.',false,'PIÈGE ! La PETITE aiguille indique les heures, la GRANDE aiguille indique les minutes.'],
+  ['52 − 18 = 46.',false,'PIÈGE de retenue ! 52 − 18 = 34 (on ne fait pas 8 − 2 dans la colonne des unités).'],
+  ['Le Bandama est le plus long fleuve entièrement ivoirien.',true,'VRAI ! Les 4 grands fleuves sont Cavally, Sassandra, Bandama et Comoé.'],
+  ['Devant les lettres m, b et p, on écrit presque toujours m au lieu de n (chambre, lampe).',true,'VRAI ! Sauf rares exceptions comme bonbon, bonbonne, embonpoint.'],
+  ['Pour construire le squelette d’un pavé droit, il faut 12 bâtonnets de même longueur.',false,'PIÈGE ! C’est le CUBE qui a 12 arêtes égales ; le pavé droit a 3 groupes de 4 bâtonnets.'],
+  ['Le verbe « aller » appartient au 1er groupe parce qu’il se termine par -er.',false,'PIÈGE classique ! « Aller » est un verbe irrégulier du 3e groupe.'],
+  ['1 litre d’eau pure pèse exactement 1 kilogramme.',true,'VRAI ! 1 L d’eau pure = 1 kg = 1 000 g.'],
+  ['Aya a 15 billes, soit 5 billes de moins que Koffi. Koffi a donc 10 billes.',false,'PIÈGE « de moins que » ! Koffi en a 5 de PLUS : 15 + 5 = 20 billes.'],
+  ['En Côte d’Ivoire, le Parlement est composé de l’Assemblée nationale et du Sénat.',true,'VRAI ! Parlement bicaméral depuis la Constitution de 2016.'],
+  ['Un filtre à eau artisanal suffit à tuer tous les microbes : on peut boire l’eau aussitôt.',false,'PIÈGE ! Le filtre clarifie l’eau, mais il faut la faire bouillir ou la javelliser pour tuer les microbes.'],
+  ['Deux droites parallèles ne se coupent jamais et gardent toujours le même écart.',true,'VRAI ! Contrairement aux droites perpendiculaires qui se coupent à angle droit.'],
+  ['Dans la chaîne « Herbe → criquet → oiseau », la flèche signifie « mange ».',false,'PIÈGE ! La flèche signifie toujours « est mangé par » : l’herbe est mangée par le criquet.'],
+  ['Un vaccin prévient la maladie avant qu’on tombe malade.',true,'VRAI ! Le vaccin est préventif, le médicament est curatif.'],
+  ['Le Mont Nimba (1 752 m) se situe au Sud-Est de la Côte d’Ivoire.',false,'PIÈGE ! Le Mont Nimba se trouve à l’OUEST (région du Tonkpi).'],
+  ['10 000 correspond à 100 centaines ou 10 milliers.',true,'VRAI ! 100 × 100 = 10 000 et 10 × 1 000 = 10 000.'],
+  ['Si un agent de circulation contredit le feu rouge, il faut obéir au feu rouge.',false,'PIÈGE ! Les signes de l’agent de circulation priment toujours sur les feux tricolores.'],
+  ['Le VIH/SIDA ne se transmet jamais par une poignée de main ni par un repas partagé.',true,'VRAI ! Il se transmet par le sang contaminé, les rapports non protégés et de la mère à l’enfant.']
+ ];
+ const deck=CASES.slice().sort(()=>Math.random()-.5).slice(0,10);
+ let idx=0,score=0,pts=0,combo=0,sec=12,tm=null,best=0,locked=false,fb='';
+ try{best=+(localStorage.getItem('cap6:detectiveZezeBest')||0)}catch(e){}
+ const stopT=()=>{if(tm){clearInterval(tm);tm=null}};
+ ov.querySelector('.gx').addEventListener('click',stopT);
+ const startT=()=>{
+  stopT();sec=12;
+  tm=setInterval(()=>{sec--;const el=document.getElementById('detSec');if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;if(sec<=0){stopT();answer(null)}},1000);
+ };
+ const answer=(choice)=>{
+  if(locked)return;locked=true;stopT();
+  const c=deck[idx];
+  const ok=(choice===c[1]);
+  if(ok){combo++;score++;const g=10*Math.min(4,1+Math.floor(combo/2));pts+=g;playSfx('ok',combo);fb=`✅ Bien vu Détective ! +${g} pts — ${c[2]}`}
+  else{combo=0;playSfx('bad');fb=(choice===null?'⏰ Temps écoulé ! ':'❌ Piégé ! ')+c[2]}
+  draw(true);
+  setTimeout(()=>{idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1850);
+ };
+ const draw=(showingFb)=>{
+  if(idx>=deck.length){
+   stopT();
+   if(pts>best){best=pts;try{localStorage.setItem('cap6:detectiveZezeBest',String(best))}catch(e){}}
+   try{gameSave('DETECTIVE_ZEZE',score,deck.length)}catch(e){}
+   const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
+   if(score>=7){playSfx('win');burstConfetti(50)}
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2.7rem'},'🕵️‍♂️🐘'),
+    h('h3',null,`${rank}`),
+    h('p',{style:'font-weight:800;font-size:1.1rem'},`${score} / ${deck.length} pièges démasqués · ${pts} pts`),
+    h('p',{class:'small muted'},`🏆 Meilleur score : ${best} pts`),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête')));
+   return;
+  }
+  const c=deck[idx];
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
+    h('span',{class:'pill info'},`Affaire ${idx+1}/${deck.length}`),
+    h('span',{id:'detSec',class:'pill warn num'},`⏱️ ${sec} s`),
+    h('span',{class:'pill good num'},`${pts} pts · 🔥${combo}`)),
+   h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2rem;margin-bottom:4px'},'🕵️‍♂️🔍'),
+    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2px solid var(--line);border-radius:14px;padding:16px;font-size:1.1rem;font-weight:800;line-height:1.45;margin:8px 0'},'« ',c[0],' »'),
+    !showingFb?h('div',{class:'row',style:'justify-content:center;gap:12px;margin-top:12px'},
+     h('button',{type:'button',style:'flex:1;padding:13px;border-radius:14px;border:none;background:#DC2626;color:#FFF;font-size:1.05rem;font-weight:900;cursor:pointer',onclick:()=>answer(false)},'🚨 PIÈGE ! (Faux)'),
+     h('button',{type:'button',style:'flex:1;padding:13px;border-radius:14px;border:none;background:#0D7A4D;color:#FFF;font-size:1.05rem;font-weight:900;cursor:pointer',onclick:()=>answer(true)},'✅ VRAI !')):null,
+    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0;text-align:left'},fb):null));
+ };
+ draw(false);startT();
+}
+
+function openZezeBossArena(){
+ markArcadePlay();playSfx('tap');
+ const ov=gameOverlay('zezeBossOv',`⚔️ Arène des Boss avec Zézé (${curClasse()})`,'Choisis un Boss, réponds juste pour lancer les Super Attaques de Zézé (−25 PV · Coup Critique −35 PV) et collectionne les 4 médailles !');
+ const body=ov.querySelector('.gbody');
+ const BOSSES=[
+  {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:'Boss Mathématiques · Calculs, mesures & problèmes'},
+  {id:'fr',nom:'Maître Ortho-Sorcier',ico:'🦉',col:'#7C3AED',desc:'Boss Français · Accords, conjugaison & grammaire'},
+  {id:'hg',nom:'Gardien du Bandama',ico:'🐊',col:'#0D7A4D',desc:'Boss Histoire-Géo & EDHC · Côte d’Ivoire'},
+  {id:'sci',nom:'Docteur Savant',ico:'🧪',col:'#2563EB',desc:'Boss Sciences & Technologie · Corps, nature & énergie'}
+ ];
+ const loadMedals=()=>{try{const a=LS.get('cap6:zezeBosses');return Array.isArray(a)?a:[]}catch(e){return[]}};
+ const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set('cap6:zezeBosses',a)}catch(e){}}};
+ let boss=null,zHp=100,bHp=100,streak=0,cur=null,fb='',locked=false;
+ const hpBar=(lab,val,col)=>h('div',{style:'flex:1;min-width:130px'},
+  h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
+  h('div',{style:'height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px'},
+   h('div',{style:`height:100%;width:${Math.max(0,val)}%;background:${col};transition:width .35s`})));
+ const draw=()=>{
+  const medals=loadMedals();
+  if(!boss){
+   body.replaceChildren(
+    h('p',{class:'small',style:'font-weight:800;margin:0 0 8px'},`🏅 Médailles de Boss gagnées : ${medals.length} / 4 ${medals.length===4?'· 👑 GRAND MAÎTRE DE LA SAVANE !':''}`),
+    h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px'},
+     ...BOSSES.map(b=>h('button',{type:'button',class:'card soft',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:12px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;cur=zezePickQ(b.id);fb='';locked=false;playSfx('combo');draw()}},
+      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+       h('span',{style:'font-size:2rem'},b.ico),
+       medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
+      h('b',{style:`display:block;margin-top:4px;color:${b.col}`},b.nom),
+      h('div',{class:'small muted'},b.desc)))));
+   return;
+  }
+  if(bHp<=0||zHp<=0){
+   const win=bHp<=0;
+   if(win){saveMedal(boss.id);try{gameSave('ZEZE_BOSS',4,4)}catch(e){}playSfx('win');burstConfetti(60)}
+   else playSfx('bad');
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:3rem'},win?'🏆🐘':'💪🐘'),
+    h('h3',null,win?`VICTOIRE ! ${boss.nom} est vaincu !`:`${boss.nom} a résisté cette fois !`),
+    h('p',{class:'small'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
+    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
+     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;cur=zezePickQ(boss.id);fb='';locked=false;draw()}},'🔁 Revanche'))));
+   return;
+  }
+  body.replaceChildren(
+   h('div',{class:'row',style:'gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap'},
+    hpBar('🐘 Zézé',zHp,'#0D7A4D'),
+    hpBar(`${boss.ico} ${boss.nom}`,bHp,boss.col)),
+   h('div',{class:'card soft'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
+     h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−35 PV) !':'⚡ Attaque normale (−25 PV)'),
+     h('button',{type:'button',class:'cl',style:'padding:4px 9px;font-size:.8rem',onclick:()=>{boss=null;draw()}},'← Boss')),
+    h('p',{style:'font-weight:800;font-size:1.03rem;margin:4px 0 10px'},cur.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+     ...cur.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
+      if(locked)return;locked=true;
+      if(op===cur.a){
+       const dmg=streak>=2?35:25;streak++;bHp-=dmg;playSfx('ok',streak);
+       floatPop(dmg===35?'🔥 COUP CRITIQUE −35 !':'⚡ ATTAQUE −25 !');
+       fb=`✅ Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
+       setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1050);
+      }else{
+       streak=0;zHp-=20;playSfx('bad');
+       fb=`💥 ${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a} — ${cur.e}`;
+       setTimeout(()=>{cur=zezePickQ(boss.id);locked=false;fb='';draw()},1950);
+      }
+      draw();
+     }},op))),
+    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+ };
+ draw();
+}
+
+function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0);vfBest=+(localStorage.getItem('cap6:vfBest')||0);dashBest=+(localStorage.getItem('cap6:zezeDashBest')||0);detBest=+(localStorage.getItem('cap6:detectiveZezeBest')||0);const bm=LS.get('cap6:zezeBosses');bossCnt=Array.isArray(bm)?bm.length:0}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
@@ -4551,20 +4787,23 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{class:'small muted'},sub)));
  const flRev=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
  const items=[
-  tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières CM2 · combos ×3',openVraiFaux,'Nouveau'),
+  tile('🐘','var(--orange-soft)','Zézé Dash : Course des Savoirs',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Mode Turbo ×3`:'Course infinie avec Zézé · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top'),
+  tile('🕵️‍♂️','var(--sky-soft)','Détective Zézé : Chasse aux Pièges',detBest?`Record : ${detBest} pts · Démasque les pièges`:'12 s chrono · Démasque les vrais pièges du programme !',openDetectiveZeze,'Top'),
+  tile('⚔️','var(--good-soft)','Arène des Boss avec Zézé',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Coups critiques −35 PV`:'4 Boss (Maths, Français, H-Géo, Sciences) à battre !',openZezeBossArena,'Boss'),
+  tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux),
   tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards()),
-  tile('⚔️','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
+  tile('👥','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
   tile('⚡','var(--sky-soft)','Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
-  tile('🧭','var(--good-soft)','Carte Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Nouveau'),
-  tile('⏱️','var(--orange-soft)','Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint,'Nouveau'),
+  tile('🧭','var(--good-soft)','Carte Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI),
+  tile('⏱️','var(--orange-soft)','Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint),
   n>=4?tile('📅','var(--good-soft)','Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates):null,
   tile('🗺️','var(--warn-soft)','Jeu des villes','Repère les villes sur la carte',openGameVilles),
   tile('🧮','var(--surface-2)','Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul),
-  tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau CM2',()=>openOie())
+  tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau',()=>openOie())
  ].filter(Boolean);
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🎮 Arcade CM2'),h('span',{class:'pill info'},`${items.length} jeux`)),
-  h('p',{class:'small muted'},'Joue, bats tes records et gagne des étoiles pour la boutique de ton avatar !'),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${items.length} jeux`)),
+  h('p',{class:'small muted'},'Joue avec Zézé, bats tes records, vaincs les 4 Boss et progresse sans t’en rendre compte !'),
   h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
