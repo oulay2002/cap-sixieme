@@ -5044,9 +5044,20 @@ function openMarcheZeze(){
  const ov=gameOverlay('marcheZezeOv',`💰 Le Marché d’Adjamé avec Zézé (${cl})`,'Zézé tient son étal ! Lis le ticket du client et clique sur les vrais billets et pièces FCFA pour rendre la monnaie exacte.');
  const body=ov.querySelector('.gbody');
  const ARTICLES=[
-  {nom:'Mangue sucrée',ico:'🥭',p:100},{nom:'Beignet gbofloto',ico:'🍩',p:50},{nom:'Jus de bissap',ico:'🧃',p:150},
-  {nom:'Plat d’alloco',ico:'🍌',p:250},{nom:'Boule d’attiéké',ico:'🍚',p:200},{nom:'Cahier 96 pages',ico:'📓',p:300},
-  {nom:'Stylo bleu',ico:'🖊️',p:100},{nom:'Savon',ico:'🧼',p:350},{nom:'Sachet d’arachides',ico:'🥜',p:150},{nom:'Ananas',ico:'🍍',p:500}
+  {nom:'Mangue sucrée',sg:'mangue sucrée',pl:'mangues sucrées',ico:'🥭',p:100},
+  {nom:'Beignet gbofloto',sg:'beignet gbofloto',pl:'beignets gbofloto',ico:'🍩',p:50},
+  {nom:'Jus de bissap',sg:'jus de bissap',pl:'jus de bissap',ico:'🧃',p:150},
+  {nom:'Plat d’alloco',sg:'plat d’alloco',pl:'plats d’alloco',ico:'🍌',p:250},
+  {nom:'Boule d’attiéké',sg:'boule d’attiéké',pl:'boules d’attiéké',ico:'🍚',p:200},
+  {nom:'Cahier 96 pages',sg:'cahier de 96 pages',pl:'cahiers de 96 pages',ico:'📓',p:300},
+  {nom:'Stylo bleu',sg:'stylo bleu',pl:'stylos bleus',ico:'🖊️',p:100},
+  {nom:'Savon',sg:'savon',pl:'savons',ico:'🧼',p:350},
+  {nom:'Sachet d’arachides',sg:'sachet d’arachides',pl:'sachets d’arachides',ico:'🥜',p:150},
+  {nom:'Ananas',sg:'ananas',pl:'ananas',ico:'🍍',p:500}
+ ];
+ const CLIENTS=[
+  {nom:'Maman Awa',pr:'Elle'},{nom:'Tonton Kouadio',pr:'Il'},{nom:'Tantie Aminata',pr:'Elle'},
+  {nom:'Papa Yao',pr:'Il'},{nom:'Maman Affoué',pr:'Elle'},{nom:'Tonton Moussa',pr:'Il'}
  ];
  const BILLS=[
   {v:5000,img:'./croquis/fcfa/bill_5000.jpg'},
@@ -5065,16 +5076,17 @@ function openMarcheZeze(){
   const a=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
   let b=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
   if(b===a)b=ARTICLES[(ARTICLES.indexOf(a)+1)%ARTICLES.length];
+  const cli=CLIENTS[Math.floor(Math.random()*CLIENTS.length)];
   if(cl==='CE1'){
    const total=a.p+b.p;
    const askChange=Math.random()<0.45&&total<1000;
-   if(askChange){const paid=total<=500?500:1000;return{items:[{q:1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Total = ${a.p} + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}}
-   return{items:[{q:1,a},{q:1,a:b}],paid:0,mode:'total',target:total,hint:`${a.p} + ${b.p} = ${total} F.`}
+   if(askChange){const paid=total<=500?500:1000;return{cli,items:[{q:1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Total = ${a.p} + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}}
+   return{cli,items:[{q:1,a},{q:1,a:b}],paid:0,mode:'total',target:total,hint:`${a.p} + ${b.p} = ${total} F.`}
   }
   const q1=(cl==='CE2'?2:2+Math.floor(Math.random()*3));
   const total=q1*a.p+b.p;
   const paid=total<=1000?1000:total<=2000?2000:5000;
-  return{items:[{q:q1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Achats = (${q1} × ${a.p}) + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}
+  return{cli,items:[{q:q1,a},{q:1,a:b}],paid,mode:'change',target:paid-total,hint:`Achats = (${q1} × ${a.p}) + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}
  };
  let step=0,okCnt=0,pts=0,combo=0,sum=0,tray=[],order=mkOrder(),fb='',fbOk=true,locked=false,tNext=null,t0=Date.now();
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
@@ -5093,6 +5105,11 @@ function openMarcheZeze(){
      h('button',{type:'button',class:'go',style:'margin-top:10px',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;tray=[];t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
    return;
   }
+  const it1=order.items[0],it2=order.items[1],cli=order.cli||CLIENTS[0];
+  const enonce=`Au marché d’Adjamé, ${cli.nom} achète ${it1.q} ${it1.q>1?it1.a.pl:it1.a.sg} à ${it1.a.p} F${it1.q>1?' l’unité':''} et ${it2.q} ${it2.q>1?it2.a.pl:it2.a.sg} à ${it2.a.p} F.`+(order.mode==='change'?` ${cli.pr} te remet un billet de ${order.paid.toLocaleString('fr-FR')} F.`:'');
+  const qList=order.mode==='change'
+   ?[`1) Quel est le montant total des achats de ${cli.nom} ?`,`2) Combien de FCFA dois-tu lui rendre sur ${order.paid.toLocaleString('fr-FR')} F ? Compose la monnaie exacte ci-dessous !`]
+   :[`1) Repère le prix de chaque article acheté par ${cli.nom}.`,`2) Quel est le montant total à payer ? Compose ce prix exact ci-dessous !`];
   body.replaceChildren(
    h('div',{class:'zg-hud'},
     h('span',{class:'pill info'},`🛍️ Client ${step+1}/6`),
@@ -5104,34 +5121,35 @@ function openMarcheZeze(){
      h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)'},
       h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🛍️ MARCHÉ D’ADJAMÉ · ÉTAL DE ZÉZÉ'),
       h('div',{style:'font-size:.92rem;font-weight:900'},order.mode==='change'?`Rends la monnaie sur ${order.paid.toLocaleString('fr-FR')} F`:'Calcule le total du panier'))),
-    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'BCEAO')),
+    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'FCFA')),
    h('div',{class:'zg-stage',style:'padding-top:10px'},
     h('div',{class:'zg-awning'}),
-    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px'},
-     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
-      h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.06em'},'🧾 COMMANDE DU CLIENT'),
-      order.mode==='change'?h('span',{class:'pill warn'},`Donne : ${order.paid.toLocaleString('fr-FR')} F`):h('span',{class:'pill info'},'Calculer le TOTAL')),
-     ...order.items.map(it=>h('div',{class:'row',style:'justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--line);font-weight:800'},
-      h('span',null,`${it.q} × ${it.a.ico} ${it.a.nom}`),
-      h('span',null,`${it.a.p} F${it.q>1?' pièce':''}`))),
-     h('div',{style:'margin-top:8px;font-weight:900;color:var(--orange,#D97706)'},
-      order.mode==='change'?`🎯 Rends la monnaie exacte sur ${order.paid.toLocaleString('fr-FR')} FCFA !`:'🎯 Compose le prix TOTAL à payer !')),
+    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px'},
+     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:8px'},
+      h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.06em'},'📝 ÉNONCÉ DU PROBLÈME'),
+      order.mode==='change'?h('span',{class:'pill warn'},`Donne : ${order.paid.toLocaleString('fr-FR')} F`):h('span',{class:'pill info'},'Calcul du total')),
+     h('p',{style:'margin:0 0 10px;font-weight:800;font-size:1rem;line-height:1.45'},enonce),
+     h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px'},
+      ...order.items.map(it=>h('span',{style:'padding:4px 10px;border-radius:10px;background:rgba(148,163,184,.14);border:1px solid var(--line);font-size:.82rem;font-weight:800'},`${it.q} × ${it.a.ico} ${it.a.nom} (${it.a.p} F${it.q>1?' pièce':''})`))),
+     h('div',{style:'padding-top:8px;border-top:1px dashed var(--line)'},
+      h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:4px'},'❓ QUESTIONS :'),
+      ...qList.map((qt,qi)=>h('div',{style:`font-weight:${qi===1?'900':'700'};font-size:.92rem;line-height:1.4;margin-top:3px;color:${qi===1?'var(--orange,#D97706)':'inherit'}`},qt)))),
     h('div',{style:'background:linear-gradient(135deg,rgba(13,122,77,.10),rgba(245,158,11,.10));border:2px dashed var(--green,#0D7A4D);border-radius:16px;padding:11px 14px;text-align:center;margin-bottom:12px'},
-     h('div',{class:'small muted',style:'font-weight:700'},'Ta main / caisse BCEAO actuelle :'),
+     h('div',{class:'small muted',style:'font-weight:700'},'Caisse actuelle :'),
      h('div',{style:'font-size:1.7rem;font-weight:900;color:var(--green,#0D7A4D);line-height:1.15'},`${sum.toLocaleString('fr-FR')} FCFA`),
      tray.length?h('div',{style:'display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:7px'},
       ...tray.map(v=>v>=500
        ?h('img',{src:FCFA_IMG[v],alt:`${v} F`,style:'height:26px;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.5)'})
        :h('img',{src:FCFA_IMG[v],alt:`${v} F`,style:'width:28px;height:28px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.6)'}))):null),
-    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'💵 BILLETS BCEAO (touche pour ajouter)'),
+    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'💵 BILLETS (touche pour ajouter)'),
     h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px'},
-     ...BILLS.map(b=>h('button',{type:'button',class:'zg-bill',title:`Billet de ${b.v} FCFA BCEAO`,onclick:()=>addVal(b.v)},
-      h('img',{src:b.img,alt:`Billet ${b.v} FCFA BCEAO`}),
+     ...BILLS.map(b=>h('button',{type:'button',class:'zg-bill',title:`Billet de ${b.v} FCFA`,onclick:()=>addVal(b.v)},
+      h('img',{src:b.img,alt:`Billet ${b.v} FCFA`}),
       h('span',{class:'zg-blab'},`${b.v.toLocaleString('fr-FR')} F`)))),
-    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'🪙 PIÈCES BCEAO'),
+    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'🪙 PIÈCES'),
     h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px'},
-     ...COINS.map(c=>h('button',{type:'button',class:'zg-coin',title:`Pièce de ${c.v} FCFA BCEAO`,onclick:()=>addVal(c.v)},
-      h('img',{src:c.img,alt:`Pièce ${c.v} FCFA BCEAO`})))),
+     ...COINS.map(c=>h('button',{type:'button',class:'zg-coin',title:`Pièce de ${c.v} FCFA`,onclick:()=>addVal(c.v)},
+      h('img',{src:c.img,alt:`Pièce ${c.v} FCFA`})))),
     h('div',{class:'row',style:'gap:8px'},
      h('button',{type:'button',class:'go',style:'flex:1',onclick:()=>{
       if(locked)return;locked=true;step++;
