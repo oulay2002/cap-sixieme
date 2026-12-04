@@ -2226,48 +2226,18 @@ const pstr=a=>a.map(p=>prj(p).map(v=>v.toFixed(1)).join(',')).join(' ');
 const CSVG=(w,h,inner,label)=>`<svg viewBox="0 0 ${w} ${h}" style="max-width:${w+40}px;width:100%;display:block;margin:10px 0" role="img" aria-label="${label}"><rect width="${w}" height="${h}" fill="var(--surface)"/>${inner}</svg>`;
 const CTX=(x,y,t,o)=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" text-anchor="${(o&&o.a)||'middle'}" style="font:${(o&&o.w)||700} ${(o&&o.s)||13}px var(--f-body);fill:${(o&&o.c)||'var(--ink)'}">${t}</text>`;
 const PIN=(x,y,L)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="var(--orange)" stroke="var(--surface)" stroke-width="2"/>`+CTX(x,y+4.5,L,{c:'#fff',s:12});
-function ciMap(inner){return CSVG(270,290,`<defs><clipPath id="ciclip"><polygon points="${pstr(CI_B)}"/></clipPath></defs><polygon points="${pstr(CI_B)}" fill="var(--good-soft)" stroke="var(--ink)" stroke-width="2"/>${inner}`+CTX(135,282,'Océan Atlantique',{w:400,s:11,c:'var(--sky)'}),'Croquis de la Côte d’Ivoire')}
 const LET=['A','B','C','D'];
-function croqCities(R){const names=Object.keys(CITY);let pick;do{pick=R.shuffle(names.slice()).slice(0,3)}while(pick.some((a,i)=>pick.some((b,j)=>i<j&&Math.hypot(CITY[a][0]-CITY[b][0],CITY[a][1]-CITY[b][1])<1.2)));
- const pins=pick.map((n,i)=>{const [x,y]=prj(CITY[n]);return `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/>`+PIN(x+12,y-12,LET[i])}).join('');const k=R.int(0,2);
- if(R.f()<.5)return{p:`Sur ce croquis de la Côte d’Ivoire, quelle lettre indique ${pick[k]} ?${ciMap(pins)}`,type:'qcm',a:LET[k],ch:LET.slice(0,3),e:`${pick[k]} est indiquée par la lettre ${LET[k]}.`,h:'Repère d’abord la côte (au sud), puis le nord, l’est et l’ouest.'};
- const others=R.shuffle(names.filter(n=>n!==pick[k])).slice(0,2);return{p:`Quelle ville est indiquée par la lettre ${LET[k]} ?${ciMap(pins)}`,type:'qcm',a:pick[k],ch:[pick[k],...others],e:`La lettre ${LET[k]} indique ${pick[k]}.`,h:'Abidjan et San-Pédro sont sur la côte ; Korhogo et Odienné au nord ; Man à l’ouest ; Bondoukou à l’est.'}}
-function croqCapital(R){const opts=['Yamoussoukro',...R.shuffle(['Abidjan','Bouaké','Daloa','Korhogo','San-Pédro']).slice(0,2)];const order=R.shuffle(opts.slice());const pins=order.map((n,i)=>{const [x,y]=prj(CITY[n]);return `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/>`+PIN(x+12,y-12,LET[i])}).join('');
- const a=LET[order.indexOf('Yamoussoukro')];return{p:`Quelle lettre indique la capitale politique de la Côte d’Ivoire ?${ciMap(pins)}`,type:'qcm',a,ch:LET.slice(0,3),e:`La capitale politique est Yamoussoukro (lettre ${a}), au centre du pays.`,h:'La capitale politique est au centre du pays.'}}
-function croqRivers(R){const names=Object.keys(RIV);const lines=names.map((n,i)=>{const pts=RIV[n];const mid=prj(pts[2]);return `<polyline points="${pstr(pts)}" fill="none" stroke="var(--sky)" stroke-width="3" stroke-linejoin="round"/>`+PIN(mid[0]+12,mid[1],LET[i])}).join('');const k=R.int(0,3);
- return{p:`Quel fleuve est indiqué par la lettre ${LET[k]} ?${ciMap(lines)}`,type:'qcm',a:names[k],ch:[names[k],...R.shuffle(names.filter((_,i)=>i!==k)).slice(0,2)],e:`D’ouest en est : le Cavally (frontière avec le Liberia), le Sassandra, le Bandama (au centre, avec le lac de Kossou) et la Comoé (à l’est).`,h:'D’ouest en est : Cavally, Sassandra, Bandama, Comoé.'}}
-function croqZones(R){const below=LIM.concat([[-2.3,4.0],[-8.6,4.0]]);const inner=`<g clip-path="url(#ciclip)"><polygon points="${pstr(below)}" fill="var(--good)" fill-opacity=".45"/></g><polyline points="${pstr(LIM)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`+PIN(...prj([-5.9,9.2]),'A')+PIN(...prj([-6.6,5.9]),'B');
- const q=R.pick([['Quelle zone (A ou B) est la zone de forêt dense ?','B','La forêt dense est au sud (zone B), la savane au nord (zone A).'],['Quelle zone (A ou B) est la savane ?','A','La savane couvre le nord du pays (zone A).'],['Dans quelle zone (A ou B) cultive-t-on surtout le cacao et le café ?','B','Le cacao et le café poussent en zone forestière, au sud (B).'],['Dans quelle zone (A ou B) cultive-t-on surtout le coton ?','A','Le coton pousse en savane, au nord (A).'],['Dans quelle zone (A ou B) élève-t-on surtout les bœufs ?','A','L’élevage des bovins se fait surtout en savane, au nord (A).']]);
- return{p:`${q[0]}${ciMap(inner)}`,type:'qcm',a:q[1],ch:['A','B'],e:q[2],h:'La zone foncée au sud est la plus humide.'}}
-function croqDigest(R){const O=[['la bouche',[150,52],[205,50]],['l’œsophage',[150,100],[205,100]],['l’estomac',[172,148],[222,140]],['le foie',[122,148],[62,140]],['l’intestin grêle',[150,205],[222,200]],['le gros intestin',[108,232],[55,240]]];
- const body=`<ellipse cx="150" cy="45" rx="30" ry="34" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M95 85 Q150 75 205 85 L205 270 L95 270 Z" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M140 55 Q150 62 160 55" stroke="var(--bad)" stroke-width="3" fill="none"/><line x1="150" y1="70" x2="150" y2="138" stroke="var(--orange)" stroke-width="7" stroke-linecap="round"/><ellipse cx="170" cy="148" rx="24" ry="15" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="3" transform="rotate(-20 170 148)"/><path d="M100 132 Q125 120 145 136 Q130 160 102 154 Z" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2.5"/><path d="M108 250 L108 180 L192 180 L192 250" fill="none" stroke="var(--warn)" stroke-width="9" stroke-linejoin="round"/><path d="M122 195 q10 -10 20 0 t20 0 t20 0 M122 210 q10 -10 20 0 t20 0 t20 0 M122 225 q10 -10 20 0 t20 0 t20 0" fill="none" stroke="var(--sky)" stroke-width="4"/>`;
- const sel=R.shuffle(O.slice()).slice(0,4);const lab=sel.map((o,i)=>`<line x1="${o[1][0]}" y1="${o[1][1]}" x2="${o[2][0]}" y2="${o[2][1]}" stroke="var(--ink)" stroke-width="1"/>`+PIN(o[2][0],o[2][1],LET[i])).join('');const k=R.int(0,3);
- return{p:`Sur ce schéma de l’appareil digestif, que désigne la lettre ${LET[k]} ?${CSVG(280,280,body+lab,'Schéma de l’appareil digestif')}`,type:'qcm',a:sel[k][0],ch:[sel[k][0],...sel.filter((_,i)=>i!==k).slice(0,2).map(o=>o[0])],e:'Trajet des aliments : bouche → œsophage → estomac → intestin grêle → gros intestin → anus. Le foie est une glande digestive.',h:'Suis le trajet des aliments de haut en bas.'}}
-function croqResp(R){const O=[['les fosses nasales',[150,40],[210,36]],['la trachée',[150,100],[210,96]],['les bronches',[132,138],[60,132]],['les poumons',[195,185],[240,190]]];
- const body=`<ellipse cx="150" cy="40" rx="26" ry="30" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="M144 38 l6 -10 l6 10 Z" fill="var(--bad-soft)" stroke="var(--bad)"/><rect x="144" y="70" width="12" height="62" rx="5" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><path d="M150 132 L120 160 M150 132 L180 160" stroke="var(--sky)" stroke-width="6" stroke-linecap="round"/><path d="M140 140 C90 130 80 240 120 245 C140 247 142 200 140 140 Z" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2.5"/><path d="M160 140 C210 130 220 240 180 245 C160 247 158 200 160 140 Z" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="2.5"/>`;
- const lab=O.map((o,i)=>`<line x1="${o[1][0]}" y1="${o[1][1]}" x2="${o[2][0]}" y2="${o[2][1]}" stroke="var(--ink)" stroke-width="1"/>`+PIN(o[2][0],o[2][1],LET[i])).join('');const k=R.int(0,3);
- return{p:`Sur ce schéma de l’appareil respiratoire, que désigne la lettre ${LET[k]} ?${CSVG(280,260,body+lab,'Schéma de l’appareil respiratoire')}`,type:'qcm',a:O[k][0],ch:[O[k][0],...R.shuffle(O.filter((_,i)=>i!==k)).slice(0,2).map(o=>o[0])],e:'L’air entre par les fosses nasales, passe par la trachée, puis les bronches, et arrive dans les poumons.',h:'Suis le chemin de l’air de haut en bas.'}}
 function croqCircuit(R){const closed=R.f()<.5;const sw=(closed?`<line x1="250" y1="100" x2="250" y2="142" stroke="var(--ink)" stroke-width="3"/>`:`<line x1="250" y1="142" x2="276" y2="104" stroke="var(--ink)" stroke-width="3"/>`)+`<line x1="250" y1="90" x2="250" y2="100" stroke="var(--ink)" stroke-width="3"/><line x1="250" y1="142" x2="250" y2="150" stroke="var(--ink)" stroke-width="3"/><circle cx="250" cy="100" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="250" cy="142" r="4" fill="var(--ink)"/>`;
  const inner=`<path d="M60 40 L230 40 M60 40 L60 100 M60 130 L60 200 L250 200 L250 150 M250 90 L250 40 L230 40" fill="none" stroke="var(--ink)" stroke-width="3"/><line x1="40" y1="100" x2="80" y2="100" stroke="var(--ink)" stroke-width="3"/><line x1="50" y1="130" x2="70" y2="130" stroke="var(--ink)" stroke-width="6"/><circle cx="150" cy="40" r="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/><path d="M139 29 L161 51 M161 29 L139 51" stroke="var(--ink)" stroke-width="2.5"/>${sw}`+PIN(30,115,'A')+PIN(150,78,'B')+PIN(285,120,'C');
  const svg=CSVG(310,220,inner,'Schéma d’un circuit électrique');
  if(R.f()<.5)return{p:`Dans ce circuit, l’ampoule brille-t-elle ?${svg}`,type:'qcm',a:closed?'Oui, le circuit est fermé':'Non, le circuit est ouvert',ch:['Oui, le circuit est fermé','Non, le circuit est ouvert'],e:closed?'L’interrupteur (C) est fermé : le courant fait le tour, l’ampoule brille.':'L’interrupteur (C) est ouvert : le courant ne passe pas, l’ampoule ne brille pas.',h:'Regarde l’interrupteur C : est-il ouvert ou fermé ?'};
  const k=R.int(0,2),nm=['la pile','l’ampoule (la lampe)','l’interrupteur'];return{p:`Dans ce schéma de circuit électrique, que représente le symbole ${LET[k]} ?${svg}`,type:'qcm',a:nm[k],ch:nm.slice(),e:'A : la pile (le générateur) ; B : l’ampoule (le récepteur) ; C : l’interrupteur.',h:'La pile a un trait long et un trait court ; la lampe est un cercle avec une croix.'}}
-function croqChain(R){const C=R.pick([['l’herbe','l’agouti','la panthère'],['les feuilles','la chenille','l’oiseau'],['les algues','le petit poisson','le gros poisson'],['le maïs','le rat','le serpent']]);
- const box=(x,t,L)=>`<rect x="${x}" y="40" width="118" height="44" rx="10" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2"/>`+CTX(x+59,67,t,{s:11,w:700})+PIN(x+59,30,L);
- const arr=x=>`<line x1="${x}" y1="62" x2="${x+20}" y2="62" stroke="var(--ink)" stroke-width="3"/><path d="M${x+20} 55 L${x+30} 62 L${x+20} 69 Z" fill="var(--ink)"/>`;
- const svg=CSVG(414,110,box(2,C[0],'A')+arr(122)+box(150,C[1],'B')+arr(270)+box(296,C[2],'C'),'Schéma d’une chaîne alimentaire');const q=R.int(0,2);
- if(q===0)return{p:`Dans cette chaîne alimentaire, quelle lettre indique le producteur ?${svg}`,type:'qcm',a:'A',ch:['A','B','C'],e:`Le producteur est le végétal : ${C[0]} (A).`,h:'Le producteur fabrique sa nourriture grâce à la lumière : c’est un végétal.'};
- if(q===1)return{p:`Dans cette chaîne alimentaire, que signifie la flèche entre A et B ?${svg}`,type:'qcm',a:`${C[0]} est mangé(e) par ${C[1]}`,ch:[`${C[0]} est mangé(e) par ${C[1]}`,`${C[0]} mange ${C[1]}`,`${C[0]} vit avec ${C[1]}`],e:'La flèche veut dire « est mangé par ».',h:'La flèche part de celui qui est mangé.'};
- return{p:`Dans cette chaîne alimentaire, quelle lettre indique un carnivore (consommateur secondaire) ?${svg}`,type:'qcm',a:'C',ch:['A','B','C'],e:`${C[2]} (C) mange ${C[1]} : c’est un carnivore. ${C[1]} (B) est un herbivore.`,h:'Le carnivore mange un autre animal.'}}
 const EVTS=[[1637,'l’arrivée des missionnaires à Assinie','H1'],[1843,'l’installation des Français à Grand-Bassam','H1'],[1893,'la création de la colonie de Côte d’Ivoire','H3'],[1946,'la suppression du travail forcé','H5'],[1960,'l’indépendance de la Côte d’Ivoire','H5'],[1990,'le retour du multipartisme','H6']];
 function croqFrise(R,seenIds){let pool=EVTS.filter(e=>seenIds.has(e[2]));if(pool.length<3)pool=EVTS.slice(0,3);let pick,g=0;do{pick=R.shuffle(pool.slice()).slice(0,3).sort((a,b)=>a[0]-b[0])}while(pick.some((e,i)=>i&&e[0]-pick[i-1][0]<45)&&++g<40);if(g>=40)pick=pool.slice(0,3).sort((a,b)=>a[0]-b[0]);
  const X=y=>20+(y-1600)/(2020-1600)*300;let s=`<line x1="20" y1="70" x2="325" y2="70" stroke="var(--ink)" stroke-width="3"/><path d="M325 63 L335 70 L325 77 Z" fill="var(--ink)"/>`;
  for(let y=1600;y<=2000;y+=100)s+=`<line x1="${X(y)}" y1="64" x2="${X(y)}" y2="76" stroke="var(--ink)" stroke-width="2"/>`+CTX(X(y),95,y,{w:400,s:11});
  pick.forEach((e,i)=>{const yy=i%2?16:38;s+=`<line x1="${X(e[0])}" y1="70" x2="${X(e[0])}" y2="${yy+8}" stroke="var(--orange)" stroke-width="2"/>`+PIN(X(e[0]),yy,LET[i])});const k=R.int(0,2);
  return{p:`Sur cette frise chronologique, quelle lettre correspond à ${pick[k][1]} (${pick[k][0]}) ?${CSVG(345,110,s,'Frise chronologique')}`,type:'qcm',a:LET[k],ch:LET.slice(0,3),e:pick.map((e,i)=>`${LET[i]} : ${e[0]}, ${e[1]}`).join(' ; ')+'.',h:'La frise se lit de gauche (le plus ancien) à droite (le plus récent).',l:pick[k][2]}}
-function croqTriangle(R){const inner=CTX(170,30,'EUROPE',{s:13})+CTX(278,172,'AFRIQUE',{s:13})+CTX(58,172,'AMÉRIQUE',{s:13})+`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--orange)"/></marker></defs><line x1="190" y1="42" x2="258" y2="155" stroke="var(--orange)" stroke-width="3" marker-end="url(#ar)"/><line x1="250" y1="192" x2="88" y2="192" stroke="var(--orange)" stroke-width="3" marker-end="url(#ar)"/><line x1="72" y1="155" x2="150" y2="42" stroke="var(--orange)" stroke-width="3" marker-end="url(#ar)"/>`+PIN(238,95,'A')+PIN(170,210,'B')+PIN(95,95,'C');
- const F=[['A','des tissus, des armes et de l’alcool'],['B','des esclaves africains'],['C','du sucre, du café et du coton']];const k=R.int(0,2);
- return{p:`Ce schéma représente le commerce triangulaire. Que transportait la flèche ${F[k][0]} ?${CSVG(340,228,inner,'Schéma du commerce triangulaire')}`,type:'qcm',a:F[k][1],ch:F.map(f=>f[1]),e:'A : Europe → Afrique (tissus, armes, alcool) ; B : Afrique → Amérique (esclaves) ; C : Amérique → Europe (sucre, café, coton).',h:'Suis le sens des flèches : d’où part chaque bateau et où arrive-t-il ?'}}
 const CROQ=[{l:'G2',g:croqCities},{l:'G2',g:croqCapital},{l:'G2',g:croqRivers},{l:'G3',g:croqZones},{l:'S4',g:croqDigest},{l:'S5',g:croqResp},{l:'S10',g:croqCircuit},{l:'S1',g:croqChain},{l:'H1',g:croqFrise,need:ids=>EVTS.filter(e=>ids.has(e[2])).length>=3},{l:'H2',g:croqTriangle}];
 function croqQ(R,seenIds,pref){const ok=c=>seenIds.has(c.l)&&(!c.need||c.need(seenIds));let pool=CROQ.filter(c=>ok(c)&&(!pref||((LBY[c.l].m==='sciences')===(pref==='sci'))));if(!pool.length)pool=CROQ.filter(ok);if(!pool.length)pool=CROQ.filter(c=>c.l==='S1');const c=R.pick(pool);const q=c.g(R,seenIds);q.l=q.l||c.l;q.m=LBY[q.l].m;q.croq=1;q.ch=R.shuffle(q.ch.slice());if(!q.at)q.at=q.a;try{const ep=croqPics(q);if(ep)q.epic=ep}catch(e){}return q}
 function startCroquis(){const P=plan(today());const ids=new Set([...seen(SCI,P.sc),...seen(HG,P.hg)].map(l=>l.id));const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];let guard=0;
@@ -3978,7 +3948,7 @@ function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s
 function gameCard(){const n=gamePool().length;const best=bestGame();return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Jeu des dates'),h('p',{class:'small muted'},n>=4?`Associe les dates d’histoire à leurs événements, le plus vite possible.${best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}`:'Il s’ouvrira quand tu auras étudié au moins 4 dates en histoire.')),n>=4?h('button',{class:'btn ghost',onclick:openGameDates},'Jouer'):null))}
 
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
-function gameOverlay(id,title,intro){const old=document.getElementById(id);if(old)old.remove();const ov=document.createElement('div');ov.id=id;ov.className='gameOv';
+function gameOverlay(id,title,intro){const old=document.getElementById(id);if(old){try{old._stop&&old._stop()}catch(e){}old.remove()}const ov=document.createElement('div');ov.id=id;ov.className='gameOv';
  ov.innerHTML=`<style>
   @keyframes zgPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
   @keyframes zgShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
@@ -4206,9 +4176,9 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
  const runDuel=()=>{const pool=arcadePool(theme);const used=new Set();const qs=[];
   for(let i=0;i<8;i++){const q=pool.next(used);if(q)qs.push(q)}
   if(qs.length<4){toast('Questions indisponibles.');return}
-  let turn=0,sc=[0,0],tick=null,locked=false;
-  ov._stop=()=>{if(tick)clearInterval(tick)};
-  const nextTurn=()=>{turn++;if(turn>=qs.length)endDuel();else showTurn()};
+  let turn=0,sc=[0,0],tick=null,locked=false,closed=false;
+  ov._stop=()=>{closed=true;if(tick)clearInterval(tick)};
+  const nextTurn=()=>{if(closed||!document.body.contains(ov))return;turn++;if(turn>=qs.length)endDuel();else showTurn()};
   const showTurn=()=>{locked=false;const who=turn%2,q=qs[turn];let left=15;
    const clk=h('span',{class:'pill info num'},'⏱️ 15 s');
    const sb=h('div',{class:'duel-score'},
@@ -5004,7 +4974,7 @@ function openDefiJourZeze(){
   if(idx>=qs.length){
    const dots=res.map(r=>r?'🟩':'🟥');
    if(!already){
-    const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    const yest=ymd(new Date(Date.now()-86400000));
     streak=(lastDay===yest)?streak+1:(lastDay===dayKey?Math.max(1,streak):1);
     already={score:okCnt,dots};
     try{localStorage.setItem(doneKey,JSON.stringify(already));localStorage.setItem(kidKey('cap6:zezeDailyStreak'),String(streak));localStorage.setItem(kidKey('cap6:zezeDailyLast'),dayKey)}catch(e){}
@@ -8316,7 +8286,7 @@ function openAserClasse(){
   };
   const exportCsv=()=>{
    if(!data.eleves.length){toast('Ajoute au moins un élève avant d’exporter.');return}
-   const escC=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+   const escC=s=>{let v=String(s==null?'':s);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
    const lines=['N°;Nom et Prénoms;Sexe;Niveau Lecture ASER;Niveau Maths ASER'];
    data.eleves.forEach((el,i)=>lines.push(`${i+1};${escC(el.nom)};${el.sexe||'G'};${escC(el.fr)};${escC(el.maths)}`));
    const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -9914,7 +9884,7 @@ function planRevisionCard(){
  const last7=[];
  for(let i=6;i>=0;i--){
   const dt=new Date(Date.now()-i*86400000);
-  const k=dt.toISOString().slice(0,10);
+  const k=ymd(dt);
   const dd=d.days[k]||{};
   const n=(dd.c?1:0)+(dd.l?1:0)+(dd.v?1:0);
   last7.push({k,lbl:['D','L','M','M','J','V','S'][dt.getDay()],n,isTd:k===td});
@@ -9969,7 +9939,7 @@ function parentVoiceCard(){
    rec.onstop=()=>{
     const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
     const fr=new FileReader();
-    fr.onload=()=>{try{LS.set(pVoiceKey(),{from:fromIn.value.trim()||'Tes parents',dataUrl:fr.result,date:today(),heard:false});toast('Message vocal enregistré ! Il s’affichera sur l’accueil de ton enfant 💌');render()}catch(err){toast('Message trop long pour le stockage local : essaie 15 secondes.')}};
+    fr.onload=()=>{let ok=false;try{ok=LS.set(pVoiceKey(),{from:fromIn.value.trim()||'Tes parents',dataUrl:fr.result,date:today(),heard:false})}catch(err){}if(ok){toast('Message vocal enregistré ! Il s’affichera sur l’accueil de ton enfant 💌');render()}else toast('Message trop long pour le stockage local : essaie 15 secondes.')};
     fr.readAsDataURL(blob);
    };
    rec.start();recBtn.textContent='⏹️ Arrêter (0 s)';
@@ -10813,7 +10783,7 @@ function openConversion(){const R=newRng();const N=6;let k=0;const reps=[];const
  const ov=gameOverlay('convView','📏 Tableau de conversion','Comme sur ton cahier : je place le chiffre des unités dans la colonne de l’unité, je déplace la virgule, puis je complète avec des zéros.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#convView table{border-collapse:collapse;margin:10px auto;font-family:ui-monospace,Consolas,monospace}#convView th{font-size:.85rem;padding:4px 2px;background:var(--surface-2,#EAF1E8);border:1px solid var(--line,#ccc);min-width:40px}#convView th.src{background:var(--sky-soft,#DCEEF8)}#convView th.tgt{background:var(--orange-soft,#FDEBD3)}#convView td{border:1px solid var(--line,#ccc);padding:0;position:relative}#convView td input{width:40px;height:44px;border:0;text-align:center;font:inherit;font-size:1.3rem;background:transparent;color:var(--ink,#111)}#convView td.cm::after{content:",";position:absolute;right:-5px;bottom:2px;font-size:1.6rem;font-weight:800;color:var(--bad,#C9413C);z-index:2}#convView td.pick{cursor:pointer;background:var(--orange-soft,#FDEBD3)}#convView td.ok input{color:var(--good,#1A9356);font-weight:700}#convView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#convView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#convView input.n{font-size:1.15rem;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);width:140px}#convView .sit{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;font-size:1.1rem;margin:8px 0}#convView .tw{overflow-x:auto}</style>');
  const next=()=>{if(k>=N){const ok=reps.filter(r=>r.ok===1).length;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} conversion${ok>1?'s':''} sur ${N} sans erreur ! 🎉`),h('div',{class:'meth'},'À retenir : dans le tableau, chaque colonne vaut 10 fois plus que celle de droite. La virgule se place toujours juste après la colonne de l’unité demandée.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openConversion},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('CONVERSION',reps,Math.round((Date.now()-t0)/1000),2);return}
-  const Q=cvGen(R);const U=Q.F.u;let phase=0,errs=0,comma=Q.s;const inputs=U.map(()=>h('input',{inputmode:'numeric',maxlength:1,autocomplete:'off'}));const fb=h('div'),zone=h('div');
+  const Q=cvGen(R);const U=Q.F.u;let phase=0,errs=0,comma=Q.s;const inputs=U.map(u=>h('input',{inputmode:'numeric',maxlength:1,autocomplete:'off','aria-label':'Chiffre de la colonne '+u}));const fb=h('div'),zone=h('div');
   inputs.forEach((inp,i)=>{inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(-1);if(inp.value&&inputs[i+1]&&phase===0)inputs[i+1].focus()})});
   const tds=U.map((u,i)=>h('td',null,inputs[i]));const ths=U.map(u=>h('th',null,u));
   const drawT=()=>{tds.forEach((td,i)=>{td.classList.toggle('cm',i===comma&&comma<6);td.classList.toggle('pick',phase===1)});ths.forEach((th,i)=>{th.className=i===Q.s?'src':(phase>=2&&i===Q.t?'tgt':'')})};
@@ -11807,6 +11777,17 @@ function storagePersist(){try{if(navigator.storage&&navigator.storage.persist&&n
 function storageFullCard(){if(!S.storageFull)return null;return h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Mémoire pleine'),h('p',{class:'small'},'Les dernières réponses n’ont pas pu être enregistrées sur cet appareil. Un parent peut faire une sauvegarde depuis l’espace Parent, puis libérer de la place (autres applications, photos).'),h('button',{class:'btn small',onclick:()=>go('parent')},'Aller à l’espace Parent'))}
 function updateCard(){if(!S.updateReady)return null;return h('section',{class:'card',style:'border:2px solid var(--green,#0D7A4D)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🔄 Nouvelle version prête'),h('p',{class:'small muted'},'Cap Sixième a été mise à jour. Termine ce que tu fais, puis touche le bouton.')),h('button',{class:'btn',onclick:()=>{try{saveDraft()}catch(e){}location.reload()}},'Mettre à jour')))}
 
+
+/* ===== Accessibilité : nommer automatiquement les champs sans étiquette (audit déc. 2026) ===== */
+function a11yName(el){if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||el.placeholder||el.closest('label'))return;if(el.id){try{if(document.querySelector('label[for="'+CSS.escape(el.id)+'"]'))return}catch(e){}}
+ let t='';let p=el.previousElementSibling;for(let k=0;k<3&&p&&!t;k++,p=p.previousElementSibling){const x=(p.textContent||'').trim();if(x&&x.length<60)t=x}
+ if(!t){const par=el.parentElement;if(par){const c=[...par.childNodes].filter(n=>n!==el&&n.nodeType===3||(n.nodeType===1&&!/^(SELECT|INPUT|TEXTAREA|BUTTON|OPTION)$/.test(n.tagName)&&n!==el)).map(n=>(n.textContent||'').trim()).filter(Boolean)[0];if(c&&c.length<60)t=c}}
+ if(!t&&el.tagName==='SELECT'&&el.options&&el.options[0])t='Choix : '+el.options[0].textContent.trim();if(!t&&el.type==='file')t='Choisir un fichier';
+ if(t)el.setAttribute('aria-label',t.replace(/\s+/g,' ').slice(0,60))}
+let _a11yT=null;function a11yScan(){_a11yT=null;try{document.querySelectorAll('select:not([aria-label]),input:not([type=hidden]):not([aria-label]),textarea:not([aria-label])').forEach(a11yName)}catch(e){}}
+try{new MutationObserver(()=>{if(!_a11yT)_a11yT=setTimeout(a11yScan,120)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+try{const st=document.createElement('style');st.textContent='#prepPnapasOverlay table,#planHebdoOv table,#aserClasseOv table{display:block;max-width:100%;overflow-x:auto}#opsPoseesOv .pill{white-space:normal}#ficheMaitreView [style*="display:flex"],#ficheMaitreView .row{flex-wrap:wrap}#ateliersView .at>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#ateliersView .at .md{flex-shrink:0}';document.head.appendChild(st)}catch(e){}
+
 {const _mkHG=makeQ;makeQ=function(lesson,R){const q=_mkHG(lesson,R);if(q&&(q.m==='histoire'||q.m==='geo'||q.m==='sciences'||q.m==='edhc'||q.m==='maths')&&(q.type==='qcm'||q.type==='num'||q.type==='frac')&&!q.croq){const pic=hgPicFor(q);if(pic)q.pic=pic}return q}}
 
 /* ===== Application ===== */
@@ -12000,6 +11981,7 @@ function pwaCard(){const items=[];
  return items.length?items:null}
 /* ===== Zézé l’éléphanteau : le compagnon qui grandit avec les séances et donne rendez-vous pour le lendemain ===== */
 const ZEZE_STADES=[{min:0,nom:'bébé éléphanteau',acc:''},{min:10,nom:'écolier',acc:'casquette'},{min:30,nom:'grand écolier',acc:'cartable'},{min:60,nom:'champion du CEPE',acc:'toque'}];
+function curZezeAcc(){try{return zezeStade(stats()).acc||''}catch(e){return ''}}
 function zezeStade(st){let r=ZEZE_STADES[0];ZEZE_STADES.forEach(z=>{if((st.sessions||0)>=z.min)r=z});return r}
 function zezeNext(st){return ZEZE_STADES.find(z=>z.min>(st.sessions||0))||null}
 function zezeSVG(size,acc,mood){const g='#A7B2BD',ear='#8E9AA6';
@@ -13072,7 +13054,7 @@ function buildDefiQs(mode,seed){const R=makeRng((seed||1)>>>0);const fIds=new Se
  return qs}
 const PUBLIC_URL='https://oulay2002.github.io/cap-sixieme/';
 function publicBaseUrl(){try{if(!/^https?:$/i.test(location.protocol)||/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname))return PUBLIC_URL;return location.href.split(/[?#]/)[0]}catch(e){return PUBLIC_URL}}
-function defiShareUrl(payload){return `${publicBaseUrl()}?defi=${b64uEnc(payload)}`}
+function defiShareUrl(payload){return `${publicBaseUrl()}#defi=${b64uEnc(payload)}`}
 function openWhatsApp(text){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
 async function copyShare(text,okMsg){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast(okMsg||'Lien copié !');return}}catch(e){}
  try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Lien copié !')}catch(e){toast('Copie impossible sur cet appareil.')}}
@@ -13158,7 +13140,7 @@ function resultShareCard(r){const d=r.doc,p=d.score/d.total;const dv=r.devoir;co
     waText
    })},'🖼️ Image score (Statut)'),
    h('button',{class:'btn ghost small',onclick:()=>copyShare(waText,'Message et lien copiés !')},'🔗 Copier le lien')))}
-function initDefiFromUrl(){try{const sp=new URLSearchParams(location.search);const raw=sp.get('defi');if(!raw)return;const d=b64uDec(raw);if(d&&typeof d.s==='number'){S.pendingDefi={m:AMI_MODES[d.m]?d.m:'MIX',s:d.s>>>0,n:String(d.n||'Un ami').slice(0,24),sc:d.sc!=null?+d.sc:null,tot:d.tot!=null?+d.tot:null};S.route='aujourdhui';S.todayTab='jour';history.replaceState(null,'',location.pathname+(location.hash||''))}}catch(e){}}
+function initDefiFromUrl(){try{const sp=new URLSearchParams(location.search);const raw=sp.get('defi')||((location.hash||'').startsWith('#defi=')?decodeURIComponent(location.hash.slice(6)):null);if(!raw)return;const d=b64uDec(raw);if(d&&typeof d.s==='number'){S.pendingDefi={m:AMI_MODES[d.m]?d.m:'MIX',s:d.s>>>0,n:String(d.n||'Un ami').slice(0,24),sc:d.sc!=null?+d.sc:null,tot:d.tot!=null?+d.tot:null};S.route='aujourdhui';S.todayTab='jour';history.replaceState(null,'',location.pathname+((location.hash||'').startsWith('#defi=')?'':(location.hash||'')))}}catch(e){}}
 
 /* ===== Mode « Devoir du maître » (lien de révision ciblée pour une classe CM2) ===== */
 const devoirKey=()=>'cap6:devoir:'+(KID||'');
