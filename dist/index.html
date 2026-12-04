@@ -7026,100 +7026,155 @@ function classeNiveauCard(){
 const aserKey=()=>'cap6:aser:'+(KID||'');
 function aserGet(){try{return LS.get(aserKey())||{}}catch(e){return{}}}
 function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
-function openAserTest(startDomain){
- const ov=gameOverlay('aserView','🩺 Test Diagnostique Officiel ASER (PNAPAS)','Évalue individuellement le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET/DPFC 2026-2027).');
- const body=ov.querySelector('.gbody');
- let dom=startDomain||'maths',step=dom==='maths'?'sub':'para',res=aserGet();
- const mInfo={
-  'Débutant':{grp:'Groupe 1 (Débutant / 1 chiffre)',act:'Tableau des nombres, Paquets & bâtonnets 1, Sauter sur les nombres, Jeu du panier.'},
-  '1 chiffre':{grp:'Groupe 1 (Débutant / 1 chiffre)',act:'Livret des nombres, Cercle des nombres, Décomposition additive, Table d’addition.'},
-  '2 chiffres':{grp:'Groupe 2 (2 chiffres)',act:'Tableau des grands nombres, Addition & soustraction avec bâtonnets / Monnaie des enfants.'},
-  'Soustraction':{grp:'Groupe 3 (Soustraction / Division)',act:'Multiplication (méthode de l’échelle), Chasse aux parts égales, Division avec la table.'},
-  'Division':{grp:'Maîtrise ASER Maths ✅',act:'Renforcement & approfondissement : fractions, proportionnalité et problèmes par diagramme !'}
- };
- const fInfo={
-  'Débutant':{grp:'Groupe 1 (Débutant / Lettre)',act:'Tableau phonético-syllabique (voyelles puis consonnes), Jeu du panier, Sauter sur les lettres.'},
-  'Lettre':{grp:'Groupe 1 (Débutant / Lettre)',act:'Tableau de syllabes, Jeu de Bingo, Retourner la carte, Compétition de création de mots.'},
-  'Mot':{grp:'Groupe 2 (Mot / Paragraphe)',act:'Carte des mots, Triangle des phrases (Sujet-Verbe-Complément), Corriger l’erreur.'},
-  'Paragraphe':{grp:'Groupe 2 (Mot / Paragraphe)',act:'Lecture de paragraphes simples à voix haute (fluidité), Création d’historiettes, Dictée.'},
-  'Histoire':{grp:'Groupe 3 (Histoire / Compréhension)',act:'Lecture de contes, Exploration du vocabulaire, Reconstitution de texte, Jeu des cracks.'},
-  'Compréhension':{grp:'Maîtrise ASER Lecture ✅ (objectif 90 mots/min CE2)',act:'Production d’histoires (150–250 mots), lecture fluide et préparation au CEPE !'}
- };
- const finish=(d,lvl)=>{
-  res=Object.assign({},aserGet(),{[d]:lvl,date:today()});
-  aserSave(res);
-  step='done';playSfx('win');draw();
- };
- const draw=()=>{
-  const tabs=h('div',{class:'fl-tabs'},
-   h('button',{class:'fl-tab'+(dom==='maths'?' on':''),onclick:()=>{dom='maths';step='sub';draw()}},'🔢 ASER Mathématiques'),
-   h('button',{class:'fl-tab'+(dom==='fr'?' on':''),onclick:()=>{dom='fr';step='para';draw()}},'📖 ASER Lecture'));
-  if(step==='done'){
-   const lv=res[dom]||'—';
-   const rec=(dom==='maths'?mInfo:fInfo)[lv]||{grp:'',act:''};
-   const wa=`🩺 *Test ASER (PNAPAS) — ${prenom()} (${curClasse()})*\n`+(res.maths?`🔢 Maths : *${res.maths}*\n`:'')+(res.fr?`📖 Lecture : *${res.fr}*\n`:'')+`📌 Groupe conseillé : ${rec.grp}`;
-   body.replaceChildren(tabs,
-    h('div',{class:'end'},
-     h('b',{style:'font-size:1.12rem'},`Résultat ASER ${dom==='maths'?'Mathématiques':'Lecture'} : ${lv}`),
-     h('p',{class:'small',style:'margin:6px 0'},h('b',null,'Groupe PNAPAS : '),rec.grp),
-     h('p',{class:'small',style:'margin:6px 0'},h('b',null,'Activités de remédiation recommandées : '),rec.act),
-     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
-      h('button',{type:'button',class:'go',onclick:()=>openWhatsApp(wa)},'📲 Partager le bilan ASER'),
-      h('button',{type:'button',class:'cl',onclick:()=>{dom=dom==='maths'?'fr':'maths';step=dom==='maths'?'sub':'para';draw()}},dom==='maths'?'Passer à l’ASER Lecture →':'Passer à l’ASER Maths →'),
-      h('button',{type:'button',class:'cl',onclick:()=>{step=dom==='maths'?'sub':'para';draw()}},'🔄 Recommencer'))));
-   return;
-  }
-  if(dom==='maths'){
-   const cards={
-    sub:{t:'Étape 1 — Soustractions avec retenue (commencer ici)',
-     body:'Demande à l’élève d’effectuer ces 2 opérations sur son ardoise :\n\n   81 − 29 = ?     et     46 − 17 = ?\n\n(Réponses attendues : 52 et 29)',
-     yes:()=>{step='div';draw()},no:()=>{step='n2';draw()},yesLab:'✅ Réussit les 2 (passer à Division)',noLab:'❌ Ne réussit pas les 2 (descendre à 2 chiffres)'},
-    div:{t:'Étape 2 — Divisions (niveau supérieur)',
-     body:'Demande à l’élève d’effectuer ces 2 divisions sur son ardoise :\n\n   75 ÷ 2 = ?     et     94 ÷ 3 = ?\n\n(Réponses : 37 reste 1 · et · 31 reste 1)',
-     yes:()=>finish('maths','Division'),no:()=>finish('maths','Soustraction'),yesLab:'✅ Réussit les 2 → Niveau Division',noLab:'❌ Ne réussit pas les 2 → Niveau Soustraction'},
-    n2:{t:'Étape 2 — Reconnaissance de nombres à 2 chiffres',
-     body:'Fais lire au moins 6 nombres sur ces 8 :\n\n   17 · 66 · 29 · 48 · 89 · 73 · 54 · 30',
-     yes:()=>finish('maths','2 chiffres'),no:()=>{step='n1';draw()},yesLab:'✅ Lit au moins 6/8 → Niveau 2 chiffres',noLab:'❌ Moins de 6/8 (descendre à 1 chiffre)'},
-    n1:{t:'Étape 3 — Reconnaissance de nombres à 1 chiffre',
-     body:'Fais lire au moins 6 chiffres sur ces 8 :\n\n   7 · 5 · 2 · 4 · 9 · 0 · 3 · 6',
-     yes:()=>finish('maths','1 chiffre'),no:()=>finish('maths','Débutant'),yesLab:'✅ Lit au moins 6/8 → Niveau 1 chiffre',noLab:'❌ Moins de 6/8 → Niveau Débutant'}
+ function openAserTest(startDomain){
+  const ov=gameOverlay('aserView','🩺 Test Diagnostique Officiel ASER (PNAPAS)','Évalue individuellement le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET/DPFC 2026-2027).');
+  const body=ov.querySelector('.gbody');
+  let dom=startDomain||'maths',step=dom==='maths'?'sub':'para',res=aserGet();
+  let aRec=null,aStream=null,aChunks=[],aUrl=null,aMicOn=false,aErr='',aSpoken='',aSr=null,aSec=0,aIv=null,aT0=0;
+  const stopAserMic=(keepUrl)=>{
+   aMicOn=false;
+   if(aIv){clearInterval(aIv);aIv=null}
+   if(aSr){try{aSr.stop()}catch(e){}aSr=null}
+   if(aRec&&aRec.state!=='inactive'){try{aRec.stop()}catch(e){}}
+   if(aStream){aStream.getTracks().forEach(t=>t.stop());aStream=null}
+   if(!keepUrl&&aUrl){try{URL.revokeObjectURL(aUrl)}catch(e){}aUrl=null;aSpoken='';aErr='';aSec=0}
+  };
+  ov.querySelector('.gx').addEventListener('click',()=>stopAserMic(false));
+  const startAserMic=async()=>{
+   stopAserMic(false);
+   aSec=0;aErr='';aSpoken='';aT0=Date.now();
+   if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    aErr='Micro non disponible sur cet appareil (enregistre ou écoute l’enfant directement).';draw();return;
+   }
+   try{
+    aStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    aChunks=[];
+    const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'';
+    aRec=mime?new MediaRecorder(aStream,{mimeType:mime,audioBitsPerSecond:24000}):new MediaRecorder(aStream);
+    aRec.ondataavailable=e=>{if(e.data&&e.data.size)aChunks.push(e.data)};
+    aRec.onstop=()=>{
+     if(aChunks.length){
+      const blob=new Blob(aChunks,{type:(aRec&&aRec.mimeType)||'audio/webm'});
+      aUrl=URL.createObjectURL(blob);
+      draw();
+     }
+    };
+    aRec.start();aMicOn=true;
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR){
+     try{
+      aSr=new SR();aSr.lang='fr-FR';aSr.continuous=true;aSr.interimResults=false;
+      aSr.onresult=ev=>{let tx='';for(let i=0;i<ev.results.length;i++)tx+=ev.results[i][0].transcript+' ';aSpoken=tx.trim()};
+      aSr.onerror=()=>{};aSr.start();
+     }catch(e){aSr=null}
+    }
+    aIv=setInterval(()=>{aSec=Math.max(1,Math.round((Date.now()-aT0)/1000));const el=document.getElementById('aserMicChrono');if(el)el.textContent=`⏱️ ${String(Math.floor(aSec/60)).padStart(2,'0')}:${String(aSec%60).padStart(2,'0')}`},300);
+   }catch(e){aErr='Micro non autorisé : vérifie l’autorisation micro du navigateur.'}
+   draw();
+  };
+  const mInfo={
+   'Débutant':{grp:'Groupe 1 (Débutant / 1 chiffre)',act:'Tableau des nombres, Paquets & bâtonnets 1, Sauter sur les nombres, Jeu du panier.'},
+   '1 chiffre':{grp:'Groupe 1 (Débutant / 1 chiffre)',act:'Livret des nombres, Cercle des nombres, Décomposition additive, Table d’addition.'},
+   '2 chiffres':{grp:'Groupe 2 (2 chiffres)',act:'Tableau des grands nombres, Addition & soustraction avec bâtonnets / Monnaie des enfants.'},
+   'Soustraction':{grp:'Groupe 3 (Soustraction / Division)',act:'Multiplication (méthode de l’échelle), Chasse aux parts égales, Division avec la table.'},
+   'Division':{grp:'Maîtrise ASER Maths ✅',act:'Renforcement & approfondissement : fractions, proportionnalité et problèmes par diagramme !'}
+  };
+  const fInfo={
+   'Débutant':{grp:'Groupe 1 (Débutant / Lettre)',act:'Tableau phonético-syllabique (voyelles puis consonnes), Jeu du panier, Sauter sur les lettres.'},
+   'Lettre':{grp:'Groupe 1 (Débutant / Lettre)',act:'Tableau de syllabes, Jeu de Bingo, Retourner la carte, Compétition de création de mots.'},
+   'Mot':{grp:'Groupe 2 (Mot / Paragraphe)',act:'Carte des mots, Triangle des phrases (Sujet-Verbe-Complément), Corriger l’erreur.'},
+   'Paragraphe':{grp:'Groupe 2 (Mot / Paragraphe)',act:'Lecture de paragraphes simples à voix haute (fluidité), Création d’historiettes, Dictée.'},
+   'Histoire':{grp:'Groupe 3 (Histoire / Compréhension)',act:'Lecture de contes, Exploration du vocabulaire, Reconstitution de texte, Jeu des cracks.'},
+   'Compréhension':{grp:'Maîtrise ASER Lecture ✅ (objectif 90 mots/min CE2)',act:'Production d’histoires (150–250 mots), lecture fluide et préparation au CEPE !'}
+  };
+  const finish=(d,lvl)=>{
+   stopAserMic(false);
+   res=Object.assign({},aserGet(),{[d]:lvl,date:today()});
+   aserSave(res);
+   step='done';playSfx('win');draw();
+  };
+  const goStep=st=>{stopAserMic(false);step=st;draw()};
+  const draw=()=>{
+   const tabs=h('div',{class:'fl-tabs'},
+    h('button',{class:'fl-tab'+(dom==='maths'?' on':''),onclick:()=>{stopAserMic(false);dom='maths';step='sub';draw()}},'🔢 ASER Mathématiques'),
+    h('button',{class:'fl-tab'+(dom==='fr'?' on':''),onclick:()=>{stopAserMic(false);dom='fr';step='para';draw()}},'📖 ASER Lecture'));
+   if(step==='done'){
+    const lv=res[dom]||'—';
+    const rec=(dom==='maths'?mInfo:fInfo)[lv]||{grp:'',act:''};
+    const wa=`🩺 *Test ASER (PNAPAS) — ${prenom()} (${curClasse()})*\n`+(res.maths?`🔢 Maths : *${res.maths}*\n`:'')+(res.fr?`📖 Lecture : *${res.fr}*\n`:'')+`📌 Groupe conseillé : ${rec.grp}`;
+    body.replaceChildren(tabs,
+     h('div',{class:'end'},
+      h('b',{style:'font-size:1.12rem'},`Résultat ASER ${dom==='maths'?'Mathématiques':'Lecture'} : ${lv}`),
+      h('p',{class:'small',style:'margin:6px 0'},h('b',null,'Groupe PNAPAS : '),rec.grp),
+      h('p',{class:'small',style:'margin:6px 0'},h('b',null,'Activités de remédiation recommandées : '),rec.act),
+      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
+       h('button',{type:'button',class:'go',onclick:()=>openWhatsApp(wa)},'📲 Partager le bilan ASER'),
+       h('button',{type:'button',class:'cl',onclick:()=>{stopAserMic(false);dom=dom==='maths'?'fr':'maths';step=dom==='maths'?'sub':'para';draw()}},dom==='maths'?'Passer à l’ASER Lecture →':'Passer à l’ASER Maths →'),
+       h('button',{type:'button',class:'cl',onclick:()=>{stopAserMic(false);step=dom==='maths'?'sub':'para';draw()}},'🔄 Recommencer'))));
+    return;
+   }
+   if(dom==='maths'){
+    const cards={
+     sub:{t:'Étape 1 — Soustractions avec retenue (commencer ici)',
+      body:'Demande à l’élève d’effectuer ces 2 opérations sur son ardoise :\n\n   81 − 29 = ?     et     46 − 17 = ?\n\n(Réponses attendues : 52 et 29)',
+      yes:()=>goStep('div'),no:()=>goStep('n2'),yesLab:'✅ Réussit les 2 (passer à Division)',noLab:'❌ Ne réussit pas les 2 (descendre à 2 chiffres)'},
+     div:{t:'Étape 2 — Divisions (niveau supérieur)',
+      body:'Demande à l’élève d’effectuer ces 2 divisions sur son ardoise :\n\n   75 ÷ 2 = ?     et     94 ÷ 3 = ?\n\n(Réponses : 37 reste 1 · et · 31 reste 1)',
+      yes:()=>finish('maths','Division'),no:()=>finish('maths','Soustraction'),yesLab:'✅ Réussit les 2 → Niveau Division',noLab:'❌ Ne réussit pas les 2 → Niveau Soustraction'},
+     n2:{t:'Étape 2 — Reconnaissance de nombres à 2 chiffres',
+      body:'Fais lire au moins 6 nombres sur ces 8 :\n\n   17 · 66 · 29 · 48 · 89 · 73 · 54 · 30',
+      yes:()=>finish('maths','2 chiffres'),no:()=>goStep('n1'),yesLab:'✅ Lit au moins 6/8 → Niveau 2 chiffres',noLab:'❌ Moins de 6/8 (descendre à 1 chiffre)'},
+     n1:{t:'Étape 3 — Reconnaissance de nombres à 1 chiffre',
+      body:'Fais lire au moins 6 chiffres sur ces 8 :\n\n   7 · 5 · 2 · 4 · 9 · 0 · 3 · 6',
+      yes:()=>finish('maths','1 chiffre'),no:()=>finish('maths','Débutant'),yesLab:'✅ Lit au moins 6/8 → Niveau 1 chiffre',noLab:'❌ Moins de 6/8 → Niveau Débutant'}
+    }[step];
+    body.replaceChildren(tabs,
+     h('div',{class:'card soft'},
+      h('b',null,cards.t),
+      h('pre',{style:'white-space:pre-wrap;font-family:inherit;font-size:1.05rem;font-weight:700;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);padding:12px;border-radius:12px;border:1.5px solid var(--line);margin:8px 0'},cards.body),
+      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+       h('button',{type:'button',class:'go',onclick:cards.yes},cards.yesLab),
+       h('button',{type:'button',class:'cl',onclick:cards.no},cards.noLab))));
+    return;
+   }
+   const fCards={
+    para:{t:'Étape 1 — Paragraphe (commencer ici)',
+     body:'« Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade. »\n\n(Critère : lit avec fluidité en commettant au plus 3 erreurs)',
+     yes:()=>goStep('hist'),no:()=>goStep('mots'),yesLab:'✅ Lit avec fluidité (≤ 3 err.) → Histoire',noLab:'❌ Hésitant ou > 3 err. → Mots'},
+    hist:{t:'Étape 2 — Histoire (niveau supérieur)',
+     body:'« Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger.\n— Je suis petit et maigre, dit le singe. Il vous faut un buffle bien gras.\n— Où est ce buffle bien gras ? demande le crocodile.\n— Tout près d’ici, je vais le chercher, répond le singe.\nPuis, le petit singe se sauve. »',
+     yes:()=>goStep('comp'),no:()=>finish('fr','Paragraphe'),yesLab:'✅ Lit l’histoire avec fluidité → Compréhension',noLab:'❌ > 3 erreurs → Niveau Paragraphe'},
+    comp:{t:'Étape 3 — Questions de Compréhension',
+     body:'1. Quels sont les personnages de cette histoire ? (les singes / le petit singe et le crocodile)\n2. Que veut faire le crocodile au petit singe ? (il veut le manger)',
+     yes:()=>finish('fr','Compréhension'),no:()=>finish('fr','Histoire'),yesLab:'✅ Répond aux 2 questions → Niveau Compréhension',noLab:'❌ 0 ou 1 réponse → Niveau Histoire'},
+    mots:{t:'Étape 2 — Liste de 10 Mots',
+     body:'Fais lire au moins 6 mots sur 10 :\n\nsanté · village · forêt · pain · repas · sourire · ballon · arbre · savane · soigner',
+     yes:()=>finish('fr','Mot'),no:()=>goStep('lett'),yesLab:'✅ Lit au moins 6/10 → Niveau Mot',noLab:'❌ Moins de 6/10 → Lettres'},
+    lett:{t:'Étape 3 — Liste de 10 Lettres',
+     body:'Fais lire au moins 8 lettres sur 10 :\n\na · p · i · k · b · e · t · r · g · m',
+     yes:()=>finish('fr','Lettre'),no:()=>finish('fr','Débutant'),yesLab:'✅ Lit au moins 8/10 → Niveau Lettre',noLab:'❌ Moins de 8/10 → Niveau Débutant'}
    }[step];
    body.replaceChildren(tabs,
     h('div',{class:'card soft'},
-     h('b',null,cards.t),
-     h('pre',{style:'white-space:pre-wrap;font-family:inherit;font-size:1.05rem;font-weight:700;background:#FFFDF7;padding:12px;border-radius:12px;border:1.5px solid var(--line);margin:8px 0'},cards.body),
+     h('b',null,fCards.t),
+     h('pre',{style:'white-space:pre-wrap;font-family:inherit;font-size:1.05rem;font-weight:600;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);padding:14px;border-radius:12px;border:1.5px solid var(--line);margin:8px 0;line-height:1.55'},fCards.body),
+     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px'},
+      !aMicOn
+       ?h('button',{type:'button',class:'btn orange small',onclick:startAserMic},'🎙️ Faire lire au micro')
+       :h('button',{type:'button',class:'btn small',style:'background:#DC2626;color:#FFF',onclick:()=>{stopAserMic(true);draw()}},'⏹️ Arrêter le micro'),
+      aMicOn?h('span',{class:'pill warn'},'🔴 Micro actif — l’enfant lit…'):null,
+      aMicOn||aSec>0?h('span',{id:'aserMicChrono',class:'pill info num'},`⏱️ ${String(Math.floor(aSec/60)).padStart(2,'0')}:${String(aSec%60).padStart(2,'0')}`):null),
+     aErr?h('p',{class:'small muted',style:'margin:0 0 8px'},aErr):null,
+     aUrl?h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);margin:0 0 10px'},
+      h('b',{class:'small'},'🎧 Réécouter la lecture de l’enfant :'),
+      h('audio',{controls:true,src:aUrl,style:'width:100%;height:38px;margin-top:6px'}),
+      aSpoken?h('p',{class:'small muted',style:'margin:4px 0 0'},`📝 Mots entendus : « ${aSpoken.slice(0,180)}${aSpoken.length>180?'…':''} »`):null):null,
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-      h('button',{type:'button',class:'go',onclick:cards.yes},cards.yesLab),
-      h('button',{type:'button',class:'cl',onclick:cards.no},cards.noLab))));
-   return;
-  }
-  const fCards={
-   para:{t:'Étape 1 — Paragraphe (commencer ici)',
-    body:'« Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade. »\n\n(Critère : lit avec fluidité en commettant au plus 3 erreurs)',
-    yes:()=>{step='hist';draw()},no:()=>{step='mots';draw()},yesLab:'✅ Lit avec fluidité (≤ 3 err.) → Histoire',noLab:'❌ Hésitant ou > 3 err. → Mots'},
-   hist:{t:'Étape 2 — Histoire (niveau supérieur)',
-    body:'« Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger.\n— Je suis petit et maigre, dit le singe. Il vous faut un buffle bien gras.\n— Où est ce buffle bien gras ? demande le crocodile.\n— Tout près d’ici, je vais le chercher, répond le singe.\nPuis, le petit singe se sauve. »',
-    yes:()=>{step='comp';draw()},no:()=>finish('fr','Paragraphe'),yesLab:'✅ Lit l’histoire avec fluidité → Compréhension',noLab:'❌ > 3 erreurs → Niveau Paragraphe'},
-   comp:{t:'Étape 3 — Questions de Compréhension',
-    body:'1. Quels sont les personnages de cette histoire ? (les singes / le petit singe et le crocodile)\n2. Que veut faire le crocodile au petit singe ? (il veut le manger)',
-    yes:()=>finish('fr','Compréhension'),no:()=>finish('fr','Histoire'),yesLab:'✅ Répond aux 2 questions → Niveau Compréhension',noLab:'❌ 0 ou 1 réponse → Niveau Histoire'},
-   mots:{t:'Étape 2 — Liste de 10 Mots',
-    body:'Fais lire au moins 6 mots sur 10 :\n\nsanté · village · forêt · pain · repas · sourire · ballon · arbre · savane · soigner',
-    yes:()=>finish('fr','Mot'),no:()=>{step='lett';draw()},yesLab:'✅ Lit au moins 6/10 → Niveau Mot',noLab:'❌ Moins de 6/10 → Lettres'},
-   lett:{t:'Étape 3 — Liste de 10 Lettres',
-    body:'Fais lire au moins 8 lettres sur 10 :\n\na · p · i · k · b · e · t · r · g · m',
-    yes:()=>finish('fr','Lettre'),no:()=>finish('fr','Débutant'),yesLab:'✅ Lit au moins 8/10 → Niveau Lettre',noLab:'❌ Moins de 8/10 → Niveau Débutant'}
-  }[step];
-  body.replaceChildren(tabs,
-   h('div',{class:'card soft'},
-    h('b',null,fCards.t),
-    h('pre',{style:'white-space:pre-wrap;font-family:inherit;font-size:1rem;background:#FFFDF7;padding:12px;border-radius:12px;border:1.5px solid var(--line);margin:8px 0;line-height:1.5'},fCards.body),
-    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-     h('button',{type:'button',class:'go',onclick:fCards.yes},fCards.yesLab),
-     h('button',{type:'button',class:'cl',onclick:fCards.no},fCards.noLab))));
- };
- draw();
-}
+      h('button',{type:'button',class:'go',onclick:fCards.yes},fCards.yesLab),
+      h('button',{type:'button',class:'cl',onclick:fCards.no},fCards.noLab))));
+  };
+  draw();
+ }
 function aserCard(){
  const r=aserGet();
  const tag=(r.maths||r.fr)?`${r.fr?'Lect: '+r.fr:''}${r.fr&&r.maths?' · ':''}${r.maths?'Maths: '+r.maths:''}`:'Réforme PNAPAS';
@@ -7422,7 +7477,7 @@ function openSyllabairePnapas(startTab){
       mkCol('1. Qui ? (Sujet)',tr.s,selS,v=>{selS=v}),
       mkCol('2. Fait quoi ? (Verbe)',tr.v,selV,v=>{selV=v}),
       mkCol('3. Quoi / Où ? (Complément)',tr.c,selC,v=>{selC=v})),
-     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okMatch?'#15803D':'#D97706')+';background:#FFFDF7'},
+     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okMatch?'#15803D':'#D97706')+';background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B)'},
       h('div',{style:'font-size:1.15rem;font-weight:800'},'« ',phrase,' »'),
       h('div',{class:'small',style:'margin-top:4px;color:'+(okMatch?'#15803D':'#B45309')},okMatch?'✅ Accord Sujet–Verbe parfait !':'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !')),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
@@ -7523,7 +7578,7 @@ function openDicteeParlante(){
    const refW=fullText.split(/\s+/).filter(Boolean);
    const usrW=userTxt.split(/\s+/).filter(Boolean);
    let okCount=0;
-   const frag=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;line-height:1.9;background:#FFFDF7;padding:12px;border-radius:12px;border:1.5px solid var(--line)'});
+   const frag=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;line-height:1.9;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);padding:12px;border-radius:12px;border:1.5px solid var(--line)'});
    refW.forEach((rw,i)=>{
     const uw=usrW[i]||'___';
     const good=norm(rw).toLowerCase()===norm(uw).toLowerCase()&&norm(rw)===norm(uw);
