@@ -4784,7 +4784,238 @@ function openZezeBossArena(){
  draw();
 }
 
-function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0);vfBest=+(localStorage.getItem('cap6:vfBest')||0);dashBest=+(localStorage.getItem('cap6:zezeDashBest')||0);detBest=+(localStorage.getItem('cap6:detectiveZezeBest')||0);const bm=LS.get('cap6:zezeBosses');bossCnt=Array.isArray(bm)?bm.length:0}catch(e){}
+/* ===== v88 : 3 Nouveaux Jeux Signature Zézé : Défi du Jour (Streak), Marché d’Adjamé FCFA & Mot Mystère ===== */
+function openDefiJourZeze(){
+ markArcadePlay();playSfx('tap');
+ const dayKey=today(),cl=curClasse();
+ const ov=gameOverlay('defiJourZezeOv',`🎯 Défi du Jour de Zézé (${cl})`,'5 questions spéciales du jour (Maths, Français, Sciences, H-Géo & Piège) · Ouvre le Coffre du Jour 🎁 et fais grandir ta série 🔥 !');
+ const body=ov.querySelector('.gbody');
+ const doneKey='cap6:zezeDailyDone:'+dayKey+':'+cl;
+ let streak=0,lastDay='',already=null;
+ try{streak=+(localStorage.getItem('cap6:zezeDailyStreak')||0);lastDay=localStorage.getItem('cap6:zezeDailyLast')||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
+ // Deterministic 5-question mix for today
+ const seedStr=dayKey+'-'+cl+'-zeze';
+ let sd=2166136261;for(let i=0;i<seedStr.length;i++){sd^=seedStr.charCodeAt(i);sd=Math.imul(sd,16777619)}
+ const rng=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
+ const pickDet=(subj)=>{
+  let pool=[];
+  if(cl==='CE1'&&typeof CE1_LESSONS!=='undefined')pool=CE1_LESSONS;
+  else if(cl==='CE2'&&typeof CE2_LESSONS!=='undefined')pool=CE2_LESSONS;
+  else if(cl==='CM1'&&typeof CM1_LESSONS!=='undefined')pool=CM1_LESSONS;
+  else pool=[...FR,...SCI,...HG,...EDHC];
+  const map={maths:['maths'],fr:['fr'],hg:['hg','histoire','geo','edhc'],sci:['sci','sciences']};
+  const okM=map[subj]||[subj];
+  let filt=pool.filter(l=>okM.includes(l.m)&&Array.isArray(l.q)&&l.q.length);
+  if(!filt.length)filt=pool.filter(l=>Array.isArray(l.q)&&l.q.length);
+  const L=filt[Math.floor(rng()*filt.length)]||CE2_LESSONS[0];
+  const it=L.q[Math.floor(rng()*L.q.length)];
+  const opts=it[1].slice();
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+  return{tag:subj.toUpperCase(),p:it[0],a:it[1][0],opts,e:it[2]||''};
+ };
+ const qs=['maths','fr','sci','hg','maths'].map(pickDet);
+ let idx=0,okCnt=0,res=[],locked=false,fb='',tNext=null,t0=Date.now(),replay=false;
+ ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
+ const drawDone=(score,dots,isNew)=>{
+  const shareTxt=`🐘 Cap Sixième · Défi du Jour (${dayKey}, ${cl}) : ${score}/5 ${dots.join('')} · 🔥 Série ${streak} j !`;
+  body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+   h('div',{style:'font-size:3rem'},score>=4?'🎁🏆🐘':'🎁🐘'),
+   h('h3',null,isNew?'Coffre du Jour débloqué !':`Défi du ${dayKey} déjà accompli !`),
+   h('div',{style:'font-size:1.5rem;letter-spacing:4px;margin:8px 0'},dots.join(' ')),
+   h('p',{style:'font-weight:800;font-size:1.1rem;margin:4px 0'},`Score : ${score} / 5 · 🔥 Série : ${streak} jour${streak>1?'s':''}`),
+   h('p',{class:'small muted'},'Reviens demain pour un nouveau Défi du Jour et garder ta flamme 🔥 allumée !'),
+   h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{try{navigator.clipboard.writeText(shareTxt);toast('Résultat copié ! Colle-le dans WhatsApp 🎉')}catch(e){toast(shareTxt)}}},'📋 Copier mon résultat'),
+    h('button',{type:'button',class:'cl',onclick:()=>{replay=true;idx=0;okCnt=0;res=[];locked=false;fb='';t0=Date.now();draw()}},'🔁 S’entraîner encore'))));
+ };
+ const draw=()=>{
+  if(already&&!replay){drawDone(already.score,already.dots||[],false);return}
+  if(idx>=qs.length){
+   const dots=res.map(r=>r?'🟩':'🟥');
+   if(!already){
+    const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    streak=(lastDay===yest)?streak+1:(lastDay===dayKey?Math.max(1,streak):1);
+    already={score:okCnt,dots};
+    try{localStorage.setItem(doneKey,JSON.stringify(already));localStorage.setItem('cap6:zezeDailyStreak',String(streak));localStorage.setItem('cap6:zezeDailyLast',dayKey)}catch(e){}
+    gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),8);
+    playSfx('win');burstConfetti(65);floatPop(`🎁 COFFRE DU JOUR +${okCnt*8} ⭐ !`);
+   }
+   drawDone(okCnt,dots,true);return;
+  }
+  const q=qs[idx];
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
+    h('span',{class:'pill info'},`Défi ${idx+1}/5 · ${q.tag}`),
+    h('span',{class:'pill warn'},`🔥 Série : ${streak} j`),
+    h('span',{class:'pill good'},res.map(r=>r?'🟩':'🟥').join('')||'⬜')),
+   h('div',{class:'card soft'},
+    h('p',{style:'font-weight:800;font-size:1.05rem;margin:0 0 10px'},q.p),
+    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+     ...q.opts.map(op=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 13px;font-weight:700',onclick:()=>{
+      if(locked)return;locked=true;
+      const ok=(op===q.a);res.push(ok);
+      if(ok){okCnt++;playSfx('ok',okCnt);fb=`✅ Bravo ! ${q.e}`}
+      else{playSfx('bad');fb=`❌ Bonne réponse : ${q.a} — ${q.e}`}
+      draw();
+      tNext=setTimeout(()=>{idx++;locked=false;fb='';draw()},ok?1050:1900);
+     }},op))),
+    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+ };
+ draw();
+}
+
+function openMarcheZeze(){
+ markArcadePlay();playSfx('tap');
+ const cl=curClasse();
+ const ov=gameOverlay('marcheZezeOv',`💰 Le Marché d’Adjamé avec Zézé (${cl})`,'Aide Zézé le marchand ! Calcule le prix ou la monnaie à rendre et clique sur les billets/pièces FCFA exacts.');
+ const body=ov.querySelector('.gbody');
+ const ARTICLES=[
+  {nom:'Mangue sucrée',ico:'🥭',p:100},{nom:'Beignet gbofloto',ico:'🍩',p:50},{nom:'Jus de bissap',ico:'🧃',p:150},
+  {nom:'Plat d’alloco',ico:'🍌',p:250},{nom:'Boule d’attiéké',ico:'🍚',p:200},{nom:'Cahier 96 pages',ico:'📓',p:300},
+  {nom:'Stylo bleu',ico:'🖊️',p:100},{nom:'Savon',ico:'🧼',p:350},{nom:'Sachet d’arachides',ico:'🥜',p:150},{nom:'Ananas',ico:'🍍',p:500}
+ ];
+ const COINS=[5000,2000,1000,500,200,100,50,25];
+ const mkOrder=()=>{
+  const a=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
+  let b=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
+  if(b===a)b=ARTICLES[(ARTICLES.indexOf(a)+1)%ARTICLES.length];
+  if(cl==='CE1'){
+   const total=a.p+b.p;
+   const askChange=Math.random()<0.45&&total<1000;
+   if(askChange){const paid=total<=500?500:1000;return{txt:`Un client achète 1 ${a.ico} ${a.nom} (${a.p} F) et 1 ${b.ico} ${b.nom} (${b.p} F). Il donne ${paid} F. Combien dois-tu lui RENDRE ?`,target:paid-total,hint:`Total = ${a.p} + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}}
+   return{txt:`Zézé achète 1 ${a.ico} ${a.nom} (${a.p} F) et 1 ${b.ico} ${b.nom} (${b.p} F). Compose le prix TOTAL à payer :`,target:total,hint:`${a.p} + ${b.p} = ${total} F.`}
+  }
+  const q1=(cl==='CE2'?2:2+Math.floor(Math.random()*3));
+  const total=q1*a.p+b.p;
+  const paid=total<=1000?1000:total<=2000?2000:5000;
+  return{txt:`Un client achète ${q1} × ${a.ico} ${a.nom} (${a.p} F pièce) + 1 ${b.ico} ${b.nom} (${b.p} F). Il paie avec un billet de ${paid} F. Rends-lui la monnaie exacte !`,target:paid-total,hint:`Achats = (${q1} × ${a.p}) + ${b.p} = ${total} F → Monnaie = ${paid} − ${total} = ${paid-total} F.`}
+ };
+ let step=0,okCnt=0,pts=0,combo=0,sum=0,order=mkOrder(),fb='',locked=false,tNext=null,t0=Date.now();
+ ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
+ const draw=()=>{
+  if(step>=6){
+   const reps=Array.from({length:6},(_,i)=>({ok:i<okCnt?1:0}));
+   gameSave('MARCHE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
+   if(okCnt>=4){playSfx('win');burstConfetti(55)}
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2.9rem'},okCnt>=5?'🏆🐘💰':'🐘💰'),
+    h('h3',null,okCnt>=5?'Roi / Reine du Marché d’Adjamé !':'Belle journée au marché !'),
+    h('p',{style:'font-weight:800;font-size:1.1rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;t0=Date.now();order=mkOrder();fb='';locked=false;draw()}},'🔁 Nouveau service')));
+   return;
+  }
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
+    h('span',{class:'pill info'},`Client ${step+1}/6`),
+    h('span',{class:'pill warn'},`🔥 Série ${combo}`),
+    h('span',{class:'pill good num'},`${pts} pts`)),
+   h('div',{class:'card soft'},
+    h('p',{style:'font-weight:800;font-size:1.02rem;margin:0 0 10px'},order.txt),
+    h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:2px dashed var(--green,#0D7A4D);border-radius:14px;padding:12px;text-align:center;margin-bottom:10px'},
+     h('div',{class:'small muted'},'Ta caisse actuelle :'),
+     h('div',{style:'font-size:1.55rem;font-weight:900;color:var(--green,#0D7A4D)'},`${sum.toLocaleString('fr-FR')} FCFA`)),
+    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px'},
+     ...COINS.map(v=>h('button',{type:'button',class:'cl',style:`padding:8px 4px;font-weight:800;font-size:.86rem;${v>=500?'background:var(--good-soft,#DDF3E6)':''}`,onclick:()=>{if(locked)return;sum+=v;playSfx('tap');draw()}},`+${v} F`))),
+    h('div',{class:'row',style:'gap:8px'},
+     h('button',{type:'button',class:'btn orange',style:'flex:1',onclick:()=>{
+      if(locked)return;locked=true;step++;
+      if(sum===order.target){
+       combo++;okCnt++;const g=20+combo*5;pts+=g;playSfx('ok',combo);floatPop(`💰 +${g} pts !`);
+       fb=`✅ Exact ! ${order.hint}`;
+      }else{
+       combo=0;playSfx('bad');
+       fb=`❌ Tu as mis ${sum} F au lieu de ${order.target} F. ${order.hint}`;
+      }
+      draw();
+      tNext=setTimeout(()=>{sum=0;order=mkOrder();fb='';locked=false;draw()},sum===order.target?1250:2300);
+     }},'✅ Donner la monnaie'),
+     h('button',{type:'button',class:'cl',onclick:()=>{if(locked)return;sum=0;playSfx('tap');draw()}},'🗑️ Vider')),
+    fb?h('p',{class:'small',style:'font-weight:700;margin:10px 0 0'},fb):null));
+ };
+ draw();
+}
+
+function openMotMystereZeze(){
+ markArcadePlay();playSfx('tap');
+ const cl=curClasse();
+ const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché avant que Zézé ne perde ses 6 mangues 🥭 ! Clique sur les lettres ou demande un indice.');
+ const body=ov.querySelector('.gbody');
+ const WORDS=[
+  {w:'BANDAMA',cat:'Géographie CI',hint:'Le plus long fleuve entièrement ivoirien.',lv:1},
+  {w:'CACAO',cat:'Économie CI',hint:'La Côte d’Ivoire est le 1er producteur mondial de cette fève.',lv:1},
+  {w:'NIMBA',cat:'Géographie CI',hint:'Le plus haut sommet de Côte d’Ivoire (1 752 m).',lv:1},
+  {w:'SAVANE',cat:'Géographie',hint:'Paysage d’herbes et d’arbres espacés au Nord de la CI.',lv:1},
+  {w:'VACCIN',cat:'Sciences',hint:'Il protège le corps AVANT d’attraper la maladie.',lv:1},
+  {w:'CUBE',cat:'Géométrie',hint:'Solide qui a 6 faces carrées et 12 arêtes égales.',lv:1},
+  {w:'SEGMENT',cat:'Géométrie',hint:'Portion de droite limitée par deux points.',lv:1},
+  {w:'VERBE',cat:'Grammaire',hint:'Mot qui indique l’action ou l’état dans la phrase.',lv:1},
+  {w:'ADJECTIF',cat:'Grammaire',hint:'Mot qui précise comment est le nom.',lv:1},
+  {w:'ABIDJAN',cat:'Géographie CI',hint:'La capitale économique de la Côte d’Ivoire.',lv:1},
+  {w:'FORET',cat:'Sciences',hint:'Zone dense en grands arbres au Sud de la Côte d’Ivoire.',lv:1},
+  {w:'POUMON',cat:'Sciences',hint:'Organe qui permet de respirer l’oxygène.',lv:1},
+  {w:'SOMMET',cat:'Géométrie',hint:'Point où se rejoignent les arêtes d’un solide.',lv:1},
+  {w:'HEURE',cat:'Mesures',hint:'Elle vaut 60 minutes sur l’horloge.',lv:1},
+  {w:'DRAPEAU',cat:'EDHC',hint:'Orange, blanc, vert : c’est un symbole de la République.',lv:1},
+  {w:'COMOE',cat:'Géographie CI',hint:'Grand fleuve de l’Est et célèbre parc national.',lv:2},
+  {w:'PARALLELE',cat:'Géométrie',hint:'Deux droites qui ne se coupent jamais.',lv:2},
+  {w:'FRACTION',cat:'Maths',hint:'Partage d’une unité en parts égales (numérateur / dénominateur).',lv:2},
+  {w:'PARLEMENT',cat:'EDHC',hint:'Assemblée nationale + Sénat : il vote les lois.',lv:2},
+  {w:'PHOTOSYNTHESE',cat:'Sciences',hint:'Fabrication de nourriture par la plante grâce à la lumière.',lv:2},
+  {w:'PALUDISME',cat:'Sciences',hint:'Maladie transmise par le moustique anophèle.',lv:2},
+  {w:'HYMNE',cat:'EDHC',hint:'L’Abidjanaise est notre chant national.',lv:2},
+  {w:'IMPOT',cat:'EDHC',hint:'Contribution citoyenne qui finance routes, écoles et hôpitaux.',lv:2},
+  {w:'TRIANGLE',cat:'Géométrie',hint:'Polygone qui possède 3 côtés et 3 sommets.',lv:2}
+ ];
+ const pool=(cl==='CE1'||cl==='CE2')?WORDS.filter(x=>x.lv===1):WORDS;
+ let idx=0,okCnt=0,pts=0,deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5),t0=Date.now();
+ let tried=new Set(),lives=6,showHint=false,doneWord=false;
+ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+ const resetWord=()=>{tried=new Set();lives=6;showHint=false;doneWord=false};
+ const ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+ const draw=()=>{
+  if(idx>=deck.length){
+   const reps=Array.from({length:deck.length},(_,i)=>({ok:i<okCnt?1:0}));
+   gameSave('MOT_MYSTERE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6);
+   if(okCnt>=3){playSfx('win');burstConfetti(55)}
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2.9rem'},okCnt>=4?'🏆🧩🐘':'🧩🐘'),
+    h('h3',null,`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
+    h('p',{style:'font-weight:800'},`Score : ${pts} pts`),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer')));
+   return;
+  }
+  const cur=deck[idx],target=norm(cur.w);
+  const chars=target.split('');
+  const won=chars.every(ch=>tried.has(ch));
+  const lost=lives<=0&&!won;
+  if((won||lost)&&!doneWord){
+   doneWord=true;
+   if(won){okCnt++;const g=20+lives*5;pts+=g;playSfx('win');floatPop(`🧩 +${g} pts !`)}
+   else playSfx('bad');
+  }
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px'},
+    h('span',{class:'pill info'},`Mot ${idx+1}/${deck.length} · ${cur.cat}`),
+    h('span',{class:'pill warn'},'🥭'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,6-lives))),
+    h('span',{class:'pill good num'},`${pts} pts`)),
+   h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 12px'},
+     ...chars.map(ch=>h('span',{style:`display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:42px;border-radius:10px;border:2px solid ${won?'#0D7A4D':lost?'#DC2626':'var(--line)'};background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-weight:900;font-size:1.2rem`},(tried.has(ch)||lost)?ch:'_'))),
+    showHint||won||lost?h('p',{class:'small',style:'font-weight:700;margin:0 0 10px'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:10px;font-size:.84rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
+    !(won||lost)?h('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:5px'},
+     ...ALPHA.map(L=>h('button',{type:'button',class:'cl',disabled:tried.has(L),style:`padding:8px 0;font-weight:800;font-size:.92rem;${tried.has(L)?(target.includes(L)?'background:#0D7A4D;color:#fff;border-color:#0D7A4D':'opacity:.35'):''}`,onclick:()=>{
+      if(tried.has(L)||doneWord)return;
+      tried.add(L);
+      if(target.includes(L))playSfx('ok',1);else{lives--;playSfx('bad')}
+      draw();
+     }},L))):h('div',{style:'margin-top:8px'},
+     h('p',{style:`font-weight:800;color:${won?'#0D7A4D':'#DC2626'}`},won?`✅ Bravo ! Le mot était bien ${cur.w} !`:`❌ Oups ! Le mot caché était : ${cur.w}`),
+     h('button',{type:'button',class:'btn orange small',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))));
+ };
+ draw();
+}
+
+function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{blitzBest=+(localStorage.getItem('cap6:blitzBest')||0);conjBest=+(localStorage.getItem('cap6:jeuConjSprint')||0);vfBest=+(localStorage.getItem('cap6:vfBest')||0);dashBest=+(localStorage.getItem('cap6:zezeDashBest')||0);detBest=+(localStorage.getItem('cap6:detectiveZezeBest')||0);const bm=LS.get('cap6:zezeBosses');bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem('cap6:zezeDailyStreak')||0);dailyDone=!!localStorage.getItem('cap6:zezeDailyDone:'+today()+':'+curClasse())}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
@@ -4792,9 +5023,12 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{class:'small muted'},sub)));
  const flRev=FLASH_DECK.filter(c=>flashGet()[c.id]==='rev').length;
  const items=[
+  tile('🎯','var(--orange-soft)','Défi du Jour de Zézé',dailyDone?`✅ Fait aujourd’hui · 🔥 Série ${dailyStreak} j · Coffre ouvert`:`🎁 5 questions du jour · Ouvre le Coffre !${dailyStreak?' · 🔥 '+dailyStreak+' j':''}`,openDefiJourZeze,dailyDone?'✅ Fait':'🎁 Jour'),
   tile('🐘','var(--orange-soft)','Zézé Dash : Course des Savoirs',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Mode Turbo ×3`:'Course infinie avec Zézé · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top'),
   tile('🕵️‍♂️','var(--sky-soft)','Détective Zézé : Chasse aux Pièges',detBest?`Record : ${detBest} pts · Démasque les pièges`:'12 s chrono · Démasque les vrais pièges du programme !',openDetectiveZeze,'Top'),
   tile('⚔️','var(--good-soft)','Arène des Boss avec Zézé',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Coups critiques −35 PV`:'4 Boss (Maths, Français, H-Géo, Sciences) à battre !',openZezeBossArena,'Boss'),
+  tile('💰','var(--warn-soft)','Marché d’Adjamé FCFA',`Rends la monnaie exacte avec les billets FCFA (${curClasse()})`,openMarcheZeze,'FCFA'),
+  tile('🧩','var(--sky-soft)','Mot Mystère de Zézé','Devine le mot caché avant de perdre tes 6 mangues 🥭 !',openMotMystereZeze,'Mots'),
   tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux),
   tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards()),
   tile('👥','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
@@ -4808,7 +5042,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  ].filter(Boolean);
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${items.length} jeux`)),
-  h('p',{class:'small muted'},'Joue avec Zézé, bats tes records, vaincs les 4 Boss et progresse sans t’en rendre compte !'),
+  h('p',{class:'small muted'},'Joue avec Zézé, ouvre le Coffre du Jour, bats les 4 Boss et progresse sans t’en rendre compte !'),
   h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
