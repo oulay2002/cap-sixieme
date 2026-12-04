@@ -7096,10 +7096,352 @@ function aserCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🩺 Test Diagnostique ASER (PNAPAS CE2–CM2)'),
    h('span',{class:'pill info'},tag)),
-  h('p',{class:'small muted'},'Évalue en 3 minutes le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET 2026-2027) et obtiens le groupe de remédiation conseillé.'),
+  h('p',{class:'small muted'},'Évalue en 3 minutes le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET 2026-2027) et imprime la fiche ASER de toute ta classe.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openAserTest('fr')}},'📖 Test ASER Lecture'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserTest('maths')}},'🔢 Test ASER Maths')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserTest('maths')}},'🔢 Test ASER Maths'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserClasse()}},'📊 Fiche ASER Classe (PDF)')));
+}
+
+/* ===== Fiche de résultats ASER de toute la classe (PDF imprimable — Format officiel DEP/CPPP PNAPAS) ===== */
+const ASER_FR_NIV=['Débutant','Lettre','Mot','Paragraphe','Histoire','Compréhension'];
+const ASER_MA_NIV=['Débutant','1 chiffre','2 chiffres','Soustraction','Division'];
+const aserClasseKey=()=>'cap6:aserClasse';
+function aserClasseLoad(){
+ try{const d=LS.get(aserClasseKey());if(d&&Array.isArray(d.eleves))return d}catch(e){}
+ return {ecole:'',classe:curClasse(),maitre:'',date:today(),eleves:[]};
+}
+function aserClasseSave(d){try{LS.set(aserClasseKey(),d)}catch(e){}}
+function openAserClasse(){
+ const ov=gameOverlay('aserClasseOv','📊 Fiche de résultats ASER — Classe (PNAPAS)','Enregistre les niveaux ASER de tes élèves (Lecture & Maths), obtiens les totaux par groupe et imprime la fiche PDF officielle DEP/CPPP.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#aserClasseOv .tblw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#aserClasseOv table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:460px}#aserClasseOv th,#aserClasseOv td{border:1px solid var(--line,#D9E3D6);padding:6px 8px;text-align:left}#aserClasseOv th{background:var(--surface-2,#EAF1E8);font-weight:800}#aserClasseOv input,#aserClasseOv select{font:inherit;padding:7px 9px;border:1.5px solid var(--line,#D9E3D6);border-radius:10px;background:#FFF;color:#13251B;max-width:100%}</style>');
+ let data=aserClasseLoad();
+ const computeStats=()=>{
+  const fr={},ma={};
+  ASER_FR_NIV.forEach(k=>fr[k]={G:0,F:0,T:0});
+  ASER_MA_NIV.forEach(k=>ma[k]={G:0,F:0,T:0});
+  let g=0,f=0;
+  data.eleves.forEach(el=>{
+   const sx=el.sexe==='F'?'F':'G';
+   if(sx==='F')f++;else g++;
+   if(fr[el.fr]){fr[el.fr][sx]++;fr[el.fr].T++}
+   if(ma[el.maths]){ma[el.maths][sx]++;ma[el.maths].T++}
+  });
+  return {fr,ma,g,f,tot:data.eleves.length};
+ };
+ const printSheet=()=>{
+  const st=computeStats();
+  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rows=data.eleves.map((el,i)=>`<tr><td>${i+1}</td><td>${esc(el.nom)}</td><td style="text-align:center">${esc(el.sexe)}</td><td>${esc(el.fr)}</td><td>${esc(el.maths)}</td></tr>`).join('');
+  const frRows=ASER_FR_NIV.map(k=>`<tr><td>${k}</td><td style="text-align:center">${st.fr[k].G}</td><td style="text-align:center">${st.fr[k].F}</td><td style="text-align:center"><b>${st.fr[k].T}</b></td></tr>`).join('');
+  const maRows=ASER_MA_NIV.map(k=>`<tr><td>${k}</td><td style="text-align:center">${st.ma[k].G}</td><td style="text-align:center">${st.ma[k].F}</td><td style="text-align:center"><b>${st.ma[k].T}</b></td></tr>`).join('');
+  const pov=document.createElement('div');
+  pov.id='aserPrintOverlay';
+  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
+  pov.innerHTML=`<style>@media print{body>*:not(#aserPrintOverlay){display:none!important}#aserPrintOverlay{position:static!important;padding:0!important}.no-pr{display:none!important}}#aserPrintOverlay table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}#aserPrintOverlay th,#aserPrintOverlay td{border:1px solid #333;padding:5px 7px}#aserPrintOverlay th{background:#F0F4F0}</style>
+   <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer / Enregistrer en PDF</button>
+    <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;font-weight:700;cursor:pointer">✕ Fermer l’aperçu</button>
+   </div>
+   <div style="max-width:820px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;gap:12px;flex-wrap:wrap">
+     <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / DEP / CPPP</div><h2 style="margin:3px 0;font-size:17px">FICHE DE RÉSULTATS DU TEST DIAGNOSTIQUE ASER (PNAPAS)</h2></div>
+     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${esc(data.ecole||'........................')}</div><div><b>Classe :</b> ${esc(data.classe||curClasse())} · <b>Date :</b> ${esc(data.date||today())}</div><div><b>Enseignant(e) :</b> ${esc(data.maitre||'........................')}</div></div>
+    </div>
+    <p style="font-size:12px;margin:6px 0"><b>Effectif évalué :</b> ${st.tot} élève${st.tot>1?'s':''} (${st.g} Garçon${st.g>1?'s':''} · ${st.f} Fille${st.f>1?'s':''})</p>
+    <h3 style="font-size:14px;margin:10px 0 4px">1. Liste nominative et niveaux ASER</h3>
+    <table><thead><tr><th style="width:34px">N°</th><th>Nom et Prénoms</th><th style="width:46px;text-align:center">Sexe</th><th>Niveau Lecture ASER</th><th>Niveau Maths ASER</th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="text-align:center">Aucun élève saisi</td></tr>'}</tbody></table>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px">
+     <div><h3 style="font-size:13px;margin:6px 0">2. Synthèse Lecture (PNAPAS)</h3><table><thead><tr><th>Niveau Lecture</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${frRows}</tbody></table></div>
+     <div><h3 style="font-size:13px;margin:6px 0">3. Synthèse Mathématiques (PNAPAS)</h3><table><thead><tr><th>Niveau Maths</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${maRows}</tbody></table></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12px;gap:12px;flex-wrap:wrap">
+     <div><b>L’Enseignant(e)</b><br><br>______________________</div>
+     <div><b>Le Directeur / La Directrice</b><br><br>______________________</div>
+     <div><b>Le Conseiller Pédagogique (CPPP)</b><br><br>______________________</div>
+    </div>
+   </div>`;
+  document.body.appendChild(pov);
+  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
+ };
+ const draw=()=>{
+  const st=computeStats();
+  const ecoleIn=h('input',{type:'text',placeholder:'Nom de l’école (EPP...)',value:data.ecole||'',style:'flex:1;min-width:140px',oninput:e=>{data.ecole=e.target.value;aserClasseSave(data)}});
+  const clSel=h('select',{onchange:e=>{data.classe=e.target.value;aserClasseSave(data)}},['CE2','CM1','CM2'].map(c=>h('option',{value:c,selected:data.classe===c},c)));
+  const maitreIn=h('input',{type:'text',placeholder:'Nom du Maître / Maîtresse',value:data.maitre||'',style:'flex:1;min-width:140px',oninput:e=>{data.maitre=e.target.value;aserClasseSave(data)}});
+  const nomIn=h('input',{type:'text',placeholder:'Nom et Prénoms de l’élève',style:'flex:2;min-width:150px'});
+  const sxSel=h('select',null,[h('option',{value:'G'},'G (Garçon)'),h('option',{value:'F'},'F (Fille)')]);
+  const frSel=h('select',null,ASER_FR_NIV.map(n=>h('option',{value:n},'Lect: '+n)));
+  const maSel=h('select',null,ASER_MA_NIV.map(n=>h('option',{value:n},'Maths: '+n)));
+  const addEl=()=>{
+   const nom=nomIn.value.trim();if(!nom){toast('Écris le nom de l’élève.');return}
+   data.eleves.push({nom,sexe:sxSel.value,fr:frSel.value,maths:maSel.value});
+   data.date=today();aserClasseSave(data);playSfx('ok',1);draw();
+  };
+  const importActif=()=>{
+   const r=aserGet();
+   const nom=(S.profil&&S.profil.prenom)||'Élève';
+   data.eleves.push({nom,sexe:'G',fr:r.fr||'Paragraphe',maths:r.maths||'Soustraction'});
+   data.date=today();aserClasseSave(data);toast(`${nom} ajouté à la fiche classe !`);draw();
+  };
+  const waShare=()=>{
+   const frSum=ASER_FR_NIV.filter(k=>st.fr[k].T>0).map(k=>`${k}: ${st.fr[k].T}`).join(', ')||'aucun';
+   const maSum=ASER_MA_NIV.filter(k=>st.ma[k].T>0).map(k=>`${k}: ${st.ma[k].T}`).join(', ')||'aucun';
+   openWhatsApp(`📊 Fiche ASER PNAPAS — ${data.ecole||'Classe'} (${data.classe||curClasse()})\nEffectif évalué : ${st.tot} (${st.g} G · ${st.f} F)\n📖 Lecture : ${frSum}\n🔢 Maths : ${maSum}\n— Généré hors-ligne avec Cap Sixième`);
+  };
+  body.replaceChildren(
+   h('div',{class:'card soft',style:'margin-bottom:10px'},
+    h('b',null,'🏫 En-tête officiel (DEP / CPPP)'),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},ecoleIn,clSel,maitreIn)),
+   h('div',{class:'card soft',style:'margin-bottom:10px'},
+    h('b',null,'➕ Ajouter un élève évalué'),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},nomIn,sxSel,frSel,maSel),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
+     h('button',{type:'button',class:'go',onclick:addEl},'➕ Ajouter à la fiche'),
+     h('button',{type:'button',class:'cl',onclick:importActif},'📥 Importer l’élève actif'))),
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0'},
+    h('span',{class:'small'},h('b',null,`Effectif : ${st.tot} élève${st.tot>1?'s':''}`),` (${st.g} G · ${st.f} F)`),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'go',onclick:printSheet},'🖨️ Imprimer / PDF officiel'),
+     h('button',{type:'button',class:'cl',onclick:waShare},'📲 Synthèse WhatsApp'))),
+   h('div',{class:'tblw'},
+    h('table',null,
+     h('thead',null,h('tr',null,h('th',null,'N°'),h('th',null,'Nom & Prénoms'),h('th',null,'Sexe'),h('th',null,'Lecture ASER'),h('th',null,'Maths ASER'),h('th',null,''))),
+     h('tbody',null,data.eleves.length?data.eleves.map((el,i)=>h('tr',null,
+      h('td',null,String(i+1)),h('td',null,el.nom),h('td',null,el.sexe),h('td',null,el.fr),h('td',null,el.maths),
+      h('td',null,h('button',{type:'button',class:'cl',style:'padding:3px 8px;font-size:.8rem',onclick:()=>{data.eleves.splice(i,1);aserClasseSave(data);draw()}},'✕'))))
+      :[h('tr',null,h('td',{colspan:6,style:'text-align:center;color:var(--muted)'},'Ajoute tes élèves ci-dessus pour générer les totaux automatiques.'))]))),
+   h('div',{class:'row',style:'gap:10px;flex-wrap:wrap;align-items:flex-start'},
+    h('div',{style:'flex:1;min-width:220px'},
+     h('b',{class:'small'},'📖 Totaux Lecture (PNAPAS)'),
+     h('div',{class:'tblw'},h('table',{style:'min-width:220px'},
+      h('thead',null,h('tr',null,h('th',null,'Niveau'),h('th',null,'G'),h('th',null,'F'),h('th',null,'Total'))),
+      h('tbody',null,ASER_FR_NIV.map(k=>h('tr',null,h('td',null,k),h('td',null,String(st.fr[k].G)),h('td',null,String(st.fr[k].F)),h('td',null,h('b',null,String(st.fr[k].T))))))))),
+    h('div',{style:'flex:1;min-width:220px'},
+     h('b',{class:'small'},'🔢 Totaux Maths (PNAPAS)'),
+     h('div',{class:'tblw'},h('table',{style:'min-width:220px'},
+      h('thead',null,h('tr',null,h('th',null,'Niveau'),h('th',null,'G'),h('th',null,'F'),h('th',null,'Total'))),
+      h('tbody',null,ASER_MA_NIV.map(k=>h('tr',null,h('td',null,k),h('td',null,String(st.ma[k].G)),h('td',null,String(st.ma[k].F)),h('td',null,h('b',null,String(st.ma[k].T)))))))))));
+ };
+ draw();
+}
+
+/* ===== La « Calculine » quotidienne (3 min chrono — Routine officielle PNAPAS) ===== */
+function openCalculine(){
+ const cl=curClasse();
+ const ov=gameOverlay('calculineOv',`⚡ La Calculine (${cl} · 3 min chrono)`,`Routine officielle PNAPAS en 3 temps : 1. Bande numérique · 2. Calcul rapide horizontal · 3. Calcul mental.`);
+ const body=ov.querySelector('.gbody');
+ const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ const mkQ=()=>{
+  const qs=[];
+  // Étape 1 : Bande numérique (3 questions)
+  for(let i=0;i<3;i++){
+   const step=cl==='CE2'?[5,10,20,50][i%4]:[10,25,50,100][i%4];
+   const start=cl==='CE2'?rInt(2,40)*step:rInt(5,90)*step;
+   const ans=start+2*step;
+   qs.push({etape:'1 · Bande numérique',q:`Complète la bande numérique (bond de +${step}) :\n${start} → ${start+step} → [ ? ] → ${start+3*step}`,sayTxt:`Complète la suite : ${start}, ${start+step}, quel nombre vient ensuite ?`,a:ans});
+  }
+  // Étape 2 : Calcul rapide horizontal (4 questions)
+  for(let i=0;i<4;i++){
+   if(i===0){const a=cl==='CE2'?rInt(12,65):rInt(35,180),b=cl==='CE2'?rInt(8,34):rInt(15,85);qs.push({etape:'2 · Calcul rapide',q:`${a} + ${b} = ?`,sayTxt:`Combien font ${a} plus ${b} ?`,a:a+b})}
+   else if(i===1){const b=cl==='CE2'?rInt(9,35):rInt(18,75),a=b+rInt(14,cl==='CE2'?60:140);qs.push({etape:'2 · Calcul rapide',q:`${a} − ${b} = ?`,sayTxt:`Combien font ${a} moins ${b} ?`,a:a-b})}
+   else if(i===2){const n=cl==='CE2'?rInt(6,45):rInt(15,120);qs.push({etape:'2 · Calcul rapide',q:`Le double de ${n} = ?`,sayTxt:`Quel est le double de ${n} ?`,a:n*2})}
+   else{const n=cl==='CE2'?rInt(4,45):rInt(12,95),f=cl==='CE2'?10:100;qs.push({etape:'2 · Calcul rapide',q:`${n} × ${f} = ?`,sayTxt:`Combien font ${n} fois ${f} ?`,a:n*f})}
+  }
+  // Étape 3 : Calcul mental (3 questions)
+  for(let i=0;i<3;i++){
+   if(i===0){const a=rInt(3,9),b=rInt(4,9);qs.push({etape:'3 · Calcul mental',q:`${a} × ${b} = ?`,sayTxt:`Combien font ${a} fois ${b} ?`,a:a*b})}
+   else if(i===1){const base=cl==='CE2'?100:1000,x=cl==='CE2'?rInt(15,85):rInt(120,880);qs.push({etape:'3 · Calcul mental',q:`Combien manque-t-il à ${x} pour faire ${base} ?`,sayTxt:`Combien manque-t-il à ${x} pour faire ${base} ?`,a:base-x})}
+   else{const d=rInt(2,cl==='CE2'?5:9),q=rInt(4,12);qs.push({etape:'3 · Calcul mental',q:`On partage ${d*q} mangues entre ${d} enfants. Combien chacun reçoit-il ?`,sayTxt:`On partage ${d*q} mangues entre ${d} enfants. Combien chacun reçoit-il ?`,a:q})}
+  }
+  return qs;
+ };
+ const qs=mkQ();
+ let idx=0,ok=0,secLeft=180,tm=null,done=false;
+ const stopTm=()=>{if(tm){clearInterval(tm);tm=null}};
+ ov.querySelector('.gx').addEventListener('click',stopTm);
+ const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+ const timerEl=h('span',{class:'pill info'},'⏱️ 3:00');
+ tm=setInterval(()=>{if(done){stopTm();return}secLeft--;if(secLeft<=0){secLeft=0;timerEl.textContent='⏱️ 0:00';finish();return}timerEl.textContent='⏱️ '+fmt(secLeft)},1000);
+ const finish=()=>{
+  if(done)return;done=true;stopTm();
+  try{gameSave('CALCULINE',ok,qs.length)}catch(e){}
+  const msg=ok>=8?'🏆 Champion de la Calculine !':ok>=5?'🌟 Très bon échauffement !':'🌱 Continue chaque matin, tu vas vite accélérer !';
+  if(ok>=7){playSfx('win');burstConfetti(45)}else playSfx('ok',1);
+  body.replaceChildren(
+   h('div',{class:'card soft',style:'text-align:center'},
+    h('div',{style:'font-size:2.4rem'},ok>=8?'🏆':ok>=5?'🌟':'🌱'),
+    h('h3',null,`${ok} / ${qs.length} bonnes réponses`),
+    h('p',{class:'small'},msg,` (Temps utilisé : ${fmt(180-secLeft)})`),
+    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
+     h('button',{type:'button',class:'go',onclick:()=>{ov.remove();openCalculine()}},'🔁 Nouvelle Calculine'),
+     h('button',{type:'button',class:'cl',onclick:()=>ov.remove()},'Fermer'))));
+ };
+ const draw=()=>{
+  if(idx>=qs.length){finish();return}
+  const cur=qs[idx];
+  const inp=h('input',{type:'number',inputmode:'numeric',placeholder:'Ta réponse…',style:'flex:1;min-width:120px;font:800 1.2rem/1.3 inherit;padding:10px 12px;border:2px solid var(--sky);border-radius:12px'});
+  const fb=h('p',{class:'small',style:'min-height:22px;margin:8px 0 0;font-weight:700'});
+  const check=()=>{
+   const v=Number(inp.value.trim());if(inp.value.trim()===''){toast('Écris ta réponse.');return}
+   if(v===cur.a){ok++;playSfx('ok',1);fb.style.color='#0D7A4D';fb.textContent='✅ Exact ! Bravo !'}
+   else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne réponse était ${cur.a}.`}
+   idx++;setTimeout(draw,650);
+  };
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'},
+    h('span',{class:'pill warn'},cur.etape),
+    h('span',{class:'small muted'},`Question ${idx+1} / ${qs.length} · Score : ${ok}`),
+    timerEl),
+   h('div',{class:'card soft'},
+    h('pre',{style:'white-space:pre-wrap;font-family:inherit;font-size:1.25rem;font-weight:800;margin:4px 0 10px;line-height:1.45'},cur.q),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+     inp,
+     h('button',{type:'button',class:'go',onclick:check},'Valider ✓'),
+     h('button',{type:'button',class:'cl',onclick:()=>{try{say(cur.sayTxt,0.92)}catch(e){}}},'🔊 Écouter')),
+    fb));
+  setTimeout(()=>{try{inp.focus()}catch(e){}},40);
+ };
+ draw();
+}
+
+/* ===== Tableau Phonético-Syllabique parlant + Triangle des phrases + Corriger l'erreur (PNAPAS Français) ===== */
+const PNAPAS_VOW=['a','i','o','u','e','é','è','ou','oi','on','an','au'];
+const PNAPAS_CONS=['m','l','r','p','b','t','d','f','v','s','z','n','ch','j','g','gn','ph'];
+const PNAPAS_TRIANGLES=[
+ {th:'🛒 Le marché',s:['Maman','Tante Akissi','Les marchandes'],v:['vend','achète','préparent'],c:['des ignames fraîches.','du poisson fumé.','de l’attiéké chaud.']},
+ {th:'🏫 L’école',s:['Le maître','Awa','Les élèves'],v:['explique','lit','recopient'],c:['la leçon de maths.','une belle histoire.','le résumé au tableau.']},
+ {th:'🏡 Le village',s:['Le chef','Papa','Les jeunes'],v:['salue','nettoie','cultivent'],c:['les visiteurs.','la grande cour.','le champ de cacao.']},
+ {th:'🌳 La forêt',s:['Le singe','L’éléphant','Les oiseaux'],v:['grimpe','marche','chantent'],c:['dans le grand fromager.','près de la rivière.','tôt le matin.']},
+ {th:'👨‍👩‍👧 La famille',s:['Grand-mère','Koffi','Mes frères'],v:['raconte','aide','partagent'],c:['un conte du soir.','sa petite sœur.','le repas ensemble.']}
+];
+const PNAPAS_ERREURS=[
+ {bad:'Ces garçons est beaux.',opts:['Ces garçons sont beaux.','Ces garçons suis beaux.','Ces garçons êtes beaux.'],ok:0,regle:'Avec le sujet pluriel « Ces garçons », le verbe être se conjugue : sont.'},
+ {bad:'L’enfant vont à l’école.',opts:['L’enfant allons à l’école.','L’enfant va à l’école.','L’enfant vas à l’école.'],ok:1,regle:'« L’enfant » est au singulier (il/elle) → va.'},
+ {bad:'Les mangues sont vert.',opts:['Les mangues sont verts.','Les mangues sont vertes.','Les mangues sont verte.'],ok:1,regle:'« Mangues » est féminin pluriel → l’adjectif prend -es : vertes.'},
+ {bad:'Awa veut mange du riz.',opts:['Awa veut manger du riz.','Awa veut manges du riz.','Awa veut mangent du riz.'],ok:0,regle:'Quand deux verbes se suivent, le deuxième reste à l’infinitif : manger.'},
+ {bad:'Nous chantent une belle chanson.',opts:['Nous chante une belle chanson.','Nous chantons une belle chanson.','Nous chantez une belle chanson.'],ok:1,regle:'Avec « Nous », la terminaison au présent est -ons : chantons.'},
+ {bad:'Koffi habite dans une grand maison.',opts:['Koffi habite dans une grands maison.','Koffi habite dans une grande maison.','Koffi habite dans une grandes maison.'],ok:1,regle:'« Maison » est féminin singulier → grande.'},
+ {bad:'Koffi et Yao joue au ballon.',opts:['Koffi et Yao jouent au ballon.','Koffi et Yao joues au ballon.','Koffi et Yao jouons au ballon.'],ok:0,regle:'« Koffi et Yao » = ils (pluriel) → jouent.'},
+ {bad:'Les élèves range leurs cahiers.',opts:['Les élèves ranges leurs cahiers.','Les élèves rangent leurs cahiers.','Les élèves rangeons leurs cahiers.'],ok:1,regle:'« Les élèves » = ils (pluriel) → rangent.'},
+ {bad:'Le maître expliquent la leçon.',opts:['Le maître explique la leçon.','Le maître expliques la leçon.','Le maître expliquons la leçon.'],ok:0,regle:'« Le maître » est au singulier (il) → explique.'},
+ {bad:'Maman achète des banane mûres.',opts:['Maman achète des bananes mûres.','Maman achète des banane mûre.','Maman achète des bananes mûr.'],ok:0,regle:'Après « des », le nom prend un -s : des bananes mûres.'}
+];
+function openSyllabairePnapas(startTab){
+ const ov=gameOverlay('sylPnapasOv','🔤 Ateliers Lecture PNAPAS (Syllabaire & Phrases)','Remédiation officielle MENAET : tableau phonético-syllabique parlant, triangle des phrases et chasse aux erreurs.');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#sylPnapasOv .sgridw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#sylPnapasOv table.sgrid{border-collapse:collapse;min-width:540px;width:100%}#sylPnapasOv table.sgrid th,#sylPnapasOv table.sgrid td{border:1px solid var(--line,#D9E3D6);text-align:center;padding:3px}#sylPnapasOv table.sgrid th{background:#EAF1E8;font-weight:800;font-size:.86rem;color:#0D7A4D}#sylPnapasOv .sbtn{width:100%;min-width:36px;padding:6px 4px;border:none;border-radius:8px;background:#FFF;color:#13251B;font-weight:800;font-size:.9rem;cursor:pointer}#sylPnapasOv .sbtn:hover,#sylPnapasOv .sbtn.act{background:#FF8A3D;color:#FFF}#sylPnapasOv .sbtn.hit{background:#15803D;color:#FFF}</style>');
+ let tab=startTab||'syl';
+ let lastSyl='',quizTarget='',quizScore=0;
+ let triIdx=0,selS=0,selV=0,selC=0;
+ let errIdx=0,errOk=0;
+ const draw=()=>{
+  const tabs=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:10px'},
+   h('button',{type:'button',class:tab==='syl'?'go':'cl',onclick:()=>{tab='syl';draw()}},'🔤 Tableau Syllabique'),
+   h('button',{type:'button',class:tab==='tri'?'go':'cl',onclick:()=>{tab='tri';draw()}},'🔺 Triangle des phrases'),
+   h('button',{type:'button',class:tab==='err'?'go':'cl',onclick:()=>{tab='err';draw()}},'🔍 Corriger l’erreur'));
+  if(tab==='syl'){
+   const banner=h('div',{class:'card soft',style:'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px'},
+    h('div',null,
+     h('b',{style:'font-size:1.15rem'},quizTarget?`🎯 Trouve la syllabe dictée ! (Score : ${quizScore})`:(lastSyl?`🔊 Syllabe : « ${lastSyl} »`:'Touche n’importe quelle syllabe pour l’entendre !')),
+     h('div',{class:'small muted'},'Tableau phonético-syllabique officiel PNAPAS (p. 149). Glisse horizontalement sur téléphone.')),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'go',onclick:()=>{
+      const c=PNAPAS_CONS[Math.floor(Math.random()*PNAPAS_CONS.length)];
+      const v=PNAPAS_VOW[Math.floor(Math.random()*PNAPAS_VOW.length)];
+      quizTarget=c+v;try{say(quizTarget,0.78)}catch(e){}draw();
+     }},'🎲 Syllabe surprise'),
+     quizTarget?h('button',{type:'button',class:'cl',onclick:()=>{try{say(quizTarget,0.78)}catch(e){}}},'🔊 Réécouter'):null,
+     quizTarget?h('button',{type:'button',class:'cl',onclick:()=>{quizTarget='';draw()}},'Mode libre'):null));
+   const tbl=h('table',{class:'sgrid'},
+    h('thead',null,h('tr',null,h('th',null,'C \\ V'),...PNAPAS_VOW.map(v=>h('th',null,v)))),
+    h('tbody',null,PNAPAS_CONS.map(c=>h('tr',null,
+     h('th',null,c),
+     ...PNAPAS_VOW.map(v=>{
+      const syl=c+v;
+      const cls='sbtn'+(lastSyl===syl?' act':'');
+      return h('td',null,h('button',{type:'button',class:cls,onclick:()=>{
+       lastSyl=syl;try{say(syl,0.8)}catch(e){}
+       if(quizTarget){
+        if(syl===quizTarget){quizScore++;playSfx('ok',2);toast(`✅ Bravo ! C’était bien « ${syl} » !`);quizTarget=''}
+        else{playSfx('bad');toast(`C’est « ${syl} ». Essaie encore !`)}
+       }else playSfx('tap');
+       draw();
+      }},syl));
+     })))));
+   body.replaceChildren(tabs,banner,h('div',{class:'sgridw'},tbl));
+   return;
+  }
+  if(tab==='tri'){
+   const tr=PNAPAS_TRIANGLES[triIdx];
+   const okMatch=(selS<2&&selV<2)||(selS===2&&selV===2);
+   const phrase=`${tr.s[selS]} ${tr.v[selV]} ${tr.c[selC]}`;
+   const mkCol=(title,arr,cur,set)=>h('div',{style:'flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px'},
+    h('b',{class:'small',style:'color:var(--green)'},title),
+    ...arr.map((txt,i)=>h('button',{type:'button',class:cur===i?'go':'cl',style:'text-align:left',onclick:()=>{set(i);playSfx('tap');draw()}},txt)));
+   body.replaceChildren(tabs,
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:8px'},
+     ...PNAPAS_TRIANGLES.map((t,i)=>h('button',{type:'button',class:i===triIdx?'go':'cl',style:'padding:6px 10px;font-size:.84rem',onclick:()=>{triIdx=i;selS=0;selV=0;selC=0;draw()}},t.th))),
+    h('div',{class:'card soft'},
+     h('p',{class:'small muted',style:'margin-top:0'},'Construis une phrase correcte en choisissant 1. Sujet + 2. Verbe (accordé !) + 3. Complément :'),
+     h('div',{class:'row',style:'gap:10px;flex-wrap:wrap;align-items:flex-start'},
+      mkCol('1. Qui ? (Sujet)',tr.s,selS,v=>{selS=v}),
+      mkCol('2. Fait quoi ? (Verbe)',tr.v,selV,v=>{selV=v}),
+      mkCol('3. Quoi / Où ? (Complément)',tr.c,selC,v=>{selC=v})),
+     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okMatch?'#15803D':'#D97706')+';background:#FFFDF7'},
+      h('div',{style:'font-size:1.15rem;font-weight:800'},'« ',phrase,' »'),
+      h('div',{class:'small',style:'margin-top:4px;color:'+(okMatch?'#15803D':'#B45309')},okMatch?'✅ Accord Sujet–Verbe parfait !':'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !')),
+     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
+      h('button',{type:'button',class:'go',onclick:()=>{try{say(phrase,0.9)}catch(e){}if(okMatch)playSfx('ok',1)}},'🔊 Écouter ma phrase'))));
+   return;
+  }
+  // Tab 3 : Corriger l'erreur (PNAPAS p. 170-171)
+  if(errIdx>=PNAPAS_ERREURS.length){
+   try{gameSave('PNAPAS_LECT',errOk,PNAPAS_ERREURS.length)}catch(e){}
+   if(errOk>=7){playSfx('win');burstConfetti(40)}
+   body.replaceChildren(tabs,
+    h('div',{class:'card soft',style:'text-align:center'},
+     h('div',{style:'font-size:2.3rem'},errOk>=8?'🏆':'🌟'),
+     h('h3',null,`Score : ${errOk} / ${PNAPAS_ERREURS.length}`),
+     h('p',{class:'small'},'Bravo ! Tu as repéré et corrigé les fautes comme un vrai maître PNAPAS.'),
+     h('button',{type:'button',class:'go',onclick:()=>{errIdx=0;errOk=0;draw()}},'🔁 Recommencer')));
+   return;
+  }
+  const cur=PNAPAS_ERREURS[errIdx];
+  const fb=h('p',{class:'small',style:'margin:8px 0 0;min-height:24px;font-weight:700'});
+  const nextBtn=h('button',{type:'button',class:'go',style:'display:none;margin-top:8px',onclick:()=>{errIdx++;draw()}},'Phrase suivante →');
+  let answered=false;
+  body.replaceChildren(tabs,
+   h('div',{class:'card soft'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
+     h('span',{class:'pill warn'},`Phrase ${errIdx+1} / ${PNAPAS_ERREURS.length}`),
+     h('span',{class:'small muted'},`Score : ${errOk}`)),
+    h('p',{class:'small muted',style:'margin:8px 0 4px'},'Trouve la phrase correctement corrigée :'),
+    h('div',{style:'font-size:1.15rem;font-weight:800;padding:10px 12px;border-radius:12px;background:#FEF2F2;border:1.5px solid #FCA5A5;color:#991B1B;margin-bottom:10px'},'❌ « ',cur.bad,' »'),
+    h('div',{style:'display:flex;flex-direction:column;gap:8px'},
+     ...cur.opts.map((opt,i)=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:10px 12px',onclick:()=>{
+      if(answered)return;answered=true;
+      if(i===cur.ok){errOk++;playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent='✅ Bravo ! '+cur.regle}
+      else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne phrase était : « ${cur.opts[cur.ok]} » — ${cur.regle}`}
+      nextBtn.style.display='inline-flex';
+     }},opt))),
+    fb,nextBtn));
+ };
+ draw();
+}
+
+function pnapasAteliersCard(){
+ return h('section',{class:'card',style:'border:2px solid var(--orange)'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',null,'⚡ Ateliers Quotidiens PNAPAS (CE2–CM2)'),
+   h('span',{class:'pill warn'},'Nouveau 2026-2027')),
+  h('p',{class:'small muted'},'Les 3 routines officielles recommandées chaque jour : Calculine 3 min, Tableau syllabique parlant & Remédiation, et Lecture enregistrée au micro.'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openCalculine()}},'⚡ Calculine (3 min)'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openSyllabairePnapas('syl')}},'🔤 Syllabaire & Phrases'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openLectureFluide()}},'🎙️ Lecture au micro')));
 }
 
 /* ===== Message vocal du Parent / Maître (MediaRecorder 100 % hors-ligne) ===== */
@@ -8617,9 +8959,11 @@ const ATELIERS=[
  ['maths','ECHELLE','📐','Échelles et plans','Mesurer sur une carte, calculer la distance.',()=>openEchelle()],
  ['maths','AIRES','✂️','Aires en manipulant','Découper pour comprendre les formules.',()=>openAiresM()],
  ['maths','VOLUMES','🧊','Volumes et solides','Cubes, volumes, litres, patrons.',()=>openVolumes()],
+ ['maths','CALCULINE','⚡','La Calculine (3 min)','Routine PNAPAS : bande numérique, calcul rapide et calcul mental.',()=>openCalculine()],
  ['maths','GRAPHIQUE','📈','Lire un graphique','Diagrammes, courbes et tableaux.',()=>openGraphique()],
  ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','45 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
- ['fr','LECTURE_FLUIDE','🗣️','Lecture à voix haute','Lis avec chrono doux, calcule tes mots/min et écoute un modèle.',()=>openLectureFluide()],
+ ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute (Micro)','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
+ ['fr','PNAPAS_LECT','🔤','Syllabaire & Phrases PNAPAS','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
  ['fr','ACCORDS','🔗','Atelier des accords','Le nom commande, les mots s’accordent.',()=>openAccords()],
@@ -9375,23 +9719,67 @@ function zezeMaisonCard(){
 function openLectureFluide(){
  const old=document.getElementById('lectFluideView');if(old)old.remove();
  let idx=Math.floor(Math.random()*LECT.length),running=false,t0=0,iv=null,sec=0,done=false;
+ let rec=null,stream=null,chunks=[],audioUrl=null,micOn=false,micErr='',spokenTxt='',sr=null;
  const ov=document.createElement('div');ov.id='lectFluideView';
- ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:16px';
+ ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(20px,env(safe-area-inset-bottom,20px)) max(14px,env(safe-area-inset-left,14px))';
  const box=h('div',{class:'wrap'});ov.append(box);
+ const stopMedia=()=>{
+  micOn=false;
+  if(sr){try{sr.stop()}catch(e){}sr=null}
+  if(rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){}}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ };
  const stopTimer=()=>{running=false;if(iv){clearInterval(iv);iv=null}};
- const close=()=>{stopTimer();stopDictAudio();ov.remove()};
+ const close=()=>{stopTimer();stopMedia();if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}}stopDictAudio();ov.remove()};
+ const startReading=async(useMic)=>{
+  stopDictAudio();stopMedia();
+  if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}audioUrl=null}
+  sec=0;done=false;running=true;micErr='';spokenTxt='';t0=Date.now();
+  if(useMic&&typeof MediaRecorder!=='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+   try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks=[];
+    const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'';
+    rec=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:24000}):new MediaRecorder(stream);
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+     if(chunks.length){
+      const blob=new Blob(chunks,{type:(rec&&rec.mimeType)||'audio/webm'});
+      audioUrl=URL.createObjectURL(blob);
+      draw();
+     }
+    };
+    rec.start();micOn=true;
+   }catch(e){micErr='Micro non autorisé : le chronomètre continue sans enregistrement audio.'}
+   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+   if(SR){
+    try{
+     sr=new SR();sr.lang='fr-FR';sr.continuous=true;sr.interimResults=false;
+     sr.onresult=ev=>{let tx='';for(let i=0;i<ev.results.length;i++)tx+=ev.results[i][0].transcript+' ';spokenTxt=tx.trim()};
+     sr.onerror=()=>{};sr.start();
+    }catch(e){sr=null}
+   }
+  }
+  iv=setInterval(()=>{sec=Math.max(1,Math.round((Date.now()-t0)/1000));const c=document.getElementById('lfChrono');if(c)c.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`},300);
+  draw();
+ };
  const draw=()=>{
   const L=LECT[idx%LECT.length];const words=String(L.x||'').trim().split(/\s+/).filter(Boolean).length;
-  const chronoEl=h('span',{class:'pill info num'},`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`);
+  const cls=curClasse(),egraTarget=cls==='CE2'?90:100;
+  const chronoEl=h('span',{id:'lfChrono',class:'pill info num'},`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`);
   const resBox=h('div');
   if(done&&sec>=3){
    const mpm=Math.round(words/(sec/60));
-   const tier=mpm>=115?['good','🏆 Lecteur fluide niveau CEPE !']:mpm>=85?['info','🌟 Très bon rythme de lecture !']:['warn','🌱 Bonne lecture ! Relis une 2e fois pour gagner en fluidité.'];
+   const tier=mpm>=egraTarget?['good',`🏆 Lecteur fluide niveau ${cls} (norme EGRA atteinte) !`]:mpm>=Math.round(egraTarget*0.75)?['info','🌟 Très bon rythme de lecture !']:['warn','🌱 Bonne lecture ! Relis une 2e fois pour gagner en fluidité.'];
    const chks=['Je respecte les points et les virgules','Je fais bien les liaisons','Je lis assez fort et clairement'].map(lb=>{
     const cb=h('input',{type:'checkbox'});return h('label',{class:'rd-chk'},cb,h('span',null,lb))});
    resBox.append(h('div',{class:'fb '+tier[0]},
     h('strong',null,`${tier[1]} (${mpm} mots / minute)`),
-    h('p',{class:'small'},`Tu as lu ${words} mots en ${sec} secondes. Objectif CM2 : environ 110 à 130 mots par minute.`)),
+    h('p',{class:'small'},`Tu as lu ${words} mots en ${sec} secondes. Repère officiel EGRA/PNAPAS (${cls}) : ${egraTarget} mots/min.`)),
+    audioUrl?h('div',{class:'card soft',style:'margin-top:8px;padding:10px 12px'},
+     h('b',{class:'small'},'🎧 Réécoute ta propre lecture (avec tes parents ou ton maître) :'),
+     h('audio',{controls:true,src:audioUrl,style:'width:100%;height:40px;margin-top:6px'}),
+     spokenTxt?h('p',{class:'small muted',style:'margin-top:4px'},`📝 Mots reconnus : « ${spokenTxt.slice(0,180)}${spokenTxt.length>180?'…':''} »`):null):null,
     h('div',{style:'display:flex;flex-direction:column;gap:6px;margin-top:8px'},h('b',{class:'small'},'Auto-évaluation :'),...chks),
     h('div',{class:'row',style:'margin-top:10px'},
      h('button',{type:'button',class:'btn orange',onclick:async()=>{playSfx('win');burstConfetti(70);floatPop('+20 ⭐ Lecture !');
@@ -9401,18 +9789,21 @@ function openLectureFluide(){
   }
   box.replaceChildren(
    h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-    h('h2',null,'🗣️ Lecture à voix haute (Fluidité CM2)'),
+    h('h2',null,`🎙️ Lecture à voix haute (Fluidité ${cls})`),
     h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Fermer')),
    h('section',{class:'card'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
      h('b',null,`${L.t} (${L.th})`),
      h('span',{class:'row',style:'gap:6px'},h('span',{class:'pill neutral num'},`${words} mots`),chronoEl)),
+    running&&micOn?h('div',{class:'pill warn',style:'align-self:flex-start'},'🔴 Micro actif — lis bien fort à voix haute !'):null,
+    micErr?h('p',{class:'small muted'},micErr):null,
     h('div',{class:'reading',style:'background:var(--surface-2);padding:14px;border-radius:14px'},h('p',null,L.x)),
     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-     !running?h('button',{type:'button',class:'btn orange',onclick:()=>{stopDictAudio();sec=0;done=false;running=true;t0=Date.now();iv=setInterval(()=>{sec=Math.max(1,Math.round((Date.now()-t0)/1000));chronoEl.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`},300);draw()}},'🎙️ Je commence à lire')
-      :h('button',{type:'button',class:'btn',onclick:()=>{stopTimer();sec=Math.max(3,Math.round((Date.now()-t0)/1000));done=true;playSfx('ok',2);draw()}},'✅ J’ai fini de lire'),
+     !running?h('button',{type:'button',class:'btn orange',onclick:()=>startReading(true)},'🎙️ Lire avec le micro')
+      :h('button',{type:'button',class:'btn',onclick:()=>{stopTimer();stopMedia();sec=Math.max(3,Math.round((Date.now()-t0)/1000));done=true;playSfx('ok',2);draw()}},'⏹️ J’ai fini de lire'),
+     !running?h('button',{type:'button',class:'btn ghost small',onclick:()=>startReading(false)},'⏱️ Sans micro'):null,
      S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say(L.t+'. '+L.x,0.88)},'🔊 Écouter un modèle'):null,
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();idx=(idx+1)%LECT.length;sec=0;done=false;draw()}},'🔀 Autre texte')),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();stopMedia();idx=(idx+1)%LECT.length;sec=0;done=false;audioUrl=null;draw()}},'🔀 Autre texte')),
     resBox));
  };
  draw();
@@ -9550,7 +9941,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
  }else if(tab==='entrainer'){
-  addSafe(practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
+  addSafe(pnapasAteliersCard,practiceCard,devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard,ateliersHubCard,fichesCard,ficheImpCard,redacCard,ecritureCard);
  }else if(tab==='cepe'){
   const lc=S.entr.filter(e=>e.lecon==='CEPEX').sort((x,y)=>(y.ts||0)-(x.ts||0));
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
