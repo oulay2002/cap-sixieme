@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v98';
+const CACHE_NAME = 'cap6-offline-v99';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -17,6 +17,12 @@ const CORE_ASSETS = [
 ];
 const OPTIONAL_HTML = ["./", "./index.html"];
 const IMAGE_ASSETS = [
+  "./fonts/atkinson-400-latin-ext.woff2",
+  "./fonts/atkinson-400-latin.woff2",
+  "./fonts/atkinson-700-latin-ext.woff2",
+  "./fonts/atkinson-700-latin.woff2",
+  "./fonts/baloo2-var-latin-ext.woff2",
+  "./fonts/baloo2-var-latin.woff2",
   "./croquis/agouti.jpg",
   "./croquis/algues.jpg",
   "./croquis/atlantique.jpg",
