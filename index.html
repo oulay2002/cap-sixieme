@@ -3948,23 +3948,25 @@ function gamePool(){const P=plan(today());const ids=new Set(seen(HG,P.hg).map(l=
 function bestGame(){try{return JSON.parse(localStorage.getItem('cap6:jeuDates')||'null')}catch(e){return null}}
 function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s’ouvrira quand tu auras étudié au moins 4 dates en histoire.');return}
  const R=newRng();const pick=R.shuffle(pool.slice()).slice(0,Math.min(5,pool.length)).sort((a,b)=>a[0]-b[0]);const evs=R.shuffle(pick.slice());
- const old=document.getElementById('gameView');if(old)old.remove();const ov=document.createElement('div');ov.id='gameView';
+ const ov=gameOverlay('gameView','📅 Jeu des dates — Chronologie CI','Touche une date, puis l’événement historique qui lui correspond. Va le plus vite possible sans erreur !');
+ const body=ov.querySelector('.gbody');
  let sel=null,found=0,errs=0;const t0=Date.now();const errByYear={};
- ov.innerHTML=`<style>#gameView{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;padding:16px}#gameView .in{max-width:640px;margin:0 auto}#gameView .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}#gameView button{font:inherit;cursor:pointer}#gameView .cl{background:transparent;border:1px solid var(--green,#0D7A4D);color:var(--green,#0D7A4D);border-radius:10px;padding:6px 12px}
- #gameView .cols{display:grid;grid-template-columns:110px 1fr;gap:10px}#gameView .col{display:flex;flex-direction:column;gap:8px}#gameView .it{border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:12px;padding:10px;text-align:left;min-height:48px;font-weight:600}#gameView .it.y{text-align:center;font-size:1.1rem}
- #gameView .it.sel{border-color:var(--orange,#E8800F);background:var(--orange-soft,#FDEBD3)}#gameView .it.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6);opacity:.75}#gameView .it.ko{border-color:var(--bad,#C9413C);background:var(--bad-soft,#FBE3E1)}#gameView .end{margin-top:14px;padding:12px;border-radius:12px;background:var(--good-soft,#DDF3E6)}</style>
- <div class="in"><div class="bar"><b style="font-size:1.15rem">Jeu des dates</b><button class="cl" data-close>Fermer</button></div><p class="small muted">Touche une date, puis l’événement qui lui correspond. Va le plus vite possible, sans te tromper !</p>
- <div class="cols"><div class="col">${pick.map(d=>`<button class="it y" data-y="${d[0]}">${d[0]}</button>`).join('')}</div><div class="col">${evs.map(d=>`<button class="it" data-e="${d[0]}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
- document.body.appendChild(ov);
+ body.innerHTML=`<style>#gameView .cols{display:grid;grid-template-columns:112px 1fr;gap:10px}#gameView .col{display:flex;flex-direction:column;gap:8px}#gameView .it{border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);border-radius:13px;padding:10px 12px;text-align:left;min-height:48px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.09)}#gameView .it.y{text-align:center;font-size:1.12rem;background:linear-gradient(180deg,#FEF9E7,#FDE68A);border-color:#D97706;color:#78350F;box-shadow:0 4px 0 #B45309}#gameView .it.sel{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;transform:scale(1.03)}#gameView .it.ok{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;opacity:.72;box-shadow:none}#gameView .it.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>
+ <div class="zg-scene" style="height:126px;background-image:url('./images_hg/h_houphouet.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🏛️ CHRONOLOGIE DE CÔTE D’IVOIRE</div><div style="font-size:.98rem;font-weight:900">Associe chaque année à son événement</div></div>
+  <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)">0 / ${pick.length}</span>
+ </div>
+ <div class="zg-stage"><div class="cols"><div class="col">${pick.map(d=>`<button class="it y" data-y="${d[0]}">${d[0]}</button>`).join('')}</div><div class="col">${evs.map(d=>`<button class="it" data-e="${d[0]}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
  const finish=async()=>{const secs=Math.round((Date.now()-t0)/1000);const best=bestGame();const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);if(rec)try{localStorage.setItem('cap6:jeuDates',JSON.stringify({secs,errs}))}catch(e){}
-  ov.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Parfait !':'Bravo, c’est fini !'}</b> ${pick.length} dates en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="cl" data-again style="margin-top:8px">Rejouer</button></div>`;
+  if(errs===0||rec){playSfx('win');burstConfetti(60)}
+  body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'🏆 Parfait !':'🎉 Bravo, c’est fini !'}</b> ${pick.length} dates en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
   const reps=pick.map(d=>({l:d[2],m:d[2].startsWith('G')?'geo':'histoire',ok:errByYear[d[0]]?0:1,q:'En quelle année : '+d[1]+' ?',r:errByYear[d[0]]?'erreur au jeu':String(d[0]),c:String(d[0])}));
   const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-jeu-'+Date.now().toString(36),{date:today(),lecon:'JEU_DATES',score,total:reps.length,duree:secs,xp:score*3,reponses:reps,ts:Date.now()})}catch(e){}};
- ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.close!=null){ov.remove();render();return}if(b.dataset.again!=null){openGameDates();return}if(b.classList.contains('ok'))return;
-  if(b.dataset.y){ov.querySelectorAll('.it.y').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b.dataset.y;return}
-  if(b.dataset.e){if(!sel){toast('Touche d’abord une date.');return}const yb=ov.querySelector(`.it.y[data-y="${sel}"]`);
-   if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;if(found===pick.length)finish()}
-   else{errs++;errByYear[sel]=1;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}})}
+ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.again!=null){openGameDates();return}if(b.classList.contains('ok'))return;
+  if(b.dataset.y){body.querySelectorAll('.it.y').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b.dataset.y;playSfx('tap');return}
+  if(b.dataset.e){if(!sel){toast('Touche d’abord une date.');return}const yb=body.querySelector(`.it.y[data-y="${sel}"]`);
+   if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;playSfx('ok',found);const pg=body.querySelector('.prog');if(pg)pg.textContent=`${found} / ${pick.length}`;if(found===pick.length)finish()}
+   else{errs++;errByYear[sel]=1;playSfx('bad');b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}})}
 function gameCard(){const n=gamePool().length;const best=bestGame();return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Jeu des dates'),h('p',{class:'small muted'},n>=4?`Associe les dates d’histoire à leurs événements, le plus vite possible.${best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}`:'Il s’ouvrira quand tu auras étudié au moins 4 dates en histoire.')),n>=4?h('button',{class:'btn ghost',onclick:openGameDates},'Jouer'):null))}
 
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
@@ -4007,9 +4009,13 @@ function gameOverlay(id,title,intro){const old=document.getElementById(id);if(ol
   .zg-boss-ico{font-size:2.9rem;display:inline-block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:zgFloat 2.4s ease-in-out infinite}
   .zg-hit{animation:zgShake .35s}
   .zg-awning{height:18px;border-radius:14px 14px 4px 4px;background:repeating-linear-gradient(90deg,#EA580C 0 22px,#FFF7ED 22px 44px);border:1.5px solid rgba(0,0,0,.15);margin-bottom:10px;box-shadow:0 4px 8px rgba(0,0,0,.12)}
-  .zg-bill{border-radius:11px;padding:9px 6px;border:2px solid rgba(255,255,255,.45);color:#fff;font-weight:900;font-size:.86rem;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-  .zg-bill small{font-size:.62rem;opacity:.88;letter-spacing:.06em}
-  .zg-coin{border-radius:999px;aspect-ratio:1/1;max-height:58px;margin:0 auto;width:58px;border:3px solid rgba(255,255,255,.65);color:#1E293B;font-weight:900;font-size:.8rem;box-shadow:0 4px 0 rgba(0,0,0,.22),inset 0 2px 5px rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .zg-bill{position:relative;padding:0;border-radius:10px;border:2px solid rgba(255,255,255,.55);overflow:hidden;background:#0F172A;box-shadow:0 5px 0 rgba(0,0,0,.28),0 8px 16px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:stretch}
+  .zg-bill:hover{transform:translateY(-2px);filter:brightness(1.05)}
+  .zg-bill img{width:100%;aspect-ratio:440/230;object-fit:cover;display:block}
+  .zg-bill .zg-blab{position:absolute;bottom:3px;right:4px;padding:1px 6px;border-radius:6px;background:rgba(15,23,42,.84);color:#FDE68A;font-size:.68rem;font-weight:900;letter-spacing:.02em}
+  .zg-coin{padding:0;border-radius:999px;width:68px;height:68px;margin:0 auto;border:2.5px solid rgba(255,255,255,.78);background:#1E293B;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.28),0 8px 14px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;position:relative}
+  .zg-coin:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.06)}
+  .zg-coin img{width:100%;height:100%;object-fit:cover;border-radius:999px;display:block}
   .zg-key{padding:9px 0;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2,#FFFDF7);color:var(--ink);font-weight:900;font-size:.95rem;box-shadow:0 3px 0 rgba(0,0,0,.14)}
   .zg-key.hit{background:#0D7A4D;color:#fff;border-color:#0D7A4D;box-shadow:0 2px 0 #064E3B}
   .zg-key.miss{opacity:.32;box-shadow:none;transform:translateY(2px)}
@@ -4029,32 +4035,41 @@ function gameOverlay(id,title,intro){const old=document.getElementById(id);if(ol
 function gameRecord(key,val,better){let best=null;try{best=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}const rec=best==null||better(val,best);if(rec)try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}return{rec,best}}
 async function gameSave(lecon,reps,secs,xpPer){const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-'+lecon.toLowerCase()+'-'+Date.now().toString(36),{date:today(),lecon,score,total:reps.length,duree:secs,xp:score*xpPer,reponses:reps,ts:Date.now()})}catch(e){}}
 
-function openGameVilles(){const R=newRng();const names=R.shuffle(Object.keys(CITY)).slice(0,8);const ov=gameOverlay('villesView','Jeu des villes','Une ville s’affiche : touche le bon point sur la carte, le plus vite possible.');
+function openGameVilles(){const R=newRng();const names=R.shuffle(Object.keys(CITY)).slice(0,8);const ov=gameOverlay('villesView','🗺️ Jeu des villes — Côte d’Ivoire','Une ville s’affiche : touche le bon point sur la carte, le plus vite possible.');
  const body=ov.querySelector('.gbody');let k=0,errs=0,errTarget={};const t0=Date.now();
  const dots=Object.keys(CITY).map(n=>{const [x,y]=prjR(CITY[n]);return `<circle data-c="${esc(n)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="24" fill="#c0392b" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}).join('');
- body.innerHTML=`<p class="big">Où est <span class="tgt"></span> ?</p><p class="small muted prog"></p><div class="map">${ciMap(dots)}</div><div class="endBox"></div>`;
- const show=()=>{body.querySelector('.tgt').textContent=names[k];body.querySelector('.prog').textContent=`Ville ${k+1} sur ${names.length} · erreurs : ${errs}`};show();
+ body.innerHTML=`<div class="zg-scene" style="height:124px;background-image:url('./images_hg/g_abidjan.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🗺️ EXPLORATION DES VILLES DE CI</div><div class="big" style="margin:0;color:#fff">Où est <span class="tgt" style="color:#FDE68A"></span> ?</div></div>
+  <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#fff;font-weight:900;font-size:.78rem;border:1px solid rgba(255,255,255,.25)"></span>
+ </div><div class="zg-stage"><div class="map">${ciMap(dots)}</div><div class="endBox"></div></div>`;
+ const show=()=>{body.querySelector('.tgt').textContent=names[k];body.querySelector('.prog').textContent=`Ville ${k+1}/${names.length} · ${errs} err.`};show();
  body.addEventListener('click',async e=>{const c=e.target.closest('circle[data-c]');if(!c||k>=names.length)return;
-  if(c.dataset.c===names[k]){c.setAttribute('fill','#1A9356');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);k++;
+  if(c.dataset.c===names[k]){playSfx('ok',k+1);c.setAttribute('fill','#1A9356');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);k++;
    if(k>=names.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord('cap6:jeuVilles',{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
-    body.querySelector('.big').textContent='Terminé !';body.querySelector('.prog').textContent='';body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Parfait !':'Bravo !'}</b> ${names.length} villes en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="cl" data-again style="margin-top:8px">Rejouer</button></div>`;
+    if(errs<=1||rec){playSfx('win');burstConfetti(60)}
+    body.querySelector('.big').textContent='🏆 Carte terminée !';body.querySelector('.prog').textContent=`${secs} s`;body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Parfait !':'Bravo !'}</b> ${names.length} villes en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
     body.querySelector('[data-again]').onclick=openGameVilles;
     await gameSave('JEU_VILLES',names.map(n=>({l:'G2',m:'geo',ok:errTarget[n]?0:1,q:'Sur la carte, où se trouve '+n+' ?',r:errTarget[n]?'erreur au jeu':n,c:n})),secs,2)}
    else show()}
-  else{errs++;errTarget[names[k]]=1;c.setAttribute('fill','#555');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);show()}})}
+  else{playSfx('bad');errs++;errTarget[names[k]]=1;c.setAttribute('fill','#555');setTimeout(()=>c.setAttribute('fill','#c0392b'),400);show()}})}
 
-function openGameCalcul(){const ov=gameOverlay('calculView','Course de calcul','60 secondes pour faire un maximum de calculs justes. Tape ta réponse puis appuie sur Entrée.');const body=ov.querySelector('.gbody');
+function openGameCalcul(){const ov=gameOverlay('calculView','🧮 Course de calcul (60 s)','60 secondes pour faire un maximum de calculs justes. Tape ta réponse puis appuie sur Entrée.');const body=ov.querySelector('.gbody');
  let rec0=null;try{rec0=JSON.parse(localStorage.getItem('cap6:jeuCalcul')||'null')}catch(e){}
- body.innerHTML=`<p>${rec0!=null?`Ton record : <b>${rec0}</b> calculs justes.`:'Pas encore de record : à toi de jouer !'}</p><button class="go" data-start>Démarrer la course</button>`;
+ const hdr=`<div class="zg-scene" style="height:124px;background-image:url('./images_maths/m_pieces.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🧮 CHRONO CALCUL MENTAL</div><div style="font-size:1rem;font-weight:900">60 secondes de vitesse pure !</div></div>
+  <span style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.4)">${rec0!=null?`🏆 ${rec0}`:'60 s'}</span>
+ </div>`;
+ body.innerHTML=`${hdr}<div class="zg-stage" style="text-align:center"><p style="font-weight:800;font-size:1.05rem">${rec0!=null?`Ton record actuel : <b>${rec0}</b> calculs justes.`:'Pas encore de record : à toi de jouer !'}</p><button class="go" data-start>🚀 Démarrer la course</button></div>`;
  body.querySelector('[data-start]').onclick=()=>{const R=newRng();let it=G.CMT(R),ok=0,tot=0;const reps=[];const end=Date.now()+60000;
-  body.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><span class="pill info num clk">60 s</span><span class="pill good num sc">0 juste</span></div><p class="big q"></p><div class="row" style="gap:8px"><input class="ans" inputmode="decimal" autocomplete="off" style="flex:1;font-size:1.2rem;padding:10px;border-radius:10px;border:2px solid var(--line,#ddd)" aria-label="Ta réponse"><button class="go ok">OK</button></div><p class="small muted fb"></p>`;
+  body.innerHTML=`${hdr}<div class="zg-hud"><span class="pill warn num clk">⏱️ 60 s</span><span class="pill good num sc">0 juste</span></div><div class="zg-stage"><p class="big q" style="text-align:center;font-size:1.45rem;margin:4px 0 14px"></p><div class="row" style="gap:8px"><input class="ans" inputmode="decimal" autocomplete="off" style="flex:1;font-size:1.25rem;font-weight:800;padding:11px 14px;border-radius:13px;border:2px solid var(--sky,#0284C7);background:var(--surface-2,#FFFDF7);color:var(--ink)" aria-label="Ta réponse"><button class="go ok">✅ OK</button></div><p class="small muted fb" style="font-weight:800;margin:10px 0 0;min-height:1.4em"></p></div>`;
   const qEl=body.querySelector('.q'),inp=body.querySelector('.ans'),fb=body.querySelector('.fb'),clk=body.querySelector('.clk'),sc=body.querySelector('.sc');
   const showQ=()=>{qEl.textContent=stripHtml(it.p).replace(/\s*=\s*\?\s*$/,' = ?');inp.value='';inp.focus()};showQ();
-  const submit=()=>{const v=inp.value.trim();if(!v)return;tot++;const good=isRight(it,v);if(good){ok++;fb.textContent='Juste !'}else fb.textContent=`Non : ${stripHtml(it.p).replace(/\?/,'').replace(/=\s*$/,'= ')}${it.at}`;
+  const submit=()=>{const v=inp.value.trim();if(!v)return;tot++;const good=isRight(it,v);if(good){ok++;playSfx('ok',Math.min(ok,6));fb.style.color='#0D7A4D';fb.textContent='✅ Juste !'}else{playSfx('bad');fb.style.color='#DC2626';fb.textContent=`❌ Non : ${stripHtml(it.p).replace(/\?/,'').replace(/=\s*$/,'= ')}${it.at}`}
    reps.push({l:'CMT',m:'maths',ok:good?1:0,q:stripHtml(it.p).slice(0,170),r:v,c:String(it.at)});sc.textContent=`${ok} juste${ok>1?'s':''}`;it=G.CMT(R);showQ()};
   body.querySelector('.ok').onclick=submit;inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
-  const tick=setInterval(async()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));clk.textContent=left+' s';if(left<=0){clearInterval(tick);inp.disabled=true;
-   const {rec,best}=gameRecord('cap6:jeuCalcul',ok,(a,b)=>a>b);body.insertAdjacentHTML('beforeend',`<div class="end"><b>Temps écoulé !</b> ${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${tot}.${rec&&ok>0?' <b>Nouveau record !</b>':best!=null?` Ton record : ${best}.`:''}<br><button class="cl" data-again style="margin-top:8px">Rejouer</button></div>`);
+  const tick=setInterval(async()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));clk.textContent='⏱️ '+left+' s';if(left<=0){clearInterval(tick);inp.disabled=true;
+   const {rec,best}=gameRecord('cap6:jeuCalcul',ok,(a,b)=>a>b);if(rec&&ok>0){playSfx('win');burstConfetti(60)}
+   body.querySelector('.zg-stage').insertAdjacentHTML('beforeend',`<div class="end"><b>⏱️ Temps écoulé !</b> ${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${tot}.${rec&&ok>0?' <b>Nouveau record !</b>':best!=null?` Ton record : ${best}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`);
    body.querySelector('[data-again]').onclick=openGameCalcul;if(reps.length)await gameSave('JEU_CALCUL',reps.slice(0,40),60,2)}},250);ov._stop=()=>clearInterval(tick)}}
 /* ===== Moteur Ludique : Sons Web Audio, Confettis, Popups, Quêtes & Arcade ===== */
 let _ac=null,_acComp=null;
@@ -4158,6 +4173,13 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
  const ov=gameOverlay('duelView','⚔️ Duel 2 Joueurs (1 téléphone)','Affrontez-vous à tour de rôle sur le programme CM2. Le plus rapide et précis gagne !');
  const body=ov.querySelector('.gbody');
  let p1=prenom(),p2='Camarade',theme='ALL';
+ const duelScene=(sub)=>h('div',{class:'zg-scene',style:"height:124px;background-image:url('./croquis/jeux/boss_arena.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(50,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'⚔️ ARÈNE DUEL 2 JOUEURS'),
+    h('div',{style:'font-size:.96rem;font-weight:900'},sub))),
+  h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'2J'));
  const setup=()=>{
   const i1=h('input',{value:p1,maxlength:18,placeholder:'Prénom Joueur 1'});
   const i2=h('input',{value:p2,maxlength:18,placeholder:'Prénom Joueur 2'});
@@ -4165,11 +4187,13 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
   const goBtn=h('button',{class:'btn orange block'},'⚔️ Lancer le duel (8 manches)');
   goBtn.onclick=()=>{p1=(i1.value.trim()||'Joueur 1').slice(0,18);p2=(i2.value.trim()||'Joueur 2').slice(0,18);theme=sel.value;playSfx('combo');runDuel()};
   body.replaceChildren(
-   h('div',{class:'grid2'},
-    h('div',{class:'field'},h('label',null,'🟠 Joueur 1'),i1),
-    h('div',{class:'field'},h('label',null,'🟢 Joueur 2'),i2)),
-   h('div',{class:'field'},h('label',null,'Thème du duel'),sel),
-   goBtn)};
+   duelScene('Préparez vos noms et choisissez l’épreuve !'),
+   h('div',{class:'zg-stage'},
+    h('div',{class:'grid2'},
+     h('div',{class:'field'},h('label',null,'🟠 Joueur 1'),i1),
+     h('div',{class:'field'},h('label',null,'🟢 Joueur 2'),i2)),
+    h('div',{class:'field'},h('label',null,'Thème du duel'),sel),
+    goBtn))};
  const runDuel=()=>{const pool=arcadePool(theme);const used=new Set();const qs=[];
   for(let i=0;i<8;i++){const q=pool.next(used);if(q)qs.push(q)}
   if(qs.length<4){toast('Questions indisponibles.');return}
@@ -4182,26 +4206,31 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
     h('div',{class:'duel-p'+(who===0?' on':'')},h('div',{class:'small muted'},'🟠 '+p1),h('b',{style:'font-size:1.3rem'},String(sc[0]))),
     h('span',{style:'font-weight:800'},'VS'),
     h('div',{class:'duel-p p2'+(who===1?' on':'')},h('div',{class:'small muted'},'🟢 '+p2),h('b',{style:'font-size:1.3rem'},String(sc[1]))));
-   const fb=h('p',{class:'small',style:'font-weight:700;min-height:1.4em'});
+   const fb=h('p',{class:'small',style:'font-weight:800;min-height:1.4em;margin-top:8px'});
    const chBox=h('div',{class:'choices'},q.ch.map(c=>{const b=h('button',{class:'choice'},c);
     b.onclick=()=>{if(locked)return;locked=true;if(tick)clearInterval(tick);
      const ok=c===q.a;chBox.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});
      if(ok){const pts=10+left;sc[who]+=pts;b.classList.add('right');playSfx('ok',2);fb.textContent=`✅ Bravo ${who===0?p1:p2} ! +${pts} pts`}
      else{b.classList.add('wrong');playSfx('ko');fb.textContent=`❌ Dommage ! Réponse : ${q.a}`}
      setTimeout(nextTurn,950)};return b}));
-   body.replaceChildren(sb,h('div',{class:'row',style:'justify-content:space-between'},h('span',{class:'pill '+(who===0?'warn':'good')},`Au tour de ${who===0?p1:p2} (${turn+1}/${qs.length})`),clk),
-    h('p',{class:'qtext',style:'margin:6px 0',html:q.p}),chBox,fb);
+   body.replaceChildren(
+    duelScene(`${p1} vs ${p2} · Manche ${turn+1}/${qs.length}`),
+    h('div',{class:'zg-stage'},
+     sb,
+     h('div',{class:'zg-hud',style:'margin-top:10px'},h('span',{class:'pill '+(who===0?'warn':'good')},`Au tour de ${who===0?p1:p2}`),clk),
+     h('p',{class:'qtext',style:'margin:6px 0 10px',html:q.p}),chBox,fb));
    tick=setInterval(()=>{left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0){clearInterval(tick);if(!locked){locked=true;playSfx('ko');fb.textContent='⏱️ Temps écoulé !';setTimeout(nextTurn,850)}}},1000)};
   const endDuel=async()=>{const tie=sc[0]===sc[1],win=sc[0]>sc[1]?p1:p2;
    playSfx('win');burstConfetti(90);floatPop('+20 ⭐ Duel terminé !');
    body.replaceChildren(
-    h('div',{class:'card soft center',style:'padding:20px'},
-     h('h2',null,tie?'🤝 Égalité parfaite !':`🏆 Victoire de ${win} !`),
-     h('p',{style:'font-size:1.15rem;font-weight:700'},`🟠 ${p1} : ${sc[0]} pts  ·  🟢 ${p2} : ${sc[1]} pts`),
+    duelScene(tie?'🤝 Égalité parfaite !':`🏆 Victoire de ${win} !`),
+    h('div',{class:'zg-stage',style:'text-align:center;padding:22px'},
+     h('h2',{style:'margin:0 0 8px'},tie?'🤝 Égalité parfaite !':`🏆 Victoire de ${win} !`),
+     h('p',{style:'font-size:1.15rem;font-weight:800'},`🟠 ${p1} : ${sc[0]} pts  ·  🟢 ${p2} : ${sc[1]} pts`),
      h('p',{class:'small muted'},'+20 étoiles gagnées pour l’entraînement !'),
-     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:8px'},
-      h('button',{class:'btn orange',onclick:runDuel},'Revanche immédiate'),
-      h('button',{class:'btn ghost',onclick:setup},'Changer les joueurs'))));
+     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
+      h('button',{class:'go',onclick:runDuel},'🔁 Revanche immédiate'),
+      h('button',{class:'cl',onclick:setup},'Changer les joueurs'))));
    try{await Store.put('entrainements',today()+'-duel-'+Date.now().toString(36),{date:today(),lecon:'DUEL_2J',score:1,total:1,duree:60,xp:20,reponses:[],ts:Date.now()})}catch(e){}};
   showTurn()};
  setup()}
@@ -4211,10 +4240,17 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
  const pool=arcadePool('ALL');const used=new Set();
  let pts=0,combo=0,bestCombo=0,right=0,tot=0,timeLeft=60,tick=null,done=false;
  ov._stop=()=>{if(tick)clearInterval(tick)};
- const clkEl=h('span',{class:'pill info num'},'⏱️ 60 s');
+ const clkEl=h('span',{class:'pill warn num'},'⏱️ 60 s');
  const ptsEl=h('span',{class:'pill good num'},'0 pts');
  const cmbEl=h('span',{class:'combo-pill'},'🔥 x1');
- const stage=h('div');
+ const stage=h('div',{class:'zg-stage'});
+ const scene=h('div',{class:'zg-scene',style:"height:124px;background-image:url('./worlds/galaxie.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(50,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'⚡ TURBO BLITZ GALACTIQUE'),
+    h('div',{style:'font-size:.96rem;font-weight:900'},'+2 s par bonne réponse · Combo ×4 !'))),
+  h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'TURBO'));
  const showQ=()=>{if(done)return;const q=pool.next(used)||(used.clear(),pool.next(used));if(!q)return;
   const mult=Math.min(4,1+Math.floor(combo/3));cmbEl.textContent=`🔥 Série ${combo} (×${mult})`;
   const ch=h('div',{class:'choices'},q.ch.map(c=>{const b=h('button',{class:'choice'},c);
@@ -4224,8 +4260,8 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
     }else{combo=0;timeLeft=Math.max(1,timeLeft-1);playSfx('ko')}
     ptsEl.textContent=`${pts} pts`;clkEl.textContent=`⏱️ ${timeLeft} s`;showQ()};
    return b}));
-  stage.replaceChildren(h('span',{class:'subj m-'+q.m},h('i'),SUBJ[q.m]),h('p',{class:'qtext',style:'margin:6px 0',html:q.p}),ch)};
- body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},clkEl,cmbEl,ptsEl),stage);
+  stage.replaceChildren(h('span',{class:'subj m-'+q.m},h('i'),SUBJ[q.m]),h('p',{class:'qtext',style:'margin:8px 0 10px',html:q.p}),ch)};
+ body.replaceChildren(scene,h('div',{class:'zg-hud'},clkEl,cmbEl,ptsEl),stage);
  tick=setInterval(async()=>{if(done)return;timeLeft--;clkEl.textContent=`⏱️ ${Math.max(0,timeLeft)} s`;
   if(timeLeft<=0){done=true;clearInterval(tick);
    let best=0;try{best=+(localStorage.getItem('cap6:blitzBest')||0)}catch(e){}
@@ -4233,12 +4269,12 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
    const xpGain=Math.min(45,Math.max(5,right*3+5));
    if(rec&&pts>0||pts>=100){playSfx('win');burstConfetti(85)}else playSfx('ok',3);
    floatPop(`+${xpGain} ⭐`);
-   stage.replaceChildren(h('div',{class:'card soft center',style:'padding:20px;margin-top:8px'},
-    h('h2',null,rec&&pts>0?'🏆 Nouveau record Blitz !':'⚡ Partie terminée !'),
-    h('p',{style:'font-size:1.5rem;font-weight:800;color:var(--orange)'},`${pts} points`),
+   stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
+    h('h2',{style:'margin:0 0 6px'},rec&&pts>0?'🏆 Nouveau record Blitz !':'⚡ Partie terminée !'),
+    h('p',{style:'font-size:1.6rem;font-weight:900;color:var(--orange)'},`${pts} points`),
     h('p',null,`${right} bonne${right>1?'s':''} réponse${right>1?'s':''} sur ${tot} · Meilleure série : ${bestCombo} · Record : ${Math.max(best,pts)} pts`),
     h('p',{class:'small muted'},`+${xpGain} étoiles ajoutées à ta cagnotte !`),
-    h('button',{class:'btn orange',onclick:openBlitz60},'Rejouer maintenant')));
+    h('button',{class:'go',style:'margin-top:8px',onclick:openBlitz60},'🔁 Rejouer maintenant')));
    try{await Store.put('entrainements',today()+'-blitz-'+Date.now().toString(36),{date:today(),lecon:'BLITZ_60',score:right,total:Math.max(1,tot),duree:60,xp:xpGain,reponses:[],ts:Date.now()})}catch(e){}}},1000);
  showQ()}
 const GEO_CI_SPOTS={
@@ -4263,7 +4299,10 @@ function openGameGeoCI(){markArcadePlay();playSfx('tap');
    return `<polyline data-geo="${id}" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${sp.col}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" style="cursor:pointer;opacity:.88"/><circle data-geo="${id}" cx="${mid[0].toFixed(1)}" cy="${mid[1].toFixed(1)}" r="22" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}
   const [x,y]=prjR(sp.p);
   return `<circle data-geo="${id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}).join('');
- body.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><span class="pill info cat"></span><span class="small muted prog"></span></div><p class="big q"></p><div class="map">${ciMap(svgInner)}</div><p class="small fb" style="min-height:2.4em;font-weight:600"></p><div class="endBox"></div>`;
+ body.innerHTML=`<div class="zg-scene" style="height:124px;background-image:url('./images_hg/g_cacao.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🧭 CARTE ÉCONOMIQUE & PHYSIQUE CI</div><div class="big q" style="margin:0;color:#fff"></div></div>
+  <span class="cat" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.45)"></span>
+ </div><div class="zg-hud"><span class="pill info prog"></span><span class="small muted" style="font-weight:700">Touche le repère exact sur la carte</span></div><div class="zg-stage"><div class="map">${ciMap(svgInner)}</div><p class="small fb" style="min-height:2.4em;font-weight:700;margin:8px 0 0"></p><div class="endBox"></div></div>`;
  const qEl=body.querySelector('.q'),catEl=body.querySelector('.cat'),progEl=body.querySelector('.prog'),fb=body.querySelector('.fb');
  const show=()=>{const sp=GEO_CI_SPOTS[ids[k]];catEl.textContent=sp.cat;qEl.textContent=`Repère : ${sp.lab}`;progEl.textContent=`${k+1} / ${ids.length} · erreurs : ${errs}`};show();
  body.addEventListener('click',async e=>{const tgt=e.target.closest('[data-geo]');if(!tgt||k>=ids.length)return;
@@ -4274,8 +4313,8 @@ function openGameGeoCI(){markArcadePlay();playSfx('tap');
    if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord('cap6:jeuGeoCI',{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
     if(errs<=1||rec){playSfx('win');burstConfetti(80)}
     const reps=ids.map(id=>({l:'G3',m:'geo',ok:errMap[id]?0:1,q:'Carte CI : '+GEO_CI_SPOTS[id].lab,r:errMap[id]?'erreur':'juste',c:GEO_CI_SPOTS[id].lab}));
-    qEl.textContent='Carte maîtrisée !';progEl.textContent='';
-    body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Sans faute ! 🌟':'Bravo !'}</b> ${ids.length} repères en ${secs} s, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Record : ${best.secs} s, ${best.errs} err.`:''}<br><button class="cl" data-again style="margin-top:8px">Rejouer</button></div>`;
+    qEl.textContent='🏆 Carte maîtrisée !';progEl.textContent=`${secs} s`;
+    body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'Sans faute ! 🌟':'Bravo !'}</b> ${ids.length} repères en ${secs} s, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Record : ${best.secs} s, ${best.errs} err.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
     body.querySelector('[data-again]').onclick=openGameGeoCI;await gameSave('JEU_GEOCI',reps,secs,3)}
    else show()}
   else{errs++;errMap[curId]=1;playSfx('ko');marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#555');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',GEO_CI_SPOTS[pickId].col)},450)});
@@ -4291,15 +4330,25 @@ function conjSprintItem(R,mode){const tMap={ALL:['pr','fut','imp','pc','cond','p
 function openGameConjSprint(){markArcadePlay();playSfx('tap');
  const ov=gameOverlay('conjSprintView','⏱️ Sprint Conjugaison CM2','Choisis vite la bonne forme du verbe ! Chaque bonne réponse ajoute +2 s et monte ton multiplicateur jusqu’à ×4.');
  const body=ov.querySelector('.gbody');let mode='ALL';
+ const conjScene=(sub)=>h('div',{class:'zg-scene',style:"height:124px;background-image:url('./images_fr/f_biblio.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(50,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'📚 BIBLIOTHÈQUE · SPRINT CONJUGAISON'),
+    h('div',{style:'font-size:.96rem;font-weight:900'},sub))),
+  h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'45 s'));
  const setup=()=>{let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
   const sel=h('select',null,[['ALL','Tous les temps CM2'],['BASE','Présent & Futur simple'],['PASSE','Imparfait, Passé composé & Passé simple']].map(([v,t])=>h('option',{value:v,selected:v===mode||null},t)));
   const goBtn=h('button',{class:'btn orange block'},'⏱️ Démarrer le Sprint (45 s)');
   goBtn.onclick=()=>{mode=sel.value;playSfx('combo');run()};
-  body.replaceChildren(best?h('p',{class:'small'},h('b',null,`🏆 Ton record : ${best} pts`)):h('p',{class:'small muted'},'Aucun record encore : fais le meilleur score en 45 secondes !'),
-   h('div',{class:'field'},h('label',null,'Temps travaillés'),sel),goBtn)};
+  body.replaceChildren(
+   conjScene(best?`Record actuel : ${best} pts`:'Conjugue un max de verbes en 45 s !'),
+   h('div',{class:'zg-stage'},
+    best?h('p',{class:'small'},h('b',null,`🏆 Ton record : ${best} pts`)):h('p',{class:'small muted'},'Aucun record encore : fais le meilleur score en 45 secondes !'),
+    h('div',{class:'field'},h('label',null,'Temps travaillés'),sel),goBtn))};
  const run=()=>{const R=newRng();let pts=0,combo=0,bestC=0,right=0,tot=0,left=45,done=false,tick=null;
   ov._stop=()=>{if(tick)clearInterval(tick)};
-  const clk=h('span',{class:'pill info num'},'⏱️ 45 s'),cmb=h('span',{class:'combo-pill'},'🔥 ×1'),ptsEl=h('span',{class:'pill good num'},'0 pts'),stage=h('div');
+  const clk=h('span',{class:'pill warn num'},'⏱️ 45 s'),cmb=h('span',{class:'combo-pill'},'🔥 ×1'),ptsEl=h('span',{class:'pill good num'},'0 pts'),stage=h('div',{class:'zg-stage'});
   const nextVerb=()=>{if(done)return;const it=conjSprintItem(R,mode);const mult=Math.min(4,1+Math.floor(combo/3));
    cmb.textContent=`🔥 Série ${combo} (×${mult})`;
    const ch=h('div',{class:'choices'},it.ch.map(c=>{const pr=it.p!==undefined?cjPron(it.p,c,it.t,false):it.pron;const b=h('button',{class:'choice'},(pr+c).replace('’ ','’'));
@@ -4308,20 +4357,20 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
       b.classList.add('right');playSfx('ok',combo);if(combo>0&&combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${m} !`)}
      }else{combo=0;left=Math.max(1,left-1);b.classList.add('wrong');playSfx('ko')}
      ptsEl.textContent=`${pts} pts`;clk.textContent=`⏱️ ${left} s`;setTimeout(nextVerb,140)};return b}));
-   stage.replaceChildren(h('div',{class:'row',style:'gap:8px;align-items:center;margin:6px 0'},h('span',{class:'pill info'},it.tLab.toUpperCase()),h('b',{style:'font-size:1.1rem'},`Verbe : ${it.v}`)),
-    h('p',{class:'big',style:'margin:6px 0'},`« ${it.p===0&&new Set(it.ch.map(c=>cjPron(0,c,it.t,false))).size>1?'je / j’ ':it.pron}___ »`),ch)};
-  body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},clk,cmb,ptsEl),stage);
+   stage.replaceChildren(h('div',{class:'row',style:'gap:8px;align-items:center;margin:0 0 8px'},h('span',{class:'pill info'},it.tLab.toUpperCase()),h('b',{style:'font-size:1.1rem'},`Verbe : ${it.v}`)),
+    h('p',{class:'big',style:'margin:6px 0 10px'},`« ${it.p===0&&new Set(it.ch.map(c=>cjPron(0,c,it.t,false))).size>1?'je / j’ ':it.pron}___ »`),ch)};
+  body.replaceChildren(conjScene('Choisis la bonne terminaison !'),h('div',{class:'zg-hud'},clk,cmb,ptsEl),stage);
   tick=setInterval(async()=>{if(done)return;left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;
    if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem('cap6:jeuConjSprint')||0)}catch(e){}
     const rec=pts>best;if(rec)try{localStorage.setItem('cap6:jeuConjSprint',String(pts))}catch(e){}
     const xp=Math.min(45,Math.max(5,right*3+5));if((rec&&pts>0)||pts>=80){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
     floatPop(`+${xp} ⭐`);
-    stage.replaceChildren(h('div',{class:'card soft center',style:'padding:18px;margin-top:8px'},
-     h('h2',null,rec&&pts>0?'🏆 Nouveau record !':'⏱️ Sprint terminé !'),
-     h('p',{style:'font-size:1.45rem;font-weight:800;color:var(--orange)'},`${pts} points`),
+    stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
+     h('h2',{style:'margin:0 0 6px'},rec&&pts>0?'🏆 Nouveau record !':'⏱️ Sprint terminé !'),
+     h('p',{style:'font-size:1.55rem;font-weight:900;color:var(--orange)'},`${pts} points`),
      h('p',null,`${right}/${tot} verbes justes · Meilleure série : ${bestC} · Record : ${Math.max(best,pts)} pts`),
      h('p',{class:'small muted'},`+${xp} étoiles gagnées !`),
-     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px'},h('button',{class:'btn orange',onclick:run},'Rejouer'),h('button',{class:'btn ghost',onclick:setup},'Changer de temps'))));
+     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},h('button',{class:'go',onclick:run},'🔁 Rejouer'),h('button',{class:'cl',onclick:setup},'Changer de temps'))));
     try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:right,total:Math.max(1,tot),duree:45,xp,reponses:[],ts:Date.now()})}catch(e){}}},1000);
   nextVerb()};
  setup()}
@@ -4546,56 +4595,60 @@ const VF_BANK=[
  ['Le Conseil constitutionnel vérifie que les lois respectent la Constitution.',true,'Il valide aussi les résultats de l’élection présidentielle.']
 ];
 function openVraiFaux(){
- const old=document.getElementById('vfView');if(old)old.remove();
+ markArcadePlay();playSfx('tap');
  let left=60,score=0,combo=0,bestCombo=0,good=0,tot=0,iv=null,over=false,locked=false;
  const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);
  let deck=R.shuffle(VF_BANK.slice()),idx=0;
- const ov=document.createElement('div');ov.id='vfView';
- ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:16px';
- const box=h('div',{class:'wrap'});ov.append(box);
- const close=()=>{if(iv)clearInterval(iv);ov.remove()};
- const fb=h('div');const tPill=h('span',{class:'pill warn num'},'⏱️ 60 s');
- const sPill=h('span',{class:'pill good num'},'0 pts');const cPill=h('span',{class:'pill info num'},'Combo ×1');
- const qEl=h('p',{class:'qtext',style:'text-align:center;font-size:1.2rem;margin:14px 0'});
- const bV=h('button',{type:'button',class:'btn',style:'flex:1;min-height:58px;font-size:1.15rem'},'✅ VRAI');
- const bF=h('button',{type:'button',class:'btn orange',style:'flex:1;min-height:58px;font-size:1.15rem'},'❌ FAUX');
+ const ov=gameOverlay('vfView','⚡ Vrai ou Faux Éclair CEPE','60 secondes chrono sur les 5 matières ! Enchaîne les bonnes réponses pour monter ton combo jusqu’à ×3.');
+ const body=ov.querySelector('.gbody');
+ ov._stop=()=>{if(iv){clearInterval(iv);iv=null}};
+ const fb=h('div',{style:'margin-top:10px'});const tPill=h('span',{class:'pill warn num'},'⏱️ 60 s');
+ const sPill=h('span',{class:'pill good num'},'0 pts');const cPill=h('span',{class:'pill info num'},'🔥 Combo ×1');
+ const qEl=h('p',{style:'text-align:center;font-weight:900;font-size:1.18rem;line-height:1.4;margin:6px 0 16px'});
+ const bV=h('button',{type:'button',class:'zg-stamp true'},'✅ VRAI');
+ const bF=h('button',{type:'button',class:'zg-stamp false'},'❌ FAUX');
+ const vfScene=(sub)=>h('div',{class:'zg-scene',style:"height:124px;background-image:url('./worlds/etoiles.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(52,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'⚡ STUDIO VRAI OU FAUX ÉCLAIR'),
+    h('div',{style:'font-size:.96rem;font-weight:900'},sub))),
+  h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'×3 MAX'));
  const finish=()=>{
   if(over)return;over=true;if(iv){clearInterval(iv);iv=null}
   const prev=+(localStorage.getItem('cap6:vfBest')||0);const isRec=score>prev;
   if(isRec)try{localStorage.setItem('cap6:vfBest',String(score))}catch(e){}
   playSfx('win');burstConfetti(75);floatPop('+15 ⭐ Vrai/Faux !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:15,duree:60,reponses:[],ts:Date.now()}).catch(()=>{});
-  box.replaceChildren(
-   h('section',{class:'card center'},
-    h('h2',null,isRec?'🏆 Nouveau record Vrai ou Faux !':'⚡ Partie terminée !'),
-    h('p',{style:'font:800 2.2rem var(--f-display);color:var(--green)'},`${score} pts`),
+  body.replaceChildren(
+   vfScene(isRec?'🏆 Nouveau record établi !':'⚡ Fin du chrono !'),
+   h('div',{class:'zg-stage',style:'text-align:center;padding:22px'},
+    h('h2',{style:'margin:0 0 6px'},isRec?'🏆 Nouveau record Vrai ou Faux !':'⚡ Partie terminée !'),
+    h('p',{style:'font:900 2.1rem var(--f-display);color:var(--green);margin:6px 0'},`${score} pts`),
     h('p',{class:'small muted'},`${good}/${tot} bonnes réponses · Meilleur combo : ×${Math.max(1,bestCombo)} · +15 ⭐ gagnées !`),
-    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},
-     h('button',{type:'button',class:'btn orange',onclick:()=>{close();openVraiFaux()}},'🔁 Rejouer'),
-     h('button',{type:'button',class:'btn ghost',onclick:()=>{close();render()}},'Fermer'))));
+    h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
+     h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'),
+     h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();render()}},'Fermer'))));
  };
  const next=()=>{if(idx>=deck.length){deck=R.shuffle(VF_BANK.slice());idx=0}locked=false;qEl.textContent=deck[idx][0]};
  const answer=val=>{
   if(over||locked)return;locked=true;tot++;const cur=deck[idx++];const ok=cur[1]===val;
   if(ok){good++;combo++;if(combo>bestCombo)bestCombo=combo;const mult=combo>=5?3:combo>=3?2:1;score+=10*mult;playSfx('ok',Math.min(combo,6));
-   fb.replaceChildren(h('div',{class:'fb good'},h('strong',null,`Bravo ! +${10*mult} pts`),h('p',{class:'small'},cur[2])))}
-  else{combo=0;playSfx('ko');fb.replaceChildren(h('div',{class:'fb bad'},h('strong',null,cur[1]?'C’était VRAI !':'C’était FAUX !'),h('p',{class:'small'},cur[2])))}
-  sPill.textContent=`${score} pts`;cPill.textContent=`Combo ×${combo>=5?3:combo>=3?2:1}`;
+   fb.replaceChildren(zgFb(true,`Bravo ! +${10*mult} pts · ${cur[2]}`))}
+  else{combo=0;playSfx('ko');fb.replaceChildren(zgFb(false,`${cur[1]?'C’était VRAI !':'C’était FAUX !'} ${cur[2]}`))}
+  sPill.textContent=`${score} pts`;cPill.textContent=`🔥 Combo ×${combo>=5?3:combo>=3?2:1}`;
   setTimeout(()=>{if(!over)next()},ok?650:1350);
  };
  bV.onclick=()=>answer(true);bF.onclick=()=>answer(false);
- box.append(
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-   h('h2',null,'⚡ Vrai ou Faux Éclair CEPE'),
-   h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Quitter')),
-  h('section',{class:'card'},
-   h('div',{class:'row',style:'justify-content:space-between;gap:6px'},tPill,cPill,sPill),
+ body.replaceChildren(
+  vfScene('Réponds vite : VRAI ou FAUX ?'),
+  h('div',{class:'zg-hud'},tPill,cPill,sPill),
+  h('div',{class:'zg-stage'},
    qEl,
-   h('div',{class:'row',style:'gap:10px'},bV,bF),
+   h('div',{class:'row',style:'gap:12px'},bV,bF),
    fb));
  next();
  iv=setInterval(()=>{left--;tPill.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
- document.body.appendChild(ov);
 }
 /* ===== v86 : 3 Jeux Signature Zézé ultra-addictifs (CE1–CM2) : Zézé Dash, Détective Zézé & Arène des Boss ===== */
 function zezePickQ(subjFilter){
@@ -4996,17 +5049,18 @@ function openMarcheZeze(){
   {nom:'Stylo bleu',ico:'🖊️',p:100},{nom:'Savon',ico:'🧼',p:350},{nom:'Sachet d’arachides',ico:'🥜',p:150},{nom:'Ananas',ico:'🍍',p:500}
  ];
  const BILLS=[
-  {v:5000,bg:'linear-gradient(135deg,#047857,#10B981)'},
-  {v:2000,bg:'linear-gradient(135deg,#7E22CE,#C026D3)'},
-  {v:1000,bg:'linear-gradient(135deg,#C2410C,#F97316)'},
-  {v:500,bg:'linear-gradient(135deg,#0369A1,#06B6D4)'}
+  {v:5000,img:'./croquis/fcfa/bill_5000.jpg'},
+  {v:2000,img:'./croquis/fcfa/bill_2000.jpg'},
+  {v:1000,img:'./croquis/fcfa/bill_1000.jpg'},
+  {v:500,img:'./croquis/fcfa/bill_500.jpg'}
  ];
  const COINS=[
-  {v:200,bg:'radial-gradient(circle at 30% 30%,#FEF08A,#D97706 58%,#CBD5E1 62%,#94A3B8)'},
-  {v:100,bg:'radial-gradient(circle at 30% 30%,#FEF08A,#CA8A04)'},
-  {v:50,bg:'radial-gradient(circle at 30% 30%,#F8FAFC,#94A3B8)'},
-  {v:25,bg:'radial-gradient(circle at 30% 30%,#FDE68A,#B45309)'}
+  {v:200,img:'./croquis/fcfa/coin_200.jpg'},
+  {v:100,img:'./croquis/fcfa/coin_100.jpg'},
+  {v:50,img:'./croquis/fcfa/coin_50.jpg'},
+  {v:25,img:'./croquis/fcfa/coin_25.jpg'}
  ];
+ const FCFA_IMG={5000:'./croquis/fcfa/bill_5000.jpg',2000:'./croquis/fcfa/bill_2000.jpg',1000:'./croquis/fcfa/bill_1000.jpg',500:'./croquis/fcfa/bill_500.jpg',200:'./croquis/fcfa/coin_200.jpg',100:'./croquis/fcfa/coin_100.jpg',50:'./croquis/fcfa/coin_50.jpg',25:'./croquis/fcfa/coin_25.jpg'};
  const mkOrder=()=>{
   const a=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
   let b=ARTICLES[Math.floor(Math.random()*ARTICLES.length)];
@@ -5050,7 +5104,7 @@ function openMarcheZeze(){
      h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)'},
       h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🛍️ MARCHÉ D’ADJAMÉ · ÉTAL DE ZÉZÉ'),
       h('div',{style:'font-size:.92rem;font-weight:900'},order.mode==='change'?`Rends la monnaie sur ${order.paid.toLocaleString('fr-FR')} F`:'Calcule le total du panier'))),
-    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'FCFA')),
+    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'BCEAO')),
    h('div',{class:'zg-stage',style:'padding-top:10px'},
     h('div',{class:'zg-awning'}),
     h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px'},
@@ -5063,15 +5117,21 @@ function openMarcheZeze(){
      h('div',{style:'margin-top:8px;font-weight:900;color:var(--orange,#D97706)'},
       order.mode==='change'?`🎯 Rends la monnaie exacte sur ${order.paid.toLocaleString('fr-FR')} FCFA !`:'🎯 Compose le prix TOTAL à payer !')),
     h('div',{style:'background:linear-gradient(135deg,rgba(13,122,77,.10),rgba(245,158,11,.10));border:2px dashed var(--green,#0D7A4D);border-radius:16px;padding:11px 14px;text-align:center;margin-bottom:12px'},
-     h('div',{class:'small muted',style:'font-weight:700'},'Ta main / caisse actuelle :'),
+     h('div',{class:'small muted',style:'font-weight:700'},'Ta main / caisse BCEAO actuelle :'),
      h('div',{style:'font-size:1.7rem;font-weight:900;color:var(--green,#0D7A4D);line-height:1.15'},`${sum.toLocaleString('fr-FR')} FCFA`),
-     tray.length?h('div',{class:'small muted',style:'margin-top:4px'},tray.map(v=>`${v} F`).join(' + ')):null),
-    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px'},
-     ...BILLS.map(b=>h('button',{type:'button',class:'zg-bill',style:`background:${b.bg}`,onclick:()=>addVal(b.v)},
-      h('small',null,'BCEAO'),h('span',null,`${b.v.toLocaleString('fr-FR')} F`)))),
-    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px'},
-     ...COINS.map(c=>h('button',{type:'button',class:'zg-coin',style:`background:${c.bg}`,onclick:()=>addVal(c.v)},
-      h('span',null,`${c.v}`),h('small',{style:'font-size:.62rem'},'FCFA')))),
+     tray.length?h('div',{style:'display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:7px'},
+      ...tray.map(v=>v>=500
+       ?h('img',{src:FCFA_IMG[v],alt:`${v} F`,style:'height:26px;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.5)'})
+       :h('img',{src:FCFA_IMG[v],alt:`${v} F`,style:'width:28px;height:28px;border-radius:999px;box-shadow:0 2px 4px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.6)'}))):null),
+    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'💵 BILLETS BCEAO (touche pour ajouter)'),
+    h('div',{style:'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px'},
+     ...BILLS.map(b=>h('button',{type:'button',class:'zg-bill',title:`Billet de ${b.v} FCFA BCEAO`,onclick:()=>addVal(b.v)},
+      h('img',{src:b.img,alt:`Billet ${b.v} FCFA BCEAO`}),
+      h('span',{class:'zg-blab'},`${b.v.toLocaleString('fr-FR')} F`)))),
+    h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.05em;margin-bottom:6px'},'🪙 PIÈCES BCEAO'),
+    h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px'},
+     ...COINS.map(c=>h('button',{type:'button',class:'zg-coin',title:`Pièce de ${c.v} FCFA BCEAO`,onclick:()=>addVal(c.v)},
+      h('img',{src:c.img,alt:`Pièce ${c.v} FCFA BCEAO`})))),
     h('div',{class:'row',style:'gap:8px'},
      h('button',{type:'button',class:'go',style:'flex:1',onclick:()=>{
       if(locked)return;locked=true;step++;
@@ -5207,28 +5267,28 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Turbo ×3`:'Course savane 3D · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top 3D'),
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Record : ${detBest} pts · Dossiers 12 s`:'Bureau d’enquête · Démasque les vrais pièges !',openDetectiveZeze,'Enquête'),
   coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'4 Boss'),
-  coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'FCFA'),
+  coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces BCEAO FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'BCEAO'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Tuiles Scrabble en bois · Devine le mot avant 0 🥭 !',openMotMystereZeze,'Mots'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de Mots PNAPAS','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture')
- ];
- const items=[
-  tile('⚡','var(--good-soft)','Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux),
-  tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards()),
-  tile('👥','var(--orange-soft)','Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
-  tile('⚡','var(--sky-soft)','Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
-  tile('🧭','var(--good-soft)','Carte Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI),
-  tile('⏱️','var(--orange-soft)','Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint),
-  n>=4?tile('📅','var(--good-soft)','Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates):null,
-  tile('🗺️','var(--warn-soft)','Jeu des villes','Repère les villes sur la carte',openGameVilles),
-  tile('🧮','var(--surface-2)','Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul),
-  tile('🎲','var(--orange-soft)','Jeu de l’oie','Aventure sur le plateau',()=>openOie())
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de Mots PNAPAS','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture'),
+  coverCard('./worlds/etoiles.jpg','⚡ Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux,'Chrono'),
+  coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
+  coverCard('./worlds/galaxie.jpg','⚡ Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
+  coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
+  coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint,'Verbes'),
+  n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates,'Histoire'):null,
+  coverCard('./images_hg/g_abidjan.jpg','🗺️ Jeu des villes','Repère les villes sur la carte de CI',openGameVilles,'Villes'),
+  coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
+  coverCard('./worlds/savane.jpg','🎲 Jeu de l’oie','Aventure sur le plateau de révision',()=>openOie(),'Plateau')
  ].filter(Boolean);
+ const items=[
+  tile('🃏','var(--good-soft)','Flashcards recto-verso CEPE',flRev?`${flRev} carte${flRev>1?'s':''} à revoir · 45 notions clés`:'45 cartes : formules, règles, dates, sciences, géo',()=>openFlashcards())
+ ];
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Arcade Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length+items.length+1} jeux`)),
-  h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, ouvre le Coffre du Jour, bats les 4 Boss et progresse sans t’en rendre compte !'),
+  h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, manipule les vrais billets & pièces BCEAO, bats les 4 Boss et progresse en t’amusant !'),
   heroDaily,
   h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-bottom:14px'},featured),
-  h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.06em;margin:4px 0 8px'},'AUTRES JEUX & DÉFIS RAPIDES'),
+  h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.06em;margin:4px 0 8px'},'RÉVISION PAR CARTES'),
   h('div',{class:'arcade-grid'},items))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
@@ -11320,23 +11380,31 @@ function oieQuestion(subj,R){const P=plan(today());const pools={maths:seen(MATHS
  const ids=pools[subj]&&pools[subj].length?pools[subj]:pools.maths;for(let g=0;g<20;g++){let q=null;try{q=qFor(R.pick(ids),R)}catch(e){}if(q&&['qcm','num','frac','conj'].includes(q.type)&&String(q.p).length<700)return q}return G.CMT(R)}
 function openOie(){const R=newRng();let pos=0,turns=0,good=0,asked=0;const reps=[];const t0=Date.now();
  const ov=gameOverlay('oieView','🎲 Jeu de l’oie de révision','Lance le dé et avance. Sur chaque case, une question : juste, tu restes ; faux, tu recules d’une case. ⭐ = avance de 2, 🕳️ = recule de 2. Arrive à la case 30 !');const body=ov.querySelector('.gbody');
- body.insertAdjacentHTML('beforebegin','<style>#oieView .de{font-size:2.6rem;display:inline-block;transition:transform .5s}#oieView .qz{background:var(--surface,#fff);border:2px solid var(--line,#ddd);border-radius:14px;padding:12px;margin-top:8px}#oieView .ch{display:grid;gap:6px;margin-top:6px}#oieView .ch button{text-align:left;border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:10px;padding:8px 10px}#oieView input.n{font-size:1.1rem;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);width:160px}#oieView svg text{pointer-events:none}</style>');
- const board=h('div',{style:'text-align:center'});const zone=h('div');const status=h('p',{class:'small muted'});
- const drawB=()=>{board.innerHTML=oieBoard(pos);status.textContent=`Case ${pos+1} · ${turns} lancer${turns>1?'s':''} · ${good} bonne${good>1?'s':''} réponse${good>1?'s':''} sur ${asked}`};
- const finish=()=>{zone.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`🏆 Arrivée en ${turns} lancers !`),h('p',null,`${good} bonne${good>1?'s':''} réponse${good>1?'s':''} sur ${asked} questions.`),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openOie},'Rejouer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('JEU_OIE',reps,Math.round((Date.now()-t0)/1000),2)};
- const roll=()=>{const d=R.int(1,6);turns++;const de=h('span',{class:'de'},['⚀','⚁','⚂','⚃','⚄','⚅'][d-1]);pos=Math.min(29,pos+d);drawB();zone.replaceChildren(h('p',null,'Tu as fait ',de,` : tu avances de ${d} case${d>1?'s':''}.`));setTimeout(()=>{de.style.transform='rotate(360deg)'},20);setTimeout(land,600)};
+ body.insertAdjacentHTML('beforebegin','<style>#oieView .de{font-size:2.6rem;display:inline-block;transition:transform .5s}#oieView .qz{background:var(--surface-2,#FFFDF7);border:2px solid var(--line,#ddd);border-radius:16px;padding:14px;margin-top:10px}#oieView .ch{display:grid;gap:7px;margin-top:8px}#oieView .ch button{text-align:left;border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:12px;padding:10px 12px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.08)}#oieView input.n{font-size:1.1rem;padding:9px 12px;border-radius:12px;border:2px solid var(--sky,#0284C7);width:160px;background:var(--surface,#fff);color:var(--ink)}#oieView svg text{pointer-events:none}</style>');
+ const badge=h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},'Case 1 / 30');
+ const scene=h('div',{class:'zg-scene',style:"height:124px;background-image:url('./worlds/savane.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(50,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🎲 PLATEAU AVENTURE SAVANE'),
+    h('div',{style:'font-size:.96rem;font-weight:900'},'Atteins la case 30 en répondant juste !'))),
+  badge);
+ const board=h('div',{style:'text-align:center'});const zone=h('div');const status=h('div',{class:'zg-hud',style:'margin-top:8px'});
+ const drawB=()=>{board.innerHTML=oieBoard(pos);badge.textContent=`Case ${pos+1} / 30`;status.replaceChildren(h('span',{class:'pill info'},`📍 Case ${pos+1}/30`),h('span',{class:'pill warn'},`🎲 ${turns} lancer${turns>1?'s':''}`),h('span',{class:'pill good'},`✅ ${good}/${asked}`))};
+ const finish=()=>{playSfx('win');burstConfetti(70);zone.replaceChildren(h('div',{class:'end',style:'text-align:center'},h('b',{style:'font-size:1.18rem'},`🏆 Arrivée en ${turns} lancers !`),h('p',null,`${good} bonne${good>1?'s':''} réponse${good>1?'s':''} sur ${asked} questions.`),h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},h('button',{class:'go',onclick:openOie},'🔁 Rejouer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('JEU_OIE',reps,Math.round((Date.now()-t0)/1000),2)};
+ const roll=()=>{playSfx('tap');const d=R.int(1,6);turns++;const de=h('span',{class:'de'},['⚀','⚁','⚂','⚃','⚄','⚅'][d-1]);pos=Math.min(29,pos+d);drawB();zone.replaceChildren(h('p',{style:'text-align:center;font-weight:800'},'Tu as fait ',de,` : tu avances de ${d} case${d>1?'s':''}.`));setTimeout(()=>{de.style.transform='rotate(360deg)'},20);setTimeout(land,600)};
  const land=()=>{const t=OIE_T[pos];if(pos>=29){drawB();finish();return}
-  if(t==='bonus'){pos=Math.min(29,pos+2);drawB();zone.append(h('p',null,'⭐ Case bonus : tu avances de 2 cases !'));setTimeout(pos>=29?finish:askAt,900);return}
-  if(t==='piege'){pos=Math.max(0,pos-2);drawB();zone.append(h('p',null,'🕳️ Oh non, un trou : tu recules de 2 cases.'));zone.append(h('button',{class:'go',onclick:roll},'🎲 Lancer le dé'));return}
+  if(t==='bonus'){pos=Math.min(29,pos+2);drawB();playSfx('ok',3);zone.append(h('p',{style:'font-weight:800;color:#0D7A4D;text-align:center'},'⭐ Case bonus : tu avances de 2 cases !'));setTimeout(pos>=29?finish:askAt,900);return}
+  if(t==='piege'){pos=Math.max(0,pos-2);drawB();playSfx('bad');zone.append(h('p',{style:'font-weight:800;color:#DC2626;text-align:center'},'🕳️ Oh non, un trou : tu recules de 2 cases.'));zone.append(h('div',{style:'text-align:center'},h('button',{class:'go',onclick:roll},'🎲 Lancer le dé')));return}
   askAt()};
  const askAt=()=>{const t=OIE_T[pos];const subj=['maths','fr','sci','hg','edhc'].includes(t)?t:'maths';const q=oieQuestion(subj,R);asked++;const box=h('div',{class:'qz'});const fb=h('div');
-  const after=ok=>{reps.push({l:q.l||'CMT',m:q.m||'maths',ok:ok?1:0,q:stripHtml(String(q.p)).slice(0,170),r:ok?'juste':'faux',c:stripHtml(String(q.at||q.a))});if(ok)good++;else pos=Math.max(0,pos-1);drawB();
-   fb.replaceChildren(h('p',{style:'font-weight:700;color:'+(ok?'var(--good)':'var(--bad)')},ok?'✅ Juste ! Tu restes sur ta case.':`❌ La réponse était : ${stripHtml(String(q.at||q.a))}. Tu recules d’une case.`),h('button',{class:'go',onclick:roll},'🎲 Lancer le dé'))};
-  box.append(h('p',{class:'small muted',style:'margin:0'},`${OIE_ICO[subj]} Question de ${({maths:'maths',fr:'français',sci:'sciences',hg:'histoire-géo',edhc:'EDHC'})[subj]}`),h('div',{html:q.p,style:'margin:6px 0'}));
+  const after=ok=>{reps.push({l:q.l||'CMT',m:q.m||'maths',ok:ok?1:0,q:stripHtml(String(q.p)).slice(0,170),r:ok?'juste':'faux',c:stripHtml(String(q.at||q.a))});if(ok){good++;playSfx('ok',2)}else{pos=Math.max(0,pos-1);playSfx('bad')}drawB();
+   fb.replaceChildren(zgFb(ok,ok?'Juste ! Tu restes sur ta case.':`La réponse était : ${stripHtml(String(q.at||q.a))}. Tu recules d’une case.`),h('div',{style:'margin-top:10px;text-align:center'},h('button',{class:'go',onclick:roll},'🎲 Lancer le dé')))};
+  box.append(h('p',{class:'small muted',style:'margin:0;font-weight:800'},`${OIE_ICO[subj]} Question de ${({maths:'maths',fr:'français',sci:'sciences',hg:'histoire-géo',edhc:'EDHC'})[subj]}`),h('div',{html:q.p,style:'margin:6px 0;font-weight:800'}));
   if(q.type==='qcm'){const ch=h('div',{class:'ch'},R.shuffle(q.ch.slice()).map(c=>{const b=h('button',{html:String(c)});b.onclick=()=>{if(ch.dataset.done)return;ch.dataset.done=1;after(c===q.a)};return b}));box.append(ch)}
   else{const inp=h('input',{class:'n',autocomplete:'off','aria-label':'Ta réponse'});const go=()=>{if(inp.disabled||!inp.value.trim())return;inp.disabled=true;after(isRight(q,inp.value.trim()))};inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});box.append(h('div',{class:'row',style:'gap:8px;align-items:center'},inp,q.u?h('span',null,q.u):null,h('button',{class:'go',onclick:go},'Valider')));setTimeout(()=>inp.focus(),30)}
   box.append(fb);zone.append(box)};
- drawB();zone.replaceChildren(h('button',{class:'go',onclick:roll},'🎲 Lancer le dé'));body.replaceChildren(board,status,zone)}
+ drawB();zone.replaceChildren(h('div',{style:'text-align:center;margin-top:8px'},h('button',{class:'go',onclick:roll},'🎲 Lancer le dé')));body.replaceChildren(scene,status,h('div',{class:'zg-stage'},board,zone))}
 
 /* ===== Mot et proverbe du jour ===== */
 const MOT_JOUR=[['la lagune','une étendue d’eau salée, séparée de la mer par une bande de terre','La lagune Ébrié borde Abidjan.'],['un planteur','une personne qui cultive une plantation','Le planteur récolte son cacao.'],['la savane','une grande plaine couverte de hautes herbes','Au nord du pays s’étend la savane.'],['la moisson','la récolte des céréales','Après la moisson, on stocke le maïs.'],['un artisan','une personne qui fabrique des objets à la main','Le forgeron est un artisan.'],['la récolte','ce que l’on ramasse dans les champs','La récolte d’ignames a été bonne.'],['le littoral','la bande de terre au bord de la mer','San-Pédro est une ville du littoral.'],['un hameau','un petit groupe de maisons à la campagne','Le hameau compte dix cases.'],['la solidarité','l’aide que les gens se donnent entre eux','La solidarité unit les villageois.'],['un citoyen','une personne qui fait partie d’un pays, avec des droits et des devoirs','Un bon citoyen respecte la loi.'],['la saison des pluies','la période de l’année où il pleut beaucoup','En juin, c’est la saison des pluies.'],['l’harmattan','un vent sec et poussiéreux venu du Sahara','L’harmattan souffle en décembre.'],['un affluent','une rivière qui se jette dans une autre','Le Nzi est un affluent du Bandama.'],['la pirogue','une barque longue et étroite','Le pêcheur pousse sa pirogue sur l’eau.'],['un marché','un lieu où l’on achète et vend des produits','Le marché de Treichville est animé.'],['la persévérance','le courage de continuer malgré les difficultés','Par sa persévérance, Fanta a réussi.'],['un écolier','un enfant qui va à l’école primaire','L’écolier range son cartable.'],['la fierté','la joie d’avoir bien fait quelque chose','Il montre son bulletin avec fierté.'],['l’entraide','le fait de s’aider les uns les autres','L’entraide permet de finir le champ vite.'],['un paysage','ce que l’on voit d’un lieu, la nature autour','Le paysage de Man est montagneux.'],['épargner','garder de l’argent de côté','Awa épargne pour acheter un vélo.'],['un proverbe','une phrase courte qui donne un conseil de sagesse','Grand-père aime citer des proverbes.'],['la gratitude','le fait de dire merci, de reconnaître un bienfait','Elle remercie son maître avec gratitude.'],['un patrimoine','les richesses héritées des anciens (monuments, traditions)','Grand-Bassam fait partie du patrimoine.'],['la ponctualité','le fait d’arriver à l’heure','La ponctualité est une qualité.'],['un vestige','un reste d’une chose ancienne','On voit encore des vestiges du vieux fort.'],['la canicule','une période de très forte chaleur','Pendant la canicule, il faut boire beaucoup.'],['un éleveur','une personne qui élève des animaux','L’éleveur conduit ses bœufs.'],['la tolérance','le respect des différences des autres','La tolérance aide à vivre ensemble.'],['un horizon','la ligne où le ciel semble toucher la terre ou la mer','Le soleil se couche à l’horizon.']];

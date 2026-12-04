@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v90';
+const CACHE_NAME = 'cap6-offline-v91';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -17,6 +17,14 @@ const IMAGE_ASSETS = [
   "./croquis/carte_ci.jpg",
   "./croquis/chenille.jpg",
   "./croquis/digestif.jpg",
+  "./croquis/fcfa/bill_1000.jpg",
+  "./croquis/fcfa/bill_2000.jpg",
+  "./croquis/fcfa/bill_500.jpg",
+  "./croquis/fcfa/bill_5000.jpg",
+  "./croquis/fcfa/coin_100.jpg",
+  "./croquis/fcfa/coin_200.jpg",
+  "./croquis/fcfa/coin_25.jpg",
+  "./croquis/fcfa/coin_50.jpg",
   "./croquis/feuilles.jpg",
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
