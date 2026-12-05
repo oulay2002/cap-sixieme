@@ -3807,13 +3807,15 @@ function affCard(){const a=affGet();const th=a.theme||'auto';const b=(lab,on,fn)
 try{affApply()}catch(e){}
 
 /* ===== Défi du jour : une question difficile, une seule tentative, 25 étoiles si réussie ===== */
-function defiQ(){const R=makeRng(hashStr(today()+'|defi|'+prenom()));const P=plan(today());const dn=Math.round(pYmd(today())/864e5);let q=null;
+function defiQ(){const R=makeRng(hashStr(today()+'|defi|'+prenom()));const _cl=curClasse();
+ if(['CE1','CE2','CM1'].includes(_cl)){const L0=classLessons(_cl);if(L0.length){for(let k=0;k<12;k++){const t=[];try{addQ(t,R.pick(L0),R)}catch(e){}const q=t[t.length-1];if(q&&['qcm','num','frac','conj'].includes(q.type))return q}}return null}
+ const P=plan(today());const dn=Math.round(pYmd(today())/864e5);let q=null;
  for(let k=0;k<10&&!q;k++){try{if(dn%2===0){const pool=['PP','AP','FD','CONV'].concat(seen(MATHS,P.m).map(l=>l.id).filter(id=>['M4','M6','M13','M14','M16'].includes(id)));q=qFor(R.pick(pool),R)}
   else{const E=eveilPools();const pool=E.ss.concat(E.hs,E.cs);q=makeQ(R.pick(pool),R)}}catch(e){q=null}if(q&&!['qcm','num','frac','conj'].includes(q.type))q=null}
  return q}
 function defiCard(){const done=S.entr.filter(e=>e.lecon==='DEFI'&&e.date===today());const ok=done.some(e=>e.score>=1);
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Défi du jour'),h('span',{class:'pill '+(done.length?(ok?'good':'bad'):'info')},done.length?(ok?'Réussi ! +25 ⭐':'Raté, à demain !'):'+25 ⭐ si réussi')),
-  h('p',{class:'small muted'},'Une question difficile, niveau CEPE. Tu n’as qu’un seul essai par jour : prends ton temps et réfléchis bien.'),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Défi du jour'),h('span',{class:'pill '+(done.length?(ok?'good':'bad'):'info')},done.length?(ok?'Réussi ! +25 ⭐':'Pas cette fois'):'+25 ⭐ si réussi')),
+  h('p',{class:'small muted'},isCepeCl()?'Une question difficile, niveau CEPE. Tu n’as qu’un seul essai par jour : prends ton temps et réfléchis bien.':`Une question de ta classe de ${curClasse()}. Tu n’as qu’un seul essai par jour : prends ton temps et réfléchis bien.`),
   done.length?h('p',{class:'small'},ok?'Bravo, tu as relevé le défi d’aujourd’hui. Reviens demain pour un nouveau défi.':'Pas cette fois. La question reviendra dans tes erreurs à revoir. Nouveau défi demain !'):h('button',{class:'btn orange',onclick:()=>{const q=defiQ();if(!q){toast('Pas de défi disponible aujourd’hui.');return}launchQuiz('DEFI',[q])}},'Relever le défi'))}
 
 /* ===== Graphique de progression : réussite par semaine et par domaine ===== */
@@ -13191,6 +13193,7 @@ function zezeSVG(size,acc,mood){const g='#A7B2BD',ear='#8E9AA6';
  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Zézé l’éléphanteau">${zBack}<g class="zz-ear-l"><ellipse cx="21" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="22" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><g class="zz-ear-r"><ellipse cx="79" cy="50" rx="18" ry="22" fill="${ear}"/><ellipse cx="78" cy="51" rx="10.5" ry="13.5" fill="#F4B2BF"/></g><circle cx="50" cy="50" r="27" fill="${g}"/><ellipse cx="50" cy="60" rx="15" ry="11" fill="#C2CBD4" opacity=".42"/>${cheeks}${eyes}${smile}${trunk}${a}${bag}${zFront}${fx}</svg>`}
 function nextSchoolDay(ds){const d=pYmd(ds);do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return ymd(d)}
 function zezeDemain(){const ds=today(),nd=nextSchoolDay(ds);const P2=plan(nd);const quand=(pYmd(nd)-pYmd(ds))>864e5*1.5?'Lundi':'Demain';
+ if(!isCepeCl()){try{const ids=[...new Set(buildDaily(nd).qs.map(q=>q.l))].map(id=>LBY[id]).filter(Boolean);const a=ids.find(l=>l.m==='maths'),b=ids.find(l=>l.m!=='maths');const t=[a,b].filter(Boolean).map(l=>`« ${shortLesson(l.t)} »`);if(t.length)return `${quand}, je t’ai préparé ${t.join(' et ')}. Tu viens ?`}catch(e){}return `${quand}, je t’ai préparé une nouvelle séance de ${curClasse()}. Tu viens ?`}
  if(P2.revision)return `${quand}, je t’ai préparé des révisions tranquilles.`;return `${quand}, je t’ai préparé « ${P2.e.t} » et « ${P2.m.t} ». Tu viens ?`}
 const zezeHugKey=()=>'cap6:zezeHugs'+(KID?'-'+KID:'');
 function zezeHugs(){try{const d=LS.get(zezeHugKey())||{total:0,today:0,date:''};return d.date===today()?d:{total:d.total||0,today:0,date:today()}}catch(e){return{total:0,today:0,date:today()}}}
