@@ -278,6 +278,27 @@ details.lesson summary::-webkit-details-marker{display:none}
 details.lesson summary::after{content:"+";font-family:var(--f-display);font-size:1.4rem;color:var(--muted)}
 details.lesson[open] summary::after{content:"−"}
 details.fold{display:flex;flex-direction:column}
+.onb{max-width:560px;margin:0 auto}
+.onb-card{gap:16px}
+.onb-head{display:flex;gap:12px;align-items:flex-start}
+.onb-head .zeze{flex:0 0 auto}
+.onb-step{margin:0;font-size:.86rem;font-weight:700;color:var(--muted)}
+.onb-dots{display:flex;gap:6px;margin:4px 0 8px}
+.onb-dots i{width:22px;height:6px;border-radius:999px;background:var(--line)}
+.onb-dots i.on{background:var(--green)}
+.onb-q{margin:0;font-size:1.35rem;line-height:1.25}
+.onb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.onb-grid .onb-tile:last-child:nth-child(odd){grid-column:1/-1}
+.onb-tile{--kc:var(--green);--kb:var(--surface)}
+.onb-tile b{font-size:1.15rem}
+.onb-label{font-weight:700;font-size:.92rem}
+.onb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.onb-list li{display:flex;gap:10px;align-items:flex-start;font-size:1rem;line-height:1.4}
+.onb-list li>span:first-child{font-size:1.4rem;line-height:1.1}
+.onb-cta{display:flex;flex-direction:column;gap:10px}
+.onb-go{min-height:56px;font-size:1.08rem}
+.onb-skip{align-self:center}
+@media (max-width:380px){.onb-grid{grid-template-columns:1fr}}
 details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:12px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);font-weight:700}
 details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary::after{content:"+";font-family:var(--f-display);font-size:1.4rem;color:var(--muted)}
@@ -4196,7 +4217,7 @@ function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-
   if(Date.now()<end)requestAnimationFrame(step);else cv.remove()};
  requestAnimationFrame(step)}catch(e){}}
 function floatPop(txt){try{const el=document.createElement('div');el.className='xp-pop';el.textContent=txt;document.body.appendChild(el);setTimeout(()=>el.remove(),1150)}catch(e){}}
-function rankTitle(lvl){if(lvl>=15)return '👑 Légende CEPE';if(lvl>=10)return '🦁 Élite CM2';if(lvl>=6)return '🚀 As du CM2';if(lvl>=3)return gForm('🧭 Explorateur','🧭 Exploratrice');return gForm('🌱 Apprenti Champion','🌱 Apprentie Championne')}
+function rankTitle(lvl){if(lvl>=15)return '👑 Légende CEPE';if(lvl>=10)return '🦁 Élite CM2';if(lvl>=6)return '🚀 As du CM2';if(lvl>=3)return gForm('🧭 Explorateur','🧭 Exploratrice','🧭 Pilote du savoir');return gForm('🌱 Apprenti Champion','🌱 Apprentie Championne','🌱 Jeune pousse')}
 const markArcadePlay=()=>{try{LS.set(kidKey('cap6:play:'+today()),1)}catch(e){}};
 function questsState(){const ds=today();const jDone=S.jours.some(j=>j.date===ds&&j.fini);
  const eToday=S.entr.filter(e=>e.date===ds&&!/^COFFRE_/.test(e.lecon||''));
@@ -12269,6 +12290,53 @@ function shopList(items,rowFor,ach,cag){const own=items.filter(x=>ach.includes(x
  return h('div',{class:'list'},show.map(rowFor),rest.length?h('details',{class:'lesson'},h('summary',{class:'small'},`Voir ${rest.length} autre${rest.length>1?'s':''} à acheter`),h('div',{class:'list',style:'margin-top:8px'},rest.map(rowFor))):null)}
 {const _dbM=dashboard;dashboard=function(wrap){const w=_dbM(wrap);try{w.append(h('h2',{style:'margin:14px 2px 0'},'👩‍🏫 Espace maître'),
  foldBox('maitre','Outils pour la classe','Devoir partagé, fiches, suivi des élèves, quiz projeté',[devoirMaitreCard,ficheMaitreCard,suiviClasseCard,classeCard]))}catch(e){}return w}}
+/* ===== v105 · onboard : premier lancement « Je suis en… » ===== */
+const ONB_KEY='cap6:onb:v1';
+const ONB_CL=[['CE1','🌱','J’apprends à bien lire et à compter'],['CE2','📗','Je lis seul et je calcule'],['CM1','🧭','J’apprends plein de leçons nouvelles'],['CM2','🎓','Je prépare le CEPE'],['6e','🚀','Je viens d’entrer au collège']];
+function needOnboard(){try{return !S.profil&&!KID&&S.loaded&&S.loaded.has('config')&&!S.quiz&&!S.result&&S.route==='aujourdhui'&&!LS.get(ONB_KEY)}catch(e){return false}}
+async function onbFinish(then){const o=S.onb||{};const np=Object.assign({},S.profil||{},{rentree:(S.profil&&S.profil.rentree)||DEFAULT_RENTREE});
+ if(o.classe)np.classe=o.classe;if(o.prenom)np.prenom=o.prenom.slice(0,30);if(o.genre)np.genre=o.genre;
+ LS.set(ONB_KEY,1);S.onb=null;S.profil=np;if(!KID)S.mainProfil=np;S.todayTab='jour';
+ try{await Store.put('config','profil',np)}catch(e){}
+ if(then==='go'){try{startDaily()}catch(e){render()}}else{render();window.scrollTo(0,0)}}
+function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''};const N=3;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}catch(e){}
+ const next=()=>{playSfx('tap');o.step++;render();window.scrollTo(0,0)};
+ const speak=t=>S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter la question',onclick:()=>{try{say(t,0.95)}catch(e){}}},'🔊'):null;
+ const head=(q)=>h('div',{class:'onb-head'},h('div',{class:'zeze','aria-hidden':'true',html:zezeSVG(64,'',o.step===3?'love':'happy')}),
+  h('div',{style:'flex:1;min-width:0'},h('p',{class:'onb-step'},`Étape ${o.step} sur ${N}`),h('div',{class:'onb-dots','aria-hidden':'true'},[1,2,3].map(i=>h('i',{class:i<=o.step?'on':null}))),
+   h('div',{class:'row',style:'align-items:center;gap:8px;flex-wrap:nowrap'},h('h1',{class:'onb-q'},q),speak(q))));
+ const skip=h('button',{type:'button',class:'btn ghost small onb-skip',onclick:()=>{playSfx('tap');onbFinish()}},'Passer');
+ const wrap=h('div',{class:'wrap onb'});const card=h('section',{class:'card onb-card'});wrap.append(card);
+ if(o.step===1){
+  card.append(head('Bonjour ! Moi, c’est Zézé. Tu es en quelle classe ?'),
+   h('div',{class:'onb-grid'},ONB_CL.map(([id,em,sub])=>h('button',{type:'button',class:'kid-tile onb-tile'+(o.classe===id?' on':''),'aria-pressed':o.classe===id?'true':'false',onclick:()=>{o.classe=id;next()}},
+    h('span',{class:'kid-ico','aria-hidden':'true'},em),h('span',{class:'kid-txt'},h('b',null,id==='6e'?'6e':id),h('span',null,sub))))),
+   h('p',{class:'small muted',style:'margin:0'},'Les leçons et les exercices suivent ta classe. Un parent pourra la changer plus tard.'),skip);
+ }else if(o.step===2){
+  const inp=h('input',{id:'onbPrenom',autocomplete:'off',maxlength:30,placeholder:'Ex : Awa, Yao, Koffi…',value:o.prenom||''});
+  inp.oninput=()=>{o.prenom=inp.value.trim()};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();next()}};
+  const gBtn=(v,l)=>h('button',{type:'button',class:'btn '+(o.genre===v?'orange':'ghost'),'aria-pressed':o.genre===v?'true':'false',onclick:()=>{playSfx('tap');o.prenom=inp.value.trim();o.genre=v;render();setTimeout(()=>{const x=document.getElementById('onbPrenom');if(x&&!x.value)x.focus()},30)}},l);
+  card.append(head('Comment tu t’appelles ?'),
+   h('div',{class:'field'},h('label',{for:'onbPrenom'},'Ton prénom'),inp),
+   h('div',{class:'field'},h('span',{class:'onb-label'},'Pour que Zézé t’écrive bien, tu dis :'),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},gBtn('G','« Je suis prêt »'),gBtn('F','« Je suis prête »'),gBtn('','Je ne choisis pas'))),
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');o.prenom=inp.value.trim();o.step=1;render()}},'← Retour'),
+    h('button',{type:'button',class:'btn',onclick:()=>{o.prenom=inp.value.trim();next()}},o.prenom?'Continuer':'Continuer sans prénom')));
+  if(!o.prenom)setTimeout(()=>{const x=document.getElementById('onbPrenom');if(x)x.focus()},60);
+ }else{
+  const nm=o.prenom?(', '+o.prenom):'';const cl=o.classe||'CM2';
+  card.append(head(`C’est prêt${nm} ! Voici comment ça marche.`),
+   h('ul',{class:'onb-list'},
+    h('li',null,h('span',{'aria-hidden':'true'},'☀️'),h('span',null,h('b',null,'Chaque jour, une mission'),` d’environ 13 minutes sur les leçons de ${cl}.`)),
+    h('li',null,h('span',{'aria-hidden':'true'},'⭐'),h('span',null,h('b',null,'Tu gagnes des étoiles'),' et Zézé grandit avec toi.')),
+    h('li',null,h('span',{'aria-hidden':'true'},'🎮'),h('span',null,h('b',null,'Tu peux jouer et t’entraîner'),' quand tu veux, même sans internet.'))),
+   h('div',{class:'onb-cta'},
+    h('button',{type:'button',class:'btn orange onb-go',onclick:()=>{playSfx('tap');onbFinish('go')}},ico('bolt'),'Commencer ma première mission'),
+    h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');onbFinish()}},'Je regarde d’abord')),
+   h('p',{class:'small muted',style:'margin:0'},'Pour les parents : l’onglet « Parent » permet d’ajouter un code secret et de suivre les progrès.'));
+ }
+ return wrap}
 {const _mkHG=makeQ;makeQ=function(lesson,R){const q=_mkHG(lesson,R);if(q&&(q.m==='histoire'||q.m==='geo'||q.m==='sciences'||q.m==='edhc'||q.m==='maths')&&(q.type==='qcm'||q.type==='num'||q.type==='frac')&&!q.croq){const pic=hgPicFor(q);if(pic)q.pic=pic}return q}}
 
 /* ===== Application ===== */
@@ -12326,7 +12394,7 @@ const COLS=['config','jours','entrainements','aides','messages','redactions'];
 const today=()=>ymd();
 function curGenre(){const g=S.profil&&S.profil.genre;return g==='F'||g==='G'?g:''}
 function gForm(m,f,neu){const g=curGenre();return g==='F'?f:g==='G'?m:(neu!=null?neu:m)}
-const prenom=()=>(S.profil&&S.profil.prenom)||gForm('Champion','Championne','Champion');
+const prenom=()=>(S.profil&&S.profil.prenom)||'Jeune génie';
 
 /* ----- Calendrier scolaire et leçon du jour ----- */
 function schoolWeek(ds){const r=pYmd((S.profil&&S.profil.rentree)||DEFAULT_RENTREE),d=pYmd(ds);const days=Math.round((d-r)/864e5);if(days<0)return{week:1,vac:false};
@@ -12441,6 +12509,7 @@ function renderTop(){const st=stats();$('#hello').textContent=`Bonjour ${prenom(
 function go(r){if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'&&S.route==='aujourdhui'&&S.todayTab==='revisions')S.todayTab='jour';if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(null,'','#'+r);render();window.scrollTo(0,0)}
 function render(){if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
  if(S.booting||(S.loaded.size<COLS.length&&Store.mode==='db'))node=h('div',{class:'skeleton'},h('p',{class:'muted'},S.slow?'La connexion est lente… tes données arrivent.':'Chargement de tes progrès…'),h('div'),h('div'));
+ else if(needOnboard())node=viewOnboard();
  else node=({aujourdhui:viewToday,progres:viewProgress,badges:viewBadges,aide:viewAide,revisions:()=>{S.route='aujourdhui';S.todayTab='revisions';renderTabs();return viewToday()},parent:viewParent}[S.route]||viewToday)();
  v.replaceChildren(node)}
 
@@ -13477,11 +13546,11 @@ function viewParent(){const wrap=h('div',{class:'wrap'});
  if(!S.parentOk)return pinView(wrap);
  return dashboard(wrap)}
 function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p',{class:'muted'},'Ces réglages sont partagés avec l’espace de votre enfant. Le code parent protège cet onglet.'));
- const f={prenom:h('input',{id:'sPrenom',placeholder:'Ex : Yao'}),genre:h('select',{id:'sGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G'},'👦 Garçon'),h('option',{value:'F'},'👧 Fille')),de:h('input',{id:'sDe',placeholder:'Ex : Papa, Maman',value:'Tes parents'}),rentree:h('input',{id:'sRent',type:'date',value:DEFAULT_RENTREE}),pin:h('input',{id:'sPin',inputmode:'numeric',maxlength:4,placeholder:'4 chiffres',type:'password'}),pin2:h('input',{id:'sPin2',inputmode:'numeric',maxlength:4,placeholder:'Répéter',type:'password'})};
+ const f={prenom:h('input',{id:'sPrenom',placeholder:'Ex : Yao',value:(S.profil&&S.profil.prenom)||''}),genre:h('select',{id:'sGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G',selected:(S.profil&&S.profil.genre==='G')||null},'👦 Garçon'),h('option',{value:'F',selected:(S.profil&&S.profil.genre==='F')||null},'👧 Fille')),de:h('input',{id:'sDe',placeholder:'Ex : Papa, Maman',value:'Tes parents'}),rentree:h('input',{id:'sRent',type:'date',value:DEFAULT_RENTREE}),pin:h('input',{id:'sPin',inputmode:'numeric',maxlength:4,placeholder:'4 chiffres',type:'password'}),pin2:h('input',{id:'sPin2',inputmode:'numeric',maxlength:4,placeholder:'Répéter',type:'password'})};
  const err=h('p',{class:'small',style:'color:var(--bad)'});
  wrap.append(h('section',{class:'card'},h('div',{class:'grid2'},fld('Prénom de l’enfant','sPrenom',f.prenom),fld('Genre de l’enfant (pour Zézé)','sGenre',f.genre),fld('Signature de vos messages','sDe',f.de),fld('Date de la rentrée scolaire','sRent',f.rentree),fld('Code parent','sPin',f.pin),fld('Confirmer le code','sPin2',f.pin2)),err,
   h('button',{class:'btn',onclick:async()=>{if(!f.prenom.value.trim()){err.textContent='Indiquez le prénom.';return}if(!/^\d{4}$/.test(f.pin.value)){err.textContent='Le code doit faire 4 chiffres.';return}if(f.pin.value!==f.pin2.value){err.textContent='Les deux codes sont différents.';return}
-   const salt=Math.random().toString(36).slice(2,10);const doc={prenom:f.prenom.value.trim().slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,salt,pin:await sha(salt+f.pin.value),cree:Date.now()};
+   const salt=Math.random().toString(36).slice(2,10);const doc=Object.assign({},S.profil||{},{prenom:f.prenom.value.trim().slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,salt,pin:await sha(salt+f.pin.value),cree:Date.now()});
    try{await Store.put('config','profil',doc);S.parentOk=true;toast('Cap Sixième est prêt !')}catch(e){err.textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}}},'Enregistrer')));try{wrap.append(backupCard({restoreOnly:true}))}catch(e){}return wrap}
 function fld(l,id,inp){return h('div',{class:'field'},h('label',{for:id},l),inp)}
 function pinView(wrap){wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Entrez votre code à 4 chiffres.')));
