@@ -8655,6 +8655,7 @@ function startPasserelle(cid,subjFilter,lessonId){
  const info=CLASSES_NIVEAUX.find(x=>x.id===cid)||CLASSES_NIVEAUX[2];
  let pool=(lessonId&&LBY[lessonId])?[LBY[lessonId]]:(info.lessons&&info.lessons.length?info.lessons:['M1','M2','F1','S1','E1']).map(id=>LBY[id]).filter(Boolean);
  if(!lessonId&&subjFilter)pool=pool.filter(l=>l.m===subjFilter);
+ if(!lessonId&&cid===curClasse()&&['CE1','CE2','CM1'].includes(cid)){const open=classLessonsToDate(cid,today());const f=pool.filter(l=>open.includes(l));if(f.length)pool=f}
  if(!pool.length)return;
  const targetN=lessonId?Math.min(5,(pool[0].q&&pool[0].q.length)||5):((cid==='CM1'||cid==='CE2'||cid==='CE1')&&!subjFilter?8:6);
  const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];let g=0;
@@ -8697,20 +8698,20 @@ function passerelleCard(){
  };
  if(cid==='CM2')return mkRevBox('CM1');
  if(cid==='CM1'||cid==='CE2'||cid==='CE1'){
-  const L=classLessons(cid);
+  const L=classLessons(cid),OPEN=classLessonsToDate(cid,today());
   const rx=cid==='CE1'?/^CE1 · /:cid==='CE2'?/^CE2 · /:/^CM1 · /;
   const det=h('details',{style:'margin-top:8px'},
    h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons de ${cid} (cours et exercices)`),
    h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},L.map(l=>
     h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
      h('div',{style:'flex:1;min-width:160px'},
-      h('b',{class:'small'},l.t.replace(rx,'')),
+      h('b',{class:'small'},l.t.replace(rx,''),OPEN.includes(l)?null:h('span',{class:'pill',style:'margin-left:6px;font-size:.72rem'},'plus tard dans l’année')),
       h('div',{class:'small muted'},l.cours[0])),
      h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');startPasserelle(cid,null,l.id)}},'▶ Pratiquer')))));
   const mainCard=h('section',{class:'card',style:'border:2px solid var(--green)'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('h3',null,`🎓 Mes leçons de ${cid}`),
-    h('span',{class:'pill good'},`${L.length} leçons`)),
+    h('span',{class:'pill good'},OPEN.length<L.length?`${OPEN.length} sur ${L.length} leçons`:`${L.length} leçons`)),
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`),
@@ -13755,7 +13756,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   if(!Q.examMode&&LS.get('cap6:autoListen')&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.92),180)}}
  card.append(headRow,h('div',{class:'qtext',html:q.p}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
  const fb=h('div',{'aria-live':'polite'});let locked=Q.locked||false;
- function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(q.p).slice(0,170),r:String(given).slice(0,40),c:String(q.at),exp:q.e||undefined});
+ function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(q.p).slice(0,170),r:String(ok===0.5&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:ok===0.5&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
   if(ok>=1){Q.combo=(Q.combo||0)+1;playSfx('ok',Q.combo);if(Q.combo>=3&&Q.combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${Q.combo} !`)}else floatPop(Q.mode==='jour'?'+10 ⭐':'+5 ⭐')}
   else{Q.combo=0;if(ok>0)playSfx('ok',1);else playSfx('ko')}
@@ -13767,7 +13768,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50)}
- function wrongFirst(given,btn){Q.tries=1;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
+ function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
   const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Presque ! Essaie encore.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.92)},'🔊'):null),h('p',null,ht)));fbShow(fb)}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?0.5:1,c)}
@@ -13779,17 +13780,17 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   card.append(h('div',{class:'answer'},inp,q.u?h('span',{class:'unit'},q.u):null,h('button',{class:'btn',onclick:go1,disabled:Q.locked||null},'Valider')));setTimeout(()=>inp.focus(),60)}
  card.append(fb);wrap.append(card);if(Q.res.length>Q.i){Q.locked=true;card.querySelectorAll('button.choice,input').forEach(x=>x.disabled=true);showFb(Q.res[Q.i].ok)}return wrap}
 const R_OK=()=>['Bravo !','Excellent !','Super, c’est juste !','Bien joué !','Parfait !'][Math.floor(Math.random()*5)];
-function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Élimine d’abord le choix qui ne va pas.`;
+function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Commence par écarter le choix qui ne va pas.`;
  const norm=x=>stripHtml(String(x)).toLowerCase();const SP=/[^a-zàâçéèêëîïôûùüÿœ0-9]+/;
  const ansT=norm(q.a).trim();const aw=ansT.split(SP).filter(w=>w.length>2&&!/^(les|des|une|est|sont|pour|dans|avec|par|sur|que|qui|aux|du|de|la|le)$/.test(w));if(!aw.length)ansT.split(SP).filter(w=>w.length>1).forEach(w=>aw.push(w));
  const qw=norm(q.p).split(SP).filter(w=>w.length>3);
  const leaks=lc=>{const ws=lc.split(SP);if(ansT.length<=40&&ansT.length>0&&(' '+ws.join(' ')+' ').includes(' '+ansT.split(SP).filter(Boolean).join(' ')+' '))return true;return aw.some(w=>ws.includes(w))};
- const parts=[];L.cours.forEach(c=>String(c).split(/(?<=[.!?])\s+|\s+·\s+/).forEach(p=>{p=stripHtml(p).trim();if(p.length>24)parts.push(p)}));
+ const parts=[];L.cours.forEach(c=>String(c).split(/(?<=[.!?])(?<!\b(?:ex|etc|cf|av|apr|env|cad|p)\.)\s+|\s+·\s+/i).forEach(p=>{p=stripHtml(p).trim().replace(/^(Attention|Remarque|Astuce|Rappel|Retiens|À retenir)\s*:\s*/i,'');if(p.length>24&&!/^[)\]]/.test(p))parts.push(p)}));
  const lim=['CE1','CE2'].includes(curClasse())?14:18;
  let best='',sc=0;parts.forEach(p=>{const lc=p.toLowerCase();if(leaks(lc))return;const n=p.split(/\s+/).length;const s=qw.filter(w=>lc.includes(w)).length*3-(n>lim?2:0);if(s>sc){sc=s;best=p}});
- if(!best)return gen;
+ if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot. Commence par écarter le choix qui ne va pas.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
-function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
+function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
 async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok,0),total=Q.qs.filter(q=>q.type!=='lecture').length,duree=Math.round((Date.now()-Q.start)/1000);
  const before=stats();let doc,col,id,newB=[],newStade=null;
  if(Q.mode==='jour'){col='jours';id=Q.date;doc={date:Q.date,fini:true,score,total,duree,heure:new Date().getHours(),reponses:Q.res,ts:Date.now()};
@@ -13820,7 +13821,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
  if(r.newStade)wrap.append(h('section',{class:'card center pop'},h('div',{class:'medal '+r.newStade.id},r.newStade.j),h('h2',null,`Stade ${r.newStade.nom} débloqué !`),h('p',{class:'muted'},`${r.newStade.j} jours de travail d’affilée. Quelle régularité !`)));
  if(r.newB.length)wrap.append(h('section',{class:'card'},h('h3',null,r.newB.length>1?'Nouveaux badges':'Nouveau badge'),h('div',{class:'badges'},r.newB.map(b=>h('div',{class:'badge pop'},h('div',{class:'ico'},ico(b.ic,true)),h('b',null,b.nom),h('span',null,b.desc))))));
  if(d.lecon==='CEPEX'||d.lecon==='CEPEB_FULL'){const b=cepeBreakdown(d.reponses);wrap.append(h('section',{class:'card'},h('h3',null,'Notes par matière'),h('div',{class:'list'},b.map(x=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,x.mat),h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)} / 20`)),h('div',{class:'bar'+(x.note<10?' orange':'')},h('i',{style:`width:${x.note*5}%`}))))),h('p',{class:'small muted'},'Au CEPE, il faut au moins 10/20 de moyenne (85/170 points). Travaille en priorité la matière la plus faible.')))}
- const wrong=d.reponses.filter(x=>x.ok<1);if(wrong.length)wrap.append(h('section',{class:'card'},h('h3',null,'À revoir'),h('div',{class:'list'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
+ const wrong=d.reponses.filter(x=>x.ok<1);if(wrong.length)wrap.append(h('section',{class:'card'},h('h3',null,'À revoir'),h('div',{class:'list'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
  {const scCard=resultShareCard(r);if(scCard)wrap.append(scCard)}
  wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{S.result=null;render()}},'Terminer'),h('button',{class:'btn ghost',onclick:()=>{S.result=null;go('progres')}},'Voir ma progression')));return wrap}
 
