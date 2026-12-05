@@ -4074,6 +4074,80 @@ function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s
  renderSerie()}
 function gameCard(){const n=gamePool().length;const best=bestGame();return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Jeu des dates'),h('p',{class:'small muted'},n>=4?`Associe les dates d’histoire à leurs événements, le plus vite possible.${best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}`:'Il s’ouvrira quand tu auras étudié au moins 4 dates en histoire.')),n>=4?h('button',{class:'btn ghost',onclick:openGameDates},'Jouer'):null))}
 
+/* ===== Jeu des paires multi-classes (5 séries adaptées CE1, CE2, CM1, CM2/6e) ===== */
+const PAIRES_BANK={
+ CE1:[
+  ['38','trente-huit','CE1_M01'],['76','soixante-seize','CE1_M01'],['99','quatre-vingt-dix-neuf','CE1_M01'],['100','une centaine (cent)','CE1_M01'],
+  ['356','trois cent cinquante-six','CE1_M03'],['385','trois cent quatre-vingt-cinq','CE1_M03'],['465','quatre cent soixante-cinq','CE1_M03'],['321','3 c + 2 d + 1 u','CE1_M03'],
+  ['40 + 6','46','CE1_M02'],['80 + 20','100 (10 dizaines)','CE1_M02'],['60 + 30','90','CE1_M02'],['23 + 12','35','CE1_M02'],
+  ['35 + 6','41','CE1_M02'],['70 − 10','60','CE1_M02'],['Les racines','tiennent la plante dans le sol','CE1_S4'],['La tige','porte les feuilles et les fleurs','CE1_S4'],
+  ['Les feuilles','fabriquent la nourriture de la plante','CE1_S4'],['La boussole','indique les points cardinaux','CE1_G1'],['Soleil levant','à l’Est','CE1_G1'],['Soleil couchant','à l’Ouest','CE1_G1'],
+  ['Hier','le jour avant aujourd’hui','CE1_H1'],['Demain','le jour après aujourd’hui','CE1_H1'],['7 jours','une semaine','CE1_H1'],['24 heures','un jour complet','CE1_H1']
+ ],
+ CE2:[
+  ['6 × 7','42','CE2_M3'],['8 × 7','56','CE2_M3'],['9 × 6','54','CE2_M3'],['8 × 9','72','CE2_M3'],
+  ['4 × 8','32','CE2_M3'],['7 × 7','49','CE2_M3'],['1 km','1 000 m','CE2_M6'],['1 kg','1 000 g','CE2_M6'],
+  ['1 L','100 cL','CE2_M6'],['1 h','60 minutes','CE2_M6'],['1 siècle','100 ans','CE2_H1'],['12 mois','une année','CE2_H1'],
+  ['Akan','Baoulé, Agni, Ébrié','CE2_H2'],['Krou','Bété, Dida, Guéré','CE2_H2'],['Gour','Sénoufo, Lobi, Koulango','CE2_H2'],['Mandé','Malinké, Dan, Gouro','CE2_H2'],
+  ['Le Maire','dirige la commune','CE2_E1'],['Le Préfet','représente l’État','CE2_E1'],['Le vaccin','prévient la maladie','CE2_S3'],['Le thermomètre','mesure la température (37 °C)','CE2_S3'],
+  ['Cheval (pluriel)','des chevaux','CE2_F2'],['Où (avec accent)','indique un lieu','CE2_F2'],['Poumons','appareil respiratoire','CE2_S2'],['Reboisement','planter des arbres','CE2_S1']
+ ],
+ CM1:[
+  ['7 / 10','0,7','CM1_M1'],['25 / 100','0,25','CM1_M1'],['1 / 2','0,5','CM1_M6'],['1 / 4','0,25 (un quart)','CM1_M6'],
+  ['3 / 4','0,75 (trois quarts)','CM1_M6'],['4,38 × 10','43,8','CM1_M4'],['2,7 × 100','270','CM1_M4'],['65,4 ÷ 10','6,54','CM1_M4'],
+  ['Périmètre carré','côté × 4','CM1_M5'],['Aire rectangle','Longueur × largeur','CM1_M5'],['Diamètre','2 × rayon','CM1_M3'],['Masse nette','Masse brute − Tare','CM1_M3'],
+  ['Bénéfice','Prix de vente − Prix de revient','CM1_M2'],['20 % de 10 000 F','2 000 F','CM1_M2'],['Prudent (adverbe)','prudemment','CM1_F1'],['Caillou (pluriel)','des cailloux','CM1_F1'],
+  ['Préfixe im-','placé avant la racine','CM1_F2'],['Synonyme de brave','courageux / vaillant','CM1_F6'],['Antonyme d’augmenter','diminuer','CM1_F6'],['Sens figuré','dévorer un roman','CM1_F6'],
+  ['Mandat présidentiel','5 ans','CM1_E1'],['Puits / latrines','au moins 15 mètres','CM1_E3'],['Feu rouge','arrêt obligatoire','CM1_E2'],['Triangle équilatéral','3 côtés égaux','CM1_M3']
+ ],
+ CM2:[
+  ['1 / 4','0,25 (25 %)','M3'],['1 / 2','0,5 (50 %)','M3'],['3 / 4','0,75 (75 %)','M3'],['1 / 5','0,2 (20 %)','M3'],
+  ['Aire du carré','côté × côté','M12'],['Aire du triangle','(base × hauteur) ÷ 2','M12'],['Périmètre du cercle','diamètre × 3,14','M12'],['Vitesse moyenne','Distance ÷ Temps','M15'],
+  ['1 hectare (ha)','10 000 m²','M11'],['1 tonne (t)','1 000 kg','M10'],['1 m³','1 000 litres','M13'],['Yamoussoukro','capitale politique (1983)','G2'],
+  ['Abidjan','capitale économique','G2'],['Barrage de Kossou','sur le fleuve Bandama','G6'],['Barrage de Soubré','sur le fleuve Sassandra','G6'],['San-Pédro','2e port du pays (cacao)','G7'],
+  ['Parc national de Taï','forêt primaire du Sud-Ouest','G5'],['Parc de la Comoé','savane du Nord-Est','G5'],['7 août 1960','Indépendance de la CI','H5'],['10 mars 1893','colonie de Côte d’Ivoire','H3'],
+  ['11 avril 1946','suppression du travail forcé','H5'],['30 avril 1990','retour du multipartisme','H6'],['COD','répond à qui ? ou quoi ?','F6'],['COI','répond à à qui ? / de quoi ?','F6']
+ ]
+};
+function bestPaires(cl){try{return JSON.parse(localStorage.getItem(kidKey('cap6:jeuPaires:'+cl))||'null')}catch(e){return null}}
+function openGamePaires(){
+ const cl=curClasse();const bank=(PAIRES_BANK[cl]||PAIRES_BANK.CM2).slice();
+ const R=newRng();const TOTAL_SERIES=5,PER=Math.min(5,bank.length);
+ let deck=R.shuffle(bank.slice());
+ const drawSeries=()=>{const out=[],used=new Set();while(out.length<PER){if(!deck.length)deck=R.shuffle(bank.slice());const idx=deck.findIndex(d=>!used.has(d[0]));if(idx<0){deck=R.shuffle(bank.slice());continue}const [item]=deck.splice(idx,1);used.add(item[0]);out.push(item)}return out};
+ const ov=gameOverlay('pairesView',`🔗 Jeu des paires — ${cl}`,'Enchaîne 5 séries d’associations ! Touche une carte à gauche, puis sa correspondance à droite.');
+ const body=ov.querySelector('.gbody');
+ let serie=0,sel=null,found=0,errs=0,serieErrs=0,pick=[];const t0=Date.now();const allReps=[];let errByKey={};
+ const renderSerie=()=>{
+  serie++;sel=null;found=0;serieErrs=0;errByKey={};
+  pick=drawSeries();const right=R.shuffle(pick.slice());
+  body.innerHTML=`<style>#pairesView .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}#pairesView .col{display:flex;flex-direction:column;gap:8px}#pairesView .it{border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);border-radius:13px;padding:10px 11px;text-align:center;min-height:48px;font-weight:800;font-size:.93rem;box-shadow:0 3px 0 rgba(0,0,0,.09)}#pairesView .it.y{background:linear-gradient(180deg,#EBF7FC,#DCF0FA);border-color:#1C76AE;color:#0E496E;box-shadow:0 4px 0 #155A85}#pairesView .it.sel{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;transform:scale(1.03)}#pairesView .it.ok{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;opacity:.72;box-shadow:none}#pairesView .it.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>
+  <div class="zg-scene" style="height:118px;background-image:url('./images_fr/f_classe.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+   <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🔗 JEU DES PAIRES (${esc(cl)}) · SÉRIE ${serie} / ${TOTAL_SERIES}</div><div style="font-size:.98rem;font-weight:900">Associe chaque notion à sa bonne paire</div></div>
+   <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)">0 / ${pick.length}</span>
+  </div>
+  <div class="zg-stage"><div class="cols"><div class="col">${pick.map((d,i)=>`<button class="it y" data-y="${i}">${esc(d[0])}</button>`).join('')}</div><div class="col">${right.map(d=>`<button class="it" data-e="${pick.indexOf(d)}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
+ };
+ const finishSerie=async()=>{
+  pick.forEach((d,i)=>allReps.push({l:d[2],m:(LBY[d[2]]&&LBY[d[2]].m)||'maths',ok:errByKey[i]?0:1,q:`Associe : ${d[0]}`,r:errByKey[i]?'erreur au jeu':d[1],c:d[1]}));
+  if(serie<TOTAL_SERIES){
+   if(serieErrs===0){playSfx('win');burstConfetti(28)}
+   body.querySelector('.endBox').innerHTML=`<div class="end"><b>${serieErrs===0?'⭐ Série parfaite !':'✅ Série '+serie+'/'+TOTAL_SERIES+' terminée !'}</b> ${pick.length} paires trouvées (${serieErrs} erreur${serieErrs>1?'s':''}).<br><button class="go" data-next style="margin-top:10px">➡️ Série suivante (${serie+1}/${TOTAL_SERIES})</button></div>`;
+   return;
+  }
+  const secs=Math.round((Date.now()-t0)/1000);const best=bestPaires(cl);const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);
+  if(rec)try{localStorage.setItem(kidKey('cap6:jeuPaires:'+cl),JSON.stringify({secs,errs}))}catch(e){}
+  if(errs===0||rec){playSfx('win');burstConfetti(60)}
+  body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'🏆 Parfait sur les 5 séries !':'🎉 Bravo, 5 séries terminées !'}</b> ${allReps.length} paires en ${secs} s, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer 5 séries</button></div>`;
+  const score=allReps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-paires-'+Date.now().toString(36),{date:today(),lecon:'JEU_PAIRES',score,total:allReps.length,duree:secs,xp:score*3,reponses:allReps,ts:Date.now()})}catch(e){}
+ };
+ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.again!=null){openGamePaires();return}if(b.dataset.next!=null){renderSerie();return}if(b.classList.contains('ok'))return;
+  if(b.dataset.y!=null){body.querySelectorAll('.it.y').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b.dataset.y;playSfx('tap');return}
+  if(b.dataset.e!=null){if(sel==null){toast('Touche d’abord une carte à gauche.');return}const yb=body.querySelector(`.it.y[data-y="${sel}"]`);
+   if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;playSfx('ok',found);const pg=body.querySelector('.prog');if(pg)pg.textContent=`${found} / ${pick.length}`;if(found===pick.length)finishSerie()}
+   else{errs++;serieErrs++;errByKey[sel]=1;playSfx('bad');b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}});
+ renderSerie()}
+
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
 function gameOverlay(id,title,intro){const old=document.getElementById(id);if(old){try{old._stop&&old._stop()}catch(e){}old.remove()}const ov=document.createElement('div');ov.id=id;ov.className='gameOv';
  ov.innerHTML=`<style>
@@ -5396,7 +5470,8 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./worlds/galaxie.jpg','⚡ Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
   coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
   coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer le plus de verbes possible',openGameConjSprint,'Verbes'),
-  n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates,'Histoire'):null,
+  n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
+  coverCard('./images_fr/f_classe.jpg','🔗 Jeu des paires',`5 séries d’associations adaptées au ${curClasse()}`,openGamePaires,curClasse()),
   coverCard('./images_hg/g_abidjan.jpg','🗺️ Jeu des villes','Repère les villes sur la carte de CI',openGameVilles,'Villes'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
   coverCard('./worlds/savane.jpg','🎲 Jeu de l’oie','Aventure sur le plateau de révision',()=>openOie(),'Plateau')
@@ -7065,6 +7140,36 @@ const CM1_LESSONS=[
    ['Un panier plein de mangues pèse 12 kg (masse brute). Le panier vide (tare) pèse 1,5 kg. Quelle est la masse nette des mangues ?',['10,5 kg','13,5 kg','11 kg'],'Masse nette = Masse brute − Tare = 12 − 1,5 = 10,5 kg.'],
    ['Combien de minutes y a-t-il dans 2 h 35 min ?',['155 min','135 min','175 min'],'2 × 60 = 120 min ; 120 + 35 = 155 min.']
   ]},
+ {id:'CM1_M4',m:'maths',t:'CM1 · Opérations sur les décimaux (+, −, ×10, ×100, ÷10)',
+  cours:['Pour additionner ou soustraire deux nombres décimaux, on aligne toujours les virgules les unes sous les autres (on peut ajouter des zéros à droite de la partie décimale).','Multiplier un nombre décimal par 10, 100 ou 1 000 revient à décaler la virgule de 1, 2 ou 3 rangs vers la droite ; diviser par 10, 100 ou 1 000 la décale vers la gauche.'],
+  q:[
+   ['Calcule : 14,5 + 3,25 = ?',['17,75','17,30','47,0'],'On aligne les virgules : 14,50 + 3,25 = 17,75.'],
+   ['Calcule : 9,4 − 2,15 = ?',['7,25','7,35','7,15'],'9,40 − 2,15 = 7,25 (vérification : 7,25 + 2,15 = 9,40).'],
+   ['Calcule mentalement : 4,38 × 10 = ?',['43,8','438','0,438'],'Multiplier par 10 décale la virgule d’un rang vers la droite : 43,8.'],
+   ['Calcule mentalement : 2,7 × 100 = ?',['270','27','2 700'],'On décale la virgule de 2 rangs vers la droite en ajoutant un zéro : 270.'],
+   ['Calcule mentalement : 65,4 ÷ 10 = ?',['6,54','654','0,654'],'Diviser par 10 décale la virgule d’un rang vers la gauche : 6,54.'],
+   ['Un coupon de tissu mesure 3,6 m. La couturière coupe 1,85 m. Quelle longueur reste-t-il ?',['1,75 m','2,25 m','1,85 m'],'3,60 − 1,85 = 1,75 m.']
+  ]},
+ {id:'CM1_M5',m:'maths',t:'CM1 · Périmètres, aires (carré, rectangle) & conversions d’unités',
+  cours:['Périmètre du carré = côté × 4 ; Aire du carré = côté × côté. Périmètre du rectangle = (Longueur + largeur) × 2 ; Aire du rectangle = Longueur × largeur.','Conversions usuelles : 1 km = 1 000 m ; 1 m = 100 cm ; 1 kg = 1 000 g ; 1 t = 1 000 kg ; 1 L = 100 cL = 1 000 mL.'],
+  q:[
+   ['Quel est le périmètre d’un jardin carré de 15 m de côté ?',['60 m','225 m','30 m'],'Périmètre du carré = 4 × côté = 4 × 15 = 60 m.'],
+   ['Quelle est l’aire d’un tableau rectangulaire de 3 m de long sur 2 m de large ?',['6 m²','10 m²','5 m²'],'Aire du rectangle = Longueur × largeur = 3 × 2 = 6 m².'],
+   ['Quel est le périmètre d’un terrain rectangulaire de 25 m sur 15 m ?',['80 m','40 m','375 m'],'Périmètre = (25 + 15) × 2 = 40 × 2 = 80 m.'],
+   ['Convertis : 2,5 km = ___ m.',['2 500 m','250 m','25 000 m'],'1 km = 1 000 m, donc 2,5 × 1 000 = 2 500 m.'],
+   ['Convertis : 3,4 kg = ___ g.',['3 400 g','340 g','34 000 g'],'1 kg = 1 000 g, donc 3,4 × 1 000 = 3 400 g.'],
+   ['Convertis : 1,5 L = ___ cL.',['150 cL','15 cL','1 500 cL'],'1 L = 100 cL, donc 1,5 × 100 = 150 cL.']
+  ]},
+ {id:'CM1_M6',m:'maths',t:'CM1 · Fractions simples : comparer, encadrer & fraction d’une quantité',
+  cours:['Dans une fraction a/b, a est le numérateur et b le dénominateur. Si a < b, la fraction est inférieure à 1 ; si a = b, elle vaut 1 ; si a > b, elle est supérieure à 1.','Pour calculer une fraction d’une quantité (ex. 3/4 de 20), on divise par le dénominateur puis on multiplie par le numérateur : (20 ÷ 4) × 3 = 15.'],
+  q:[
+   ['Dans la fraction 5/8, comment appelle-t-on le nombre 5 ?',['Le numérateur','Le dénominateur','Le quotient'],'Le numérateur est en haut (il compte les parts prises) ; le dénominateur est en bas.'],
+   ['Laquelle de ces fractions est ÉGALE à 1 ?',['6/6','5/6','7/6'],'Quand le numérateur et le dénominateur sont égaux, la fraction vaut 1.'],
+   ['Compare les deux fractions de même dénominateur : 3/7 ___ 5/7.',['3/7 < 5/7','3/7 > 5/7','3/7 = 5/7'],'Avec le même dénominateur, la plus grande fraction est celle qui a le plus grand numérateur.'],
+   ['Combien vaut 1/4 de 24 mangues ?',['6 mangues','4 mangues','8 mangues'],'Un quart (1/4), c’est diviser par 4 : 24 ÷ 4 = 6 mangues.'],
+   ['Combien vaut 3/5 de 40 élèves ?',['24 élèves','8 élèves','15 élèves'],'40 ÷ 5 = 8 élèves pour 1/5, donc 3 × 8 = 24 élèves pour 3/5.'],
+   ['Laquelle de ces fractions est SUPÉRIEURE à 1 ?',['9/4','3/4','4/4'],'9 > 4, donc 9/4 est plus grand que 1 (9/4 = 2 + 1/4).']
+  ]},
  {id:'CM1_F1',m:'fr',t:'CM1 · Orthographe & homophones',
   cours:['Homophones : mais (conjonction) / mes (déterminant) / mets, met (verbe mettre) ; ces (démonstratif) / ses (possessif) / c’est / s’est ; la / là / l’a / l’as ; on / on n’.','Adverbes : les adjectifs en -ent donnent -emment (prudent → prudemment) ; ceux en -ant donnent -amment (brillant → brillamment).','Pluriels : 7 noms en -ou prennent -x (bijou, caillou, chou, genou, hibou, joujou, pou). Les mots commençant par af-, ef-, of- prennent deux f (sauf afin, Afrique, africain).'],
   q:[
@@ -7091,6 +7196,36 @@ const CM1_LESSONS=[
    ['Conjugue « se réveiller » au passé composé avec « elles » :',['Elles se sont réveillées','Elles se sont réveillé','Elles ont réveillé'],'Avec l’auxiliaire être, le participe passé s’accorde avec le sujet féminin pluriel : réveillées.'],
    ['Conjugue « prendre » au futur simple avec « vous » :',['Vous prendrez','Vous prendriez','Vous prenez'],'Au futur simple : je prendrai, tu prendras, vous prendrez.'],
    ['À quel temps est conjugué le verbe « viendrais » dans « Si j’avais le temps, je viendrais » ?',['Conditionnel présent','Imparfait de l’indicatif','Passé simple'],'« Je viendrais » (radical du futur viendr- + -ais) est au conditionnel présent.']
+  ]},
+ {id:'CM1_F4',m:'fr',t:'CM1 · Accords : sujet-verbe, adjectif qualificatif & participe passé',
+  cours:['Le verbe s’accorde toujours en personne et en nombre avec son sujet, même si le sujet est éloigné ou inversé (ex. « Dans la cour jouent les enfants »).','L’adjectif qualificatif s’accorde en genre et en nombre avec le nom qu’il qualifie. Le participe passé employé avec « être » s’accorde avec le sujet ; employé avec « avoir », il ne s’accorde pas avec le sujet.'],
+  q:[
+   ['Complète l’accord sujet-verbe : « Dans la cour de l’école ___ les élèves de CM1. »',['jouent','joue','jouons'],'Le sujet inversé est « les élèves de CM1 » (3e pers. plur.) → jouent.'],
+   ['Complète l’accord : « Les mangues que maman a achetées sont ___. »',['sucrées','sucré','sucrés'],'L’adjectif attribut s’accorde avec le sujet « Les mangues » (féminin pluriel).'],
+   ['Accorde le participe passé avec être : « Aya et Mariam sont ___ tôt à l’école. »',['arrivées','arrivé','arrivés'],'Avec « être », le participe passé s’accorde avec le sujet féminin pluriel → arrivées.'],
+   ['Accorde le participe passé avec avoir : « Les filles ont ___ une belle rédaction. »',['écrit','écrites','écrits'],'Avec « avoir », le participe passé ne s’accorde jamais avec le sujet (COD « une belle rédaction » placé après).'],
+   ['Complète : « Le chien et le chat ___ dans la cour. »',['courent','court','courons'],'Deux sujets au singulier reliés par « et » forment un sujet pluriel → courent.'],
+   ['Quel groupe nominal est correctement accordé ?',['Des fleurs fraîches et parfumées','Des fleurs frais et parfumées','Des fleur fraîche et parfumée'],'« Des fleurs » est féminin pluriel : fraîches et parfumées prennent -es.']
+  ]},
+ {id:'CM1_F5',m:'fr',t:'CM1 · Temps du récit : imparfait, passé simple & passé composé',
+  cours:['Dans un récit au passé, l’imparfait sert à décrire le décor ou une habitude (-ais, -ais, -ait, -ions, -iez, -aient) ; le passé simple raconte les actions brèves et soudaines (ex. il chanta, ils chantèrent ; il finit, ils finirent).','Le passé composé exprime une action achevée liée au présent : auxiliaire être ou avoir au présent + participe passé.'],
+  q:[
+   ['Conjugue « marcher » à l’imparfait avec « nous » :', ['Nous marchions','Nous marchons','Nous marchâmes'],'À l’imparfait, la terminaison avec « nous » est toujours -ions.'],
+   ['Conjugue « entrer » au passé simple avec « il » :', ['Il entra','Il entrait','Il entrera'],'Au passé simple du 1er groupe : j’entrai, tu entras, il entra, ils entrèrent.'],
+   ['Conjugue « finir » au passé simple avec « ils » :', ['Ils finirent','Ils finissaient','Ils finiront'],'Au passé simple du 2e groupe : il finit, ils finirent.'],
+   ['Dans « Le soleil brillait quand soudain l’orage éclata », quel verbe décrit le décor ?',['brillait (imparfait)','éclata (passé simple)','les deux'],'L’imparfait (brillait) plante le décor ; le passé simple (éclata) exprime l’événement soudain.'],
+   ['Conjugue « partir » au passé composé avec « elles » :', ['Elles sont parties','Elles ont parti','Elles sont parti'],'« Partir » se conjugue avec être : accord au féminin pluriel → Elles sont parties.'],
+   ['Conjugue « être » à l’imparfait avec « vous » :', ['Vous étiez','Vous êtes','Vous serez'],'Imparfait d’être : j’étais, tu étais, il était, nous étions, vous étiez, ils étaient.']
+  ]},
+ {id:'CM1_F6',m:'fr',t:'CM1 · Vocabulaire : synonymes, antonymes, familles & sens propre/figuré',
+  cours:['Les synonymes ont un sens proche (joyeux / heureux) ; les antonymes ont un sens contraire (grand / petit, courageux / peureux).','Les mots de la même famille partagent le même radical (terre, terrain, atterrir, enterrer). Un mot peut être employé au sens propre (sens premier) ou au sens figuré (image : « dévorer un livre »).'],
+  q:[
+   ['Quel est un SYNONYME du mot « courageux » ?',['brave (ou vaillant)','peureux','paresseux'],'Des synonymes ont un sens voisin et la même nature grammaticale.'],
+   ['Quel est l’ANTONYME (contraire) du mot « augmenter » ?',['diminuer','grandir','ajouter'],'Diminuer est le contraire exact d’augmenter.'],
+   ['Lequel de ces mots n’appartient PAS à la famille du mot « terre » ?',['terrible','terrain','enterrer'],'Terrain et enterrer viennent de « terre » ; « terrible » vient de « terreur ».'],
+   ['Dans « Koffi dévore son roman passionnant », le verbe « dévorer » est employé au :', ['sens figuré','sens propre','passé composé'],'On ne mange pas vraiment le livre : « dévorer » signifie ici lire très vite avec passion (sens figuré).'],
+   ['Dans « Le lion dévore sa proie », le verbe « dévorer » est employé au :', ['sens propre','sens figuré','futur simple'],'Ici, « dévorer » garde son sens premier (manger avidement).'],
+   ['Quel est le préfixe qui forme le contraire de « possible » et « poli » ?',['im- (impossible, impoli)','re- (repossible)','sur- (surpoli)'],'Le préfixe in- devient im- devant m, b et p : impossible, impoli.']
   ]},
  {id:'CM1_S1',m:'sci',t:'CM1 · Les 5 classes de vertébrés & écosystèmes',
   cours:['Les vertébrés possèdent une colonne vertébrale et se répartissent en 5 classes : mammifères (poils, allaitent), oiseaux (plumes, ailes), poissons (écailles, branchies), reptiles (écailles soudées, rampent) et batraciens/amphibiens (peau nue humide).','Un écosystème (aquatique ou terrestre) réunit des êtres vivants et leur milieu (eau, sol, air) en interaction.','Protéger les écosystèmes, c’est éviter les feux de brousse, la déforestation et la pollution des eaux.'],
@@ -7170,7 +7305,11 @@ const CM1_LESSONS=[
    ['Lequel de ces exemples est un devoir du citoyen ?',['Respecter les lois et payer ses impôts','Empêcher les autres de voter','Dégrader les écoles publiques'],'Les devoirs du citoyen incluent le respect des lois, le civisme fiscal et la protection des biens communs.'],
    ['Pour combien d’années le Président de la République de Côte d’Ivoire est-il élu ?',['5 ans','2 ans','10 ans'],'Le mandat du Président de la République est de 5 ans.'],
    ['Quel principe garantit la liberté de choix lors d’une élection ?',['Le vote secret dans un isoloir','Le vote imposé par un voisin','Le vote réservé à une seule famille'],'Le passage dans l’isoloir assure le secret et la liberté du vote.'],
-   ['Qui est le chef suprême des armées en Côte d’Ivoire ?',['Le Président de la République','Le maire de la commune','Le directeur d’école'],'Le Président de la République est chef de l’État, chef de l’exécutif et chef suprême des armées.']
+   ['Qui est le chef suprême des armées en Côte d’Ivoire ?',['Le Président de la République','Le maire de la commune','Le directeur d’école'],'Le Président de la République est chef de l’État, chef de l’exécutif et chef suprême des armées.'],
+   ['Lequel de ces éléments est un DROIT du citoyen ?',['Le droit à l’éducation, à la santé et à la liberté d’expression','Le droit de détruire les biens publics','Le droit de refuser toutes les lois'],'Un citoyen bénéficie de droits fondamentaux en contrepartie de ses devoirs.'],
+   ['Comment le Président de la République est-il élu en Côte d’Ivoire ?',['Au suffrage universel par les citoyens majeurs','Par tirage au sort','Par héritage familial'],'Tous les citoyens en âge de voter élisent librement le Président.'],
+   ['Pourquoi payer ses impôts est-il un devoir civique important ?',['Les impôts financent les écoles, les hôpitaux, les routes et la sécurité','Ils servent uniquement à acheter des jouets','Ils n’ont aucune utilité publique'],'Sans impôts, l’État ne pourrait pas construire ni entretenir les services publics.'],
+   ['Quel comportement prouve qu’on protège les biens publics à l’école ?',['Prendre soin des tables-bancs, des murs et des livres de la bibliothèque','Écrire sur les murs de la classe','Casser les robinets de la cour'],'L’école appartient à tous : préserver les biens publics est un devoir citoyen.']
   ]},
  {id:'CM1_E2',m:'edhc',t:'CM1 · Protection de l’enfant, DIH & feux tricolores',
   cours:['En temps de conflit armé, le Droit International Humanitaire (DIH) protège les civils, les blessés, les écoles et les hôpitaux.','L’enfant a droit à la protection contre toute forme d’abus, de maltraitance ou d’exploitation (travail dangereux).','Aux feux tricolores : rouge = arrêt obligatoire ; orange = ralentir et se préparer à s’arrêter ; vert = passage autorisé en restant prudent. Les signes de l’agent de circulation priment toujours sur les feux.'],
@@ -7178,7 +7317,11 @@ const CM1_LESSONS=[
    ['Que protège le Droit International Humanitaire (DIH) en temps de conflit armé ?',['Les civils, les blessés, les écoles et les hôpitaux','Uniquement les armes','Uniquement les routes commerciales'],'Le DIH impose de protéger les personnes qui ne combattent pas (civils, enfants, blessés) et les lieux protégés.'],
    ['Que doit faire un conducteur lorsque le feu tricolore est ROUGE ?',['S’arrêter obligatoirement','Accélérer pour passer vite','Klaxonner et continuer'],'Le feu rouge impose l’arrêt absolu pour la sécurité des piétons et des autres usagers.'],
    ['Que faire si un agent de circulation fait un signe différent de la couleur du feu tricolore ?',['Obéir aux signes de l’agent de circulation','Ignorer l’agent et suivre le feu','S’arrêter au milieu du carrefour'],'Les indications de l’agent de circulation priment toujours sur les feux tricolores.'],
-   ['Contre quoi le droit à la protection protège-t-il l’enfant ?',['Contre les mauvais traitements, les abus et l’exploitation','Contre le fait d’apprendre à lire','Contre les jeux éducatifs'],'Tout enfant doit être protégé contre la violence, les abus et le travail qui nuit à sa santé ou à son école.']
+   ['Contre quoi le droit à la protection protège-t-il l’enfant ?',['Contre les mauvais traitements, les abus et l’exploitation','Contre le fait d’apprendre à lire','Contre les jeux éducatifs'],'Tout enfant doit être protégé contre la violence, les abus et le travail qui nuit à sa santé ou à son école.'],
+   ['Que signifie le feu ORANGE (jaune) aux feux tricolores ?',['Ralentir et se préparer à s’arrêter','Accélérer très vite','Faire demi-tour au milieu de la route'],'Le feu orange annonce le passage imminent au rouge : il impose de ralentir et s’arrêter.'],
+   ['Que permet le feu VERT aux feux tricolores ?',['Passer tout en restant prudent','Rouler les yeux fermés','Klaxonner sans arrêt'],'Même au feu vert, le conducteur doit rester attentif aux piétons et aux autres véhicules.'],
+   ['Lequel de ces lieux est spécialement protégé par le Droit International Humanitaire (DIH) en temps de conflit ?',['Les écoles et les hôpitaux','Les casernes de combat','Les dépôts d’armes'],'Les écoles, les hôpitaux et les lieux de secours ne doivent jamais être pris pour cibles.'],
+   ['Un enfant de 10 ans doit-il être obligé de faire un travail dangereux au lieu d’aller à l’école ?',['Non, c’est une exploitation interdite : l’enfant a droit à l’éducation et à la protection','Oui, c’est normal','Seulement le lundi'],'La loi et la Convention des droits de l’enfant interdisent le travail dangereux qui prive l’enfant d’école.']
   ]},
  {id:'CM1_E3',m:'edhc',t:'CM1 · Asphyxies, assainissement, VIH/SIDA & métiers',
   cours:['Les asphyxies (noyade, fumée, étouffement, éboulement, électrocution) privent le corps d’oxygène : alerter vite un adulte/les secours, couper le courant avant de toucher un électrocuté, aérer en cas de fumée.','Assainissement : curer les caniveaux, construire un puits avec margelle à au moins 15 m en amont des latrines, renouveler l’eau stockée après 6 jours.','Le VIH/SIDA se transmet par le sang contaminé, les rapports sexuels non protégés et de la mère à l’enfant ; il NE se transmet PAS par une poignée de main ou un repas partagé. La maçonnerie est un métier utile qui procure autonomie et bien-être.'],
@@ -7822,7 +7965,11 @@ const CE1_LESSONS=[
    ['Comment appelle-t-on un animal qui mange uniquement des végétaux (herbe, feuilles) ?',['Un herbivore','Un carnivore','Un insectivore'],'Le mouton, la vache et le criquet sont des herbivores.'],
    ['De quoi une plante verte a-t-elle besoin pour bien pousser ?',['D’eau, de lumière et de terre (sels minéraux)','De plastique et de cailloux secs','Uniquement d’obscurité'],'Sans eau ni lumière, la plante se fane et meurt.'],
    ['Dans la chaîne alimentaire « Herbe → mouton → lion », qui est mangé par le mouton ?',['L’herbe','Le lion','Le soleil'],'La flèche signifie « est mangé par » : l’herbe est mangée par le mouton.'],
-   ['Quelle partie de la plante absorbe l’eau dans le sol ?',['Les racines','Les fleurs','Les fruits'],'Les racines fixent la plante dans le sol et absorbent l’eau.']
+   ['Quelle partie de la plante absorbe l’eau dans le sol ?',['Les racines','Les fleurs','Les fruits'],'Les racines fixent la plante dans le sol et absorbent l’eau.'],
+   ['Comment appelle-t-on un animal qui mange principalement de la viande (comme le lion) ?',['Un carnivore','Un herbivore','Un végétarien'],'Le lion, la panthère et l’aigle sont des carnivores.'],
+   ['Comment appelle-t-on un animal qui mange à la fois des végétaux et des aliments d’origine animale ?',['Un omnivore','Un herbivore','Un carnivore'],'La poule, le porc et l’être humain sont des omnivores.'],
+   ['Lequel de ces éléments est un élément NON VIVANT du milieu de vie ?',['L’eau et le sol','Le manguier','Le papillon'],'Dans un milieu de vie, le sol, l’eau et l’air sont non vivants ; animaux et plantes sont vivants.'],
+   ['Par quoi commence généralement la vie d’une nouvelle plante à fleurs ?',['Par la germination d’une graine','Par la fabrication de cailloux','Par une pluie de sable'],'Une graine placée dans un sol humide germe pour donner une jeune plante.']
   ]},
  {id:'CE1_S2',m:'sci',t:'CE1 · L’eau, l’air, l’alimentation & les plantes médicinales',
   cours:['L’eau potable (claire, sans odeur ni microbe) sert à boire, cuisiner et se laver. L’air est indispensable à la respiration et fait tourner les moulins ou gonfler les pneus.','Une bonne alimentation varie les aliments chaque jour. Certaines plantes médicinales (citronnelle, goyavier, neem…) aident à soigner des maux courants sur avis d’un adulte ou d’un agent de santé.'],
@@ -7830,7 +7977,11 @@ const CE1_LESSONS=[
    ['Quelles sont les qualités d’une eau potable ?',['Elle est limpide, sans odeur, sans mauvais goût et sans microbes','Elle est boueuse et salée','Elle a une forte odeur'],'Une eau potable peut être bue sans risque de maladie.'],
    ['Pourquoi l’air est-il indispensable aux êtres vivants ?',['Parce qu’il permet de respirer','Parce qu’il remplace la nourriture','Parce qu’il est solide'],'Sans air (oxygène), les humains et les animaux ne peuvent pas respirer.'],
    ['Pourquoi faut-il manger des aliments variés chaque jour ?',['Pour grandir, avoir de la force et rester en bonne santé','Pour ne manger que des bonbons','Pour ne jamais boire d’eau'],'Un repas varié apporte tout ce dont le corps a besoin.'],
-   ['Qu’est-ce qu’une plante médicinale ?',['Une plante utilisée pour soigner certains maux','Une plante en plastique','Une plante qui pousse uniquement dans le sable'],'Exemple : les feuilles de citronnelle ou de goyavier, toujours utilisées avec l’avis d’un adulte ou d’un médecin.']
+   ['Qu’est-ce qu’une plante médicinale ?',['Une plante utilisée pour soigner certains maux','Une plante en plastique','Une plante qui pousse uniquement dans le sable'],'Exemple : les feuilles de citronnelle ou de goyavier, toujours utilisées avec l’avis d’un adulte ou d’un médecin.'],
+   ['À quoi sert l’eau potable dans la vie quotidienne ?',['À boire, cuisiner et assurer l’hygiène','Uniquement à laver les voitures','À rien du tout'],'L’eau potable protège contre les maladies hydriques (diarrhée, choléra).'],
+   ['Quel exemple montre que l’air a de la force même s’il est invisible ?',['Le vent fait bouger les feuilles et tourner un moulin à vent','Un caillou tombe au sol','L’eau bout dans une casserole'],'L’air en mouvement (le vent) exerce une force capable de gonfler une voile ou tourner un moulin.'],
+   ['Avant de manger un fruit cru (mangue, goyave), quel geste d’hygiène est indispensable ?',['Le laver soigneusement à l’eau propre','Le frotter dans la poussière','Ne jamais le laver'],'Laver les fruits élimine les microbes et la poussière déposés sur la peau.'],
+   ['Qui doit toujours donner son avis avant d’utiliser une plante médicinale pour un enfant ?',['Un adulte responsable ou un agent de santé','Un camarade de classe seul','Personne'],'Même naturelles, les plantes médicinales doivent être bien dosées par un adulte ou un soignant.']
   ]},
  {id:'CE1_S3',m:'sci',t:'CE1 · Objets techniques : fabrication & utilisation du filtre à eau',
   cours:['Pour rendre une eau boueuse plus claire, on peut fabriquer un filtre à eau artisanal avec une bouteille coupée contenant des couches superposées : coton/tissu propre au fond, puis sable fin, charbon de bois et gravier au-dessus.','Attention : l’eau filtrée est claire mais peut encore contenir des microbes invisibles : il faut la faire bouillir ou la javelliser (quelques gouttes d’eau de Javel) avant de la boire.'],
@@ -7838,7 +7989,11 @@ const CE1_LESSONS=[
    ['Quels matériaux place-t-on dans un filtre à eau artisanal ?',['Coton/tissu propre, sable fin, charbon de bois et gravier','Sucre, sel et huile','Feuilles sèches et poussière'],'Les couches de gravier, charbon, sable et tissu retiennent les impuretés de l’eau boueuse.'],
    ['Que permet le filtre à eau artisanal ?',['De retenir les saletés visibles et clarifier l’eau boueuse','De transformer l’eau en jus de fruit','De chauffer l’eau'],'Le filtre clarifie l’eau en retenant la boue et les débris.'],
    ['Après avoir filtré une eau boueuse avec un filtre artisanal, que faut-il faire pour la rendre potable ?',['La faire bouillir ou la traiter (eau de Javel)','La boire aussitôt sans la traiter','Y ajouter de la terre'],'Le filtre retient les saletés visibles mais pas tous les microbes : il faut la bouillir ou la désinfecter.'],
-   ['Dans quel ordre l’eau boueuse traverse-t-elle le filtre du haut vers le bas ?',['Gravier → charbon → sable fin → coton/tissu','Coton → gravier → terre','Sable → cailloux sales'],'Les gros grains (gravier) sont en haut pour arrêter les gros débris, puis charbon, sable fin et coton en bas.']
+   ['Dans quel ordre l’eau boueuse traverse-t-elle le filtre du haut vers le bas ?',['Gravier → charbon → sable fin → coton/tissu','Coton → gravier → terre','Sable → cailloux sales'],'Les gros grains (gravier) sont en haut pour arrêter les gros débris, puis charbon, sable fin et coton en bas.'],
+   ['Quel matériau placé au fond du filtre retient les toutes dernières fines poussières ?',['Le coton ou le tissu propre','Les gros cailloux','Les feuilles mortes'],'Le coton/tissu propre est placé tout en bas pour bloquer les fines particules.'],
+   ['À quoi sert la couche de charbon de bois dans le filtre à eau artisanal ?',['À retenir certaines impuretés et réduire les mauvaises odeurs','À colorer l’eau en noir','À sucrer l’eau'],'Le charbon actif ou charbon de bois aide à clarifier l’eau et limiter les odeurs.'],
+   ['Une eau devenue claire après filtration est-elle automatiquement débarrassée de tous les microbes ?',['Non, les microbes sont invisibles : il faut la bouillir ou la javelliser','Oui, si elle est claire il n’y a plus aucun microbe','Oui, si on la secoue fort'],'Une eau limpide peut encore contenir des microbes microscopiques.'],
+   ['Quel récipient simple permet de fabriquer un filtre à eau artisanal en classe ?',['Une bouteille en plastique coupée et retournée','Un sac en papier','Un panier troué'],'Le goulot retourné de la bouteille sert d’entonnoir pour superposer les couches filtrantes.']
   ]},
  {id:'CE1_S4',m:'sci',t:'CE1 · La plante, le corps humain & les besoins vitaux (IST)',
   cours:['Une plante comprend 5 grandes parties : les racines (la tiennent dans le sol et absorbent l’eau), la tige (porte les feuilles et les fleurs), les feuilles (fabriquent sa nourriture), les fleurs et les fruits. Pour vivre, la plante a besoin d’eau, d’air, de lumière et de sels minéraux (sol).','Le corps humain comprend 3 grandes parties : la tête, le tronc et les membres (bras, jambes, pieds). Pour vivre, l’homme a besoin d’air (respirer), d’eau (boire), de nourriture (manger) et d’un abri/repos.'],
@@ -7896,7 +8051,11 @@ const CE1_LESSONS=[
    ['Quel est le rôle du chef de village (autorité coutumière) ?',['Veiller à la paix, aux coutumes et régler les différends au village','Donner les notes de mathématiques','Conduire les avions'],'Les autorités coutumières contribuent à la cohésion et à la paix dans la communauté.'],
    ['Pourquoi existe-t-il un règlement intérieur à l’école ?',['Pour permettre à tous de vivre, apprendre et jouer en paix','Pour empêcher les élèves d’étudier','Pour punir sans raison'],'Les lois et règlements protègent chacun et assurent l’ordre.'],
    ['Quel document officiel prouve l’identité et la nationalité d’un enfant ?',['L’extrait d’acte de naissance','Un cahier de brouillon','Un ticket de marché'],'Déclarer la naissance à l’état civil garantit le droit à un nom et une nationalité.'],
-   ['Que signifie faire preuve de tolérance à l’école ?',['Respecter ses camarades même s’ils sont différents de soi','Se moquer des autres','Refuser de partager la cour'],'La tolérance préserve la paix et l’amitié dans la communauté.']
+   ['Que signifie faire preuve de tolérance à l’école ?',['Respecter ses camarades même s’ils sont différents de soi','Se moquer des autres','Refuser de partager la cour'],'La tolérance préserve la paix et l’amitié dans la communauté.'],
+   ['Lequel de ces exemples cite des autorités coutumières en Côte d’Ivoire ?',['Le chef de village, le chef de canton et le roi','Le conducteur de bus et le mécanicien','Le boulanger et le tailleur'],'Les autorités coutumières incarnent les traditions et favorisent la paix dans les villages.'],
+   ['Lequel de ces droits est un droit fondamental de chaque enfant ?',['Le droit à l’éducation et à la santé','Le droit de casser les tables-bancs','Le droit de ne jamais respecter les règles'],'Chaque enfant a droit à l’éducation, aux soins de santé, à un nom et à une nationalité.'],
+   ['Que dois-tu faire si deux camarades se disputent dans la cour de l’école ?',['Les aider à se calmer ou prévenir un maître pour ramener la paix','Les encourager à se battre','Te moquer d’eux'],'On règle les conflits par le dialogue et la paix, jamais par la violence.'],
+   ['Pourquoi doit-on respecter les lois de son pays ?',['Pour vivre en sécurité, dans la justice et la paix','Pour faire peur aux enfants','Uniquement les jours de fête'],'Les lois protègent les droits de tous les citoyens et organisent la vie commune.']
   ]},
  {id:'CE1_E2',m:'edhc',t:'CE1 · Panneaux routiers, protection des aliments, gestion de l’eau & coiffure',
   cours:['Sécurité routière : les panneaux triangulaires à bord rouge annoncent un DANGER (ex. sortie d’école) ; les panneaux ronds bleus indiquent une OBLIGATION (ex. piste cyclable) ; les panneaux ronds à bord rouge indiquent une INTERDICTION.','Hygiène : protéger les aliments (couvrir contre les mouches, laver les fruits), ne pas gaspiller ni salir l’eau (fermer le robinet). La coiffure est un métier utile qui assure propreté, beauté et revenus.'],
@@ -7904,7 +8063,11 @@ const CE1_LESSONS=[
    ['Quelle est la forme d’un panneau de DANGER au bord de la route ?',['Un triangle à bord rouge','Un rond bleu','Un carré vert'],'Les panneaux triangulaires à bord rouge avertissent d’un danger (ex. passage d’écoliers).'],
    ['Comment protéger les aliments préparés à la maison contre les microbes et les mouches ?',['En les couvrant proprement dans un récipient fermé','En les laissant à l’air libre près des ordures','En les posant par terre'],'Couvrir les aliments évite les contaminations par les mouches et la poussière.'],
    ['Quel geste montre une bonne gestion de l’eau à la maison ou à l’école ?',['Bien fermer le robinet après usage pour éviter le gaspillage','Laisser l’eau couler toute la journée','Jeter des déchets dans le puits'],'L’eau est précieuse : il faut l’économiser et la garder propre.'],
-   ['Pourquoi le métier de coiffeur / coiffeuse est-il utile dans le quartier ?',['Il entretient la propreté des cheveux et permet de gagner dignement sa vie','Il sert à réparer les routes','Il empêche les enfants d’aller à l’école'],'Tout métier honnête contribue au bien-être de l’individu et de la communauté.']
+   ['Pourquoi le métier de coiffeur / coiffeuse est-il utile dans le quartier ?',['Il entretient la propreté des cheveux et permet de gagner dignement sa vie','Il sert à réparer les routes','Il empêche les enfants d’aller à l’école'],'Tout métier honnête contribue au bien-être de l’individu et de la communauté.'],
+   ['Quelle est la forme d’un panneau routier qui annonce un DANGER (comme une sortie d’école) ?',['Un triangle à bord rouge','Un cercle bleu','Un carré vert'],'Les panneaux triangulaires à bord rouge avertissent d’un danger imminent.'],
+   ['Qu’indique un panneau routier rond de couleur BLEUE ?',['Une obligation','Une interdiction','Un danger'],'Les panneaux ronds bleus indiquent ce qu’il est obligatoire de faire (ex. piste cyclable).'],
+   ['Qu’indique un panneau routier rond à bord ROUGE ?',['Une interdiction','Une autorisation','Une fête'],'Les panneaux ronds à bord rouge indiquent ce qu’il est interdit de faire.'],
+   ['Comment protéger efficacement les plats préparés contre les mouches et la poussière ?',['En les couvrant avec un couvercle ou un garde-manger propre','En les laissant ouverts par terre','En les mettant au soleil sans couvercle'],'Couvrir les aliments évite que les mouches y déposent des microbes responsables de diarrhées.']
   ]}
 ];
 CE1_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pick(l.q);return{p:esc(it[0]),type:'qcm',a:it[1][0],ch:it[1].slice(),e:it[2]}}}});
@@ -8025,7 +8188,11 @@ const CE2_LESSONS=[
    ['Laquelle de ces actions est NÉFASTE pour la forêt et les animaux ?',['Allumer des feux de brousse','Planter des arbres','Jeter les déchets dans une poubelle'],'Les feux de brousse détruisent la végétation, appauvrissent le sol et chassent les animaux.'],
    ['Quelle action protège efficacement un écosystème ?',['Le reboisement (planter des arbres)','La coupe abusive de la forêt','Le rejet d’ordures dans la rivière'],'Planter des arbres (reboisement) protège le sol, l’air et les animaux.'],
    ['Que provoque le rejet d’eaux sales et de plastiques dans une rivière ?',['La pollution de l’eau et la mort des poissons','Une eau plus potable','La croissance des arbres'],'Les déchets polluent l’eau, tuent les poissons et rendent les populations malades.'],
-   ['À quoi servent les parcs nationaux (comme Taï ou la Comoé) ?',['À protéger la forêt et les animaux sauvages','À construire des usines','À jeter les ordures'],'Les parcs nationaux préservent la faune et la flore protégées.']
+   ['À quoi servent les parcs nationaux (comme Taï ou la Comoé) ?',['À protéger la forêt et les animaux sauvages','À construire des usines','À jeter les ordures'],'Les parcs nationaux préservent la faune et la flore protégées.'],
+   ['Comment appelle-t-on la chasse illégale d’animaux protégés ?',['Le braconnage','Le reboisement','L’élevage'],'Le braconnage menace la disparition d’espèces comme l’éléphant ou le chimpanzé.'],
+   ['Quelle est une conséquence grave de la coupe abusive des arbres (déforestation) ?',['La disparition des habitats d’animaux et la baisse des pluies','L’augmentation des forêts','De meilleures récoltes partout'],'Sans arbres, le sol s’appauvrit, s’érode et la biodiversité disparaît.'],
+   ['Quel geste simple un élève peut-il faire pour protéger l’environnement de son école ?',['Jeter ses déchets dans la poubelle et planter des arbres','Brûler les feuilles près de la forêt','Laisser couler le robinet'],'Les petits gestes quotidiens protègent durablement notre cadre de vie.'],
+   ['Pourquoi ne doit-on pas laver les véhicules ou jeter des eaux savonneuses dans un cours d’eau ?',['Cela pollue l’eau utilisée par les habitants et tue la vie aquatique','Cela rend les poissons plus gros','Cela purifie la rivière'],'Les produits chimiques et huiles contaminent gravement les rivières et les nappes d’eau.']
   ]},
  {id:'CE2_S2',m:'sci',t:'CE2 · Corps humain, organes des sens, digestion & respiration',
   cours:['Le corps humain comprend 3 grandes parties : la tête, le tronc et les membres. Les mouvements sont assurés par les os, les muscles et les articulations.','Les 5 organes des sens : les yeux (vue), les oreilles (ouïe), le nez (odorat), la langue (goût) et la peau (toucher).','Le tube digestif (bouche → œsophage → estomac → intestins) digère les aliments. L’appareil respiratoire (nez, trachée, poumons) apporte l’air au corps.'],
@@ -8042,7 +8209,11 @@ const CE2_LESSONS=[
    ['Quelle est la différence entre un vaccin et un médicament ?',['Le vaccin protège avant la maladie ; le médicament soigne quand on est malade','Ils servent exactement à la même chose','Le vaccin sert à mesurer la fièvre'],'La vaccination est préventive ; les médicaments sont curatifs.'],
    ['À quoi sert un thermomètre médical ?',['À mesurer la température du corps (fièvre)','À mesurer la taille d’un enfant','À peser un sac de riz'],'La température normale du corps humain est d’environ 37 °C.'],
    ['Quel objet technique utilise-t-on pour mesurer la taille d’un élève ?',['La planche graduée (toise)','La balance de Roberval','Le thermomètre'],'La planche graduée (ou toise) mesure la taille en centimètres/mètres.'],
-   ['Comment se protéger du paludisme chaque nuit ?',['Dormir sous une moustiquaire imprégnée','Ne pas boire d’eau','Marcher pieds nus'],'La moustiquaire imprégnée empêche les piqûres du moustique anophèle.']
+   ['Comment se protéger du paludisme chaque nuit ?',['Dormir sous une moustiquaire imprégnée','Ne pas boire d’eau','Marcher pieds nus'],'La moustiquaire imprégnée empêche les piqûres du moustique anophèle.'],
+   ['Quelle est la température normale du corps humain mesurée au thermomètre ?',['Environ 37 °C','Environ 10 °C','Environ 60 °C'],'Au-dessus de 38 °C, on parle de fièvre : il faut consulter un agent de santé.'],
+   ['Quel objet technique sert à mesurer la masse (le poids) d’un objet au marché ou en classe ?',['La balance de Roberval','Le thermomètre médical','La toise'],'La balance de Roberval compare la masse d’un objet avec des masses marquées.'],
+   ['Quel geste simple permet d’éviter la diarrhée ?',['Se laver les mains au savon avant de manger et boire de l’eau potable','Manger des fruits non lavés','Boire l’eau du caniveau'],'La diarrhée est souvent causée par des microbes présents sur les mains sales ou dans une eau souillée.'],
+   ['Par quel insecte le paludisme est-il transmis à l’homme ?',['Le moustique (anophèle femelle)','La fourmi','Le papillon'],'Pour lutter contre le paludisme, on évite les eaux stagnantes et on dort sous moustiquaire imprégnée.']
   ]},
  {id:'CE2_H1',m:'hg',t:'CE2 · Les mois de l’année, le siècle & l’Histoire',
   cours:['Une année compte 12 mois et 365 jours (366 jours les années bissextiles, quand février a 29 jours).','Un siècle dure 100 ans. L’Histoire étudie les événements importants du passé des hommes.'],
@@ -8050,7 +8221,11 @@ const CE2_LESSONS=[
    ['Combien de mois compte une année ?',['12 mois','10 mois','24 mois'],'De janvier à décembre, une année compte exactement 12 mois.'],
    ['Combien de jours compte une année normale (non bissextile) ?',['365 jours','300 jours','400 jours'],'Une année normale compte 365 jours (et 366 jours tous les 4 ans, année bissextile).'],
    ['Combien d’années dure un siècle ?',['100 ans','10 ans','50 ans'],'1 siècle = 100 ans.'],
-   ['Qu’étudie l’Histoire ?',['Le passé des hommes et des sociétés','Uniquement la météo de demain','Les opérations de calcul'],'L’Histoire permet de connaître notre passé et nos origines.']
+   ['Qu’étudie l’Histoire ?',['Le passé des hommes et des sociétés','Uniquement la météo de demain','Les opérations de calcul'],'L’Histoire permet de connaître notre passé et nos origines.'],
+   ['Combien de jours compte une année bissextile (tous les 4 ans) ?',['366 jours','360 jours','350 jours'],'Lors d’une année bissextile, le mois de février compte 29 jours au lieu de 28 → 366 jours.'],
+   ['Quel mois de l’année est le plus court (28 ou 29 jours) ?',['Février','Janvier','Décembre'],'Février compte 28 jours en année normale et 29 jours en année bissextile.'],
+   ['Combien d’années y a-t-il dans 3 siècles ?',['300 ans','30 ans','3 000 ans'],'1 siècle = 100 ans, donc 3 siècles = 3 × 100 = 300 ans.'],
+   ['Quel est le 8e mois de l’année (mois de la fête nationale de Côte d’Ivoire) ?',['Août','Juillet','Septembre'],'Le 7 août (8e mois de l’année) célèbre l’indépendance de la Côte d’Ivoire.']
   ]},
  {id:'CE2_H2',m:'hg',t:'CE2 · Les 4 grands groupes ethnoculturels de Côte d’Ivoire',
   cours:['La Côte d’Ivoire compte 4 grands groupes ethnoculturels : les Akan (Centre, Est, Sud-Est : Baoulé, Agni, Ébrié…), les Krou (Sud-Ouest, Ouest : Bété, Dida, Guéré, Wê…), les Gour / Voltaïques (Nord, Nord-Est : Sénoufo, Lobi, Koulango…) et les Mandé (Nord-Ouest, Ouest : Malinké, Dan/Yacouba, Gouro…).','Tous ces peuples vivent ensemble dans le brassage, la paix, les alliances interethniques et l’unité nationale.'],
@@ -8067,7 +8242,11 @@ const CE2_LESSONS=[
    ['Comment appelle-t-on le dessin vu d’en haut qui représente l’intérieur de ta salle de classe ?',['Le plan de la classe','Un poème','Une frise chronologique'],'Le plan représente un petit espace (classe, maison, école) vu de dessus.'],
    ['À quoi sert la légende sur un plan ou une carte ?',['À expliquer la signification des symboles et des couleurs','À écrire la date du jour','À mesurer le poids d’un objet'],'Sans légende, on ne peut pas lire facilement les symboles d’un plan ou d’une carte.'],
    ['Quel outil utilise-t-on pour représenter tout un pays comme la Côte d’Ivoire ?',['Une carte géographique','Un thermomètre','Une balance'],'La carte représente un vaste territoire (région, pays, continent, monde).'],
-   ['Quels sont les 4 points cardinaux pour s’orienter ?',['Nord, Sud, Est, Ouest','Haut, bas, devant, derrière','Printemps, été, automne, hiver'],'Le soleil se lève à l’Est et se couche à l’Ouest.']
+   ['Quels sont les 4 points cardinaux pour s’orienter ?',['Nord, Sud, Est, Ouest','Haut, bas, devant, derrière','Printemps, été, automne, hiver'],'Le soleil se lève à l’Est et se couche à l’Ouest.'],
+   ['Quels deux éléments indispensables accompagnent toujours un plan bien fait ?',['Un titre et une légende','Un poème et une chanson','Une date d’anniversaire et une note'],'Le titre dit ce qui est représenté et la légende explique chaque symbole.'],
+   ['Comment représente-t-on les objets sur le plan de la salle de classe ?',['Vus d’en haut (par des formes simples : rectangles, carrés)','En photo de côté uniquement','Sans aucune forme'],'Sur un plan, on dessine chaque meuble (bureau, tables-bancs) vu de dessus.'],
+   ['Lequel de ces outils est une image réelle prise avec un appareil photo ?',['La photographie','Le plan','La légende'],'En Géographie, on utilise la photographie, le croquis, le plan et la carte.'],
+   ['Si tu fais face au Nord, quel point cardinal se trouve derrière toi ?',['Le Sud','L’Est','L’Ouest'],'Le Sud est toujours opposé au Nord (et l’Ouest est opposé à l’Est).']
   ]},
  {id:'CE2_G2',m:'hg',t:'CE2 · Activités économiques (agriculture, élevage, artisanat, commerce)',
   cours:['Agriculture : cultures vivrières pour se nourrir (igname, manioc, riz, banane plantain, maïs) et cultures d’exportation/industrielles (cacao, café, hévéa, coton, anacarde).','Élevage (bœufs, moutons, volailles) et pêche (en mer, lagune, fleuve) fournissent viande et poisson.','Artisanat (travail manuel en petit atelier : tisserand, potier, forgeron) vs Industrie (usines avec machines produisant en grande quantité). Le commerce est l’achat et la vente de produits.'],
@@ -8075,7 +8254,11 @@ const CE2_LESSONS=[
    ['Laquelle de ces cultures est une culture VIVRIÈRE (pour la nourriture quotidienne) ?',['L’igname et le manioc','L’hévéa (caoutchouc)','Le coton'],'L’igname, le manioc, le riz et la banane plantain sont des cultures vivrières.'],
    ['Quelle est la différence entre l’artisanat et l’industrie ?',['L’artisan travaille à la main en petite quantité ; l’industrie utilise de grandes machines en usine','L’artisanat se fait uniquement en mer','Il n’y a aucune différence'],'Le potier ou le tisserand fait de l’artisanat ; une usine de chocolat fait de l’industrie.'],
    ['Que désigne le commerce ?',['L’achat et la vente de marchandises','Uniquement la pêche en lagune','La construction d’une école'],'Les commerçants achètent et vendent des produits sur les marchés et dans les boutiques.'],
-   ['Que nous fournissent principalement l’élevage et la pêche ?',['De la viande, du lait, des œufs et du poisson','Des cahiers et des stylos','De l’électricité'],'Élevage et pêche assurent les protéines animales de notre alimentation.']
+   ['Que nous fournissent principalement l’élevage et la pêche ?',['De la viande, du lait, des œufs et du poisson','Des cahiers et des stylos','De l’électricité'],'Élevage et pêche assurent les protéines animales de notre alimentation.'],
+   ['Laquelle de ces cultures est une culture d’EXPORTATION (industrielle) en Côte d’Ivoire ?',['Le cacao et le café','L’igname','La banane plantain'],'Le cacao, le café, l’hévéa, le coton et l’anacarde sont vendus et exportés.'],
+   ['Lequel de ces travailleurs est un ARTISAN ?',['Le potier, le tisserand ou le forgeron','Le pilote d’avion','Le directeur d’une grande usine'],'L’artisan fabrique des objets à la main dans un petit atelier.'],
+   ['Où se pratiquent les différents types de pêche en Côte d’Ivoire ?',['En mer, en lagune, dans les fleuves et en pisciculture','Uniquement dans le désert','Uniquement sur les montagnes'],'La Côte d’Ivoire possède une côte maritime, des lagunes et de grands fleuves.'],
+   ['Quelle activité transforme le cacao ou le coton en grande quantité grâce à des machines ?',['L’industrie (en usine)','La cueillette','La chasse'],'L’industrie transforme les matières premières en produits finis dans des usines.']
   ]},
  {id:'CE2_E1',m:'edhc',t:'CE2 · Autorités administratives, vote, différence & honnêteté',
   cours:['Autorités administratives : le Maire dirige la commune, le Sous-préfet dirige la sous-préfecture, le Préfet représente l’État dans le département/région, et le Président dirige la République.','Le vote permet à chacun de participer aux décisions de la communauté (ex. élire le chef de classe ou les dirigeants).','Droit à la différence : respecter chacun quels que soient son origine, son sexe ou son handicap. Liberté d’expression : donner son avis poliment sans insulter. Honnêteté : dire la vérité et ne pas tricher ni voler.'],
@@ -8083,7 +8266,11 @@ const CE2_LESSONS=[
    ['Qui dirige la commune (la mairie) ?',['Le Maire','Le Préfet de région','Le directeur d’école'],'Le Maire est élu pour administrer la commune ; le Préfet représente l’État dans le département.'],
    ['Que signifie respecter le droit à la différence ?',['Accepter et respecter chaque enfant même s’il est différent de nous','Se moquer des camarades différents','Refuser de jouer avec les nouveaux élèves'],'Tous les enfants ont les mêmes droits et méritent le respect.'],
    ['Comment exercer sa liberté d’expression en classe ?',['Donner son avis calmement et poliment en écoutant les autres','Crier et insulter ses camarades','Empêcher les autres de parler'],'La liberté d’expression va toujours avec le respect d’autrui.'],
-   ['Lequel de ces comportements montre l’honnêteté ?',['Rendre un objet trouvé à son propriétaire et ne pas tricher','Copier sur son voisin','Mentir pour éviter une punition'],'Une personne honnête inspire confiance et s’intègre bien dans sa communauté.']
+   ['Lequel de ces comportements montre l’honnêteté ?',['Rendre un objet trouvé à son propriétaire et ne pas tricher','Copier sur son voisin','Mentir pour éviter une punition'],'Une personne honnête inspire confiance et s’intègre bien dans sa communauté.'],
+   ['Qui représente l’État dans un département ou une région ?',['Le Préfet','Le chef de classe','Le commerçant'],'Le Préfet représente l’État dans le département/la région ; le Sous-préfet dirige la sous-préfecture.'],
+   ['Qui dirige la sous-préfecture ?',['Le Sous-préfet','Le Maire','Le gardien'],'Le Sous-préfet administre la sous-préfecture sous l’autorité du Préfet.'],
+   ['À quoi sert le vote à l’école (par exemple pour élire le chef de classe) ?',['À choisir démocratiquement le représentant de la classe','À désigner le plus fort par la bagarre','À empêcher les filles de participer'],'Le vote permet à chaque élève d’exprimer son choix de façon égale et pacifique.'],
+   ['Qui dirige la République de Côte d’Ivoire ?',['Le Président de la République','Le Sous-préfet','Le chef de village'],'Le Président de la République est la plus haute autorité de l’État.']
   ]},
  {id:'CE2_E2',m:'edhc',t:'CE2 · Agent de circulation, asphyxies, ordures & métier d’électricien',
   cours:['L’agent de circulation règle le passage aux carrefours pour protéger piétons et conducteurs : il faut toujours obéir à ses signes.','Asphyxies (noyade, fumée, sac plastique sur la tête, électrocution) : éviter les jeux dangereux et appeler vite un adulte ou les secours.','Ordures ménagères : ne pas jeter par terre, utiliser une poubelle fermée et la vider au lieu prévu pour garder un cadre de vie sain. L’électricien en bâtiment installe et répare le courant en sécurité.'],
@@ -8091,7 +8278,11 @@ const CE2_LESSONS=[
    ['Quel est le rôle principal de l’agent de circulation au carrefour ?',['Régler la circulation et assurer la sécurité des usagers','Vendre des légumes','Réparer les vélos'],'Ses gestes protègent les piétons et les automobilistes contre les accidents.'],
    ['Où doit-on jeter les ordures ménagères pour préserver la propreté du quartier ?',['Dans une poubelle fermée puis au dépôt prévu','Dans le caniveau de la rue','Devant la porte du voisin'],'Les ordures jetées dans les caniveaux bouchent l’évacuation des eaux et attirent les maladies.'],
    ['Quel jeu est très dangereux car il peut provoquer une asphyxie ?',['Mettre un sac plastique sur sa tête ou jouer dans un vieux frigo','Jouer à la marelle','Faire une partie de ludo'],'Un sac plastique ou un endroit fermé prive rapidement le corps d’air (asphyxie).'],
-   ['Que fait l’électricien en bâtiment ?',['Il installe et entretient le réseau électrique des maisons en toute sécurité','Il cultive le cacao','Il coud des vêtements'],'L’électricien en bâtiment est un métier technique indispensable au confort et à la sécurité.']
+   ['Que fait l’électricien en bâtiment ?',['Il installe et entretient le réseau électrique des maisons en toute sécurité','Il cultive le cacao','Il coud des vêtements'],'L’électricien en bâtiment est un métier technique indispensable au confort et à la sécurité.'],
+   ['Que doivent faire piétons et conducteurs face aux signes de l’agent de circulation ?',['Toujours obéir immédiatement à ses indications','Passer sans regarder','L’ignorer si le feu est vert'],'Les ordres de l’agent de circulation assurent la sécurité de tous au carrefour.'],
+   ['Que faut-il faire immédiatement en cas de début d’asphyxie ou de danger grave ?',['Alerter rapidement un adulte ou les secours','Se cacher sans rien dire','Rester dans la pièce pleine de fumée'],'Prévenir vite un adulte ou les secours permet de sauver une vie.'],
+   ['Pourquoi faut-il fermer la poubelle des ordures ménagères ?',['Pour éviter les mauvaises odeurs, les mouches et les microbes','Pour qu’elle soit plus lourde','Pour l’empêcher de bouger'],'Une poubelle fermée protège la famille contre les insectes et les maladies.'],
+   ['Pourquoi ne doit-on jamais toucher un fil électrique dénudé ou une prise avec les mains mouillées ?',['On risque une électrocution très grave','On risque seulement de salir ses mains','Cela économise l’électricité'],'L’eau conduit l’électricité : seul un adulte ou un électricien qualifié doit intervenir sur le courant.']
   ]}
 ];
 CE2_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pick(l.q);return{p:esc(it[0]),type:'qcm',a:it[1][0],ch:it[1].slice(),e:it[2]}}}});
@@ -8100,7 +8291,7 @@ CE2_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pic
 const CLASSES_NIVEAUX=[
  {id:'CE1',lab:'CE1',badge:'Programme officiel',desc:'24 leçons de CE1 : les nombres de 0 à 10 000, les écritures additives, les problèmes, la lecture, les sciences (IST), l’histoire-géo et l’EDHC.',lessons:CE1_LESSONS.map(l=>l.id)},
  {id:'CE2',lab:'CE2',badge:'Programme officiel',desc:'21 leçons de CE2 : maths, français, sciences, histoire-géo et EDHC.',lessons:CE2_LESSONS.map(l=>l.id)},
- {id:'CM1',lab:'CM1',badge:'Programme officiel',desc:'17 leçons de CM1 : maths, français, sciences, histoire-géo et EDHC.',lessons:CM1_LESSONS.map(l=>l.id)},
+ {id:'CM1',lab:'CM1',badge:'Programme officiel',desc:'23 leçons de CM1 : maths, français, sciences, histoire-géo et EDHC.',lessons:CM1_LESSONS.map(l=>l.id)},
  {id:'CM2',lab:'CM2',badge:'Prépare le CEPE',desc:'Tout le programme de CM2, des sujets du CEPE par matière et un simulateur de note.',lessons:[]},
  {id:'6e',lab:'6e (Passerelle)',badge:'Vers le collège',desc:'Des défis plus difficiles pour bien entrer au collège : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
 ];
