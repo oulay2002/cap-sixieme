@@ -65,7 +65,7 @@ spacing:
   sm: "10px"
   md: "12px"
   lg: "18px"
-  colonne: "760px"
+  colonne: "760px (téléphone) · 780px (tablette) · 960px (ordinateur)"
 components:
   button-primary:
     backgroundColor: "{colors.vert-foret}"
@@ -141,7 +141,7 @@ L'énergie est joyeuse mais lisible : de gros titres ronds (Baloo 2), un texte t
 Trois mondes sont refusés : l'appli étrangère générique (violet, dégradés néon, personnages importés), le scolaire triste (gris, tableaux denses, fiches photocopiées) et le jeu agressif façon casino (clignotements, roues de la fortune, compteurs qui retiennent l'enfant).
 
 **Key Characteristics:**
-- Une colonne de 760 px max, cartes empilées, barre d'onglets en bas sur téléphone.
+- Une colonne de 760 px max sur téléphone (780 px sur tablette, 960 px sur ordinateur), cartes empilées, barre d'onglets en bas sur téléphone.
 - Vert forêt pour l'action principale, orange soleil pour le jeu et l'énergie, bleu lagune pour l'information et le focus.
 - Boutons tactiles avec une « marche » d'ombre dessous qui s'écrase au toucher.
 - Motif pagne en bande de 8 px comme signature.
@@ -207,7 +207,7 @@ Bronze (#B5733A), argent (#9AA6B2), or (#D9A714), platine (#3FB3A5), diamant (#4
 
 ## Layout
 
-Une seule colonne centrée de 760 px maximum (`.wrap`), avec 18 px d'espace entre les cartes et 16 px de marge latérale, qui respecte les zones sûres du téléphone. Sur téléphone, la navigation principale est une barre fixe en bas à 5 onglets ; à partir de 820 px elle remonte en haut sous forme de boutons. Les sous-onglets (Ma journée, Révisions, S'entraîner, CEPE, Jeux, Aventure) défilent horizontalement sur téléphone et se répartissent en colonnes égales à partir de 700 px. Les grilles internes passent de 1 à 2 colonnes à 640 px. Les ateliers et jeux s'ouvrent en plein écran par-dessus la page, avec un contenu limité à 740 px.
+Une seule colonne centrée (`.wrap`) de 760 px maximum, élargie à 780 px sur tablette (768 à 1 023 px) et à 960 px sur ordinateur (1 024 px et plus) pour accueillir les grilles à 2 ou 4 colonnes, avec 18 px d'espace entre les cartes et 16 px de marge latérale, qui respecte les zones sûres du téléphone. Sur téléphone, la navigation principale est une barre fixe en bas à 5 onglets ; à partir de 820 px elle remonte en haut sous forme de boutons. Les sous-onglets (Ma journée, Révisions, S'entraîner, CEPE, Jeux, Aventure) défilent horizontalement sur téléphone et se répartissent en colonnes égales à partir de 700 px. Les grilles internes passent de 1 à 2 colonnes à 640 px. Les ateliers et jeux s'ouvrent en plein écran par-dessus la page, avec un contenu limité à 740 px.
 
 La cible d'écran de référence est 360 px de large : aucun débordement horizontal n'est accepté (`overflow-x: clip` sur le corps de page).
 
