@@ -274,7 +274,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill.neutral{background:var(--surface-2);color:var(--muted)}
 .subj{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700}
 .subj i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.m-maths i{background:var(--green)} .m-sciences i{background:var(--sky)} .m-histoire i{background:var(--orange)} .m-geo i{background:var(--warn)} .m-fr i{background:#9B5DE5} .m-edhc i{background:#D14D86}
+.m-maths i{background:var(--green)} .m-sciences i,.m-sci i{background:var(--sky)} .m-hg i{background:var(--orange)} .m-histoire i{background:var(--orange)} .m-geo i{background:var(--warn)} .m-fr i{background:#9B5DE5} .m-edhc i{background:#D14D86}
 
 /* Mini-cours */
 .lesson{border-left:0;display:flex;flex-direction:column;gap:8px}
@@ -754,7 +754,7 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
 /* ===== PROGRAMME ÉDUCATIF CM2 – Côte d'Ivoire (MENA, APC) =====
    Leçons et semaines reprises de la progression annuelle officielle
    (Mathématiques, Sciences et Technologie, Histoire-Géographie). */
-const SUBJ={maths:'Mathématiques',fr:'Français',edhc:'EDHC',sciences:'Sciences et Technologie',histoire:'Histoire',geo:'Géographie'};
+const SUBJ={maths:'Mathématiques',fr:'Français',edhc:'EDHC',sciences:'Sciences et Technologie',histoire:'Histoire',geo:'Géographie',sci:'Sciences et Technologie',hg:'Histoire-Géographie'};
 const MATHS=[
  {id:'M1',m:'maths',th:'Nombres et opérations',t:'Les fractions',w:[1,2],cours:[
   'Dans 3/4, 4 est le dénominateur (en combien de parts égales on coupe) et 3 le numérateur (combien de parts on prend).',
@@ -3808,7 +3808,7 @@ try{affApply()}catch(e){}
 
 /* ===== Défi du jour : une question difficile, une seule tentative, 25 étoiles si réussie ===== */
 function defiQ(){const R=makeRng(hashStr(today()+'|defi|'+prenom()));const _cl=curClasse();
- if(['CE1','CE2','CM1'].includes(_cl)){const L0=classLessons(_cl);if(L0.length){for(let k=0;k<12;k++){const t=[];try{addQ(t,R.pick(L0),R)}catch(e){}const q=t[t.length-1];if(q&&['qcm','num','frac','conj'].includes(q.type))return q}}return null}
+ if(['CE1','CE2','CM1'].includes(_cl)){const L0=classLessonsToDate(_cl,today());if(L0.length){for(let k=0;k<12;k++){const t=[];try{addQ(t,R.pick(L0),R)}catch(e){}const q=t[t.length-1];if(q&&['qcm','num','frac','conj'].includes(q.type))return q}}return null}
  const P=plan(today());const dn=Math.round(pYmd(today())/864e5);let q=null;
  for(let k=0;k<10&&!q;k++){try{if(dn%2===0){const pool=['PP','AP','FD','CONV'].concat(seen(MATHS,P.m).map(l=>l.id).filter(id=>['M4','M6','M13','M14','M16'].includes(id)));q=qFor(R.pick(pool),R)}
   else{const E=eveilPools();const pool=E.ss.concat(E.hs,E.cs);q=makeQ(R.pick(pool),R)}}catch(e){q=null}if(q&&!['qcm','num','frac','conj'].includes(q.type))q=null}
@@ -8642,6 +8642,9 @@ function curClasse(){const c=S.profil&&S.profil.classe;return CLASSES_NIVEAUX.so
 const PREV_CLASSE={CE2:'CE1',CM1:'CE2',CM2:'CM1','6e':'CM2'};
 function prevClasse(cl){return PREV_CLASSE[cl||curClasse()]||null}
 function allowedClasses(cl){const c=cl||curClasse(),p=prevClasse(c);return p?[c,p]:[c]}
+/* Leçons déjà « ouvertes » à la date ds : 30 % de chaque matière à la rentrée, tout à la semaine 28 (ordre du programme). */
+function classLessonsToDate(cid,ds){const L=classLessons(cid);if(!L.length)return L;let wk=1;try{wk=schoolWeek(ds||today()).week}catch(e){}const f=Math.min(1,0.3+wk/40);const out=[];
+ ['maths','fr','sci','hg','edhc'].forEach(m=>{const g=L.filter(l=>l.m===m);const n=g.length<=2?g.length:Math.max(2,Math.ceil(g.length*f));out.push(...g.slice(0,n))});L.forEach(l=>{if(!out.includes(l)&&!['maths','fr','sci','hg','edhc'].includes(l.m))out.push(l)});return out}
 function classLessons(cid){
  if(cid==='CE1')return typeof CE1_LESSONS!=='undefined'?CE1_LESSONS:[];
  if(cid==='CE2')return typeof CE2_LESSONS!=='undefined'?CE2_LESSONS:[];
@@ -12483,7 +12486,7 @@ function startParentQuiz(){const l=pqList();if(!l.length){toast('Pas encore de q
 function parentQCard(){const l=pqList();if(!l.length)return null;const n=pqNew().length;return h('section',{class:'card',style:n?'border:2px solid var(--green)':''},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'📝 Les questions de mon parent'),h('p',{class:'small muted'},n?`${n} nouvelle${n>1?'s':''} question${n>1?'s':''} pour toi !`:`${l.length} question${l.length>1?'s':''} préparée${l.length>1?'s':''} pour toi.`)),h('button',{class:'btn'+(n?'':' ghost'),onclick:startParentQuiz},n?'Répondre':'Refaire')))}
 function parentQEditor(){const box=h('section',{class:'card'},h('h3',null,`📝 Mes questions pour ${prenom()}`),h('p',{class:'small muted'},'Écrivez vos propres questions (une leçon du cahier, une table, un mot…). Elles apparaîtront sur la page du jour, avec la correction.'));
  const draw=()=>{const l=pqList();box.querySelectorAll('.pqx').forEach(x=>x.remove());const last=S.entr.filter(e=>e.lecon==='PARENT').sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
-  const tSel=h('select',null,h('option',{value:'num'},'Réponse en nombre'),h('option',{value:'qcm'},'Choix multiple'));const mSel=h('select',null,Object.keys(SUBJ).map(k=>h('option',{value:k},SUBJ[k])));
+  const tSel=h('select',null,h('option',{value:'num'},'Réponse en nombre'),h('option',{value:'qcm'},'Choix multiple'));const mSel=h('select',null,Object.keys(SUBJ).filter(k=>k!=='sci'&&k!=='hg').map(k=>h('option',{value:k},SUBJ[k])));
   const q=h('textarea',{rows:2,maxlength:400,placeholder:'La question (ex. : Combien font 7 × 8 ?)'});const a=h('input',{maxlength:80,placeholder:'La bonne réponse (ex. : 56)'});const u=h('input',{maxlength:12,placeholder:'Unité (facultatif : F, m, kg…)'});const f1=h('input',{maxlength:80,placeholder:'Mauvaise réponse 1'}),f2=h('input',{maxlength:80,placeholder:'Mauvaise réponse 2 (facultatif)'});const e=h('input',{maxlength:200,placeholder:'Explication affichée après (facultatif)'});const msg=h('p',{class:'small',style:'color:var(--bad-ink)'});
   const fx=h('div',{style:'display:none'},f1,f2);const ux=h('div',null,u);tSel.onchange=()=>{fx.style.display=tSel.value==='qcm'?'':'none';ux.style.display=tSel.value==='qcm'?'none':''};
   const st='width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);margin-top:6px';[q,a,u,f1,f2,e].forEach(x=>x.style.cssText=st);
@@ -13109,7 +13112,7 @@ function addQ(arr,lesson,R,genOverride){for(let k=0;k<8;k++){const q=genOverride
  if(q.type==='qcm'&&!q.at)q.at=q.a;if(genOverride&&q.type==='qcm')q.ch=R.shuffle(q.ch.slice());if(!arr.some(x=>x.p===q.p)){arr.push(q);return}}}
 function buildDaily(ds){const cl=curClasse();const R=makeRng(hashStr(ds+'|'+prenom()+'|'+cl));const P=plan(ds);const qs=[];
  if(cl==='CE1'||cl==='CE2'||cl==='CM1'){
-  const curL=classLessons(cl),pv=prevClasse(cl),prevL=pv?classLessons(pv):[];
+  const curL=classLessonsToDate(cl,ds),pv=prevClasse(cl),prevL=pv?classLessons(pv):[];
   const byM=list=>['maths','fr','sci','hg','edhc'].map(m=>list.filter(l=>l.m===m)).filter(g=>g.length);
   byM(curL).forEach(g=>addQ(qs,R.pick(g),R));
   let guard=0;
