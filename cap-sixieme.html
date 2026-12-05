@@ -736,7 +736,7 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand"><div class="brand-mark"><img src="icons/icon.svg" alt="Cap Sixième"></div><div>Cap Sixième<br><small id="hello">CM2 · Côte d'Ivoire</small></div></div>
+    <div class="brand"><div class="brand-mark"><img src="icons/icon.svg" alt="Cap Sixième"></div><div>Cap Sixième<br><small id="hello">CE1 → 6e · Côte d'Ivoire</small></div></div>
     <div class="spacer"></div>
     <button type="button" class="chip chip-btn" id="btnMute" title="Activer ou couper les sons" aria-label="Son des jeux">🔊</button>
     <span class="chip flame" id="chipStreak" title="Jours d'affilée"></span>
@@ -3408,17 +3408,17 @@ function bulletinStats(){const rows=CB.map(c=>{const l=S.entr.filter(e=>e.lecon=
  const refMoy=moy4!=null?moy4:(fullNote!=null?fullNote:(done.length?Math.round(done.reduce((a,r)=>a+r.note,0)/done.length*10)/10:null));
  const admis=refMoy!=null&&refMoy>=10;
  return{rows,doneN:done.length,moy4,pts170,fullL,fullNote,compL,refMoy,admis,mention:refMoy!=null?cepeMention(refMoy):null}}
-function bulletinWaText(bs){const nom=prenom();const lines=[`🇨🇮 *Cap Sixième — Bulletin CEPE Blanc*`,`👤 Élève : *${nom}* (CM2)`];
- if(bs.moy4!=null)lines.push(`🏆 Moyenne officielle (4 épreuves) : *${nf(bs.moy4)}/20* (${bs.pts170}/170 pts · ${bs.mention}) — ${bs.admis?'✅ ADMIS(E)':'💪 À consolider'}`);
+function bulletinWaText(bs){const nom=prenom(),cls=curClasse();const lines=[`🇨🇮 *Cap Sixième — Bulletin CEPE Blanc*`,`👤 Élève : *${nom}* (${cls})`];
+ if(bs.moy4!=null)lines.push(`🏆 Moyenne officielle (4 épreuves) : *${nf(bs.moy4)}/20* (${bs.pts170}/170 pts · ${bs.mention}) — ${bs.admis?`✅ ${gForm('ADMIS','ADMISE','ADMIS(E)')}`:'💪 À consolider'}`);
  else if(bs.fullNote!=null)lines.push(`⏱️ Simulation complète : *${nf(bs.fullNote)}/20* (≈ ${Math.round(bs.fullNote*8.5)}/170 pts · ${bs.mention})`);
  bs.rows.forEach(r=>lines.push(`• ${r.c.t} : ${r.note!=null?`*${nf(r.note)}/20*`:'non passée'}`));
- const url=publicBaseUrl();lines.push(`Prépare le CEPE CM2 sur Cap Sixième 👇\n${url}`);return lines.join('\n')}
+ const url=publicBaseUrl();lines.push(`Révise le programme officiel ${cls} sur Cap Sixième 👇\n${url}`);return lines.join('\n')}
 function shareBulletinPng(bs){try{const W=800,H=520,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
  c.fillStyle='#FFFDF6';c.fillRect(0,0,W,H);
  c.strokeStyle='#0D7A4D';c.lineWidth=10;c.strokeRect(16,16,W-32,H-32);
  c.fillStyle='#F77F00';c.fillRect(36,30,240,10);c.fillStyle='#FFFFFF';c.fillRect(280,30,240,10);c.fillStyle='#009E60';c.fillRect(524,30,240,10);
  c.textAlign='center';c.fillStyle='#0D5C3A';c.font='800 22px Arial,sans-serif';c.fillText('RÉPUBLIQUE DE CÔTE D’IVOIRE · BULLETIN CEPE BLANC',W/2,68);
- c.fillStyle='#13251B';c.font='800 32px Arial,sans-serif';c.fillText(`${prenom()} · CM2`,W/2,108);
+ c.fillStyle='#13251B';c.font='800 32px Arial,sans-serif';c.fillText(`${prenom()} · ${curClasse()}`,W/2,108);
  c.fillStyle='#5A6860';c.font='600 18px Arial,sans-serif';c.fillText(new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),W/2,136);
  const y0=164;
  bs.rows.forEach((r,i)=>{const y=y0+i*48;c.fillStyle=i%2===0?'#F4F7F5':'#FFFFFF';c.fillRect(56,y,W-112,42);
@@ -3431,14 +3431,14 @@ function shareBulletinPng(bs){try{const W=800,H=520,cv=document.createElement('c
  if(bs.refMoy!=null){c.fillStyle=bs.admis?'#0D7A4D':'#E8800F';
   c.beginPath();c.roundRect?c.roundRect(W/2-210,414,420,42,21):c.rect(W/2-210,414,420,42);c.fill();
   c.fillStyle='#FFFFFF';c.font='800 20px Arial,sans-serif';
-  c.fillText(`${bs.admis?'ADMIS(E) AU CEPE BLANC':'À CONSOLIDER'} · ${bs.mention}`,W/2,442)}
+  c.fillText(`${bs.admis?`${gForm('ADMIS','ADMISE','ADMIS(E)')} AU CEPE BLANC`:'À CONSOLIDER'} · ${bs.mention}`,W/2,442)}
  c.fillStyle='#5A6860';c.font='600 16px Arial,sans-serif';c.fillText('Cap Sixième · Programme officiel MENA / APC Côte d’Ivoire',W/2,H-32);
  const waText=bulletinWaText(bs);
  cv.toBlob(async blob=>{if(!blob)return;const fname=`bulletin-cepe-${today()}.png`;const file=new File([blob],fname,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:`Bulletin CEPE · ${prenom()}`,text:waText});return}catch(e){if(e&&e.name==='AbortError')return}}
   const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Bulletin PNG enregistré ! Tu peux l’envoyer sur WhatsApp.')},'image/png')}catch(e){toast('Impossible de générer l’image du bulletin.')}}
-function bulletinHTML(bs){const nom=esc(prenom()||'Élève CM2');const dt=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
- const dec=bs.refMoy==null?'Épreuves en cours (passe les 4 épreuves pour obtenir la décision complète)':bs.admis?`ADMIS(E) AU CEPE BLANC — Mention ${bs.mention}`:`À CONSOLIDER (seuil : 10/20 ou 85/170)`;
+function bulletinHTML(bs){const cls=curClasse();const nom=esc(prenom()||`Élève ${cls}`);const dt=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+ const dec=bs.refMoy==null?'Épreuves en cours (passe les 4 épreuves pour obtenir la décision complète)':bs.admis?`${gForm('ADMIS','ADMISE','ADMIS(E)')} AU CEPE BLANC — Mention ${bs.mention}`:`À CONSOLIDER (seuil : 10/20 ou 85/170)`;
  const rowsH=bs.rows.map(r=>`<tr><td><strong>${esc(r.c.t)}</strong><br><span class="sm">Durée officielle : ${r.c.min} min</span></td><td style="text-align:center">${r.pts!=null?nf(r.pts)+' / 42,5':'—'}</td><td style="text-align:right;font-weight:800;color:${r.note==null?'#777':r.note>=10?'#0D7A4D':'#C9413C'}">${r.note!=null?nf(r.note)+' / 20':'Non passée'}</td></tr>`).join('');
  const extra=[];
  if(bs.fullL)extra.push(`<tr><td>Simulation CEPE complet (${shortDate(bs.fullL.date)})</td><td style="text-align:center">${Math.round(bs.fullNote*8.5)} / 170 est.</td><td style="text-align:right;font-weight:800">${nf(bs.fullNote)} / 20</td></tr>`);
@@ -3514,7 +3514,7 @@ function openSim6e(startTab){playSfx('tap');
    h('button',{type:'button',class:tab==='sim'?'on':'',onclick:()=>{tab='sim';draw()}},'🧮 Simulateur'),
    h('button',{type:'button',class:tab==='guide'?'on':'',onclick:()=>{tab='guide';draw()}},'🎒 Guide CM2 → 6e'));
   if(tab==='guide'){
-   let chks=[];try{chks=JSON.parse(localStorage.getItem('cap6:chk6e')||'[]')}catch(e){}
+   let chks=[];try{chks=JSON.parse(localStorage.getItem(kidKey('cap6:chk6e'))||'[]')}catch(e){}
    const doneN=SIXIEME_CHK.filter((_,i)=>chks.includes(i)).length;
    const box=h('div',null,
     h('div',{class:'gcard'},
@@ -3528,12 +3528,12 @@ function openSim6e(startTab){playSfx('tap');
       h('li',null,h('b',null,'Maths & Rédaction : '),'géométrie au compas/rapporteur, problèmes complexes et textes argumentés.'))),
     h('div',{class:'gcard'},
      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-      h('h3',null,'✅ Checklist « Prêt(e) pour la 6e »'),
+      h('h3',null,`✅ Checklist « ${gForm('Prêt','Prête','Prêt(e)')} pour la 6e »`),
       h('span',{class:'pill '+(doneN===SIXIEME_CHK.length?'good':'info')+' num'},`${doneN}/${SIXIEME_CHK.length}`)),
      h('div',{style:'display:grid;gap:6px;margin-top:8px'},SIXIEME_CHK.map((txt,idx)=>{const on=chks.includes(idx);
       const cb=h('input',{type:'checkbox',checked:on||null});
       cb.onchange=()=>{const nxt=cb.checked?[...new Set([...chks,idx])]:chks.filter(x=>x!==idx);
-       try{localStorage.setItem('cap6:chk6e',JSON.stringify(nxt))}catch(e){}
+       try{localStorage.setItem(kidKey('cap6:chk6e'),JSON.stringify(nxt))}catch(e){}
        if(cb.checked){playSfx('ok',nxt.length);if(nxt.length===SIXIEME_CHK.length){playSfx('win');burstConfetti(70)}}
        draw()};
       return h('label',{style:'display:flex;gap:8px;align-items:center;padding:8px;border-radius:10px;background:var(--surface-2,#EAF1E8);cursor:pointer;font-size:.92rem'},cb,h('span',null,txt))}))));
@@ -3598,7 +3598,7 @@ function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');co
  const conseils=[];if(faibles.length)conseils.push(`Revoir en priorité : ${faibles.slice(0,3).map(x=>esc(x.t)).join(', ')}.`);if(srDueN)conseils.push(`${srDueN} erreur${srDueN>1?'s':''} à revoir aujourd’hui (bouton « Revoir mes erreurs »).`);
  if(st.cur<3)conseils.push('Viser une séance courte chaque jour d’école : la régularité compte plus que la durée.');else conseils.push(`Bravo pour la régularité : série de ${st.cur} jour${st.cur>1?'s':''}.`);
  if(!cb.length)conseils.push('Faire un CEPE blanc chronométré pour s’habituer au temps de l’examen.');
- return `<div class="bil"><h1>Bilan ${deN(nom)}</h1><p class="sub">Cap Sixième · CM2 · ${dateTxt}</p>
+ return `<div class="bil"><h1>Bilan ${deN(nom)}</h1><p class="sub">Cap Sixième · ${esc(curClasse())} · ${dateTxt}</p>
  <h2>Régularité</h2><table>${row('Série actuelle',st.cur+' jour'+(st.cur>1?'s':''))}${row('Meilleure série',st.best+' jour'+(st.best>1?'s':''))}${row('Séances terminées',st.sessions)}${row('Entraînements',st.entr)}${row('Niveau',st.lvl+' ('+st.xp+' étoiles gagnées)')}</table>
  <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
  ${notes.length||cb.length?`<h2>Notes d’examen blanc</h2><table>${notes.map(x=>row(x.t,nf(x.l.note)+'/20 (record '+nf(x.l.best)+'/20)')).join('')}${cb.map(x=>row('CEPE blanc · '+esc(x.t),nf(x.l.note)+'/20')).join('')}</table>`:''}
@@ -3627,7 +3627,7 @@ function goalCard(){const t=pYmd(today()),c=pYmd(cepeDate());const days=Math.rou
  const obj=cepeObj(),lv=cepeLevel();const pct=lv?Math.min(100,Math.round(lv.n/obj*100)):0;
  const weeks=Math.floor(days/7);
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Objectif CEPE'),h('span',{class:'pill info num'},days===0?'C’est aujourd’hui !':`J-${days}`)),
-  h('p',{class:'small'},days===0?'Bonne chance, tu es prête !':`Encore ${days} jour${days>1?'s':''} (environ ${weeks} semaine${weeks>1?'s':''}) avant le CEPE, le ${c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`),
+  h('p',{class:'small'},days===0?`Bonne chance, tu es ${gForm('prêt','prête','prêt(e)')} !`:`Encore ${days} jour${days>1?'s':''} (environ ${weeks} semaine${weeks>1?'s':''}) avant le CEPE, le ${c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`),
   h('p',{class:'small'},h('b',null,`Ton objectif : ${nf(obj)}/20`),lv?` · ton niveau actuel : ${nf(Math.round(lv.n*10)/10)}/20 (${lv.src})`:' · passe un mini-CEPE complet ou un CEPE blanc pour mesurer ton niveau.'),
   lv?h('div',{style:'height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:6px 0'},h('div',{style:`height:100%;width:${pct}%;background:${lv.n>=obj?'var(--good)':'var(--orange)'};border-radius:99px`})):null,
   lv?h('p',{class:'small muted'},lv.n>=obj?'Objectif atteint ! Garde ce niveau jusqu’au jour J.':`Encore ${nf(Math.round((obj-lv.n)*10)/10)} point${obj-lv.n>1?'s':''} sur 20 pour atteindre ton objectif.`):null)}
@@ -3741,7 +3741,7 @@ function recoPending(doc){return doc.demandes.filter(x=>x.statut==='demande').re
 function cagnotte(){const doc=recoDoc();let xp=0;try{xp=stats().xp}catch(e){}return Math.max(0,xp-recoSpent(doc)-avShopSpent())}
 function recoChildCard(){const doc=recoDoc();const cag=cagnotte(),dispo=cag-recoPending(doc);
  const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Mes récompenses'),h('span',{class:'pill info num'},`⭐ ${cag} étoile${cag>1?'s':''}`)),
-  h('p',{class:'small muted'},'Chaque bonne réponse te fait gagner des étoiles (tes points d’expérience). Quand tu en as assez, demande ta récompense : tes parents la valideront.'));
+  h('p',{class:'small muted'},'Chaque bonne réponse te fait gagner des étoiles. Quand tu en as assez, demande ta récompense : tes parents la valideront.'));
  if(!doc.list.length){sec.append(h('p',{class:'small'},'Tes parents n’ont pas encore choisi de récompenses. Demande-leur d’en ajouter dans l’espace parent !'));return sec}
  sec.append(h('div',{class:'list'},doc.list.map(r=>{const pend=doc.demandes.some(x=>x.rid===r.id&&x.statut==='demande');const pct=Math.min(100,Math.round(dispo/(+r.cout||1)*100));
   return h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('b',null,r.nom),h('span',{class:'small num'},`${r.cout} ⭐`)),
@@ -3760,7 +3760,7 @@ function recoParentCard(){const doc=recoDoc();const nom=h('input',{id:'rNom',pla
   h('div',{class:'grid2',style:'margin-top:8px'},fld('Nouvelle récompense','rNom',nom),fld('Coût en étoiles','rCout',cout)),
   h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:()=>{const n=nom.value.trim(),c=Math.max(10,Math.round(+cout.value||0));if(!n){msg.textContent='Indiquez la récompense.';return}const d=recoDoc();d.list.push({id:'r'+Date.now(),nom:n.slice(0,60),cout:c});save(d)}},'Ajouter'),msg))}
 {const _db3=dashboard;dashboard=function(wrap){const w=_db3(wrap);try{w.insertBefore(recoParentCard(),w.children[3]||null)}catch(e){}return w}}
-{const _vb=viewBadges;viewBadges=function(){const w=_vb();try{w.insertBefore(recoChildCard(),w.children[1]||null)}catch(e){}return w}}
+{const _vb=viewBadges;viewBadges=function(){const w=_vb();try{w.insertBefore(bgTag(recoChildCard(),'reco'),w.children[1]||null)}catch(e){}return w}}
 /* ===== Lecture à voix haute des questions ===== */
 function speakText(q){let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<details[\s\S]*?<\/details>/g,' ').replace(/<figure[\s\S]*?<\/figure>/g,' ');
  let t=stripHtml(p).replace(/___/g,' blanc ').replace(/\s+/g,' ').trim();
@@ -3934,7 +3934,7 @@ function openDiplomeSemaine(w){const old=document.getElementById('diplomeView');
  <div class="bar"><button data-p>Imprimer</button><button class="g" data-c>Fermer</button></div>
  <div class="dip"><h1>Tableau d’honneur</h1><p class="sub">Cap Sixième · semaine du ${shortDate(w.mon)} au ${shortDate(w.end)}</p><p>Ce diplôme est décerné à</p><p class="nom">${n}</p><p>pour son travail et sa persévérance cette semaine :</p><ul>${lines.map(l=>`<li>★ ${l}</li>`).join('')}</ul><p><b>Bravo et continue ainsi jusqu’au CEPE !</b></p><div class="sig"><span>Le ${new Date().toLocaleDateString('fr-FR')}</span><span>${sig}</span></div></div>`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}})}
-{const _vb2=viewBadges;viewBadges=function(){const w=_vb2();try{w.insertBefore(honneurCard(),w.children[1]||null)}catch(e){}return w}}
+{const _vb2=viewBadges;viewBadges=function(){const w=_vb2();try{w.insertBefore(bgTag(honneurCard(),'ligue'),w.children[1]||null)}catch(e){}return w}}
 {const _db4=dashboard;dashboard=function(wrap){const w=_db4(wrap);try{w.append(backupCard())}catch(e){}return w}}
 /* ===== Garde-fous de temps d’écran : pause du cerveau, limite par jour, heure du coucher (réglables dans l’Espace Parent) ===== */
 /* Seul le temps actif compte (écran visible + interaction dans la dernière minute et demie). Jamais d’interruption pendant une activité en cours ; le mode classe n’est pas compté. */
@@ -6709,7 +6709,7 @@ function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().s
  return out.slice(0,6)}
 function alertsCard(){const al=parentAlerts();return h('section',{class:'card'},h('h3',null,'Alertes'),al.length?h('div',{class:'list'},al.map(([e,t,c])=>h('div',{class:'li'},h('p',{style:'margin:0;display:flex;gap:8px'},h('span',null,e),h('b',null,t)),h('p',{class:'small muted',style:'margin:2px 0 0 26px'},c)))):h('p',{class:'small'},'Rien à signaler : tout va bien en ce moment. 👍'))}
 
-{const _vb3=viewBadges;viewBadges=function(){const w=_vb3();try{w.insertBefore(avatarCard(),w.children[1]||null)}catch(e){}return w}}
+{const _vb3=viewBadges;viewBadges=function(){const w=_vb3();try{w.insertBefore(bgTag(avatarCard(),'avatar'),w.children[1]||null)}catch(e){}return w}}
 {const _vp2=viewProgress;viewProgress=function(){const w=_vp2();try{if(isCepeCl())w.insertBefore(mapCard(),w.children[3]||null)}catch(e){}return w}}
 {const _db6=dashboard;dashboard=function(wrap){const w=_db6(wrap);try{w.insertBefore(alertsCard(),w.children[1]||null)}catch(e){}return w}}
 
@@ -10157,7 +10157,7 @@ function parentVoiceCard(){
   status);
 }
 
-{const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(shopCard(),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
+{const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(bgTag(shopCard(),'shop'),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
 {const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(parentVoiceCard(),w.children[2]||null);w.insertBefore(transfertCard(),w.children[3]||null);w.insertBefore(classeNiveauCard(),w.children[4]||null);w.insertBefore(aserCard(),w.children[5]||null);w.insertBefore(ficheMaitreCard(),b?b.nextSibling:null);w.insertBefore(suiviClasseCard(),b?b.nextSibling:null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
 function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
@@ -11665,7 +11665,7 @@ function ateliersHubCard(){const c=atMedalCount();const tot=c.or+c.argent+c.bron
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧰 Mes ateliers'),h('p',{class:'small muted'},`${ATELIERS.length} ateliers pour comprendre en manipulant · 🥇 ${c.or} 🥈 ${c.argent} 🥉 ${c.bronze}`)),h('button',{class:'btn orange',onclick:openAteliers},'Ouvrir les ateliers')),
   sug?h('p',{class:'small',style:'margin-top:8px'},'💡 Idée du jour : ',h('button',{class:'btn ghost small',onclick:()=>sug[5]()},`${sug[2]} ${sug[3]}`)):h('p',{class:'small',style:'margin-top:8px'},tot===ATELIERS.length?'Tu as essayé tous les ateliers ! Vise maintenant les médailles d’or.':''),
   d?h('p',{class:'small',style:'margin-top:4px'},h('b',null,`📒 ${d} mot${d>1?'s':''} à réviser dans ton carnet. `),h('button',{class:'btn ghost small',onclick:()=>openCarnet('review')},'Réviser')):null)}
-{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=ATELIERS.filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${ATELIERS.length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},ATELIERS.map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:m?'':'opacity:.5'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
+{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=ATELIERS.filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card','data-k':'medailles'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${ATELIERS.length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},ATELIERS.map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:m?'':'opacity:.5'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
 
 /* ===== Rapport des ateliers dans l'espace parent ===== */
 function atelierReportCard(){const rows=ATELIERS.map(a=>({a,st:atStats(a[1])}));const done=rows.filter(r=>r.st.n),redo=done.filter(r=>r.st.best<.7),never=rows.filter(r=>!r.st.n);
@@ -11873,7 +11873,7 @@ function openDiplomes(){const ov=gameOverlay('dipsView','🎓 Mes diplômes','Ga
  body.replaceChildren(h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px'},L.map(d=>{const b=h('button',{style:`text-align:left;border:2px ${d.ok?'solid #B8860B':'dashed var(--line,#ccc)'};background:${d.ok?'#FFF6DA':'var(--surface,#fff)'};color:var(--ink,#111);border-radius:14px;padding:12px;cursor:${d.ok?'pointer':'default'}`},h('div',{style:'font-size:1.8rem'},d.ok?'🎓':'🔒'),h('b',null,d.t),h('div',{class:'small muted'},d.ok?'Gagné ! Touche pour l’imprimer.':`À gagner : ${d.prog}`));if(d.ok)b.onclick=()=>openDiplome(d);return b})))}
 function newDiplomaCard(){const got=diplomas().filter(d=>d.ok);let seenD=[];try{seenD=JSON.parse(localStorage.getItem('cap6:dips:'+(KID||''))||'[]')}catch(e){}const nw=got.filter(d=>!seenD.includes(d.id));if(!nw.length)return null;const d=nw[0];
  return h('section',{class:'card',style:'border:2px solid #B8860B;background:#FFF9E6'},h('h3',null,'🎓 Nouveau diplôme !'),h('p',null,`Bravo ${prenom()} : tu as gagné le « ${d.t} » ${d.why}.`),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{try{localStorage.setItem('cap6:dips:'+(KID||''),JSON.stringify(seenD.concat(nw.map(x=>x.id))))}catch(e){}openDiplome(d);render()}},'Voir mon diplôme'),h('button',{class:'btn ghost small',onclick:openDiplomes},'Tous mes diplômes')))}
-{const _vb10=viewBadges;viewBadges=function(){const w=_vb10();try{const L=diplomas();const g=L.filter(d=>d.ok).length;w.append(h('section',{class:'card'},h('h3',null,'🎓 Mes diplômes'),h('p',{class:'small muted'},`${g} diplôme${g>1?'s':''} gagné${g>1?'s':''} sur ${L.length}.`),h('button',{class:'btn ghost small',onclick:openDiplomes},'Voir mes diplômes')))}catch(e){}return w}}
+{const _vb10=viewBadges;viewBadges=function(){const w=_vb10();try{const L=diplomas();const g=L.filter(d=>d.ok).length;w.append(h('section',{class:'card','data-k':'diplomes'},h('h3',null,'🎓 Mes diplômes'),h('p',{class:'small muted'},`${g} diplôme${g>1?'s':''} gagné${g>1?'s':''} sur ${L.length}.`),h('button',{class:'btn ghost small',onclick:openDiplomes},'Voir mes diplômes')))}catch(e){}return w}}
 
 /* ===== Leçons en diaporama : une idée par écran, lue à voix haute, puis une question ===== */
 function openDiapo(lid){const L=LBY[lid];if(!L||!L.cours||!L.cours.length){toast('Pas de diaporama pour cette leçon.');return}const R=newRng();
@@ -12435,6 +12435,8 @@ function isCepeCl(){const c=curClasse();return c==='CM2'||c==='6e'}
 /* ===== v111 · quiz : retour visible, étiquette courte ===== */
 function shortLesson(t){t=String(t||'').replace(/^(CE1|CE2|CM1|CM2|6e)\s*·\s*/,'');const c=t.split(/\s*[:(]\s*/)[0].trim();return c.length>=3&&c.length<=34?c:(t.length>34?t.slice(0,34).replace(/\s+\S*$/,'').replace(/[\s,&·]+$/,'')+'…':t)}
 function fbShow(el){try{const r=el.getBoundingClientRect();if(r.bottom>innerHeight-8||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}catch(e){}}
+/* ===== v116 · page Badges : ce qui est gagné d'abord, boutique et avatar repliés ===== */
+function bgTag(n,k){try{if(n&&n.dataset)n.dataset.k=k}catch(e){}return n}
 {const _mkHG=makeQ;makeQ=function(lesson,R){const q=_mkHG(lesson,R);if(q&&(q.m==='histoire'||q.m==='geo'||q.m==='sciences'||q.m==='edhc'||q.m==='maths')&&(q.type==='qcm'||q.type==='num'||q.type==='frac')&&!q.croq){const pic=hgPicFor(q);if(pic)q.pic=pic}return q}}
 
 /* ===== Application ===== */
@@ -13558,13 +13560,13 @@ function tile(v,l){return h('div',{class:'tile'},h('b',null,String(v)),h('span',
 
 /* ----- Vue : Badges ----- */
 function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(st.cur);const wrap=h('div',{class:'wrap'},h('h1',null,'Mes stades et badges'));
- wrap.append(h('section',{class:'card'},h('h3',null,cs?`Ton stade : ${cs.nom}`:'Ton premier stade t’attend'),
+ wrap.append(h('section',{class:'card','data-k':'stades'},h('h3',null,cs?`Ton stade : ${cs.nom}`:'Ton premier stade t’attend'),
   h('p',{class:'muted'},nx?`Série actuelle : ${st.cur} jour${st.cur>1?'s':''} d’affilée. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour atteindre le stade ${nx.nom}.`:'Tu as atteint le stade Légende. Incroyable !'),
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
   h('div',{class:'stades'},STADES.map(s=>h('div',{class:'stade'+(st.best>=s.j?'':' locked')+(cs&&cs.id===s.id?' current':'')},h('div',{class:'medal '+s.id},s.j),h('b',null,s.nom),h('span',{class:'small muted'},`${s.j} jours de suite`)))),
   h('p',{class:'small muted'},'Un stade gagné reste à toi pour toujours. Ta série compte chaque jour du lundi au vendredi, jours fériés et vacances compris : si tu en sautes un, elle repart à zéro. Le week-end ne casse jamais ta série, et une séance le week-end la fait grandir.')));
  const got=BADGES.filter(b=>b.t(st)).length;
- wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${BADGES.length}`)),
+ wrap.append(h('section',{class:'card','data-k':'badges'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${BADGES.length}`)),
   ...badgeGrid(st)));return wrap}
 
 /* ----- Vue : Aide photo (tuteur pas à pas) ----- */
@@ -13970,6 +13972,10 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
  
  try{if(window.claude&&window.claude.use){S.dict=await window.claude.use('dictation');if(S.dict){S.dict.onFinal(e=>{if(S.rec)S.rec.tx+=' '+e.text});S.dict.onPartial(e=>{const n=document.getElementById('lectLive');if(n&&S.rec&&S.rec.on)n.textContent='… '+String(e.text).slice(-90)});S.dict.onState(e=>{if(!S.rec)return;if(e.state==='listening'&&!S.rec.t0)S.rec.t0=Date.now();if(e.state==='idle'&&S.rec.on){S.rec.on=false;S.rec.t1=Date.now();S.recDone&&S.recDone()}})}}}catch(e){S.dict=null}
  if(S.route==='aide'||S.quiz)render()}
+{const _vbF=viewBadges;viewBadges=function(){const w=_vbF();try{const k=id=>w.querySelector(':scope>[data-k="'+id+'"]');
+ const med=k('medailles');let medF=null;if(med){const t=med.querySelector('h3');const sub=med.querySelector('p');if(t)t.remove();if(sub)sub.remove();med.classList.remove('card');medF=foldBox('medailles','🏅 Médailles des ateliers',sub?sub.textContent:null,[med])}
+ const av=k('avatar'),sh=k('shop');const coin=(av||sh)?foldBox('moncoin','🛍️ Mon coin : avatar et boutique',`⭐ ${cagnotte()} étoiles à dépenser`,[av,sh].filter(Boolean)):null;
+ [k('badges'),k('stades'),k('diplomes'),medF,k('ligue'),k('reco'),coin].forEach(n=>{if(n)w.append(n)})}catch(e){}return w}}
 boot();
 })();
 </script>
