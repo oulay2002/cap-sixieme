@@ -3500,7 +3500,7 @@ function openSim6e(startTab){playSfx('tap');
  const st=defaults();
  const draw=()=>{
   const topTabs=h('div',{class:'tabs2'},
-   h('button',{type:'button',class:tab==='sim'?'on':'',onclick:()=>{tab='sim';draw()}},'🧮 Simulateur /170'),
+   h('button',{type:'button',class:tab==='sim'?'on':'',onclick:()=>{tab='sim';draw()}},'🧮 Simulateur'),
    h('button',{type:'button',class:tab==='guide'?'on':'',onclick:()=>{tab='guide';draw()}},'🎒 Guide CM2 → 6e'));
   if(tab==='guide'){
    let chks=[];try{chks=JSON.parse(localStorage.getItem('cap6:chk6e')||'[]')}catch(e){}
@@ -3568,10 +3568,10 @@ function sim6eCard(){const lv=cepeLevel();const bs=bulletinStats();const est=lv?
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎓 Simulateur « Entrée en 6e » & Guide'),
-   est!=null?h('span',{class:'pill '+(est>=85?'good':'warn')+' num'},`≈ ${est}/170`):h('span',{class:'pill info'},'Nouveau')),
+   est!=null?h('span',{class:'pill '+(est>=85?'good':'warn')+' num'},`≈ ${nf(Math.round(est/8.5*10)/10)}/20`):h('span',{class:'pill info'},'Nouveau')),
   h('p',{class:'small muted'},'Simule ton total sur 170 points pour le CEPE et découvre le guide pratique de transition vers le collège (6e).'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{class:'btn',onclick:()=>openSim6e('sim')},'🧮 Simuler ma note /170'),
+   h('button',{class:'btn',onclick:()=>openSim6e('sim')},'🧮 Simuler ma note'),
    h('button',{class:'btn ghost small',onclick:()=>openSim6e('guide')},'🎒 Guide CM2 → 6e')))}
 /* ===== Bilan parent imprimable ===== */
 function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');const d=new Date();const dateTxt=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
@@ -3702,7 +3702,7 @@ function fichesGroups(){
   ['Histoire (CM2)',seen(HG,P.hg).filter(l=>l.m==='histoire')],
   ['Géographie (CM2)',seen(HG,P.hg).filter(l=>l.m==='geo')],
   ['EDHC (CM2)',seen(EDHC,P.c)],
-  ['🔄 Révision CM1 (Programme officiel MENA)',typeof CM1_LESSONS!=='undefined'?CM1_LESSONS:[]]];
+  ['🔄 Révision CM1',typeof CM1_LESSONS!=='undefined'?CM1_LESSONS:[]]];
 }
 function ficheHTML(l){const st=stats();const R=newRng();const tests=[];
  if(Array.isArray(l.q)&&l.q.length){R.shuffle(l.q.slice()).slice(0,3).forEach(it=>tests.push({p:esc(it[0]),a:esc(it[1][0]),e:esc(it[2]||'')}))}
@@ -3755,7 +3755,7 @@ function speakText(q){let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').
  let t=stripHtml(p).replace(/___/g,' blanc ').replace(/\s+/g,' ').trim();
  if(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length)t+=' Les réponses possibles sont : '+q.ch.map(c=>stripHtml(String(c))).join(' ; ')+'.';return t}
 {const _vqs=viewQuiz;viewQuiz=function(){const w=_vqs();try{const Q=S.quiz,q=Q&&Q.qs[Q.i];if(q&&S.tts){
- if(['qcm','num','frac','conj'].includes(q.type)){const qt=w.querySelector('.qtext');if(qt)qt.insertAdjacentElement('afterend',h('div',{style:'margin:4px 0 8px'},h('button',{class:'btn ghost small',onclick:()=>say(speakText(q),0.95),'aria-label':'Écouter la question'},'🔊 Écouter la question')))}
+ if(['qcm','num','frac','conj'].includes(q.type)){const qt=w.querySelector('.qtext');if(qt){const dup=[...w.querySelectorAll('button')].find(x=>x.textContent.trim()==='🔊 Écouter');if(dup)dup.remove()}if(qt)qt.insertAdjacentElement('afterend',h('div',{style:'margin:4px 0 8px'},h('button',{class:'btn ghost small',onclick:()=>say(speakText(q),0.95),'aria-label':'Écouter la question'},'🔊 Écouter la question')))}
  else if(q.type==='probleme'&&q.pb){const nt=w.querySelector('.note');if(nt)nt.insertAdjacentElement('afterend',h('div',{style:'margin:4px 0 8px'},h('button',{class:'btn ghost small',onclick:()=>say(q.pb.t+'. '+q.pb.x,0.95)},'🔊 Écouter l’énoncé')))}}}catch(e){}return w}}
 
 /* ===== Affichage : thème sombre et grande police (réglage propre à cet appareil) ===== */
@@ -4209,7 +4209,7 @@ function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-
   if(Date.now()<end)requestAnimationFrame(step);else cv.remove()};
  requestAnimationFrame(step)}catch(e){}}
 function floatPop(txt){try{const el=document.createElement('div');el.className='xp-pop';el.textContent=txt;document.body.appendChild(el);setTimeout(()=>el.remove(),1150)}catch(e){}}
-function rankTitle(lvl){if(lvl>=15)return '👑 Légende CEPE';if(lvl>=10)return '🦁 Élite CM2';if(lvl>=6)return '🚀 As du CM2';if(lvl>=3)return gForm('🧭 Explorateur','🧭 Exploratrice','🧭 Pilote du savoir');return gForm('🌱 Apprenti Champion','🌱 Apprentie Championne','🌱 Jeune pousse')}
+function rankTitle(lvl){if(lvl>=15)return '👑 Légende';if(lvl>=10)return '🦁 Élite du savoir';if(lvl>=6)return '🚀 As des révisions';if(lvl>=3)return gForm('🧭 Explorateur','🧭 Exploratrice','🧭 Pilote du savoir');return gForm('🌱 Apprenti Champion','🌱 Apprentie Championne','🌱 Jeune pousse')}
 const markArcadePlay=()=>{try{LS.set(kidKey('cap6:play:'+today()),1)}catch(e){}};
 function questsState(){const ds=today();const jDone=S.jours.some(j=>j.date===ds&&j.fini);
  const eToday=S.entr.filter(e=>e.date===ds&&!/^COFFRE_/.test(e.lecon||''));
@@ -4251,7 +4251,7 @@ function arcadePool(theme){const R=newRng();const fIds=new Set(FR.map(l=>l.id));
   const k=R.int(0,3);return k===0?makeQ(LBY[R.pick(mPools)],R):k===1?makeQ(R.pick(FR),R):makeQ(R.pick(ePools),R)};
  return{next:(seenSet)=>{for(let k=0;k<30;k++){try{const q=gen();if(q&&q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length>=2&&(!seenSet||!seenSet.has(q.p))){if(seenSet)seenSet.add(q.p);return q}}catch(e){}}return null}}}
 function openDuel2J(){markArcadePlay();playSfx('tap');
- const ov=gameOverlay('duelView','⚔️ Duel 2 Joueurs (1 téléphone)','Affrontez-vous à tour de rôle sur le programme CM2. Le plus rapide et précis gagne !');
+ const ov=gameOverlay('duelView','⚔️ Duel 2 Joueurs (1 téléphone)','Jouez chacun votre tour sur le même téléphone. Le plus rapide et le plus juste gagne !');
  const body=ov.querySelector('.gbody');
  let p1=prenom(),p2='Camarade',theme='ALL';
  const duelScene=(sub)=>h('div',{class:'zg-scene',style:"height:124px;background-image:url('./croquis/jeux/boss_arena.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
@@ -4409,7 +4409,7 @@ function conjSprintItem(R,mode){const tMap={ALL:['pr','fut','imp','pc','cond','p
   return{v,t,p,tLab:CJ_T[t],pron,a:ans,ch:R.shuffle([ans,...badSet])}}
  return{v:'aller',t:'fut',p:3,tLab:'futur simple',pron:'nous ',a:'irons',ch:R.shuffle(['irons','allons','allions','irions'])}}
 function openGameConjSprint(){markArcadePlay();playSfx('tap');
- const ov=gameOverlay('conjSprintView','⏱️ Sprint Conjugaison CM2','Choisis vite la bonne forme du verbe ! Chaque bonne réponse ajoute +2 s et monte ton multiplicateur jusqu’à ×4.');
+ const ov=gameOverlay('conjSprintView','⏱️ Sprint Conjugaison','Choisis vite la bonne forme du verbe ! Chaque bonne réponse ajoute +2 s et monte ton multiplicateur jusqu’à ×4.');
  const body=ov.querySelector('.gbody');let mode='ALL';
  const conjScene=(sub)=>h('div',{class:'zg-scene',style:"height:124px;background-image:url('./images_fr/f_biblio.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
   h('div',{style:'display:flex;align-items:center;gap:10px'},
@@ -5368,12 +5368,12 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'4 Boss'),
   coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'La monnaie'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Tuiles Scrabble en bois · Devine le mot avant 0 🥭 !',openMotMystereZeze,'Mots'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de Mots PNAPAS','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture'),
   coverCard('./worlds/etoiles.jpg','⚡ Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux,'Chrono'),
   coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel 2 Joueurs','À 2 sur ce téléphone · 8 manches rapides',openDuel2J,'2J'),
   coverCard('./worlds/galaxie.jpg','⚡ Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
   coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
-  coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison CM2',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer un max de verbes CM2',openGameConjSprint,'Verbes'),
+  coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer le plus de verbes possible',openGameConjSprint,'Verbes'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire',openGameDates,'Histoire'):null,
   coverCard('./images_hg/g_abidjan.jpg','🗺️ Jeu des villes','Repère les villes sur la carte de CI',openGameVilles,'Villes'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
@@ -6671,9 +6671,9 @@ function avatarCard(){const a=avGet();const sec=h('section',{class:'card'},h('h3
 /* ===== 6. Carte de progression du programme ===== */
 function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths',MATHS,P.m],['Français',FR,P.f],['Sciences',SCI,P.sc],['Histoire-Géo',HG,P.hg],['EDHC',EDHC,P.c]];let mast=0,tot=0;
  const rows=groups.map(([g,list,cur])=>{const ci=list.indexOf(cur);return h('div',{style:'margin:8px 0'},h('p',{class:'small',style:'margin:0 0 4px'},h('b',null,g)),h('div',{style:'display:flex;flex-wrap:wrap;gap:4px'},list.map((l,i)=>{const b=st.by[l.id];const acc=b&&b.n>=3?b.s/b.n:null;tot++;const m=acc!=null&&acc>=.8;if(m)mast++;
-  const col=m?'var(--good)':i<=ci?(acc!=null&&acc<.5?'var(--bad)':'var(--orange)'):'var(--line)';return h('span',{title:`${l.t}${acc!=null?' · '+Math.round(acc*100)+' %':''}${i>ci?' · à venir':''}`,style:`width:22px;height:22px;border-radius:50%;background:${col};display:inline-block;${i===ci?'outline:3px solid var(--ink);outline-offset:1px;':''}`})})))});
+  const begun=!!(b&&b.n>0);const col=m?'var(--good)':begun?(acc!=null&&acc<.5?'var(--bad)':'var(--orange)'):i<=ci?'var(--sky-soft)':'var(--line)';return h('span',{title:`${l.t}${acc!=null?' · '+Math.round(acc*100)+' %':''}${i>ci?' · à venir':''}`,style:`width:22px;height:22px;border-radius:50%;background:${col};display:inline-block;${!begun&&!m&&i<=ci?'box-shadow:inset 0 0 0 2px var(--sky);':''}${i===ci?'outline:3px solid var(--ink);outline-offset:1px;':''}`})})))});
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'Mon chemin vers le CEPE'),h('span',{class:'pill good num'},`${mast}/${tot} maîtrisées`)),...rows,
-  h('p',{class:'small muted',style:'margin-top:6px',html:'<span style="color:var(--good)">●</span> maîtrisée (80 % ou plus) · <span style="color:var(--orange)">●</span> déjà étudiée · <span style="color:var(--bad)">●</span> à retravailler · <span style="color:var(--line)">●</span> à venir. Le cercle entouré est la leçon de la semaine. Touche un rond pour voir son nom.'}))}
+  h('p',{class:'small muted',style:'margin-top:6px',html:'<span style="color:var(--good)">●</span> maîtrisée (80 % ou plus) · <span style="color:var(--orange)">●</span> commencée · <span style="color:var(--bad)">●</span> à retravailler · <span style="color:var(--sky)">○</span> vue en classe, pas encore travaillée ici · <span style="color:var(--line)">●</span> à venir. Le cercle entouré est la leçon de la semaine. Touche un rond pour voir son nom.'}))}
 
 /* ===== 7. Alertes intelligentes pour le parent ===== */
 function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
@@ -6899,8 +6899,8 @@ function ficheMaitreCard(){
   :cl==='CE2'
    ?[['CE2 · Officiel (PNAPAS + Sciences/H-Géo/EDHC)',CE2_LESSONS],['🔄 Révision CE1 (PNAPAS 2025-2026 + DPFC)',CE1_LESSONS]]
    :cl==='CM1'
-    ?[['Programme officiel CM1 (MENA)',CM1_LESSONS],['🔄 Révision CE2 (PNAPAS + Sciences/H-Géo/EDHC)',CE2_LESSONS]]
-    :[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['🔄 Révision CM1 (Programme officiel MENA)',CM1_LESSONS]];
+    ?[['Leçons de CM1',CM1_LESSONS],['🔄 Révision du CE2',CE2_LESSONS]]
+    :[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['🔄 Révision CM1',CM1_LESSONS]];
  const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.t)))));
  const cnt=h('select',{id:'fmCount'},[6,8,10].map(v=>h('option',{value:v,selected:v===8||null},`${v} exercices`)));
  const ec=h('input',{id:'fmEcole',type:'text',placeholder:'Nom de l’école (facultatif)',value:LS.get('cap6:ecole')||''});
@@ -7629,8 +7629,8 @@ function diplomeCard(){
 
 /* ===== Programme officiel CE1 (PNAPAS 2025-2026 Maths 0–10 000 & Lecture + DPFC CE1.pdf : Sciences, Histoire-Géo, EDHC) ===== */
 const CE1_LESSONS=[
- {id:'CE1_M1',m:'maths',t:'CE1 · Nombres de 0 à 10 000, base 10, décomposition & comparaison (PNAPAS)',
-  cours:['Progression PNAPAS CE1 : nombres de 0 à 100, puis 500, 1 000, 2 500, 5 000, 9 999 et 10 000. Matériel base 10 : 1 cube = 1 millier (1 000), 1 plaque = 1 centaine (100), 1 barre = 1 dizaine (10), 1 carré-unité = 1 unité.','10 000 = 10 cubes = 10 milliers = 100 centaines = 1 000 dizaines. Pour comparer deux nombres, on compare chiffre par chiffre de gauche à droite (milliers, centaines, dizaines, unités).'],
+ {id:'CE1_M1',m:'maths',t:'CE1 · Nombres de 0 à 10 000, base 10, décomposition & comparaison',
+  cours:['Au programme du CE1 : nombres de 0 à 100, puis 500, 1 000, 2 500, 5 000, 9 999 et 10 000. Matériel base 10 : 1 cube = 1 millier (1 000), 1 plaque = 1 centaine (100), 1 barre = 1 dizaine (10), 1 carré-unité = 1 unité.','10 000 = 10 cubes = 10 milliers = 100 centaines = 1 000 dizaines. Pour comparer deux nombres, on compare chiffre par chiffre de gauche à droite (milliers, centaines, dizaines, unités).'],
   q:[
    ['Quel nombre est représenté en base 10 par 3 cubes, 0 plaque, 4 barres et 7 carrés-unités ?',['3 047','3 407','347'],'3 milliers (3 000) + 0 centaine + 4 dizaines (40) + 7 unités = 3 047.'],
    ['Comment s’écrit en chiffres « sept-mille-six-cent-huit » ?',['7 608','7 680','768'],'7 milliers + 6 centaines + 0 dizaine + 8 unités = 7 608.'],
@@ -7638,7 +7638,7 @@ const CE1_LESSONS=[
    ['Combien de centaines y a-t-il dans le nombre 10 000 ?',['100 centaines','10 centaines','1 000 centaines'],'10 000 = 10 milliers = 100 centaines = 1 000 dizaines.'],
    ['Compare les deux nombres suivants : 6 840 ___ 6 809.',['6 840 > 6 809','6 840 < 6 809','6 840 = 6 809'],'Mêmes milliers (6) et centaines (8), mais aux dizaines 4 > 0, donc 6 840 > 6 809.']
   ]},
- {id:'CE1_M2',m:'maths',t:'CE1 · Suites & nombres manquants : bonds de 3, 4, 5, 10, 25, 50 & 100 (PNAPAS)',
+ {id:'CE1_M2',m:'maths',t:'CE1 · Suites & nombres manquants : bonds de 3, 4, 5, 10, 25, 50 & 100',
   cours:['Pour trouver un nombre manquant dans une suite ou sur une grille, on repère d’abord la régularité (l’écart constant entre deux nombres voisins).','De gauche à droite, on AJOUTE la régularité (+3, +4, +5, +10, +25, +50 ou +100) ; de droite à gauche, on la RETRANCHE.'],
   q:[
    ['Trouve le nombre manquant dans la suite (bond de +3) : 18 · 21 · 24 · [ ? ] · 30.',['27','26','28'],'La régularité est +3 : 24 + 3 = 27 (et 27 + 3 = 30).'],
@@ -7647,7 +7647,7 @@ const CE1_LESSONS=[
    ['Complète la suite par bonds de 50 : 850 · 900 · [ ? ] · 1 000 · 1 050.',['950','905','960'],'La régularité est +50 : 900 + 50 = 950.'],
    ['Complète la suite par bonds de 100 : 1 400 · [ ? ] · 1 600 · 1 700 · 1 800.',['1 500','1 450','1 550'],'La régularité est +100 : 1 400 + 100 = 1 500.']
   ]},
- {id:'CE1_M3',m:'maths',t:'CE1 · Addition, soustraction (avec retenue) & terme manquant (PNAPAS)',
+ {id:'CE1_M3',m:'maths',t:'CE1 · Addition, soustraction (avec retenue) & terme manquant',
   cours:['Pour poser une addition ou une soustraction, on aligne toujours unités sous unités, dizaines sous dizaines, centaines sous centaines, milliers sous milliers, et on commence par les unités.','Terme manquant : dans a + ? = s, on calcule s − a ; dans a − ? = d, on calcule a − d ; dans ? − b = d, on calcule d + b.'],
   q:[
    ['Calcule avec retenue : 278 + 156 = ?',['434','324','424'],'8 + 6 = 14 (4, je retiens 1) ; 7 + 5 + 1 = 13 (3, je retiens 1) ; 2 + 1 + 1 = 4 → 434.'],
@@ -7656,7 +7656,7 @@ const CE1_LESSONS=[
    ['Trouve le terme manquant : 245 + [ ? ] = 579.',['334','824','324'],'Dans une addition à trou, terme manquant = 579 − 245 = 334.'],
    ['Trouve le terme manquant : [ ? ] − 180 = 65.',['245','115','235'],'Pour retrouver le nombre de départ d’une soustraction : 65 + 180 = 245.']
   ]},
- {id:'CE1_M4',m:'maths',t:'CE1 · Multiplication (tables 2–5, retenue) & division partage/groupements (PNAPAS)',
+ {id:'CE1_M4',m:'maths',t:'CE1 · Multiplication (tables 2–5, retenue) & division partage/groupements',
   cours:['Multiplication : addition répétée (5 × 4 = 4 + 4 + 4 + 4 + 4 = 20) ou quadrillage (lignes × colonnes). On maîtrise les tables de 2, 3, 4 et 5 et la multiplication posée avec retenue (ex. 27 × 3 = 81).','Division (signe :) : chercher combien de groupes égaux on peut former (18 : 3 = 6 groupes) ou partager équitablement en parts égales (28 : 4 = 7 par équipe).'],
   q:[
    ['Sur un quadrillage de 4 lignes et 7 colonnes, quel est le nombre total de cases ?',['28 cases','11 cases','24 cases'],'Nombre de cases = 4 × 7 = 28 cases.'],
@@ -7665,8 +7665,8 @@ const CE1_LESSONS=[
    ['Maman a 20 oranges et fait des tas de 4 oranges. Combien de tas obtient-elle ?',['5 tas (20 : 4 = 5)','16 tas','24 tas'],'On cherche combien de fois 4 dans 20 : 20 : 4 = 5 tas.'],
    ['Le maître partage équitablement 32 cahiers entre 4 équipes. Combien chaque équipe reçoit-elle ?',['8 cahiers (32 : 4 = 8)','28 cahiers','6 cahiers'],'Partage en 4 parts égales : 32 : 4 = 8 cahiers par équipe.']
   ]},
- {id:'CE1_M5',m:'maths',t:'CE1 · Problèmes à diagramme (1) : réunion, retrait, ajout & piège « vendu » (PNAPAS)',
-  cours:['Diagramme en barres PNAPAS : Réunion (total = partie 1 + partie 2 ; partie inconnue = total − partie connue) · Ajout (quantité à ajouter = but − déjà obtenu).','Retrait : Reste = départ − retiré ; Quantité retirée = départ − reste. PIÈGE « vendu » : si on connaît ce qui a été vendu ET ce qui reste, la quantité de départ = vendu + reste (ADDITION) !'],
+ {id:'CE1_M5',m:'maths',t:'CE1 · Problèmes à diagramme (1) : réunion, retrait, ajout & piège « vendu »',
+  cours:['Schéma en barres : Réunion (total = partie 1 + partie 2 ; partie inconnue = total − partie connue) · Ajout (quantité à ajouter = but − déjà obtenu).','Retrait : Reste = départ − retiré ; Quantité retirée = départ − reste. PIÈGE « vendu » : si on connaît ce qui a été vendu ET ce qui reste, la quantité de départ = vendu + reste (ADDITION) !'],
   q:[
    ['Dans un panier, il y a 60 fruits : des bananes et des oranges. On compte 35 bananes. Combien y a-t-il d’oranges ?',['25 oranges','95 oranges','35 oranges'],'Réunion (partie inconnue) : 60 − 35 = 25 oranges.'],
    ['Koffi avait 56 billes. Après la récréation, il lui en reste 31. Combien de billes a-t-il perdues ?',['25 billes','87 billes','35 billes'],'Retrait (quantité perdue) : 56 − 31 = 25 billes.'],
@@ -7674,7 +7674,7 @@ const CE1_LESSONS=[
    ['PIÈGE PNAPAS : Un marchand a vendu 46 sacs de maïs et il lui en reste 38 dans son magasin. Combien de sacs avait-il au départ ?',['84 sacs','8 sacs','74 sacs'],'Attention au piège « vendu » ! Quantité initiale = vendu + reste = 46 + 38 = 84 sacs.'],
    ['Un camion transporte 215 sacs blancs et 143 sacs verts. Combien de sacs transporte-t-il en tout ?',['358 sacs','72 sacs','348 sacs'],'Réunion (total) : 215 + 143 = 358 sacs.']
   ]},
- {id:'CE1_M6',m:'maths',t:'CE1 · Problèmes à diagramme (2) : comparaisons pièges (« de plus / de moins »), × & ÷ (PNAPAS)',
+ {id:'CE1_M6',m:'maths',t:'CE1 · Problèmes à diagramme (2) : comparaisons pièges (« de plus / de moins »), × & ÷',
   cours:['Comparaisons directes : « B a 10 de plus que A (25) » → B = 25 + 10 ; « B a 10 de moins que A (25) » → B = 25 − 10.','PIÈGES PNAPAS : « A (14) a 5 de MOINS que B » → B a 5 de plus → B = 14 + 5 (ADDITION) ! « A (80) a 25 de PLUS que B » → B a 25 de moins → B = 80 − 25 (SOUSTRACTION) !'],
   q:[
    ['PIÈGE « de moins que » : Dans la classe d’Aya, il y a 18 filles. C’est 6 filles de MOINS que dans la classe d’Edi. Combien de filles y a-t-il dans la classe d’Edi ?',['24 filles','12 filles','6 filles'],'La classe d’Edi en a 6 de PLUS : 18 + 6 = 24 filles (addition malgré le mot « moins » !).'],
@@ -7683,7 +7683,7 @@ const CE1_LESSONS=[
    ['Un planteur a 45 manguiers répartis en 5 rangées égales. Combien de manguiers y a-t-il dans chaque rangée ?',['9 manguiers','40 manguiers','50 manguiers'],'Division (taille d’un groupe) : 45 : 5 = 9 manguiers par rangée.'],
    ['Des pêcheurs livrent chacun 20 poissons à Maman, qui en reçoit 80 en tout. Combien y a-t-il de pêcheurs ?',['4 pêcheurs','60 pêcheurs','100 pêcheurs'],'Division (nombre de groupes) : 80 : 20 = 4 pêcheurs.']
   ]},
- {id:'CE1_M7',m:'maths',t:'CE1 · Géométrie : cube/pavé & squelettes, droites, segment, carré/rectangle & quadrillage (PNAPAS)',
+ {id:'CE1_M7',m:'maths',t:'CE1 · Géométrie : cube/pavé & squelettes, droites, segment, carré/rectangle & quadrillage',
   cours:['Solides : cube (6 faces carrées, 8 sommets, 12 arêtes égales → squelette : 8 boules + 12 bâtonnets de même longueur) ; pavé droit (6 faces rectangulaires → squelette : 8 boules + 3 groupes de 4 bâtonnets).','Droites perpendiculaires (angle droit à l’équerre) ; droites parallèles (ne se coupent jamais, écart constant) ; segment [AB] (limité par 2 points A et B). Un nœud sur quadrillage se note (colonne ; ligne), ex. (3 ; D).'],
   q:[
    ['De quels matériaux a-t-on besoin pour construire le squelette d’un PAVÉ DROIT ?',['8 boules et 3 groupes de 4 bâtonnets de même longueur','8 boules et 12 bâtonnets tous égaux','6 boules et 8 bâtonnets'],'Le pavé droit a 8 sommets et 12 arêtes réparties en 3 groupes de 4 (contrairement au cube dont les 12 arêtes sont toutes égales).'],
@@ -7692,7 +7692,7 @@ const CE1_LESSONS=[
    ['Quels instruments utilise-t-on pour construire un carré ou un rectangle sur une feuille blanche ?',['La règle graduée et l’équerre','Uniquement le compas','La balance et la montre'],'La règle sert à tracer et mesurer les côtés ; l’équerre sert à tracer les 4 angles droits.'],
    ['Sur un quadrillage, un point rouge se trouve au croisement de la ligne verticale 4 et de la ligne horizontale E. Comment note-t-on sa position ?',['(4 ; E) ou (E ; 4)','4 + E','[4E]'],'Un nœud de quadrillage se repère par ses deux coordonnées entre parenthèses : (4 ; E).']
   ]},
- {id:'CE1_M8',m:'maths',t:'CE1 · Mesures : longueurs (m, dm, cm), durées & heure, monnaie FCFA (PNAPAS)',
+ {id:'CE1_M8',m:'maths',t:'CE1 · Mesures : longueurs (m, dm, cm), durées & heure, monnaie FCFA',
   cours:['Longueurs : 1 m = 10 dm = 100 cm ; 1 dm = 10 cm.','Durées : calendrier (longues durées : années, mois, jours) ; horloge/montre (petite aiguille = heures, grande aiguille = minutes, trotteuse = secondes ; le soir on ajoute 12 h). Monnaie FCFA : 7 pièces (5, 10, 25, 50, 100, 200, 500 F) et 5 billets (500, 1 000, 2 000, 5 000, 10 000 F).'],
   q:[
    ['Convertis : 3 m = ___ dm et 200 cm = ___ dm.',['30 dm · 20 dm','300 dm · 2 dm','3 dm · 200 dm'],'1 m = 10 dm (donc 3 m = 30 dm) et 1 dm = 10 cm (donc 200 cm = 20 dm).'],
@@ -7701,8 +7701,8 @@ const CE1_LESSONS=[
    ['La petite aiguille est sur 8 et la grande aiguille sur 12. Quelle heure est-il le SOIR ?',['20 heures (20 h 00)','18 heures (18 h 00)','12 heures'],'Le matin : 8 h 00 ; le soir, on ajoute 12 : 8 + 12 = 20 h 00.'],
    ['Combien de pièces de 50 F faut-il pour échanger une pièce de 200 F, et combien de billets de 5 000 F pour un billet de 10 000 F ?',['4 pièces de 50 F · 2 billets de 5 000 F','2 pièces de 50 F · 5 billets de 5 000 F','5 pièces de 50 F · 2 billets de 5 000 F'],'4 × 50 F = 200 F et 2 × 5 000 F = 10 000 F.']
   ]},
- {id:'CE1_F1',m:'fr',t:'CE1 · Lecture PNAPAS : bandes de révision CP & fluidité (70 mots/min)',
-  cours:['Révision PNAPAS CE1 (2 premières semaines) : bandes de lecture bl/fl/ette/pl/erre/oin, vr/br/cl/pr/gr/ei, en/an/am/ain/ein, ien/ier/cr/g/gu, er/ph/x/ch, ss/ç/ce/ci, ge/gi/eil/euil, ail/aille/ouil/ouille.','Objectif officiel de fluidité EGRA au CE1 (DPFC 2025-2026 p. 8) : lire couramment 70 mots par minute avec exactitude et compréhension. L’écriture préconisée au CE1 est le script.'],
+ {id:'CE1_F1',m:'fr',t:'CE1 · Lecture : bandes de révision CP & fluidité (70 mots/min)',
+  cours:['Révision du CE1 (2 premières semaines) : bandes de lecture bl/fl/ette/pl/erre/oin, vr/br/cl/pr/gr/ei, en/an/am/ain/ein, ien/ier/cr/g/gu, er/ph/x/ch, ss/ç/ce/ci, ge/gi/eil/euil, ail/aille/ouil/ouille.','Objectif officiel de fluidité EGRA au CE1 (DPFC 2025-2026 p. 8) : lire couramment 70 mots par minute avec exactitude et compréhension. L’écriture préconisée au CE1 est le script.'],
   q:[
    ['Qu’est-ce que bien lire à voix haute ?',['Lire couramment, sans erreur, en comprenant ce qu’on lit','Lire le plus vite possible en sautant des mots','Deviner les mots à partir de l’image'],'Bien lire, c’est lire de façon fluide et exacte, et comprendre le texte.'],
    ['Dans quel mot entend-on le son « oin » de la bande de lecture 1 (bl, fl, ette, pl, erre, oin) ?',['le soin','la flaque','le verre'],'« soin » contient le graphème complexe « oin ».'],
@@ -7809,8 +7809,8 @@ CE1_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pic
 
 /* ===== Programme officiel CE2 — Réforme PNAPAS (Français & Mathématiques exclusivement — 12 leçons, 60 QCM) ===== */
 const CE2_LESSONS=[
- {id:'CE2_M1',m:'maths',t:'CE2 · Nombres de 0 à 100 000, comparaison & suites (PNAPAS)',
-  cours:['Au CE2 (PNAPAS), on lit, écrit, décompose, compare (<, >, =) et range les nombres entiers de 0 à 100 000 dans un tableau de numération (unités simples et milliers).','Pour trouver un nombre manquant dans une suite numérique, on repère la régularité (ex. bonds de 1 000, 5 000 ou 10 000) à partir de 2 ou 3 nombres consécutifs.'],
+ {id:'CE2_M1',m:'maths',t:'CE2 · Nombres de 0 à 100 000, comparaison & suites',
+  cours:['Au CE2, on lit, écrit, décompose, compare (<, >, =) et range les nombres entiers de 0 à 100 000 dans un tableau de numération (unités simples et milliers).','Pour trouver un nombre manquant dans une suite numérique, on repère la régularité (ex. bonds de 1 000, 5 000 ou 10 000) à partir de 2 ou 3 nombres consécutifs.'],
   q:[
    ['Dans le nombre 38 472, quel est le chiffre des centaines et combien y a-t-il de centaines au total ?',['Chiffre 4 · 384 centaines','Chiffre 8 · 38 centaines','Chiffre 7 · 472 centaines'],'38 472 = 384 centaines + 72 unités (le chiffre des centaines est 4).'],
    ['Trouve le nombre manquant dans la suite : 23 500 ; ___ ; 33 500 ; 38 500 ; 43 500.',['28 500','25 500','30 500'],'La régularité est un bond de +5 000 : 23 500 + 5 000 = 28 500.'],
@@ -7818,8 +7818,8 @@ const CE2_LESSONS=[
    ['Comment se décompose 75 052 ?',['70 000 + 5 000 + 50 + 2','7 000 + 500 + 52','75 000 + 500 + 2'],'7 dizaines de mille + 5 unités de mille + 0 centaine + 5 dizaines + 2 unités.'],
    ['Trouve le nombre manquant : 37 850 ; ___ ; 57 850 ; 67 850.',['47 850','42 850','52 850'],'On avance par bonds de +10 000 : 37 850 + 10 000 = 47 850.']
   ]},
- {id:'CE2_M2',m:'maths',t:'CE2 · Addition, soustraction, multiplication & division avec reste (PNAPAS)',
-  cours:['La calculine (routine bande numérique, calcul rapide et calcul mental de 3 min) développe les réflexes de calcul.','La multiplication exprime une addition itérée (4 + 4 + 4 = 3 × 4).','Au CE2 (PNAPAS), on enseigne la division en lien avec la multiplication et on pratique la division à 1 chiffre au diviseur avec reste (reste < diviseur).'],
+ {id:'CE2_M2',m:'maths',t:'CE2 · Addition, soustraction, multiplication & division avec reste',
+  cours:['La calculine (routine bande numérique, calcul rapide et calcul mental de 3 min) développe les réflexes de calcul.','La multiplication exprime une addition itérée (4 + 4 + 4 = 3 × 4).','Au CE2, on enseigne la division en lien avec la multiplication et on pratique la division à 1 chiffre au diviseur avec reste (reste < diviseur).'],
   q:[
    ['Edi a 1 235 points et Aya en a 2 142. Quel est le nombre total de points ?',['3 377 points','3 277 points','3 387 points'],'1 235 + 2 142 = 3 377 (addition sans retenue).'],
    ['Calcule : 47 028 + 5 876.',['52 904','52 894','53 904'],'8+6=14 ; 2+7+1=10 ; 0+8+1=9 ; 7+5=12 ; 4+1=5 → 52 904.'],
@@ -7827,7 +7827,7 @@ const CE2_LESSONS=[
    ['Calcule la différence : 3 514 − 2 305.',['1 209','1 219','1 109'],'3 514 − 2 305 = 1 209.'],
    ['Combien font 6 473 × 4 ?',['25 892','24 892','25 792'],'4×3=12 ; 4×70=280 ; 4×400=1 600 ; 4×6 000=24 000 → 25 892.']
   ]},
- {id:'CE2_M3',m:'maths',t:'CE2 · Découverte des fractions & proportionnalité (PNAPAS)',
+ {id:'CE2_M3',m:'maths',t:'CE2 · Découverte des fractions & proportionnalité',
   cours:['Une fraction a/b (b ≠ 0) représente la partie prise après le partage d’une unité en parts égales : a est le numérateur (parts prises) et b le dénominateur (total de parts égales).','Dans un tableau de proportionnalité, on obtient la 2e ligne en multipliant (ou divisant) toujours la 1re ligne par le même opérateur (ex. × 5 ou × 8).'],
   q:[
    ['Une bande est partagée en 4 parts égales et on colorie 1 part. Quelle fraction représente la partie coloriée ?',['1/4 (un quart)','1/3 (un tiers)','4/1'],'1 part prise sur 4 parts égales s’écrit 1/4.'],
@@ -7836,8 +7836,8 @@ const CE2_LESSONS=[
    ['Dans un tableau de proportionnalité : 3 colliers → 15 perles ; 7 colliers → 35 perles. Combien de perles pour 9 colliers ?',['45 perles','40 perles','54 perles'],'L’opérateur est « × 5 » (3×5=15, 7×5=35) ; donc 9 × 5 = 45 perles.'],
    ['Lequel de ces tableaux est un tableau de proportionnalité ?',['5→40 · 7→56 · 8→64 · 9→72','5→20 · 7→28 · 8→33 · 9→36','5→25 · 7→36 · 8→40 · 9→45'],'Dans le premier, chaque nombre est multiplié par 8 (8×5=40, 8×7=56, 8×8=64, 8×9=72).']
   ]},
- {id:'CE2_M4',m:'maths',t:'CE2 · Résolution de problèmes : données utiles & diagrammes (PNAPAS)',
-  cours:['Pour résoudre un problème (PNAPAS), on relève d’abord les données UTILES (et on écarte les données inutiles), puis on représente la situation par un schéma (diagramme) avant de calculer et rédiger la phrase-réponse.','Attention aux comparaisons (« de moins que » / « de plus que ») : si Ahou a 5 000 F et 1 000 F de plus que Fanta, Fanta a 5 000 − 1 000 = 4 000 F.'],
+ {id:'CE2_M4',m:'maths',t:'CE2 · Résolution de problèmes : données utiles & diagrammes',
+  cours:['Pour résoudre un problème, on relève d’abord les données UTILES (et on écarte les données inutiles), puis on représente la situation par un schéma (diagramme) avant de calculer et rédiger la phrase-réponse.','Attention aux comparaisons (« de moins que » / « de plus que ») : si Ahou a 5 000 F et 1 000 F de plus que Fanta, Fanta a 5 000 − 1 000 = 4 000 F.'],
   q:[
    ['Dans une classe il y a 28 filles, 21 garçons, 12 tables-bancs et 2 tableaux. Quelles données sont UTILES pour trouver le nombre d’élèves ?',['28 filles et 21 garçons (49 élèves)','12 tables-bancs et 2 tableaux','Toutes les données'],'Les tables-bancs et tableaux sont des données non utiles pour compter les élèves : 28 + 21 = 49.'],
    ['Ahou a 5 000 F. Elle a 1 000 F de plus que Fanta. Combien d’argent possède Fanta ?',['4 000 F','6 000 F','1 000 F'],'Si Ahou a 1 000 F de plus que Fanta, alors Fanta a 1 000 F de moins : 5 000 − 1 000 = 4 000 F.'],
@@ -7845,8 +7845,8 @@ const CE2_LESSONS=[
    ['Aya et Yélé ont gagné 45 000 F en tout. Yélé a gagné 20 000 F. Combien Aya a-t-elle gagné ?',['25 000 F','65 000 F','20 000 F'],'45 000 − 20 000 = 25 000 F.'],
    ['On a disposé 85 chaises en 5 rangées égales. Combien y a-t-il de chaises par rangée ?',['17 chaises','15 chaises','80 chaises'],'85 ÷ 5 = 17 chaises par rangée.']
   ]},
- {id:'CE2_M5',m:'maths',t:'CE2 · Géométrie : figures planes, diagonales, symétrie & angles (PNAPAS)',
-  cours:['Géométrie CE2 PNAPAS : on identifie et trace les figures planes (carré, rectangle, triangle), leurs diagonales (qui relient deux sommets opposés) et leurs axes de symétrie (qui partagent la figure en 2 parties superposables par pliage).','Les angles : angle droit (vérifié à l’équerre, 90°), angle aigu (plus petit que l’angle droit) et angle obtus (plus grand que l’angle droit).'],
+ {id:'CE2_M5',m:'maths',t:'CE2 · Géométrie : figures planes, diagonales, symétrie & angles',
+  cours:['Géométrie CE2 : on identifie et trace les figures planes (carré, rectangle, triangle), leurs diagonales (qui relient deux sommets opposés) et leurs axes de symétrie (qui partagent la figure en 2 parties superposables par pliage).','Les angles : angle droit (vérifié à l’équerre, 90°), angle aigu (plus petit que l’angle droit) et angle obtus (plus grand que l’angle droit).'],
   q:[
    ['Qu’est-ce qu’un axe de symétrie d’une figure plane ?',['Une droite qui partage la figure en 2 parties qui se superposent exactement par pliage','Le côté le plus long de la figure','Un angle de 90 degrés'],'En pliant le long de l’axe de symétrie, les deux moitiés coïncident parfaitement.'],
    ['Combien de diagonales possède un rectangle ou un carré ?',['2 diagonales','4 diagonales','1 diagonale'],'Les 2 diagonales relient les sommets opposés et se coupent en leur milieu.'],
@@ -7854,8 +7854,8 @@ const CE2_LESSONS=[
    ['Comment appelle-t-on un angle plus petit que l’angle droit ?',['Un angle aigu','Un angle obtus','Un angle plat'],'Angle aigu < 90° ; angle droit = 90° ; angle obtus > 90°.'],
    ['Combien d’axes de symétrie possède un carré ?',['4 axes de symétrie','2 axes de symétrie','1 seul axe de symétrie'],'Le carré a 4 axes de symétrie : ses 2 médianes et ses 2 diagonales.']
   ]},
- {id:'CE2_M6',m:'maths',t:'CE2 · Mesures & grandeurs : longueurs, capacités, masses, durées & FCFA (PNAPAS)',
-  cours:['Mesures CE2 PNAPAS : longueurs (1 km = 1 000 m ; 1 m = 100 cm = 1 000 mm), capacités (1 L = 10 dL = 100 cL), masses (1 kg = 1 000 g ; 1 g = 1 000 mg).','Durées et monnaie : 1 semaine = 7 jours ; 1 h = 60 min ; 1 min = 60 s ; rendre la monnaie en FCFA (billets de 500, 1 000, 2 000, 5 000, 10 000 F).'],
+ {id:'CE2_M6',m:'maths',t:'CE2 · Mesures & grandeurs : longueurs, capacités, masses, durées & FCFA',
+  cours:['Mesures CE2 : longueurs (1 km = 1 000 m ; 1 m = 100 cm = 1 000 mm), capacités (1 L = 10 dL = 100 cL), masses (1 kg = 1 000 g ; 1 g = 1 000 mg).','Durées et monnaie : 1 semaine = 7 jours ; 1 h = 60 min ; 1 min = 60 s ; rendre la monnaie en FCFA (billets de 500, 1 000, 2 000, 5 000, 10 000 F).'],
   q:[
    ['Convertis : 1 km 100 m = ___ m.',['1 100 m','110 m','10 100 m'],'1 km = 1 000 m, donc 1 000 m + 100 m = 1 100 m.'],
    ['Convertis : 750 dL = 75 ___ et 1 000 mg = ___ g.',['75 L · 1 g','75 cL · 10 g','75 mL · 100 g'],'1 L = 10 dL (donc 750 dL = 75 L) et 1 g = 1 000 mg.'],
@@ -7863,8 +7863,8 @@ const CE2_LESSONS=[
    ['Un cahier coûte 650 F et un stylo 150 F. Koffi paie avec un billet de 1 000 F. Combien lui rend-on ?',['200 F','300 F','800 F'],'Total = 650 + 150 = 800 F ; monnaie rendue = 1 000 − 800 = 200 F.'],
    ['Un cours de lecture commence à 8 h 15 et dure 45 minutes. À quelle heure se termine-t-il ?',['9 h 00','8 h 60','9 h 15'],'15 min + 45 min = 60 min = 1 h ; donc 8 h 15 + 45 min = 9 h 00.']
   ]},
- {id:'CE2_F1',m:'fr',t:'CE2 · Orthographe PNAPAS : dictionnaire, m devant m/b/p, ç, lettre muette & 2 verbes',
-  cours:['Progression officielle PNAPAS CE2 : utiliser le dictionnaire (ordre alphabétique), écrire les noms féminins en son [ɛ] (-ai/-aie) et [i] (-ie), utiliser « ç » devant a, o, u (garçon, façade) et « m » devant m, b, p (chambre, lampe).','Trouver la lettre finale muette d’un nom ou d’un adjectif grâce au féminin ou à un mot de la même famille (grand → grande ; dent → dentiste). Quand 2 verbes se suivent, le 2e est toujours à l’infinitif.'],
+ {id:'CE2_F1',m:'fr',t:'CE2 · Orthographe : dictionnaire, m devant m/b/p, ç, lettre muette & 2 verbes',
+  cours:['Au programme du CE2 : utiliser le dictionnaire (ordre alphabétique), écrire les noms féminins en son [ɛ] (-ai/-aie) et [i] (-ie), utiliser « ç » devant a, o, u (garçon, façade) et « m » devant m, b, p (chambre, lampe).','Trouver la lettre finale muette d’un nom ou d’un adjectif grâce au féminin ou à un mot de la même famille (grand → grande ; dent → dentiste). Quand 2 verbes se suivent, le 2e est toujours à l’infinitif.'],
   q:[
    ['Comment trouver la lettre finale muette de l’adjectif « gran… » ou « blan… » ?',['En les mettant au féminin : grande (d), blanche (c)','En les mettant au pluriel','En comptant les syllabes'],'Le féminin fait entendre la consonne muette : grand/grande, petit/petite, blanc/blanche.'],
    ['Quand deux verbes se suivent dans « Awa veut ___ ses leçons », comment écrit-on le 2e verbe ?',['apprendre (à l’infinitif)','apprend','appris'],'Quand deux verbes se suivent, le second se met toujours à l’infinitif.'],
@@ -7872,8 +7872,8 @@ const CE2_LESSONS=[
    ['Dans quelle série tous les mots s’écrivent-ils correctement avec « ç » devant a, o, u ?',['un garçon · une leçon · reçu','un garcon · une lecon · recu','un garçon · un çitron · une leçon'],'On met une cédille (ç) devant a, o, u pour obtenir le son [s] ; jamais devant e ou i.'],
    ['Dans un dictionnaire, quel mot trouve-t-on EN PREMIER par ordre alphabétique ?',['cahier','classe','craie'],'On compare lettre par lettre : c-a (cahier) vient avant c-l (classe) puis c-r (craie).']
   ]},
- {id:'CE2_F2',m:'fr',t:'CE2 · Orthographe PNAPAS : homophones (son/sont, ou/où, ses/ces, é/er) & pluriels',
-  cours:['Homophones au programme PNAPAS CE2 : « é » (participe passé, remplaçable par pris/vendu) ou « er » (infinitif, remplaçable par prendre/vendre) ; « son » (possessif) ou « sont » (verbe être) ; « ou » (choix) ou « où » (lieu) ; « ses » (les siens) ou « ces » (démonstratif).','Pluriels PNAPAS CE2 : -al → -aux (cheval/chevaux) ; -au, -eau, -eu → -x (bateaux, feux) ; -ou → -s (sauf 7 en -oux) ; -s, -x, -z invariables.'],
+ {id:'CE2_F2',m:'fr',t:'CE2 · Orthographe : homophones (son/sont, ou/où, ses/ces, é/er) & pluriels',
+  cours:['Homophones au programme du CE2 : « é » (participe passé, remplaçable par pris/vendu) ou « er » (infinitif, remplaçable par prendre/vendre) ; « son » (possessif) ou « sont » (verbe être) ; « ou » (choix) ou « où » (lieu) ; « ses » (les siens) ou « ces » (démonstratif).','Pluriels PNAPAS CE2 : -al → -aux (cheval/chevaux) ; -au, -eau, -eu → -x (bateaux, feux) ; -ou → -s (sauf 7 en -oux) ; -s, -x, -z invariables.'],
   q:[
    ['Complète : « Les élèves ___ prêts ; chacun range ___ cahier. »',['sont … son','son … sont','sont … sont'],'« sont » = verbe être (remplaçable par étaient) ; « son » = déterminant possessif.'],
    ['Complète : « ___ vas-tu : au marché ___ à la bibliothèque ? »',['Où … ou','Ou … où','Où … où'],'« Où » indique le lieu ; « ou » indique un choix (remplaçable par « ou bien »).'],
@@ -7881,8 +7881,8 @@ const CE2_LESSONS=[
    ['Complète avec « é » ou « er » : « Koffi a termin___ son devoir et il va jou___. »',['terminé … jouer','terminer … joué','terminé … joué'],'« a pris » → terminé (é) ; « il va prendre » → jouer (er).'],
    ['Complète : « Maman range ___ propres pagnes ; regarde ___ jolies mangues-là sur la table ! »',['ses … ces','ces … ses','ses … ses'],'« ses propres pagnes » = les siens (possessif) ; « ces jolies mangues-là » = celles qu’on montre (démonstratif).']
   ]},
- {id:'CE2_F3',m:'fr',t:'CE2 · Grammaire PNAPAS : types/formes de phrases, GS/GV/GN, déterminants & accords',
-  cours:['Types et formes de phrases (PNAPAS) : impérative (ordre/conseil), exclamative (!), affirmative, négative (ne… pas / ne… plus).','Groupes obligatoires de la phrase : Groupe Sujet (GS) + Groupe Verbal (GV). Le Groupe Nominal (GN) réunit un déterminant (article défini le/la/les, indéfini un/une/des, adjectif possessif mon/ton/son…) + un nom + éventuellement un adjectif qui s’accorde en genre et en nombre.'],
+ {id:'CE2_F3',m:'fr',t:'CE2 · Grammaire : types/formes de phrases, GS/GV/GN, déterminants & accords',
+  cours:['Types et formes de phrases : impérative (ordre/conseil), exclamative (!), affirmative, négative (ne… pas / ne… plus).','Groupes obligatoires de la phrase : Groupe Sujet (GS) + Groupe Verbal (GV). Le Groupe Nominal (GN) réunit un déterminant (article défini le/la/les, indéfini un/une/des, adjectif possessif mon/ton/son…) + un nom + éventuellement un adjectif qui s’accorde en genre et en nombre.'],
   q:[
    ['Dans « Les élèves de CE2 lisent une belle histoire », quel est le Groupe Sujet (GS) ?',['Les élèves de CE2','lisent une belle histoire','une belle histoire'],'Qui est-ce qui lit ? « Les élèves de CE2 » = Groupe Sujet (GS).'],
    ['Quelle phrase est une phrase IMPÉRATIVE ?',['Protégeons notre environnement !','Est-ce que tu viens ?','Merveille lit un livre.'],'La phrase impérative donne un ordre ou un conseil et n’a pas de sujet exprimé.'],
@@ -7890,7 +7890,7 @@ const CE2_LESSONS=[
    ['Dans le groupe nominal « des mangues mûres », quels sont le déterminant et l’adjectif ?',['Déterminant : des (article indéfini) · Adjectif : mûres','Déterminant : mangues · Adjectif : des','Déterminant : mûres · Adjectif : mangues'],'« des » est un article indéfini ; « mûres » est l’adjectif qualificatif accordé au féminin pluriel.'],
    ['Quel accord est correct dans le groupe nominal ?',['Une grande maison propre','Une grand maison propre','Des grande maisons propres'],'Déterminant, nom et adjectif s’accordent tous en genre (féminin) et en nombre (singulier/pluriel).']
   ]},
- {id:'CE2_F4',m:'fr',t:'CE2 · Grammaire PNAPAS : prépositions, COD/COI & pronoms personnels',
+ {id:'CE2_F4',m:'fr',t:'CE2 · Grammaire : prépositions, COD/COI & pronoms personnels',
   cours:['Les prépositions (à, de, dans, sur, sous, pour, avec, sans, par, chez…) relient les mots et introduisent des compléments.','Le COD complète directement le verbe (qui ? quoi ?) ; le COI est introduit par une préposition (à qui ? à quoi ? de qui ? de quoi ?). Les pronoms personnels COD (le, la, les, l’) évitent les répétitions.'],
   q:[
    ['Lequel de ces mots est une PRÉPOSITION ?',['dans (ou sur, avec, pour)','chanter','rapidement'],'À, de, par, pour, en, vers, avec, sans, sous, sur, dans sont des prépositions.'],
@@ -7899,8 +7899,8 @@ const CE2_LESSONS=[
    ['Dans « Le maître parle aux élèves », quelle est la fonction de « aux élèves » ?',['COI (Complément d’Objet Indirect)','Groupe Sujet','Adjectif qualificatif'],'Le maître parle à qui ? → « aux élèves » (introduit par la préposition à = COI).'],
    ['Complète l’accord : « Les filles sont ___ tôt et elles ___ leurs cahiers. »',['arrivées … ouvrent','arrivé … ouvre','arrivées … ouvre'],'Participe passé avec être accordé avec « Les filles » (arrivées) et verbe au pluriel (ouvrent).']
   ]},
- {id:'CE2_F5',m:'fr',t:'CE2 · Conjugaison PNAPAS : présent, futur simple, imparfait & passé composé',
-  cours:['Présent PNAPAS CE2 : -er (danser), -ouer/-uer (jouer, saluer), -ir (choisir : je choisis, nous choisissons), -cer (nous lançons), -ger (nous mangeons), aller, venir, avoir, être, dire, faire.','Futur simple : -er (chanter), -ir (finir), avoir (j’aurai), être (je serai). Imparfait : -er (parler), -ir (finir/grandir : je finissais), avoir, être. Passé composé : -er, -ir, faire (j’ai fait), aller (je suis allé).'],
+ {id:'CE2_F5',m:'fr',t:'CE2 · Conjugaison : présent, futur simple, imparfait & passé composé',
+  cours:['Présent au CE2 : -er (danser), -ouer/-uer (jouer, saluer), -ir (choisir : je choisis, nous choisissons), -cer (nous lançons), -ger (nous mangeons), aller, venir, avoir, être, dire, faire.','Futur simple : -er (chanter), -ir (finir), avoir (j’aurai), être (je serai). Imparfait : -er (parler), -ir (finir/grandir : je finissais), avoir, être. Passé composé : -er, -ir, faire (j’ai fait), aller (je suis allé).'],
   q:[
    ['Conjugue « manger » au présent de l’indicatif avec « nous » :', ['Nous mangeons','Nous mangons','Nous mangeions'],'Pour garder le son [ʒ] devant « o », les verbes en -ger gardent le e : nous mangeons.'],
    ['Conjugue « choisir » au présent avec « nous » :', ['Nous choisissons','Nous choisons','Nous choisirons'],'Verbe du 2e groupe : nous choisissons, vous choisissez, ils choisissent.'],
@@ -7908,14 +7908,14 @@ const CE2_LESSONS=[
    ['Conjugue « faire » au passé composé avec « tu » :', ['Tu as fait','Tu faisais','Tu feras'],'Passé composé de faire : j’ai fait, tu as fait, nous avons fait.'],
    ['Conjugue « avoir » au futur simple avec « vous » :', ['Vous aurez','Vous aviez','Vous avez'],'Futur simple d’avoir : j’aurai, tu auras, nous aurons, vous aurez.']
   ]},
- {id:'CE2_F6',m:'fr',t:'CE2 · Lecture fluide (90 mots/min), vocabulaire, syllabaire & expression écrite (PNAPAS)',
-  cours:['En lecture PNAPAS, on travaille 3 compétences : le vocabulaire, la fluidité (objectif CE2 : 90 mots/min selon EGRA) et la compréhension, à l’aide de la bande de lecture, du tableau de syllabes (ph, gn, fr, bl, pl, vr) et du tableau de mots.','Thèmes officiels du manuel Français CE2 PNAPAS : vie sociale & jeunes entrepreneurs, santé & alimentation/eau potable/salubrité, vivre-ensemble & éducation financière (coopérative scolaire, lutte contre la tricherie, Marie Koré), communication & NTIC (ordinateur, téléphone portable, voyages).'],
+ {id:'CE2_F6',m:'fr',t:'CE2 · Lecture fluide (90 mots/min), vocabulaire, syllabaire & expression écrite',
+  cours:['En lecture, on travaille 3 compétences : le vocabulaire, la fluidité (objectif CE2 : 90 mots/min selon EGRA) et la compréhension, à l’aide de la bande de lecture, du tableau de syllabes (ph, gn, fr, bl, pl, vr) et du tableau de mots.','Thèmes officiels du manuel Français CE2 PNAPAS : vie sociale & jeunes entrepreneurs, santé & alimentation/eau potable/salubrité, vivre-ensemble & éducation financière (coopérative scolaire, lutte contre la tricherie, Marie Koré), communication & NTIC (ordinateur, téléphone portable, voyages).'],
   q:[
    ['Pour lire de façon fluide, que faut-il faire ?',['Lire par groupes de mots, en respectant la ponctuation','Lire mot à mot sans s’arrêter aux points','Lire en criant très fort'],'La lecture fluide se fait par groupes de mots, avec des pauses aux virgules et aux points.'],
    ['Quelle héroïne ivoirienne a mené avec courage la marche des femmes sur Grand-Bassam en 1949 ?',['Marie Koré','Jeanne d’Arc','Cléopâtre'],'Marie Koré a mené la marche des femmes sur Grand-Bassam en 1949 pour réclamer la libération des prisonniers politiques.'],
    ['À partir du tableau de syllabes PNAPAS (« pha » + « re » ; « a » + « gneau »), quels mots obtient-on ?',['phare · agneau','pare · aneau','fare · gneaua'],'Les groupes de lettres « ph » ([f]) et « gn » ([ɲ]) se travaillent en période de révision PNAPAS.'],
    ['Que signifie « bien gérer la coopérative scolaire / épargner » en éducation financière (Thème 4 PNAPAS) ?',['Mettre de côté une partie de l’argent pour un projet utile de la classe','Tout dépenser sans compter','Ne jamais noter les recettes'],'Épargner pour la coopérative, c’est mettre de l’argent de côté et le noter, pour financer un projet utile à toute la classe.'],
-   ['En expression écrite CE2 PNAPAS, que faut-il faire pour bien décrire une habitation ou raconter une histoire ?',['Organiser ses idées en phrases courtes et correctes (majuscule, point, accords)','Écrire un seul mot sans ponctuation','Copier au hasard sans relire'],'En expression écrite (PNAPAS), on suit les étapes : préparer ses idées, rédiger des phrases correctes et se relire.']
+   ['En expression écrite CE2 PNAPAS, que faut-il faire pour bien décrire une habitation ou raconter une histoire ?',['Organiser ses idées en phrases courtes et correctes (majuscule, point, accords)','Écrire un seul mot sans ponctuation','Copier au hasard sans relire'],'En expression écrite, on suit les étapes : préparer ses idées, rédiger des phrases correctes et se relire.']
   ]},
  {id:'CE2_S1',m:'sci',t:'CE2 · Actions de l’homme sur les écosystèmes',
   cours:['Actions néfastes : feux de brousse, coupe abusive des arbres (déforestation), braconnage, rejet d’ordures et d’eaux usées dans les rivières.','Actions protectrices : reboisement (planter des arbres), création de parcs nationaux, utilisation de poubelles et respect des points d’eau.'],
@@ -7996,11 +7996,11 @@ CE2_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pic
 
 /* ===== Extension progressive CE2 → CM1 → CM2 → 6e ===== */
 const CLASSES_NIVEAUX=[
- {id:'CE1',lab:'CE1',badge:'Officiel PNAPAS + DPFC',desc:'20 leçons officielles CE1 : Maths PNAPAS 0–10 000 (8 leçons, 8 types de problèmes) + Français PNAPAS (5 leçons) + Sciences, Histoire-Géo & EDHC (7 leçons) — 95 QCM.',lessons:CE1_LESSONS.map(l=>l.id)},
- {id:'CE2',lab:'CE2',badge:'Officiel PNAPAS + DPFC',desc:'21 leçons officielles CE2 : Français & Mathématiques PNAPAS (12 leçons) + Sciences, Histoire-Géo & EDHC (9 leçons) — 98 QCM.',lessons:CE2_LESSONS.map(l=>l.id)},
- {id:'CM1',lab:'CM1',badge:'Programme officiel MENA',desc:'17 leçons officielles CM1 (Maths, Français, Sciences, Histoire-Géo, EDHC) issues du programme MENA Côte d’Ivoire.',lessons:CM1_LESSONS.map(l=>l.id)},
- {id:'CM2',lab:'CM2',badge:'Complet officiel CEPE',desc:'Programme complet MENA CM2, 18 sujets CEPE par matière et simulateur.',lessons:[]},
- {id:'6e',lab:'6e (Passerelle)',badge:'Pont Collège',desc:'Défis renforcés pour les admis en 6e : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
+ {id:'CE1',lab:'CE1',badge:'Programme officiel',desc:'20 leçons de CE1 : les nombres jusqu’à 10 000, les problèmes, la lecture, les sciences, l’histoire-géo et l’EDHC.',lessons:CE1_LESSONS.map(l=>l.id)},
+ {id:'CE2',lab:'CE2',badge:'Programme officiel',desc:'21 leçons de CE2 : maths, français, sciences, histoire-géo et EDHC.',lessons:CE2_LESSONS.map(l=>l.id)},
+ {id:'CM1',lab:'CM1',badge:'Programme officiel',desc:'17 leçons de CM1 : maths, français, sciences, histoire-géo et EDHC.',lessons:CM1_LESSONS.map(l=>l.id)},
+ {id:'CM2',lab:'CM2',badge:'Prépare le CEPE',desc:'Tout le programme de CM2, des sujets du CEPE par matière et un simulateur de note.',lessons:[]},
+ {id:'6e',lab:'6e (Passerelle)',badge:'Vers le collège',desc:'Des défis plus difficiles pour bien entrer au collège : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
 ];
 function curClasse(){const c=S.profil&&S.profil.classe;return CLASSES_NIVEAUX.some(x=>x.id===c)?c:'CM2'}
 const PREV_CLASSE={CE2:'CE1',CM1:'CE2',CM2:'CM1','6e':'CM2'};
@@ -8029,7 +8029,7 @@ function passerelleCard(){
  const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
  if(!info)return null;
  const mkSubjs=lvl=>lvl==='CE2'
-  ?[['maths','🔢 Maths CE2 (PNAPAS)'],['fr','📖 Français CE2 (PNAPAS)'],['sci','🔬 Sciences CE2'],['hg','🗺️ H-Géo CE2'],['edhc','🤝 EDHC CE2']]
+  ?[['maths','🔢 Maths CE2'],['fr','📖 Français CE2'],['sci','🔬 Sciences CE2'],['hg','🗺️ H-Géo CE2'],['edhc','🤝 EDHC CE2']]
   :[['maths',`🔢 Maths ${lvl}`],['fr',`📖 Français ${lvl}`],['sci',`🔬 Sciences ${lvl}`],['hg',`🗺️ H-Géo ${lvl}`],['edhc',`🤝 EDHC ${lvl}`]];
  const mkRevBox=(prevId)=>{
   const L=classLessons(prevId);if(!L.length)return null;
@@ -8037,8 +8037,8 @@ function passerelleCard(){
   const desc=prevId==='CM1'
    ?'Consolide tes acquis du CM1 (fractions, homophones, vertébrés, royaumes de CI, citoyenneté…) pour réussir le CEPE sans faille.'
    :prevId==='CE2'
-    ?'Revois les bases essentielles du CE2 (PNAPAS Maths & Français, Sciences, Histoire-Géo, EDHC) pour être imbattable en CM1.'
-    :'Revois les bases du CE1 (nombres jusqu’à 10 000, lecture PNAPAS, problèmes simples, éveil) pour consolider ton niveau CE2.';
+    ?'Revois les bases du CE2 en maths, français, sciences, histoire-géo et EDHC pour bien réussir ton CM1.'
+    :'Revois les bases du CE1 (nombres jusqu’à 10 000, lecture, problèmes simples, éveil) pour consolider ton niveau CE2.';
   return h('details',{class:'card soft',style:'padding:12px 14px;border:1.5px solid rgba(13,122,77,.28)'},
    h('summary',{style:'cursor:pointer;font-weight:800;color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none'},
     h('span',null,`🔄 Réviser les bases du ${prevId} (programme officiel)`),
@@ -8061,7 +8061,7 @@ function passerelleCard(){
   const L=classLessons(cid);
   const rx=cid==='CE1'?/^CE1 · /:cid==='CE2'?/^CE2 · /:/^CM1 · /;
   const det=h('details',{style:'margin-top:8px'},
-   h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons officielles ${cid==='CE1'?'CE1 (PNAPAS 2025-2026 + DPFC)':cid==='CE2'?'CE2 (PNAPAS + Sciences/H-Géo/EDHC)':cid} (cours + exercices)`),
+   h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons de ${cid} (cours et exercices)`),
    h('div',{class:'list',style:'margin-top:8px;max-height:260px;overflow:auto'},L.map(l=>
     h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
      h('div',{style:'flex:1;min-width:160px'},
@@ -8070,7 +8070,7 @@ function passerelleCard(){
      h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');startPasserelle(cid,null,l.id)}},'▶ Pratiquer')))));
   const mainCard=h('section',{class:'card',style:'border:2px solid var(--green)'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-    h('h3',null,cid==='CE1'?'🎓 Programme officiel CE1 (PNAPAS + DPFC)':cid==='CE2'?'🎓 Programme officiel CE2 (PNAPAS + DPFC)':`🎓 Programme officiel ${cid} (MENA)`),
+    h('h3',null,`🎓 Mes leçons de ${cid}`),
     h('span',{class:'pill good'},`${L.length} leçons`)),
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
@@ -8130,7 +8130,7 @@ const aserKey=()=>'cap6:aser:'+(KID||'');
 function aserGet(){try{return LS.get(aserKey())||{}}catch(e){return{}}}
 function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
  function openAserTest(startDomain){
-  const ov=gameOverlay('aserView','🩺 Test Diagnostique Officiel ASER (PNAPAS)','Évalue individuellement le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET/DPFC 2026-2027).');
+  const ov=gameOverlay('aserView','🩺 Test Diagnostique Officiel ASER','Évalue individuellement le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET/DPFC 2026-2027).');
   const body=ov.querySelector('.gbody');
   let dom=startDomain||'maths',step=dom==='maths'?'sub':'para',res=aserGet();
   let aRec=null,aStream=null,aChunks=[],aUrl=null,aMicOn=false,aErr='',aSpoken='',aSr=null,aSec=0,aIv=null,aT0=0;
@@ -8203,7 +8203,7 @@ function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
    if(step==='done'){
     const lv=res[dom]||'—';
     const rec=(dom==='maths'?mInfo:fInfo)[lv]||{grp:'',act:''};
-    const wa=`🩺 *Test ASER (PNAPAS) — ${prenom()} (${curClasse()})*\n`+(res.maths?`🔢 Maths : *${res.maths}*\n`:'')+(res.fr?`📖 Lecture : *${res.fr}*\n`:'')+`📌 Groupe conseillé : ${rec.grp}`;
+    const wa=`🩺 *Test ASER — ${prenom()} (${curClasse()})*\n`+(res.maths?`🔢 Maths : *${res.maths}*\n`:'')+(res.fr?`📖 Lecture : *${res.fr}*\n`:'')+`📌 Groupe conseillé : ${rec.grp}`;
     body.replaceChildren(tabs,
      h('div',{class:'end'},
       h('b',{style:'font-size:1.12rem'},`Résultat ASER ${dom==='maths'?'Mathématiques':'Lecture'} : ${lv}`),
@@ -8282,7 +8282,7 @@ function aserCard(){
  const tag=(r.maths||r.fr)?`${r.fr?'Lect: '+r.fr:''}${r.fr&&r.maths?' · ':''}${r.maths?'Maths: '+r.maths:''}`:'Réforme PNAPAS';
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'🩺 Test Diagnostique ASER (PNAPAS CE1–CM2)'),
+   h('h3',null,'🩺 Test de niveau : lecture et calcul'),
    h('span',{class:'pill info'},tag)),
   h('p',{class:'small muted'},'Évalue en 3 minutes le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET 2026-2027) et imprime la fiche ASER de toute ta classe.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
@@ -8305,7 +8305,7 @@ function aserClasseLoad(){
 }
 function aserClasseSave(d){try{LS.set(aserClasseKey(),d)}catch(e){}}
 function openAserClasse(){
- const ov=gameOverlay('aserClasseOv','📊 Fiche de résultats ASER — Classe (PNAPAS)','Enregistre les niveaux ASER de tes élèves (Lecture & Maths), obtiens les totaux par groupe et imprime la fiche PDF officielle DEP/CPPP.');
+ const ov=gameOverlay('aserClasseOv','📊 Fiche de résultats ASER — Classe','Enregistre les niveaux ASER de tes élèves (Lecture & Maths), obtiens les totaux par groupe et imprime la fiche PDF officielle DEP/CPPP.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#aserClasseOv .tblw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#aserClasseOv table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:460px}#aserClasseOv th,#aserClasseOv td{border:1px solid var(--line,#D9E3D6);padding:6px 8px;text-align:left}#aserClasseOv th{background:var(--surface-2,#EAF1E8);font-weight:800}#aserClasseOv input,#aserClasseOv select{font:inherit;padding:7px 9px;border:1.5px solid var(--line,#D9E3D6);border-radius:10px;background:#FFF;color:#13251B;max-width:100%}</style>');
  let data=aserClasseLoad();
@@ -8338,15 +8338,15 @@ function openAserClasse(){
    </div>
    <div style="max-width:820px;margin:0 auto">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;gap:12px;flex-wrap:wrap">
-     <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / DEP / CPPP</div><h2 style="margin:3px 0;font-size:17px">FICHE DE RÉSULTATS DU TEST DIAGNOSTIQUE ASER (PNAPAS)</h2></div>
+     <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / DEP / CPPP</div><h2 style="margin:3px 0;font-size:17px">FICHE DE RÉSULTATS DU TEST DIAGNOSTIQUE ASER</h2></div>
      <div style="font-size:12px;text-align:right"><div><b>École :</b> ${esc(data.ecole||'........................')}</div><div><b>Classe :</b> ${esc(data.classe||curClasse())} · <b>Date :</b> ${esc(data.date||today())}</div><div><b>Enseignant(e) :</b> ${esc(data.maitre||'........................')}</div></div>
     </div>
     <p style="font-size:12px;margin:6px 0"><b>Effectif évalué :</b> ${st.tot} élève${st.tot>1?'s':''} (${st.g} Garçon${st.g>1?'s':''} · ${st.f} Fille${st.f>1?'s':''})</p>
     <h3 style="font-size:14px;margin:10px 0 4px">1. Liste nominative et niveaux ASER</h3>
     <table><thead><tr><th style="width:34px">N°</th><th>Nom et Prénoms</th><th style="width:46px;text-align:center">Sexe</th><th>Niveau Lecture ASER</th><th>Niveau Maths ASER</th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="text-align:center">Aucun élève saisi</td></tr>'}</tbody></table>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px">
-     <div><h3 style="font-size:13px;margin:6px 0">2. Synthèse Lecture (PNAPAS)</h3><table><thead><tr><th>Niveau Lecture</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${frRows}</tbody></table></div>
-     <div><h3 style="font-size:13px;margin:6px 0">3. Synthèse Mathématiques (PNAPAS)</h3><table><thead><tr><th>Niveau Maths</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${maRows}</tbody></table></div>
+     <div><h3 style="font-size:13px;margin:6px 0">2. Synthèse Lecture</h3><table><thead><tr><th>Niveau Lecture</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${frRows}</tbody></table></div>
+     <div><h3 style="font-size:13px;margin:6px 0">3. Synthèse Mathématiques</h3><table><thead><tr><th>Niveau Maths</th><th style="text-align:center">G</th><th style="text-align:center">F</th><th style="text-align:center">Total</th></tr></thead><tbody>${maRows}</tbody></table></div>
     </div>
     <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12px;gap:12px;flex-wrap:wrap">
      <div><b>L’Enseignant(e)</b><br><br>______________________</div>
@@ -8448,12 +8448,12 @@ function openAserClasse(){
       :[h('tr',null,h('td',{colspan:6,style:'text-align:center;color:var(--muted)'},'Ajoute tes élèves ci-dessus pour générer les totaux automatiques.'))]))),
    h('div',{class:'row',style:'gap:10px;flex-wrap:wrap;align-items:flex-start'},
     h('div',{style:'flex:1;min-width:220px'},
-     h('b',{class:'small'},'📖 Totaux Lecture (PNAPAS)'),
+     h('b',{class:'small'},'📖 Totaux Lecture'),
      h('div',{class:'tblw'},h('table',{style:'min-width:220px'},
       h('thead',null,h('tr',null,h('th',null,'Niveau'),h('th',null,'G'),h('th',null,'F'),h('th',null,'Total'))),
       h('tbody',null,ASER_FR_NIV.map(k=>h('tr',null,h('td',null,k),h('td',null,String(st.fr[k].G)),h('td',null,String(st.fr[k].F)),h('td',null,h('b',null,String(st.fr[k].T))))))))),
     h('div',{style:'flex:1;min-width:220px'},
-     h('b',{class:'small'},'🔢 Totaux Maths (PNAPAS)'),
+     h('b',{class:'small'},'🔢 Totaux Maths'),
      h('div',{class:'tblw'},h('table',{style:'min-width:220px'},
       h('thead',null,h('tr',null,h('th',null,'Niveau'),h('th',null,'G'),h('th',null,'F'),h('th',null,'Total'))),
       h('tbody',null,ASER_MA_NIV.map(k=>h('tr',null,h('td',null,k),h('td',null,String(st.ma[k].G)),h('td',null,String(st.ma[k].F)),h('td',null,h('b',null,String(st.ma[k].T)))))))))));
@@ -8565,7 +8565,7 @@ const PNAPAS_ERREURS=[
  {bad:'Maman achète des banane mûres.',opts:['Maman achète des bananes mûres.','Maman achète des banane mûre.','Maman achète des bananes mûr.'],ok:0,regle:'Après « des », le nom prend un -s : des bananes mûres.'}
 ];
 function openSyllabairePnapas(startTab){
- const ov=gameOverlay('sylPnapasOv','🔤 Ateliers Lecture PNAPAS (Syllabaire & Phrases)','Remédiation officielle MENAET : tableau phonético-syllabique parlant, triangle des phrases et chasse aux erreurs.');
+ const ov=gameOverlay('sylPnapasOv','🔤 Atelier lecture : syllabes et phrases','Remédiation officielle MENAET : tableau phonético-syllabique parlant, triangle des phrases et chasse aux erreurs.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#sylPnapasOv .sgridw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#sylPnapasOv table.sgrid{border-collapse:collapse;min-width:540px;width:100%}#sylPnapasOv table.sgrid th,#sylPnapasOv table.sgrid td{border:1px solid var(--line,#D9E3D6);text-align:center;padding:3px}#sylPnapasOv table.sgrid th{background:#EAF1E8;font-weight:800;font-size:.86rem;color:#0D7A4D}#sylPnapasOv .sbtn{width:100%;min-width:36px;padding:6px 4px;border:none;border-radius:8px;background:#FFF;color:#13251B;font-weight:800;font-size:.9rem;cursor:pointer}#sylPnapasOv .sbtn:hover,#sylPnapasOv .sbtn.act{background:#FF8A3D;color:#FFF}#sylPnapasOv .sbtn.hit{background:#15803D;color:#FFF}</style>');
  let tab=startTab||'syl';
@@ -8683,7 +8683,7 @@ function pnapasAteliersCard(){
  ];
  return h('section',{class:'card',style:'border:2px solid var(--orange)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'⚡ Ateliers & Labo 3D PNAPAS (CE1–CM2)'),
+   h('h3',null,'🖼️ Les leçons en images'),
    h('span',{class:'pill warn'},'13 ateliers')),
   h('p',{class:'small muted'},'Les routines officielles chaque jour dans leurs ateliers illustrés : Base 10, Horloge & FCFA, Quadrillage, Opérations posées, Karaoké & Dictée parlante.'),
   h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-bottom:12px'},cards),
@@ -8789,7 +8789,7 @@ function openBase10Lab(){
 
 /* ===== v85-2 / v90 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
 function openJeuxLecturePnapas(){
- const ov=gameOverlay('jeuxLectOv','🧺 Jeux de Mots PNAPAS : Panier · Bingo · Chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) sur table en bois sculpté avec Zézé !');
+ const ov=gameOverlay('jeuxLectOv','🧺 Jeux de mots : panier, bingo, chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) sur table en bois sculpté avec Zézé !');
  const body=ov.querySelector('.gbody');
  let tab='panier',score=0;
  const PANIER_ITEMS=['a','e','i','o','u','blé','flou','plan','soin','verre','ma','pa','li','ro','tu','pha','gno','chou','pou','cra','gro','trou'];
@@ -9035,7 +9035,7 @@ function openProgressionAser(){
 
 /* ===== v84-1 : Atelier visuel « Problèmes à diagramme en barres » (8 types PNAPAS CE1–CM2) ===== */
 function openDiagrammeBarres(){
- const ov=gameOverlay('diagBarOv','📊 Problèmes à diagramme en barres (PNAPAS)','Observe le schéma en barres, choisis d’abord la bonne opération (+, −, × ou ÷), puis calcule la réponse !');
+ const ov=gameOverlay('diagBarOv','📊 Problèmes avec un schéma en barres','Observe le schéma en barres, choisis d’abord la bonne opération (+, −, × ou ÷), puis calcule la réponse !');
  const body=ov.querySelector('.gbody');
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const mkProb=(type)=>{
@@ -9058,7 +9058,7 @@ function openDiagrammeBarres(){
    body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
     h('div',{style:'font-size:2.4rem'},score>=5?'🏆':'🌟'),
     h('h3',null,`Score : ${score} / ${order.length}`),
-    h('p',{class:'small'},'Tu maîtrises les schémas en barres PNAPAS et leurs pièges !'),
+    h('p',{class:'small'},'Tu maîtrises les schémas en barres et leurs pièges !'),
     h('button',{type:'button',class:'go',onclick:()=>{ov.remove();openDiagrammeBarres()}},'🔁 Nouvelle série')));
    return;
   }
@@ -9213,7 +9213,7 @@ function openHorlogeFcfa(){
 
 /* ===== v84-3 : Jeu officiel PNAPAS « Sauter sur les nombres & les syllabes » (REM DPFC) ===== */
 function openSauterCases(){
- const ov=gameOverlay('sauterOv','🎮 Sauter sur les nombres & les syllabes (PNAPAS)','Écoute la consigne et fais sauter Zézé 🐘 sur la bonne case de la grille 3×3 (2 essais par tour, protocole officiel REM) !');
+ const ov=gameOverlay('sauterOv','🎮 Sauter sur les nombres et les syllabes','Écoute la consigne et fais sauter Zézé 🐘 sur la bonne case de la grille 3×3 (2 essais par tour, protocole officiel REM) !');
  const body=ov.querySelector('.gbody');
  let mode='num',lvl=1,round=0,score=0,tries=0,zezePos=-1;
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -9854,7 +9854,7 @@ function openFichePrepPnapas(lessonId, ecole){
     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(ecole||'........................')}</div><div><b>Classe :</b> ${cl} · <b>Date :</b> ${today()}</div><div><b>Durée :</b> 40 min · <b>Discipline :</b> ${disc}</div></div>
    </div>
    <p style="font-size:13px;margin:6px 0"><b>TITRE DE LA LEÇON :</b> ${escH(l.t)}</p>
-   <p style="font-size:12px;margin:4px 0"><b>Matériel didactique :</b> Tableau, ardoises, craies, manuel officiel ${cl}${isPnapas?' (PNAPAS)':''}, cahiers d’exercices.</p>
+   <p style="font-size:12px;margin:4px 0"><b>Matériel didactique :</b> Tableau, ardoises, craies, manuel officiel ${cl}${isPnapas?'':''}, cahiers d’exercices.</p>
    <table><thead><tr><th style="width:28%">HABILETÉS</th><th>CONTENUS</th></tr></thead><tbody>
     <tr><td><b>Identifier / Connaître</b></td><td>${escH(pts[0])}</td></tr>
     <tr><td><b>Appliquer / Traiter</b></td><td>${escH(pts[1]||pts[0])}</td></tr>
@@ -9879,7 +9879,7 @@ function openFichePrepPnapas(lessonId, ecole){
 /* ===== 3. Regroupement automatique ASER & Fiches de Remédiation par groupe (PDF) ===== */
 function openAserGroupes(){
  const data=aserClasseLoad();
- const ov=gameOverlay('aserGrpOv','🎯 Groupes de Remédiation ASER (PNAPAS)','Répartition officielle DPFC en classe homogène (3 groupes) ou hétérogène (2 groupes) + fiches d’exercices ciblées imprimables en PDF.');
+ const ov=gameOverlay('aserGrpOv','🎯 Groupes de Remédiation ASER','Répartition officielle DPFC en classe homogène (3 groupes) ou hétérogène (2 groupes) + fiches d’exercices ciblées imprimables en PDF.');
  const body=ov.querySelector('.gbody');
  const grpFrHomo=[
   {id:'G1',nom:'Groupe 1 — Débutant & Lettre (Objectif : Lire des mots)',niv:['Débutant','Lettre'],col:'#B91C1C',act:'Tableau phonético-syllabique, Sauter sur les lettres, Jeu du panier, Jeu de bingo, Retourner la carte, Compétition de création de mots, Carte de mots, Chaîne de mots, Jeu des rimes, Copie/Dictée (DPFC p. 60).',ex:['Entoure les voyelles : a · m · i · p · o · t · u · l','Lis les syllabes du tableau : ma · pa · li · ro · tu · fa · bi · so','Jeu des rimes : complète avec « -eur » (chant…, jou…, dans…) puis crée 2 mots']},
@@ -9963,7 +9963,7 @@ function planRevisionCard(){
  const st=stats(),d=planRevLoad(),td=today();
  const cl=curClasse();
  const defTarget=()=>{const now=new Date(),y=now.getMonth()>=6?now.getFullYear()+1:now.getFullYear();return `${y}-06-09`};
- const tgt=d.targetDate||defTarget();
+ const tgt=d.targetDate||defTarget();const isExam=(cl==='CM2'||cl==='6e');
  const daysLeft=Math.max(0,Math.ceil((new Date(tgt+'T08:00:00')-new Date())/86400000));
  const dayDone=d.days[td]||{c:false,l:false,v:false};
  const doneCount=(dayDone.c?1:0)+(dayDone.l?1:0)+(dayDone.v?1:0);
@@ -9995,10 +9995,10 @@ function planRevisionCard(){
   h('button',{type:'button',class:'btn small '+(done?'ghost':'orange'),onclick:onGo},done?'Refaire':btnLab));
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-   h('h3',null,'📅 Mon Plan de Révision du Jour (15 min)'),
-   h('span',{class:'pill '+(doneCount===3?'good':'info')},`J−${daysLeft} · ${doneCount}/3 missions`)),
+   h('h3',null,'📅 Mon plan du jour (15 min)'),
+   h('span',{class:'pill '+(doneCount===3?'good':'info')},`${isExam?`J−${daysLeft} · `:''}${doneCount}/3 missions`)),
   h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px'},
-   h('span',{class:'small muted'},'Objectif (Examen / Trimestre) :'),dateIn,
+   isExam?h('span',{class:'small muted'},'Date de l’examen :'):null,isExam?dateIn:null,
    h('div',{style:'display:flex;gap:4px;margin-left:auto'},last7.map(x=>
     h('span',{title:x.k,style:`display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:.75rem;font-weight:800;border:${x.isTd?'2px solid var(--orange)':'1px solid var(--line)'};background:${x.n===3?'#15803D':x.n>0?'#FEF08A':'#F3F4F6'};color:${x.n===3?'#FFF':'#13251B'}`},x.lbl)))),
   h('div',{class:'list'},
@@ -10140,8 +10140,8 @@ function ardoiseBox(){
  syncMode();
  box.append(tabs,kWrap,cWrap,dWrap);
  return h('details',{class:'lesson',id:'ardoisePad',style:'margin:8px 0'},
-  h('summary',null,'✏️ Ardoise / Brouillon (Clavier, Conversion & Dessin)'),
-  h('p',{class:'small muted'},'Pose ton opération au clavier (pratique sur ordinateur), utilise le tableau de conversion ou dessine au doigt. Ta réponse en dessous reste intacte !'),
+  h('summary',null,'✏️ Mon brouillon'),
+  h('p',{class:'small muted'},'Pose ton calcul, utilise le tableau de conversion ou dessine au doigt. Ta réponse ne change pas.'),
   box);
 }
 function zezeQuizCoach(Q){try{
@@ -11525,7 +11525,7 @@ const ATELIERS=[
  ['maths','GRAPHIQUE','📈','Lire un graphique','Diagrammes, courbes et tableaux.',()=>openGraphique()],
  ['fr','FLASHCARDS','🃏','Flashcards recto-verso CEPE','45 cartes à retourner : formules, règles, dates, sciences, géo.',()=>openFlashcards()],
  ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute (Micro)','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
- ['fr','PNAPAS_LECT','🔤','Syllabaire & Phrases PNAPAS','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
+ ['fr','PNAPAS_LECT','🔤','Syllabes et phrases','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
  ['fr','KARAOKE','✨','Lecture Karaoké (Mot par mot)','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
  ['maths','OPS_POSEES','🧮','Opérations posées pas à pas','Pose additions, soustractions, multiplications et divisions en colonnes.',()=>openOperationsPosees()],
  ['maths','DIAG_BARRES','📊','Problèmes à diagramme en barres','8 types PNAPAS avec schémas visuels et pièges de vocabulaire.',()=>openDiagrammeBarres()],
@@ -11533,7 +11533,7 @@ const ATELIERS=[
  ['maths','SAUTER_PNAPAS','🎮','Sauter sur les nombres & syllabes','Jeu officiel PNAPAS sur grille 3×3 parlante avec Zézé.',()=>openSauterCases()],
  ['maths','BASE10_LAB','🧱','Matériel Base 10 & Numération','Manipule cubes (1 000), plaques (100), barres (10) et unités.',()=>openBase10Lab()],
  ['maths','QUAD_GEO','📐','Quadrillage (4 ; E) & Droites','Place des nœuds sur quadrillage et reconnais parallèles/perpendiculaires.',()=>openQuadrillageGeo()],
- ['fr','JEUX_LECT_PNAPAS','🧺','Jeu du Panier, Bingo & Chaîne','Les 3 jeux officiels de remédiation Lecture PNAPAS.',()=>openJeuxLecturePnapas()],
+ ['fr','JEUX_LECT_PNAPAS','🧺','Jeu du Panier, Bingo & Chaîne','Les 3 jeux officiels de remédiation Lecture.',()=>openJeuxLecturePnapas()],
  ['fr','DICTEE_VOC','📝','Dictée parlante (CE1–CM2)','Écoute phrase par phrase et corrige tes fautes mot par mot.',()=>openDicteeParlante()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
@@ -13033,12 +13033,12 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
 function practiceCard(){
  const cl=curClasse(),pv=prevClasse(cl),P=plan(today());
  const opts=cl==='CE1'
-  ?[['Programme officiel CE1 (PNAPAS 2025-2026 + DPFC)',CE1_LESSONS]]
+  ?[['Leçons de CE1',CE1_LESSONS]]
   :cl==='CE2'
-   ?[['Programme officiel CE2 (PNAPAS + Sciences/H-Géo/EDHC)',CE2_LESSONS],['🔄 Révision CE1 (PNAPAS 2025-2026 + DPFC)',CE1_LESSONS]]
+   ?[['Leçons de CE2',CE2_LESSONS],['🔄 Révision du CE1',CE1_LESSONS]]
    :cl==='CM1'
-    ?[['Programme officiel CM1 (MENA)',CM1_LESSONS],['🔄 Révision CE2 (PNAPAS + Sciences/H-Géo/EDHC)',CE2_LESSONS]]
-    :[['Mathématiques (CM2)',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['🔄 Révision CM1 (Programme officiel MENA)',CM1_LESSONS]];
+    ?[['Leçons de CM1',CM1_LESSONS],['🔄 Révision du CE2',CE2_LESSONS]]
+    :[['Mathématiques (CM2)',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['🔄 Révision CM1',CM1_LESSONS]];
  const sel=h('select',{id:'practiceSel'},opts.map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id},l.t)))));
  const st=stats();const weak=Object.keys(st.by).filter(k=>st.by[k].n>=2&&acc(st.by[k])<.7).map(k=>LBY[k]).filter(Boolean);
  const grp=(title,btns)=>h('div',{class:'pgrp'},h('h4',null,title),h('div',{class:'row',style:'gap:8px'},btns));
@@ -13051,7 +13051,7 @@ function practiceCard(){
   h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'edhc')},`🤝 EDHC ${lvl}`)
  ]);
  const gridChildren=(cl==='CE1'||cl==='CE2'||cl==='CM1')
-  ?[mkLvlGrp(cl,`🎓 Programme officiel ${cl}`),...(pv?[mkLvlGrp(pv,`🔄 Révision ${pv} (bases)`)]:[])]
+  ?[mkLvlGrp(cl,`🎓 Leçons de ${cl}`),...(pv?[mkLvlGrp(pv,`🔄 Révision ${pv} (bases)`)]:[])]
   :[
    grp('Mathématiques (CM2)',[
     h('button',{class:'btn ghost small',onclick:startMaths},'Mélange maths'),
@@ -13650,7 +13650,7 @@ function amiDefiCard(){const sel=h('select',{id:'amiMode'},Object.entries(AMI_MO
   h('div',{class:'field'},h('label',{for:'amiMode'},'Choisis le défi'),sel),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{class:'btn',onclick:()=>startAmiDefi(sel.value)},'🎮 Jouer puis défier'),
-   h('button',{class:'btn orange small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);const url=defiShareUrl(p);codeOut.textContent=`Code du défi : ${sc}`;openWhatsApp(`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} te lance un ${AMI_MODES[p.m].toLowerCase()}.\n🔑 Code court (hors-ligne) : *${sc}*\nOu clique ici 👇\n${url}`)}},'📲 WhatsApp'),
+   h('button',{class:'btn orange small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);const url=defiShareUrl(p);codeOut.textContent=`Code du défi : ${sc}`;openWhatsApp(`🇨🇮 *Cap Sixième — Défi ${curClasse()} !*\n${prenom()} te lance un ${AMI_MODES[p.m].toLowerCase()}.\n🔑 Code court (hors-ligne) : *${sc}*\nOu clique ici 👇\n${url}`)}},'📲 WhatsApp'),
    h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);codeOut.textContent=`Code prêt à dicter : ${sc}`;copyShare(sc,`Code défi ${sc} copié !`)}},'🔑 Code court'),
    h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();copyShare(defiShareUrl(p),'Lien du défi copié !')}},'🔗 Lien')),
   codeOut,
@@ -13666,7 +13666,7 @@ function resultShareCard(r){const d=r.doc,p=d.score/d.total;const dv=r.devoir;co
  const url=dv?devoirShareUrl(dv):defiShareUrl(payload);
  const waText=dv?`🇨🇮 *Cap Sixième — Devoir du maître !*\n${dv.e?dv.e+' · ':''}${prenom()} a terminé « ${dv.t||'Devoir CM2'} »${dv.m?` (${dv.m})`:''} avec *${nf(note20)}/20* (${nf(d.score)}/${d.total}) !\nOuvrir le même devoir 👇\n${url}`
   :isCepe?`🇨🇮 *Cap Sixième — Préparation CEPE !*\n${prenom()} vient d’obtenir *${nf(note20)}/20* (${nf(d.score)}/${d.total}) !\nPeux-tu faire mieux ? Relève le même défi ici 👇\n${url}`
-  :`🇨🇮 *Cap Sixième — Défi CM2 !*\n${prenom()} a eu *${nf(d.score)}/${d.total}* (${Math.round(p*100)} %) en *${secDur} s* !\n🔑 Code défi (hors-ligne) : *${shortCode}*\nPeux-tu battre ce score sur les mêmes questions ? 👇\n${url}`;
+  :`🇨🇮 *Cap Sixième — Défi ${curClasse()} !*\n${prenom()} a eu *${nf(d.score)}/${d.total}* (${Math.round(p*100)} %) en *${secDur} s* !\n🔑 Code défi (hors-ligne) : *${shortCode}*\nPeux-tu battre ce score sur les mêmes questions ? 👇\n${url}`;
  let duel=null;
  if(r.defi&&r.defi.sc!=null&&r.defi.tot>0){const myP=d.score/d.total,hisP=r.defi.sc/r.defi.tot;
   const win=myP>hisP+1e-6,tie=Math.abs(myP-hisP)<=1e-6;
@@ -13783,13 +13783,13 @@ function classeRender(){if(!CL)return;let o=document.getElementById('classeOv');
 function devoirMaitreCard(){
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'👩‍🏫 Devoir du maître (classe CM2)'),
+   h('h3',null,'👩‍🏫 Devoir du maître'),
    h('span',{class:'pill info'},'Nouveau')),
   h('p',{class:'small muted'},'Enseignant ou parent : choisis 1 à 3 leçons officielles et envoie un lien unique sur WhatsApp. Toute la classe reçoit exactement les mêmes questions, même hors-ligne.'),
   h('div',{class:'row'},
    h('button',{class:'btn',onclick:openDevoirMaitre},'Créer un devoir de classe')))}
 function openDevoirMaitre(){const P=plan(today());
- const ov=gameOverlay('devoirView','👩‍🏫 Devoir du maître','Choisis 1 à 3 leçons CM2 pour générer un devoir identique pour toute la classe.');
+ const ov=gameOverlay('devoirView','👩‍🏫 Devoir du maître','Choisis 1 à 3 leçons : toute la classe recevra exactement les mêmes questions.');
  const body=ov.querySelector('.gbody');
  const inM=h('input',{id:'dvMaitre',placeholder:'Ex : Maître Koné / Maman Awa',value:(S.profil&&S.profil.de)||''});
  const inE=h('input',{id:'dvEcole',placeholder:'Ex : EPP Plateau CM2 A'});
