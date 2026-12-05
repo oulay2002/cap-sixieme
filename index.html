@@ -3615,7 +3615,30 @@ function openBilan(){const old=document.getElementById('bilanPrint');if(old)old.
  @media print{body>*:not(#bilanPrint){display:none!important}#bilanPrint{position:static;padding:0}#bilanPrint .bar,#bilanPrint .hint{display:none}}</style>
  <div class="bar"><button id="bpPrint">Imprimer / Enregistrer en PDF</button><button class="g" id="bpClose">Fermer</button></div><p class="hint">Si l’impression ne s’ouvre pas, utilisez le menu de votre navigateur : « Imprimer », puis « Enregistrer au format PDF ».</p>${bilanHTML()}`;
  document.body.appendChild(ov);document.getElementById('bpClose').onclick=()=>ov.remove();document.getElementById('bpPrint').onclick=()=>{try{window.print()}catch(e){toast('Utilisez le menu Imprimer de votre navigateur.')}}}
-{const _db=dashboard;dashboard=function(wrap){const w=_db(wrap);try{const card=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Bilan imprimable'),h('p',{class:'small muted'},'Une page claire à imprimer ou à enregistrer en PDF : régularité, notes, points forts, difficultés, conseils.')),h('button',{class:'btn orange',onclick:openBilan},'Voir le bilan')));const ref=w.children[1]||null;w.insertBefore(card,ref)}catch(e){}return w}}
+function bilanWaText(){
+ const st=stats(),cls=curClasse(),nom=prenom()||'Mon enfant';
+ const subj={};st.ans.forEach(r=>{if(!SUBJ[r.m])return;const g=subj[r.m]=subj[r.m]||{n:0,s:0};g.n++;g.s+=r.ok});
+ const lessons=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=3).map(([id,b])=>({t:LBY[id].t,a:Math.round(b.s/b.n*100)}));
+ const forts=lessons.filter(x=>x.a>=80).sort((a,b)=>b.a-a.a).slice(0,3);
+ const faibles=lessons.filter(x=>x.a<60).sort((a,b)=>a.a-b.a).slice(0,3);
+ const lines=[
+  `🇨🇮 *Cap Sixième — Bilan hebdomadaire (${cls})*`,
+  `👤 Élève : *${nom}* · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`,
+  `🔥 Série : *${st.cur} jour${st.cur>1?'s':''}* · ⭐ *${st.xp} étoiles* (Niv. ${st.lvl}) · 📚 *${st.sessions} séance${st.sessions>1?'s':''}*`
+ ];
+ const ms=Object.keys(SUBJ).filter(m=>subj[m]);
+ if(ms.length){lines.push('');lines.push('📊 *Réussite par matière :*');ms.forEach(m=>lines.push(`• ${SUBJ[m]} : *${Math.round(subj[m].s/subj[m].n*100)} %* (${subj[m].n} Q)`))}
+ if(forts.length)lines.push(`✅ *Points forts :* ${forts.map(x=>x.t.replace(/^CE[12]\s*·\s*|^CM1\s*·\s*/,'')).join(', ')}`);
+ if(faibles.length)lines.push(`🎯 *À revoir :* ${faibles.map(x=>x.t.replace(/^CE[12]\s*·\s*|^CM1\s*·\s*/,'')).join(', ')}`);
+ lines.push(`\nRévise le programme officiel ${cls} sur Cap Sixième 👇\n${publicBaseUrl()}`);
+ return lines.join('\n');
+}
+function shareBilanWa(){
+ const txt=bilanWaText();
+ try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}
+ catch(e){try{navigator.clipboard.writeText(txt);toast('Résumé copié ! Colle-le dans WhatsApp.')}catch(_){toast('Partage indisponible.')}}
+}
+{const _db=dashboard;dashboard=function(wrap){const w=_db(wrap);try{const card=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,`Bilan parent (${curClasse()})`),h('p',{class:'small muted'},'Imprime le bilan complet en PDF ou envoie le résumé hebdomadaire sur WhatsApp.')),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:openBilan},'🖨️ Voir le bilan'),h('button',{class:'btn ghost',onclick:shareBilanWa},'📲 Résumé WhatsApp'))));const ref=w.children[1]||null;w.insertBefore(card,ref)}catch(e){}return w}}
 /* ===== Compte à rebours et objectif CEPE ===== */
 const CEPE_DEFAULT='2027-05-17';
 function cepeDate(){return (S.profil&&S.profil.cepeDate)||CEPE_DEFAULT}
@@ -4148,6 +4171,174 @@ function openGamePaires(){
    if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;playSfx('ok',found);const pg=body.querySelector('.prog');if(pg)pg.textContent=`${found} / ${pick.length}`;if(found===pick.length)finishSerie()}
    else{errs++;serieErrs++;errByKey[sel]=1;playSfx('bad');b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}});
  renderSerie()}
+
+/* ===== Défi Tables de multiplication (60 s, multi-classes CE1 → 6e) ===== */
+function bestTables(cl){try{return Number(localStorage.getItem(kidKey('cap6:defiTables:'+cl))||0)||0}catch(e){return 0}}
+function openDefiTables(){
+ const cl=curClasse(),R=newRng();
+ const maxT=cl==='CE1'?5:cl==='CE2'?9:12;
+ const allowDiv=(cl==='CM1'||cl==='CM2'||cl==='6e');
+ const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,`60 secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
+ const body=ov.querySelector('.gbody');
+ let left=60,pts=0,okN=0,tot=0,combo=0,done=false,cur=null,tm=null;const reps=[];
+ const stop=()=>{if(tm){clearInterval(tm);tm=null}};ov._stop=stop;
+ const mkQ=()=>{
+  const a=R.int(2,maxT),b=R.int(2,10),prod=a*b;
+  const isDiv=allowDiv&&R.f()<.25;
+  const qTxt=isDiv?`${prod} ÷ ${a} = ?`:`${a} × ${b} = ?`;
+  const ans=isDiv?b:prod;
+  const set=new Set([ans]);
+  const cands=isDiv?[b+1,b-1,b+2,Math.max(1,b-2),a]:[prod+a,Math.max(2,prod-a),prod+1,Math.max(2,prod-1),prod+b,prod+2];
+  for(const c of R.shuffle(cands)){if(set.size>=4)break;if(c>0&&c!==ans)set.add(c)}
+  while(set.size<4)set.add(ans+R.int(1,9));
+  return{q:qTxt,a:ans,ch:R.shuffle([...set])};
+ };
+ body.innerHTML=`<style>#tablesView .hud{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}#tablesView .qbox{text-align:center;font-family:var(--f-display);font-size:2.2rem;font-weight:900;padding:18px 12px;border-radius:16px;background:linear-gradient(135deg,#0D7A4D,#14965F);color:#fff;box-shadow:0 6px 16px rgba(13,122,77,.25);margin-bottom:12px}#tablesView .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tablesView .ans{font-size:1.45rem;font-weight:900;padding:16px 10px;border-radius:14px;border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.09)}#tablesView .ans.ok{background:#DCFCE7;border-color:#0D7A4D;color:#065F46}#tablesView .ans.ko{background:#FEE2E2;border-color:#DC2626;color:#991B1B}</style>
+ <div class="hud"><span class="pill info num" id="tbTime">⏱️ 60 s</span><span class="pill good num" id="tbPts">⭐ 0 pts</span><span class="pill warn num" id="tbCombo">🔥 ×1</span></div>
+ <div class="qbox" id="tbQ">…</div>
+ <div class="grid4" id="tbCh"></div>
+ <div id="tbEnd" style="margin-top:10px"></div>`;
+ const show=()=>{
+  if(done)return;cur=mkQ();
+  const qEl=body.querySelector('#tbQ'),cEl=body.querySelector('#tbCh');
+  if(qEl)qEl.textContent=cur.q;
+  if(cEl)cEl.innerHTML=cur.ch.map(v=>`<button type="button" class="ans" data-v="${v}">${v}</button>`).join('');
+ };
+ const finish=async()=>{
+  if(done)return;done=true;stop();
+  const best=bestTables(cl),rec=pts>best;
+  if(rec)try{localStorage.setItem(kidKey('cap6:defiTables:'+cl),String(pts))}catch(e){}
+  if(rec||okN>=12){playSfx('win');burstConfetti(60)}
+  const cEl=body.querySelector('#tbCh');if(cEl)cEl.innerHTML='';
+  const endEl=body.querySelector('#tbEnd');
+  if(endEl)endEl.innerHTML=`<div class="end"><b>${rec?'🏆 Nouveau record !':'🎉 Temps écoulé !'}</b> <b>${pts} pts</b> (${okN}/${tot} justes).${!rec&&best?` Ton record (${esc(cl)}) : ${best} pts.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer (60 s)</button></div>`;
+  try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:okN,total:Math.max(1,tot),duree:60,xp:Math.min(40,okN*2),reponses:reps.slice(-20),ts:Date.now()})}catch(e){}
+ };
+ body.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.again!=null){openDefiTables();return}
+  if(done||b.dataset.v==null)return;
+  const v=Number(b.dataset.v),ok=(v===cur.a);tot++;
+  reps.push({l:cl==='CE1'?'CE1_M4':cl==='CE2'?'CE2_M3':'M2',m:'maths',ok:ok?1:0,q:cur.q,r:String(v),c:String(cur.a)});
+  if(ok){okN++;combo++;const mult=combo>=8?3:combo>=4?2:1;pts+=10*mult;b.classList.add('ok');playSfx('ok',combo);
+   const pEl=body.querySelector('#tbPts'),cbEl=body.querySelector('#tbCombo');
+   if(pEl)pEl.textContent=`⭐ ${pts} pts`;if(cbEl)cbEl.textContent=`🔥 ×${mult}`;
+   setTimeout(show,140)}
+  else{combo=0;b.classList.add('ko');playSfx('bad');
+   const cbEl=body.querySelector('#tbCombo');if(cbEl)cbEl.textContent='🔥 ×1';
+   setTimeout(show,320)}
+ });
+ tm=setInterval(()=>{left--;const tEl=body.querySelector('#tbTime');if(tEl)tEl.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
+ show();
+}
+
+/* ===== Dictée audio interactive multi-classes (synthèse vocale FR) ===== */
+const DICTEE_AUDIO_BANK={
+ CE1:[
+  'Le chat dort sur le tapis.',
+  'Awa mange une belle mangue.',
+  'Le soleil brille sur le village.',
+  'Papa lave la voiture dans la cour.',
+  'Les élèves lisent dans leur cahier.',
+  'Maman prépare du riz au marché.',
+  'Mon ami joue au ballon rouge.',
+  'La petite fille dessine une fleur.'
+ ],
+ CE2:[
+  'Les élèves rangent leurs cahiers dans le sac.',
+  'Le soleil se lève à l’est chaque matin.',
+  'Maman achète des mangues mûres au marché.',
+  'Nous chantons une belle chanson en classe.',
+  'Les chevaux courent vite dans la savane.',
+  'Koffi a terminé son devoir de français.',
+  'Il faut protéger les arbres de la forêt.',
+  'La boussole indique les quatre points cardinaux.'
+ ],
+ CM1:[
+  'Dans la cour de l’école jouent les élèves.',
+  'Aya et Mariam sont arrivées tôt ce matin.',
+  'Le soleil brillait quand soudain l’orage éclata.',
+  'Les fleurs fraîches parfument le jardin du village.',
+  'Nous finirions cet exercice avant la récréation.',
+  'Le citoyen respecte les lois et protège les biens publics.',
+  'Les grands fleuves coulent du nord vers le sud.',
+  'Elles se sont réveillées dès le lever du jour.'
+ ],
+ CM2:[
+  'La Côte d’Ivoire est devenue indépendante le sept août.',
+  'Les élèves préparent sérieusement leur examen du CEPE.',
+  'Yamoussoukro est la capitale politique de notre pays.',
+  'Les mangues que maman a achetées sont très sucrées.',
+  'Nous protégeons la forêt en évitant les feux de brousse.',
+  'Le port d’Abidjan et celui de San-Pédro exportent le cacao.',
+  'Les filles ont courageusement réussi leur dictée préparée.',
+  'Chaque citoyen participe à la paix par son travail honnête.'
+ ]
+};
+function openDicteeAudio(){
+ const cl=curClasse(),R=newRng();
+ const bank=DICTEE_AUDIO_BANK[cl]||DICTEE_AUDIO_BANK.CM2;
+ const pick=R.shuffle(bank.slice()).slice(0,5);
+ const ov=gameOverlay('dictAudView',`🎙️ Dictée audio — ${cl}`,'Écoute bien la phrase, écris-la sans faute puis vérifie ton orthographe (5 phrases).');
+ const body=ov.querySelector('.gbody');
+ let idx=0,okN=0;const t0=Date.now(),reps=[];
+ const stopVoice=()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
+ ov._stop=stopVoice;
+ const sayPhrase=(txt,rate)=>{
+  stopVoice();
+  const ss=window.speechSynthesis;
+  if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Synthèse vocale non disponible sur ce navigateur.');return}
+  const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=rate||0.92;
+  const vs=ss.getVoices?ss.getVoices():[];const fr=vs.find(v=>/^fr/i.test(v.lang));if(fr)u.voice=fr;
+  ss.speak(u);
+ };
+ const normW=w=>w.toLowerCase().replace(/[.,!?;:«»"()]/g,'').replace(/’/g,"'").trim();
+ const renderStep=()=>{
+  const phrase=pick[idx];
+  body.innerHTML=`<style>#dictAudView textarea{width:100%;min-height:76px;padding:12px;border-radius:13px;border:2px solid var(--line,#ddd);font:inherit;font-size:1.05rem;background:var(--surface,#fff);color:var(--ink,#111)}#dictAudView .diff{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:1.02rem;font-weight:700}#dictAudView .w-ok{padding:3px 8px;border-radius:8px;background:#DCFCE7;color:#065F46}#dictAudView .w-ko{padding:3px 8px;border-radius:8px;background:#FEE2E2;color:#991B1B}</style>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+   <span class="pill info">Phrase ${idx+1} / ${pick.length}</span>
+   <span class="pill good">✅ ${okN} réussie${okN>1?'s':''}</span>
+  </div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+   <button type="button" class="btn" id="daPlay">🔊 Écouter la phrase</button>
+   <button type="button" class="btn ghost" id="daSlow">🐢 Écouter lentement</button>
+  </div>
+  <textarea id="daInp" placeholder="Écris ici la phrase que tu viens d’entendre…" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="go" id="daCheck">✅ Vérifier</button></div>
+  <div id="daFb" style="margin-top:10px"></div>`;
+  body.querySelector('#daPlay').onclick=()=>sayPhrase(phrase,0.92);
+  body.querySelector('#daSlow').onclick=()=>sayPhrase(phrase,0.65);
+  const inp=body.querySelector('#daInp'),fb=body.querySelector('#daFb'),chk=body.querySelector('#daCheck');
+  setTimeout(()=>sayPhrase(phrase,0.9),250);
+  chk.onclick=async()=>{
+   const raw=(inp.value||'').trim();if(!raw){toast('Écris d’abord la phrase.');return}
+   chk.disabled=true;inp.disabled=true;stopVoice();
+   const exp=phrase.split(/\s+/),got=raw.split(/\s+/);
+   let errs=0;
+   const htmlDiff=exp.map((w,i)=>{
+    const gw=got[i]||'';
+    if(normW(gw)===normW(w))return `<span class="w-ok">${esc(w)}</span>`;
+    errs++;return `<span class="w-ko">${gw?`<s>${esc(gw)}</s> → `:''}<b>${esc(w)}</b></span>`;
+   }).join('');
+   const perfect=(errs===0&&got.length<=exp.length);
+   if(perfect){okN++;playSfx('win');burstConfetti(28)}else{playSfx('bad')}
+   reps.push({l:'ORTH',m:'fr',ok:perfect?1:0,q:'Dictée audio : '+phrase,r:raw,c:phrase});
+   const isLast=(idx+1>=pick.length);
+   fb.innerHTML=`<div class="${perfect?'end':'tip'}"><b>${perfect?'🏆 Sans faute !':`🔍 ${errs} mot${errs>1?'s':''} à corriger :`}</b><div class="diff">${htmlDiff}</div><div class="small muted">Modèle : « ${esc(phrase)} »</div><button type="button" class="go" id="daNext" style="margin-top:10px">${isLast?'🏁 Voir mon bilan':'➡️ Phrase suivante'}</button></div>`;
+   body.querySelector('#daNext').onclick=async()=>{
+    idx++;
+    if(idx<pick.length){renderStep();return}
+    const secs=Math.round((Date.now()-t0)/1000);
+    if(okN>=4){playSfx('win');burstConfetti(60)}
+    body.innerHTML=`<div class="end"><b>${okN===pick.length?'🏆 Dictée parfaite !':'🎉 Dictée terminée !'}</b> ${okN} / ${pick.length} phrases sans faute en ${secs} s.<br><button type="button" class="go" id="daAgain" style="margin-top:10px">🔁 Nouvelle dictée</button></div>`;
+    body.querySelector('#daAgain').onclick=openDicteeAudio;
+    try{await Store.put('entrainements',today()+'-dictee-'+Date.now().toString(36),{date:today(),lecon:'DICTEE_AUDIO',score:okN,total:pick.length,duree:secs,xp:okN*5,reponses:reps,ts:Date.now()})}catch(e){}
+   };
+  };
+ };
+ renderStep();
+}
 
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
 function gameOverlay(id,title,intro){const old=document.getElementById(id);if(old){try{old._stop&&old._stop()}catch(e){}old.remove()}const ov=document.createElement('div');ov.id=id;ov.className='gameOv';
@@ -5473,6 +5664,8 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer le plus de verbes possible',openGameConjSprint,'Verbes'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_fr/f_classe.jpg','🔗 Jeu des paires',`5 séries d’associations adaptées au ${curClasse()}`,openGamePaires,curClasse()),
+  coverCard('./images_maths/m_pieces.jpg','✖️ Défi Tables (60 s)',`Tables adaptées au ${curClasse()} · Combos ×3${bestTables(curClasse())?` · Record : ${bestTables(curClasse())} pts`:''}`,openDefiTables,'Tables'),
+  coverCard('./images_fr/f_biblio.jpg','🎙️ Dictée audio Zézé',`5 phrases lues à voix haute (${curClasse()}) · Correction mot à mot`,openDicteeAudio,'Audio'),
   coverCard('./images_hg/g_abidjan.jpg','🗺️ Jeu des villes','Repère les villes sur la carte de CI',openGameVilles,'Villes'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
   coverCard('./worlds/savane.jpg','🎲 Jeu de l’oie','Aventure sur le plateau de révision',()=>openOie(),'Plateau')
@@ -6777,11 +6970,11 @@ function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths'
 function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const byL={};ans.forEach(r=>{(byL[r.l]=byL[r.l]||[]).push(r)});Object.entries(byL).forEach(([l,rs])=>{const last=rs.slice(-3);if(last.length===3&&last.every(r=>r.ok<1)&&LBY[l])out.push(['⚠️',`3 erreurs de suite sur « ${LBY[l].t} ».`,'Proposez-lui de relire la fiche de la leçon puis de faire le parcours de remise à niveau.'])});
  const mon=weekMon(today()),pmon=srAddDays(mon,-7);const inW=(d,m)=>d>=m&&d<=srAddDays(m,6);const dur=m=>{const js=S.jours.filter(j=>j.fini&&inW(j.date,m)&&j.duree);return js.length?js.reduce((a,j)=>a+j.duree,0)/js.length:null};
- const d1=dur(mon),d0=dur(pmon);if(d1!=null&&d0!=null&&d1<d0*0.6)out.push(['⏱️','Les séances sont nettement plus courtes cette semaine.',`Environ ${Math.round(d1/60)} min contre ${Math.round(d0/60)} min la semaine dernière : vérifiez qu’elle prend le temps de lire les questions.`]);
+ const d1=dur(mon),d0=dur(pmon);if(d1!=null&&d0!=null&&d1<d0*0.6)out.push(['⏱️','Les séances sont nettement plus courtes cette semaine.',`Environ ${Math.round(d1/60)} min contre ${Math.round(d0/60)} min la semaine dernière : vérifiez ${gForm('qu’il','qu’elle','qu’il/elle')} prend le temps de lire les questions.`]);
  let miss=0;const d=pYmd(today());d.setDate(d.getDate()-1);for(let k=0;k<10;k++){const ds=ymd(d),wd=d.getDay();if(wd!==0&&wd!==6){if(st.done.has(ds))break;miss++}d.setDate(d.getDate()-1)}if(miss>=2)out.push(['📅',`Aucune séance depuis ${miss} jours d’école.`,'Un petit mot d’encouragement dans l’espace parent peut l’aider à reprendre.']);
- let srN=0;try{srN=srDue().length}catch(e){}if(srN>=10)out.push(['🔁',`${srN} erreurs attendent d’être revues.`,'Encouragez-la à utiliser le bouton « Revoir mes erreurs » sur la page du jour.']);
+ let srN=0;try{srN=srDue().length}catch(e){}if(srN>=10)out.push(['🔁',`${srN} erreurs attendent d’être revues.`,`Encouragez-${gForm('le','la','le/la')} à utiliser le bouton « Revoir mes erreurs » sur la page du jour.`]);
  const subj={};ans.filter(r=>inW(r.date,mon)).forEach(r=>{const g=SEC_OF(r.m);const c=subj[g]=subj[g]||{n:0,s:0};c.n++;c.s+=r.ok});const subjP={};ans.filter(r=>inW(r.date,pmon)).forEach(r=>{const g=SEC_OF(r.m);const c=subjP[g]=subjP[g]||{n:0,s:0};c.n++;c.s+=r.ok});
- Object.keys(subj).forEach(g=>{const a=subj[g],b=subjP[g];if(a.n>=8&&b&&b.n>=8){const pa=a.s/a.n,pb=b.s/b.n;if(pa<pb-.15)out.push(['📉',`Baisse en ${g} cette semaine : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} %.`,'Regardez ensemble ses dernières erreurs dans le bilan imprimable.']);else if(pa>pb+.15)out.push(['📈',`Progrès en ${g} : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} % la semaine dernière.`,'Pensez à la féliciter !'])}});
+ Object.keys(subj).forEach(g=>{const a=subj[g],b=subjP[g];if(a.n>=8&&b&&b.n>=8){const pa=a.s/a.n,pb=b.s/b.n;if(pa<pb-.15)out.push(['📉',`Baisse en ${g} cette semaine : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} %.`,'Regardez ensemble ses dernières erreurs dans le bilan imprimable.']);else if(pa>pb+.15)out.push(['📈',`Progrès en ${g} : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} % la semaine dernière.`,`Pensez à ${gForm('le','la','le/la')} féliciter !`])}});
  return out.slice(0,6)}
 function alertsCard(){const al=parentAlerts();return h('section',{class:'card'},h('h3',null,'Alertes'),al.length?h('div',{class:'list'},al.map(([e,t,c])=>h('div',{class:'li'},h('p',{style:'margin:0;display:flex;gap:8px'},h('span',null,e),h('b',null,t)),h('p',{class:'small muted',style:'margin:2px 0 0 26px'},c)))):h('p',{class:'small'},'Rien à signaler : tout va bien en ce moment. 👍'))}
 
@@ -13250,9 +13443,10 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',null,`🏅 ${rankTitle(st.lvl)} · Niv. ${st.lvl}`),
     h('span',{class:'num','aria-label':`${lvlHave} étoiles sur ${lvlSpan} pour le niveau ${st.lvl+1}`},`${lvlHave}/${lvlSpan} ⭐`)),
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
-  h('div',{class:'row',style:'position:relative;z-index:1'},
+  h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
     :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':'C’est parti ! (~13 min)'),
+   (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})(),
    h('button',{class:'btn orange hero-cta',onclick:()=>{playSfx('tap');S.todayTab='jeux';render()}},'🎮 Jouer & Duel')));
  wrap.append(hero);
  const revCount=(()=>{try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}})();
