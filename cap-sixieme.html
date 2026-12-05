@@ -497,6 +497,9 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .quest-row{display:flex;flex-direction:column;gap:8px}
 .quest{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
 .quest.done{background:var(--good-soft);border-color:var(--good)}
+.q-dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);display:inline-grid;place-items:center;box-sizing:border-box}
+.q-dot.on{background:var(--good);border-color:var(--good)}
+.q-dot.on::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 .chest-glow{font-family:var(--f-display);font-weight:800}
 .arcade-grid{display:grid;grid-template-columns:1fr;gap:10px}
 @media (min-width:600px){.arcade-grid{grid-template-columns:1fr 1fr}}
@@ -3596,7 +3599,7 @@ function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');co
  if(st.cur<3)conseils.push('Viser une séance courte chaque jour d’école : la régularité compte plus que la durée.');else conseils.push(`Bravo pour la régularité : série de ${st.cur} jour${st.cur>1?'s':''}.`);
  if(!cb.length)conseils.push('Faire un CEPE blanc chronométré pour s’habituer au temps de l’examen.');
  return `<div class="bil"><h1>Bilan ${deN(nom)}</h1><p class="sub">Cap Sixième · CM2 · ${dateTxt}</p>
- <h2>Régularité</h2><table>${row('Série actuelle',st.cur+' jour'+(st.cur>1?'s':''))}${row('Meilleure série',st.best+' jour'+(st.best>1?'s':''))}${row('Séances terminées',st.sessions)}${row('Entraînements',st.entr)}${row('Niveau',st.lvl+' ('+st.xp+' XP)')}</table>
+ <h2>Régularité</h2><table>${row('Série actuelle',st.cur+' jour'+(st.cur>1?'s':''))}${row('Meilleure série',st.best+' jour'+(st.best>1?'s':''))}${row('Séances terminées',st.sessions)}${row('Entraînements',st.entr)}${row('Niveau',st.lvl+' ('+st.xp+' étoiles gagnées)')}</table>
  <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
  ${notes.length||cb.length?`<h2>Notes d’examen blanc</h2><table>${notes.map(x=>row(x.t,nf(x.l.note)+'/20 (record '+nf(x.l.best)+'/20)')).join('')}${cb.map(x=>row('CEPE blanc · '+esc(x.t),nf(x.l.note)+'/20')).join('')}</table>`:''}
  <h2>Points forts</h2>${forts.length?'<ul>'+forts.map(x=>`<li>${esc(x.t)} — ${x.a} %</li>`).join('')+'</ul>':'<p>Pas encore assez de réponses.</p>'}
@@ -4035,26 +4038,40 @@ const GAME_DATES=[[1470,'Les navigateurs portugais longent la côte ivoirienne',
 function gamePool(){const P=plan(today());const ids=new Set(seen(HG,P.hg).map(l=>l.id));return GAME_DATES.filter(d=>ids.has(d[2]))}
 function bestGame(){try{return JSON.parse(localStorage.getItem(kidKey('cap6:jeuDates'))||'null')}catch(e){return null}}
 function openGameDates(){const pool=gamePool();if(pool.length<4){toast('Le jeu s’ouvrira quand tu auras étudié au moins 4 dates en histoire.');return}
- const R=newRng();const pick=R.shuffle(pool.slice()).slice(0,Math.min(6,pool.length)).sort((a,b)=>a[0]-b[0]);const evs=R.shuffle(pick.slice());
- const ov=gameOverlay('gameView','📅 Jeu des dates — Chronologie CI','Touche une date, puis l’événement historique qui lui correspond. Va le plus vite possible sans erreur !');
+ const R=newRng();const TOTAL_SERIES=5,PER=Math.min(6,pool.length);
+ let deck=R.shuffle(pool.slice());
+ const drawSeries=()=>{const out=[],used=new Set();while(out.length<PER){if(!deck.length)deck=R.shuffle(pool.slice());const idx=deck.findIndex(d=>!used.has(d[0]));if(idx<0){deck=R.shuffle(pool.slice());continue}const [item]=deck.splice(idx,1);used.add(item[0]);out.push(item)}return out.sort((a,b)=>a[0]-b[0])};
+ const ov=gameOverlay('gameView','📅 Jeu des dates — Chronologie CI','Enchaîne 5 séries de dates ! Touche une année, puis l’événement historique qui lui correspond.');
  const body=ov.querySelector('.gbody');
- let sel=null,found=0,errs=0;const t0=Date.now();const errByYear={};
- body.innerHTML=`<style>#gameView .cols{display:grid;grid-template-columns:112px 1fr;gap:10px}#gameView .col{display:flex;flex-direction:column;gap:8px}#gameView .it{border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);border-radius:13px;padding:10px 12px;text-align:left;min-height:48px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.09)}#gameView .it.y{text-align:center;font-size:1.12rem;background:linear-gradient(180deg,#FEF9E7,#FDE68A);border-color:#D97706;color:#78350F;box-shadow:0 4px 0 #B45309}#gameView .it.sel{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;transform:scale(1.03)}#gameView .it.ok{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;opacity:.72;box-shadow:none}#gameView .it.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>
- <div class="zg-scene" style="height:126px;background-image:url('./images_hg/h_houphouet.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
-  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🏛️ CHRONOLOGIE DE CÔTE D’IVOIRE · ${pool.length} DATES AU PROGRAMME</div><div style="font-size:.98rem;font-weight:900">Associe chaque année à son événement</div></div>
-  <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)">0 / ${pick.length}</span>
- </div>
- <div class="zg-stage"><div class="cols"><div class="col">${pick.map(d=>`<button class="it y" data-y="${d[0]}">${d[0]}</button>`).join('')}</div><div class="col">${evs.map(d=>`<button class="it" data-e="${d[0]}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
- const finish=async()=>{const secs=Math.round((Date.now()-t0)/1000);const best=bestGame();const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);if(rec)try{localStorage.setItem(kidKey('cap6:jeuDates'),JSON.stringify({secs,errs}))}catch(e){}
+ let serie=0,sel=null,found=0,errs=0,serieErrs=0,pick=[];const t0=Date.now();const allReps=[];let errByYear={};
+ const renderSerie=()=>{
+  serie++;sel=null;found=0;serieErrs=0;errByYear={};
+  pick=drawSeries();const evs=R.shuffle(pick.slice());
+  body.innerHTML=`<style>#gameView .cols{display:grid;grid-template-columns:112px 1fr;gap:10px}#gameView .col{display:flex;flex-direction:column;gap:8px}#gameView .it{border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);border-radius:13px;padding:10px 12px;text-align:left;min-height:48px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.09)}#gameView .it.y{text-align:center;font-size:1.12rem;background:linear-gradient(180deg,#FEF9E7,#FDE68A);border-color:#D97706;color:#78350F;box-shadow:0 4px 0 #B45309}#gameView .it.sel{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;transform:scale(1.03)}#gameView .it.ok{border-color:#0D7A4D;background:#DCFCE7;color:#065F46;opacity:.72;box-shadow:none}#gameView .it.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>
+  <div class="zg-scene" style="height:126px;background-image:url('./images_hg/h_houphouet.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
+   <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🏛️ CHRONOLOGIE CI · SÉRIE ${serie} / ${TOTAL_SERIES}</div><div style="font-size:.98rem;font-weight:900">Associe chaque année à son événement</div></div>
+   <span class="prog" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)">0 / ${pick.length}</span>
+  </div>
+  <div class="zg-stage"><div class="cols"><div class="col">${pick.map(d=>`<button class="it y" data-y="${d[0]}">${d[0]}</button>`).join('')}</div><div class="col">${evs.map(d=>`<button class="it" data-e="${d[0]}">${esc(d[1])}</button>`).join('')}</div></div><div class="endBox"></div></div>`;
+ };
+ const finishSerie=async()=>{
+  pick.forEach(d=>allReps.push({l:d[2],m:d[2].startsWith('G')?'geo':'histoire',ok:errByYear[d[0]]?0:1,q:'En quelle année : '+d[1]+' ?',r:errByYear[d[0]]?'erreur au jeu':String(d[0]),c:String(d[0])}));
+  if(serie<TOTAL_SERIES){
+   if(serieErrs===0){playSfx('win');burstConfetti(28)}
+   body.querySelector('.endBox').innerHTML=`<div class="end"><b>${serieErrs===0?'⭐ Série parfaite !':'✅ Série '+serie+'/'+TOTAL_SERIES+' terminée !'}</b> ${pick.length} dates associées (${serieErrs} erreur${serieErrs>1?'s':''}).<br><button class="go" data-next style="margin-top:10px">➡️ Série suivante (${serie+1}/${TOTAL_SERIES})</button></div>`;
+   return;
+  }
+  const secs=Math.round((Date.now()-t0)/1000);const best=bestGame();const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);if(rec)try{localStorage.setItem(kidKey('cap6:jeuDates'),JSON.stringify({secs,errs}))}catch(e){}
   if(errs===0||rec){playSfx('win');burstConfetti(60)}
-  body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'🏆 Parfait !':'🎉 Bravo, c’est fini !'}</b> ${pick.length} dates en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer</button></div>`;
-  const reps=pick.map(d=>({l:d[2],m:d[2].startsWith('G')?'geo':'histoire',ok:errByYear[d[0]]?0:1,q:'En quelle année : '+d[1]+' ?',r:errByYear[d[0]]?'erreur au jeu':String(d[0]),c:String(d[0])}));
-  const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-jeu-'+Date.now().toString(36),{date:today(),lecon:'JEU_DATES',score,total:reps.length,duree:secs,xp:score*3,reponses:reps,ts:Date.now()})}catch(e){}};
- body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.again!=null){openGameDates();return}if(b.classList.contains('ok'))return;
+  body.querySelector('.endBox').innerHTML=`<div class="end"><b>${errs===0?'🏆 Parfait sur les 5 séries !':'🎉 Bravo, 5 séries terminées !'}</b> ${allReps.length} dates en ${secs} secondes, ${errs} erreur${errs>1?'s':''}.${rec?' <b>Nouveau record !</b>':best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer 5 séries</button></div>`;
+  const score=allReps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-jeu-'+Date.now().toString(36),{date:today(),lecon:'JEU_DATES',score,total:allReps.length,duree:secs,xp:score*3,reponses:allReps,ts:Date.now()})}catch(e){}
+ };
+ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.again!=null){openGameDates();return}if(b.dataset.next!=null){renderSerie();return}if(b.classList.contains('ok'))return;
   if(b.dataset.y){body.querySelectorAll('.it.y').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b.dataset.y;playSfx('tap');return}
   if(b.dataset.e){if(!sel){toast('Touche d’abord une date.');return}const yb=body.querySelector(`.it.y[data-y="${sel}"]`);
-   if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;playSfx('ok',found);const pg=body.querySelector('.prog');if(pg)pg.textContent=`${found} / ${pick.length}`;if(found===pick.length)finish()}
-   else{errs++;errByYear[sel]=1;playSfx('bad');b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}})}
+   if(b.dataset.e===sel){b.classList.add('ok');yb.classList.remove('sel');yb.classList.add('ok');sel=null;found++;playSfx('ok',found);const pg=body.querySelector('.prog');if(pg)pg.textContent=`${found} / ${pick.length}`;if(found===pick.length)finishSerie()}
+   else{errs++;serieErrs++;errByYear[sel]=1;playSfx('bad');b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}});
+ renderSerie()}
 function gameCard(){const n=gamePool().length;const best=bestGame();return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Jeu des dates'),h('p',{class:'small muted'},n>=4?`Associe les dates d’histoire à leurs événements, le plus vite possible.${best?` Ton record : ${best.secs} s, ${best.errs} erreur${best.errs>1?'s':''}.`:''}`:'Il s’ouvrira quand tu auras étudié au moins 4 dates en histoire.')),n>=4?h('button',{class:'btn ghost',onclick:openGameDates},'Jouer'):null))}
 
 /* ===== Jeux : villes sur la carte, course de calcul ===== */
@@ -4236,20 +4253,17 @@ async function claimDailyChest(){const q=questsState();if(!q.allDone||q.chest)re
  playSfx('good');floatPop('+50 ⭐');
  try{await Store.put('entrainements',today()+'-coffre-'+Date.now().toString(36),{date:today(),lecon:'COFFRE_JOUR',score:1,total:1,duree:0,xp:50,reponses:[],ts:Date.now()});toast('+50 étoiles ajoutées à ta cagnotte.')}catch(e){toast('Récompense reçue.')}
  render()}
-function questsCard(){const q=questsState();const w=weekStats(weekMon(today()));const lg=ligueDe(w);
+function questsCard(){const q=questsState();
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🎯 Défis du jour'),
    h('span',{class:'pill '+(q.allDone?'good':'warn')+' num'},`${q.doneCount}/3`)),
   h('div',{class:'quest-row'},q.list.map(it=>h('div',{class:'quest'+(it.done?' done':'')},
-   h('span',{style:'font-weight:700;font-size:.94rem'},(it.done?'✅ ':'⬜ ')+it.t),
+   h('span',{style:'font-weight:700;font-size:.94rem;display:inline-flex;align-items:center;gap:8px'},h('span',{class:'q-dot'+(it.done?' on':''),'aria-hidden':'true'}),h('span',{class:'sr-only'},it.done?'Fait : ':'À faire : '),it.t),
    h('span',{class:'pill '+(it.done?'good':'neutral')+' num'},it.prog)))),
   q.chest?h('div',{class:'fb good'},h('strong',null,'Récompense du jour reçue : +50 ⭐'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
    :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},'⭐ Recevoir ma récompense (+50 ⭐)')
-   :h('p',{class:'small muted'},'Réussis les 3 défis du jour pour gagner +50 ⭐.'),
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--line)'},
-   h('span',{class:'small'},h('b',null,`${lg.cur.ico} ${lg.cur.nom}`),` · ${w.xp} ⭐ cette semaine`,lg.nxt?` (${Math.max(0,lg.nxt.min-w.xp)} ⭐ avant ${lg.nxt.ico})`:''),
-   h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');go('badges')}},'Ligue')))}
+   :h('p',{class:'small muted'},'Réussis les 3 défis du jour pour gagner +50 ⭐.'))}
 function arcadePool(theme){const R=newRng();const fIds=new Set(FR.map(l=>l.id));
  const mPools=[...MATHS.map(l=>l.id),'PP','AP','NUM'];
  const ePools=[...SCI,...HG,...EDHC];
@@ -13039,21 +13053,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    wrap.append(h('section',{class:'card',style:'border:2px solid var(--orange)'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'🏅 Défi du samedi : Mini-CEPE !'),done?h('span',{class:'pill good'},`Fait · ${nf(Math.round(done.score/done.total*40)/2)}/20`):h('span',{class:'pill warn'},'Optionnel')),
     h('p',{class:'small muted'},`Un mini-examen complet de 30 min quand tu es ${gForm('prêt','prête','prêt(e)')}.`),
     h('div',{class:'row'},h('button',{class:'btn orange',onclick:startCepeComplet},ico('medal'),done?'Refaire le mini-CEPE':'Lancer le mini-CEPE'),h('button',{class:'btn ghost small',onclick:()=>{S.todayTab='cepe';render()}},'Voir les examens'))))}
-  const kidTiles=[
-   ['🃏','Flashcards','45 cartes 3D à retourner',`--kc:var(--good);--kb:var(--good-soft)`,'45 cartes',()=>{playSfx('tap');openFlashcards()}],
-   ['🗺️','Aventure Zézé',`Épisode ${Math.min(FEUILLETON.ep.length,(st.sessions||0)+1)} & album CI`,`--kc:var(--orange);--kb:var(--orange-soft)`,advNew>0?'+'+advNew:'Histoire',()=>{playSfx('tap');S.episode=null;S.todayTab='aventure';render()}],
-   ['🎮','Jeux & Mots','Calcul chrono, Pendu, Duel 2J',`--kc:var(--green);--kb:var(--surface-2)`,'Jeux',()=>{playSfx('tap');S.todayTab='jeux';render()}],
-   ['🧪','Ateliers','Tables, boussole, planètes, récitation',`--kc:var(--sky);--kb:var(--sky-soft)`,'S’entraîner',()=>{playSfx('tap');S.todayTab='entrainer';S.trainSec='ateliers';render()}]
-  ];
-  wrap.append(h('section',{class:'card',style:'padding:14px 16px;gap:10px'},
-   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-    h('h3',null,'🎯 Choisis ton aventure'),
-    h('span',{class:'pill info'},prevClasse()?`${curCl} + ${prevClasse()}`:curCl)),
-   h('div',{class:'kid-grid'},kidTiles.map(([em,tit,sub,stVar,bg,fn])=>h('button',{class:'kid-tile',style:stVar,onclick:fn},
-    h('span',{class:'kid-ico','aria-hidden':'true'},em),
-    h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub)),
-    bg?h('span',{class:'kid-badge'},bg):null)))));
-  addSafe(pbJourCard,passerelleCard,questsCard,journalCardMaybe);
+  addSafe(passerelleCard,pbJourCard,questsCard,journalCardMaybe);
   const moreBox=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:8px'});
   addTo(moreBox,defiCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
@@ -13513,7 +13513,7 @@ function masteryList(st,list){const rows=list.filter(l=>st.by[l.id]).map(l=>{con
 function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&(pYmd(today())-pYmd(j.date))/864e5<14);const avg=last14.length?last14.reduce((s,j)=>s+j.score/j.total,0)/last14.length:null;
  const wrap=h('div',{class:'wrap'},h('h1',null,'Ma progression'));
  wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite (14 jours)')));
- wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp} / ${st.lvlTo} points`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${st.lvlTo-st.xp} points pour le niveau ${st.lvl+1}. Une séance rapporte environ 100 points.`)));
+ wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp} / ${st.lvlTo} ⭐`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${st.lvlTo-st.xp} ⭐ pour le niveau ${st.lvl+1}. Une séance rapporte environ 100 ⭐.`)));
  if(isCepeCl()){wrap.append(coachCepeCard());wrap.append(childCepe())}
  if(st.sessions>0){wrap.append(h('section',{class:'card'},h('h3',null,'Mes 14 derniers jours'),scoreChart(14)));
  wrap.append(h('section',{class:'card'},h('h3',null,'Mon calendrier'),heatmap()))}
