@@ -1971,8 +1971,8 @@ function renderMental(Q,q,card){const done=Q.res.length>Q.i;if(S.mtimer){clearIn
  const inp=h('input',{id:'mentIn',type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Ta réponse'});
  const go1=()=>{const v=inp.value.trim();if(!v)return;ans.push(v);
   if(ans.length>=8){clearInterval(S.mtimer);S.mtimer=null;const secs=Math.round((Date.now()-Q[t0k])/1000);Q['ms'+Q.i]=secs;const good=q.items.filter((x,j)=>isRight(x,ans[j])).length;
-   const wrong=q.items.filter((x,j)=>!isRight(x,ans[j])).map(x=>x.p.replace(' = ?','').replace('?','…')+' = '+x.at);
-   Q.res.push({l:'CMT',m:'maths',mental:1,ok:Math.round(good/8*100)/100,q:'Défi calcul mental (8 calculs)',r:`${good}/8 en ${secs} s`,c:wrong.join(' ; ').slice(0,170)});Q.locked=true}
+   const wrong=q.items.filter((x,j)=>!isRight(x,ans[j])).map(x=>{const pp=String(x.p).replace(/^Complète\s*:\s*/,'');return / = \?\s*$/.test(pp)?pp.replace(/ = \?\s*$/,'')+' = '+x.at:pp.replace('?',String(x.at)).replace('…',String(x.at))});
+   Q.res.push({l:'CMT',m:'maths',mental:1,ok:Math.round(good/8*100)/100,q:'Défi calcul mental (8 calculs)',r:`${good}/8 en ${secs} s`,c:wrong.join(' · ').slice(0,240)});Q.locked=true}
   saveDraft();render()};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go1()});
  card.append(h('div',{class:'row',style:'justify-content:space-between'},h('span',{class:'eyebrow'},`Calcul ${k+1} / 8`),clock),h('p',{style:'font:800 2rem var(--f-display);margin:6px 0'},it.p),
@@ -7156,7 +7156,7 @@ const AV_SHOP=[
  {id:'zz_echarpe',type:'zeze',em:'🧣',sw:'#F77F00',lab:'Écharpe ivoirienne (Zézé)',desc:'Écharpe orange-blanc-vert pour Zézé',prix:220},
  {id:'zz_cape',type:'zeze',em:'🦸',sw:'#DC2626',lab:'Cape de super-héros (Zézé)',desc:'Cape héroïque pour Zézé',prix:300},
  {id:'zz_couronne',type:'zeze',em:'👑',sw:'#D9A714',lab:'Couronne d’or (Zézé)',desc:'Couronne royale pour Zézé',prix:450},
- {id:'rm_plante',type:'room',em:'🪴',sw:'#16A34A',lab:'Plante tropicale (Maison)',desc:'Décore le coin d’étude de Zézé',prix:120},
+ {id:'rm_plante',type:'room',em:'🪴',sw:'#16A34A',lab:'Plante tropicale (Maison)',desc:'Décore le coin d’étude de Zézé',prix:50},
  {id:'rm_globe',type:'room',em:'🌍',sw:'#1C76AE',lab:'Globe terrestre (Maison)',desc:'Pour réviser la géographie chez Zézé',prix:180},
  {id:'rm_balafon',type:'room',em:'🎶',sw:'#B45309',lab:'Balafon sénoufo (Maison)',desc:'Instrument traditionnel dans la chambre',prix:220},
  {id:'rm_coupe',type:'room',em:'🏆',sw:'#D9A714',lab:'Coupe dorée du CEPE (Maison)',desc:'Brille sur le bureau de Zézé',prix:280}
@@ -8758,9 +8758,7 @@ function startPasserelle(cid,subjFilter,lessonId){
 function passerelleCard(){
  const cid=curClasse(),info=CLASSES_NIVEAUX.find(x=>x.id===cid);
  if(!info)return null;
- const mkSubjs=lvl=>lvl==='CE2'
-  ?[['maths','🔢 Maths CE2'],['fr','📖 Français CE2'],['sci','🔬 Sciences CE2'],['hg','🗺️ H-Géo CE2'],['edhc','🤝 EDHC CE2']]
-  :[['maths',`🔢 Maths ${lvl}`],['fr',`📖 Français ${lvl}`],['sci',`🔬 Sciences ${lvl}`],['hg',`🗺️ H-Géo ${lvl}`],['edhc',`🤝 EDHC ${lvl}`]];
+ const mkSubjs=lvl=>{const sx=lvl===curClasse()?'':' '+lvl;return [['maths','🔢 Maths'+sx],['fr','📖 Français'+sx],['sci','🔬 Sciences'+sx],['hg','🗺️ Histoire-géo'+sx],['edhc','🤝 EDHC'+sx]]};
  const mkRevBox=(prevId)=>{
   const L=classLessons(prevId);if(!L.length)return null;
   const rx=prevId==='CE1'?/^CE1 · /:prevId==='CE2'?/^CE2 · /:/^CM1 · /;
@@ -8804,7 +8802,7 @@ function passerelleCard(){
     h('span',{class:'pill good'},OPEN.length<L.length?`${OPEN.length} leçons vues en classe`:`${L.length} leçons`)),
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`)),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`)),
    h('details',{style:'margin-top:6px'},h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},'🎯 Choisir une matière'),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},mkSubjs(cid).map(([k,lab])=>
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid,k)}},lab)))),
    det);
@@ -13405,7 +13403,7 @@ function routeCard(){const st=stats(),m=maitrises(st),k=routeIdx(m),nx=ROUTE6[k+
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🗺️ Ma route vers la 6e'),h('span',{class:'pill info'},`Étape ${k+1}/${ROUTE6.length}`)),
   h('p',{class:'small muted'},nx?`Tu es à ${ROUTE6[k].n}. Prochaine étape : ${nx.n}, dans ${nx.need-m} leçon${nx.need-m>1?'s':''} maîtrisée${nx.need-m>1?'s':''}.`:'Bravo ! Tu es arrivé à Yamoussoukro : tu es prêt pour la 6e !'),
   h('div',{class:'xp-bar',style:'background:var(--surface-2)'},h('i',{style:`width:${Math.max(4,pct)}%`})),map,info,
-  h('p',{class:'small muted',style:'margin-top:6px'},`${m} leçon${m>1?'s':''} maîtrisée${m>1?'s':''}. Une leçon est maîtrisée quand tu réussis au moins 70 % de ses questions (3 questions au minimum). Touche une ville pour la découvrir.`))}
+  h('p',{class:'small muted',style:'margin-top:6px'},`${m} leçon${m>1?'s':''} maîtrisée${m>1?'s':''}. Une leçon est maîtrisée quand tu réussis bien ses questions. Touche une ville pour la découvrir.`))}
 const ALBUM=[
  {f:'Héros',e:'👑',n:'Aniaba',t:'Jeune prince d’Assinie emmené en France en 1687 et reçu à la cour du roi Louis XIV.'},
  {f:'Héros',e:'⚔️',n:'Samory Touré',t:'Grand chef qui résista longtemps à la conquête française ; il fut arrêté en 1898.'},
@@ -13758,7 +13756,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
   wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
  }else if(tab==='aventure'){
-  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,saisonCard,feuilletonCard,routeCard,()=>foldBox('albums','🃏 Mes albums de cartes','les trésors et les cartes de Côte d’Ivoire',[collectorCard,albumCard]));
+  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','🗺️ Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,collectorCard,albumCard]));
  }else if(tab==='jeux'){
   {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
    addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(routePlateauCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
@@ -13882,6 +13880,11 @@ function typeHint(q){const t=stripHtml(String(q.p||'')).toLowerCase();
  if(/convertis|= ___ ?(k?m|c?m|k?g|c?l|dl)/.test(t))return 'Rappel : 1 km = 1 000 m ; 1 m = 100 cm ; 1 kg = 1 000 g ; 1 L = 100 cL.';
  if(/aiguille|horloge|quelle heure|combien de temps|durée/.test(t))return 'Rappel : 1 h = 60 min. Avance d’abord jusqu’à l’heure pile, puis ajoute le reste.';
  if(/périmètre/.test(t))return 'Le périmètre, c’est le tour de la figure : additionne tous ses côtés.';
+ if(/hauteur/.test(t))return 'Une hauteur part d’un sommet et tombe en faisant un angle droit sur le côté d’en face.';
+ if(/diagonale/.test(t))return 'Une diagonale relie deux sommets qui ne sont pas côte à côte.';
+ if(/symétrie/.test(t))return 'Plie la figure dans ta tête : les deux moitiés doivent se poser exactement l’une sur l’autre.';
+ if(/\baire\b/.test(t))return 'L’aire, c’est la surface à l’intérieur de la figure, pas son tour.';
+ if(/angle/.test(t))return 'Compare avec le coin d’une feuille, qui est un angle droit : plus fermé, l’angle est aigu ; plus ouvert, il est obtus.';
  if(/double|moitié/.test(t))return 'Le double, c’est × 2 ; la moitié, c’est ÷ 2.';
  if(/reste|partage|chacun/.test(t))return 'Pense à la table de multiplication : quel nombre, fois le diviseur, s’approche le plus sans dépasser ?';
  return null}
