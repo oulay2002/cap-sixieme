@@ -3177,7 +3177,7 @@ function hgPicFor(q){if(!q||(q.type!=='qcm'&&!((q.m==='maths'||q.m==='histoire'|
  const low=s=>stripHtml(String(s)).toLowerCase();const p=low(q.p),ans=low(q.at||q.a);
  const allow=i=>(q.m==='sciences'||q.m==='edhc'||q.m==='maths')?true:q.m==='geo'?!/^h_/.test(i.f||''):(!/^g_/.test(i.f||'')||i.f==='g_abidjan');
  const chs=(q.ch||[]).map(low);let im=null;const ms=LIST.filter(i=>allow(i)&&i.k.test(p));
- const capOk=i=>!(ans.length>2&&low(i.c||'').includes(ans));if(ms.length){if(ms.some(i=>!i.f))return '';im=ms.find(i=>i.f&&!i.x.test(ans)&&capOk(i));if(!im)return ''}
+ const ansC=ans.replace(/^(l[’']|le |la |les |un |une |des |du |de la |d[’'])/,'').trim();const capOk=i=>!(ansC.length>2&&low(i.c||'').includes(ansC));if(ms.length){if(ms.some(i=>!i.f))return '';im=ms.find(i=>i.f&&!i.x.test(ans)&&capOk(i));if(!im)return ''}
  else{const ds=LIST.filter(i=>i.f&&i.d&&i.d.includes(q.l)&&!chs.some(c=>i.x.test(c))&&!i.x.test(ans)&&capOk(i));if(ds.length)im=ds[hashStr(p)%ds.length]}
  if(!im)return '';
  const media=im.f==='flag'?FLAG_SVG:`<img src="${im.s||(({sciences:'images_sci/s_',edhc:'images_edhc/e_'})[q.m]||'images_hg/')+im.f+'.jpg'}" alt="${esc(im.c)}" loading="lazy" style="display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.18)">`;
@@ -3678,7 +3678,7 @@ function cepeLevel(){const notes=[];const x=lastCepeOf('CEPEX');if(x)notes.push(
 function goalCard(){const t=pYmd(today()),c=pYmd(cepeDate());const days=Math.round((c-t)/864e5);if(isNaN(days)||days<0)return null;
  const obj=cepeObj(),lv=cepeLevel();const pct=lv?Math.min(100,Math.round(lv.n/obj*100)):0;
  const weeks=weeksLeft().weeks;
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Objectif CEPE'),h('span',{class:'pill info num'},days===0?'C’est aujourd’hui !':`J-${days}`)),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Objectif CEPE'),h('span',{class:'pill info num'},days===0?'C’est aujourd’hui !':`J − ${days}`)),
   h('p',{class:'small'},days===0?`Bonne chance, ${gForm('tu es prêt','tu es prête','tu vas y arriver')} !`:`Encore ${days} jour${days>1?'s':''} (environ ${weeks} semaine${weeks>1?'s':''}) avant le CEPE, le ${c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`),
   h('p',{class:'small'},h('b',null,`Ton objectif : ${nf(obj)}/20`),lv?` · ton niveau actuel : ${nf(Math.round(lv.n*10)/10)}/20 (${lv.src})`:' · passe un mini-CEPE complet ou un CEPE blanc pour mesurer ton niveau.'),
   lv?h('div',{style:'height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:6px 0'},h('div',{style:`height:100%;width:${pct}%;background:${lv.n>=obj?'var(--good)':'var(--orange)'};border-radius:99px`})):null,
@@ -8814,7 +8814,7 @@ function passerelleCard(){
  }
  return h('section',{class:'card',style:'border:2px solid var(--sky)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,`🎓 Parcours Passerelle ${info.lab}`),
+   h('h3',null,`🎓 Parcours Passerelle ${String(info.lab).replace(/s*(Passerelle)/,'')}`),
    h('span',{class:'pill info'},info.badge)),
   h('p',{class:'small muted'},info.desc),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
@@ -13683,7 +13683,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('span',{class:'hero-cam','aria-hidden':'true'},'📷')),
    h('div',{style:'flex:1 1 160px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px'},
     h('h1',null,doneToday?(doneToday.score/doneToday.total>=.7?`Super ${prenom()} ! 🎉`:`Bravo ${prenom()}, séance faite !`):`Salut ${prenom()} !`),
-    h('p',{style:'margin:-4px 0 0;font-size:.88rem;font-weight:600;color:rgba(255,255,255,.9)'},(s=>s.charAt(0).toUpperCase()+s.slice(1))(longDate(ds))+` · semaine ${P.week}`),
+    h('p',{style:'margin:-4px 0 0;font-size:.88rem;font-weight:600;color:rgba(255,255,255,.9)'},(s=>s.charAt(0).toUpperCase()+s.slice(1))(longDate(ds))),
     h('div',{class:'zeze-row'},zBtn,zBubble))),
   h('div',{class:'hero-stats'},
    h('button',{type:'button',class:'hero-pill',style:'cursor:pointer;color:inherit',title:'Ouvrir la boutique d’étoiles pour transformer ton espace !',onclick:()=>{playSfx('tap');S.fold=S.fold||{};S.fold.moncoin=true;go('badges')}},`⭐ ${cagnotte()} étoiles 🛍️`),
@@ -13704,6 +13704,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
+ if(dow===6&&curCl==='CM2'&&!satDone&&(S.todayTab||'jour')!=='cepe')wrap.append(h('button',{type:'button',class:'btn ghost',style:'width:100%;margin:8px 0 0',onclick:()=>{playSfx('tap');S.todayTab='cepe';render()}},'🎓 C’est samedi : ton mini-CEPE t’attend'));
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const TABS=[
