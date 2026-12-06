@@ -228,6 +228,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab[aria-current="page"]{color:var(--green);background:var(--surface-2)}
 /* v134 · compteur des révisions sur l’icône de la barre du bas */
 .tab-ic{position:relative;display:inline-flex}
+/* v138 · les catégories de jeux trient aussi les défis, plateaux et mots */
+html:not([data-gcat="deux"]) .gx-deux,html:not([data-gcat="mots"]) .gx-mots{display:none}
+/* v138 · F5/F19 : sur petit écran, les onglets passent à la ligne au lieu de fuir hors écran */
+.subtabs.wrapchips{flex-wrap:wrap;overflow-x:visible}
 .tab-dot{position:absolute;top:-6px;right:-12px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--orange);color:#1E1306;font:800 .7rem/18px var(--f-display);text-align:center;font-variant-numeric:tabular-nums}
 @media (min-width:820px){
   body{padding-block:0 40px}
@@ -320,7 +324,7 @@ details.fold>.fold-body{display:flex;flex-direction:column;gap:12px;margin-top:1
 /* Quiz */
 .segs{display:flex;gap:4px}
 .seg{flex:1;height:8px;border-radius:4px;background:var(--line)}
-.seg.ok{background:var(--good)} .seg.half{background:var(--warn)} .seg.ko{background:var(--bad)} .seg.cur{background:var(--sky)}
+.seg.ok{background:var(--good)} .seg.half{background:var(--warn)} .seg.ko{background:var(--muted);opacity:.5} .seg.cur{background:var(--sky)}
 .qtext{font-size:1.2rem;font-weight:700;line-height:1.45}
 .qtext table{border-collapse:collapse;margin-top:10px;font-size:1rem;font-weight:400}
 .qtext th,.qtext td{border:1px solid var(--line);padding:6px 10px;text-align:center}
@@ -3705,12 +3709,12 @@ function startCoachPlan(){
 function coachCepeCard(){
  const r=cepeReadiness();
  const pillCls=r.globalPct==null?'info':r.globalPct>=75?'good':r.globalPct>=55?'warn':'bad';
- const pillTxt=r.globalPct==null?'Diagnostic en cours':`Prêt à ${r.globalPct} % · ~${nf(r.globalNote)}/20`;
+ const pillTxt=r.globalPct==null?'On fait le point bientôt':`Prêt à ${r.globalPct} % · ~${nf(r.globalNote)}/20`;
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'🧠 Coach CEPE adaptatif'),
+   h('h3',null,'🧠 Zézé t’aide pour le CEPE'),
    h('span',{class:'pill '+pillCls+' num'},pillTxt)),
-  h('p',{class:'small muted'},'Ton tableau de bord de préparation par matière et tes 3 priorités automatiques du moment.'),
+  h('p',{class:'small muted'},'Où tu en es dans chaque matière, et les 3 leçons à revoir en premier.'),
   h('div',{style:'display:flex;flex-direction:column;gap:8px'},r.bySubj.map(x=>
    h('div',null,
     h('div',{class:'row',style:'justify-content:space-between;font-size:.86rem'},
@@ -5751,14 +5755,14 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur='action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
- const show=()=>{grid.replaceChildren(...featured.filter(c=>c.dataset.cat===cur));chips.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cur?'true':'false'))};
+ const show=()=>{document.documentElement.dataset.gcat=cur;grid.replaceChildren(...featured.filter(c=>c.dataset.cat===cur));chips.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cur?'true':'false'))};
  const chips=CATS.map(([id,lab])=>{const nb=featured.filter(c=>c.dataset.cat===id).length;const b=h('button',{type:'button',class:'subtab',role:'tab','data-c':id,onclick:()=>{playSfx('tap');cur=id;LS.set(kidKey('cap6:gameCat'),id);show()}},lab,h('span',{class:'dot',style:'background:rgba(0,0,0,.1);color:inherit'},String(nb)));return b});
  show();
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length+1} jeux`)),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length} jeux`)),
   h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, manipule la monnaie FCFA, bats les 4 Boss et progresse en t’amusant !'),
   heroDaily,
-  subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Catégories de jeux',style:'margin-top:12px'},chips)),
+  subtabsFx(h('div',{class:'subtabs wrapchips',role:'tablist','aria-label':'Catégories de jeux',style:'margin-top:12px'},chips)),
   grid)}
 /* v134 · F66 : les cartes à retourner vivent dans Révisions */
 function flashRevCard(){const flDeck=curFlashDeck(),flRev=flDeck.filter(c=>flashGet()[c.id]==='rev').length;if(!flDeck.length)return null;
@@ -10700,9 +10704,8 @@ function planRevisionCard(){
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
    h('h3',null,'🧩 3 activités en plus (15 min)'),
-   h('span',{class:'pill '+(doneCount===3?'good':'info')},`${isExam?`J−${daysLeft} · `:''}${doneCount}/3 missions`)),
+   h('span',{class:'pill '+(doneCount===3?'good':'info')},`${doneCount} activité${doneCount>1?'s':''} sur 3`)),
   h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px'},
-   isExam?h('span',{class:'small muted'},`CEPE le ${shortDate(tgt)}`):null,
    h('div',{style:'display:flex;gap:4px;margin-left:auto'},last7.map(x=>
     h('span',{title:x.k,role:'img','aria-label':`${shortDate(x.k)} : ${x.n} mission${x.n>1?'s':''} sur 3`,style:`display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:.75rem;font-weight:800;border:${x.isTd?'2px solid var(--orange)':'1px solid var(--line)'};background:${x.n===3?'var(--good)':x.n>0?'var(--warn-soft)':'var(--surface-2)'};color:${x.n===3?'#fff':'var(--ink)'}`},x.lbl)))),
   h('div',{class:'list'},
@@ -13679,7 +13682,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   ['entrainer','📚 S’entraîner',null],
   ...(isCepeLvl?[['cepe','🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
   ['jeux','🎮 Jeux & Mots',null],
-  ['aventure','🗺️ Aventure',advNew>0?'+'+advNew:null]
+  ['aventure','🗺️ Aventure',advNew>0?'•':null]
  ];
  wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,lab,badge])=>h('button',{
   class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
@@ -13729,7 +13732,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  }else if(tab==='aventure'){
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,collectorCard,saisonCard,feuilletonCard,routeCard,albumCard);
  }else if(tab==='jeux'){
-  addSafe(gamesCard,amiDefiCard,famCard,routePlateauCard,tournoiCard,croisesCard,motsDuJourCard);
+  {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
+   addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(routePlateauCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
  }
  return wrap}
 function practiceCard(){
@@ -14169,8 +14173,8 @@ function masteryList(st,list){const rows=list.filter(l=>st.by[l.id]).map(l=>{con
 function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&(pYmd(today())-pYmd(j.date))/864e5<14);const avg=last14.length?last14.reduce((s,j)=>s+j.score/j.total,0)/last14.length:null;
  const wrap=h('div',{class:'wrap'},h('h1',null,'Ma progression'));
  wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite (14 jours)')));
- wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp} / ${st.lvlTo} ⭐`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${st.lvlTo-st.xp} ⭐ pour le niveau ${st.lvl+1}. Une séance rapporte environ 100 ⭐.`)));
- if(isCepeCl()){wrap.append(coachCepeCard());wrap.append(childCepe())}
+ wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp-st.lvlFrom}/${st.lvlTo-st.lvlFrom} ⭐`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${st.lvlTo-st.xp} ⭐ pour le niveau ${st.lvl+1}. Une séance rapporte environ 100 ⭐.`)));
+ if(isCepeCl()){wrap.append(childCepe())}
  if(st.sessions>0){wrap.append(h('section',{class:'card'},h('h3',null,'Mes 14 derniers jours'),scoreChart(14)));
  wrap.append(h('section',{class:'card'},h('h3',null,'Mon calendrier'),heatmap()))}
  else wrap.append(h('section',{class:'card soft',style:'align-items:flex-start'},h('h2',{style:'margin:0;font-size:1.2rem'},'📈 Ta progression commence ici'),h('p',{class:'muted',style:'margin:0'},'Après ta première séance, tu verras ici tes scores, ton calendrier et les leçons que tu maîtrises.'),h('button',{class:'btn',onclick:()=>{playSfx('tap');S.todayTab='jour';go('aujourdhui');try{startDaily()}catch(e){}}},ico('bolt'),'Faire ma première séance')));
@@ -14256,9 +14260,14 @@ async function resolveChat(){const c=S.chat;c.resolu=true;try{await Store.patch(
 /* ----- Vue : Espace parent ----- */
 async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h1=5381;for(const ch of s)h1=(h1*33^ch.charCodeAt(0))>>>0;return 'd'+h1.toString(16)}}
 function viewParent(){const wrap=h('div',{class:'wrap'});
- if(!S.profil||!S.profil.pin)return setupView(wrap);
+ if(!S.profil||!S.profil.pin)return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
  return dashboard(wrap)}
+/* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
+function adultGate(wrap){const R=newRng();const a=R.int?R.int(12,19):13,b=R.int?R.int(6,9):7;const inp=h('input',{type:'text',inputmode:'numeric',autocomplete:'off','aria-label':'Réponse',style:'max-width:140px'});const err=h('p',{class:'small',style:'color:var(--bad-ink);min-height:1.4em'});
+ const ok=()=>{if(String(a*b)===inp.value.trim()){S.adultOk=true;render()}else{err.textContent='Ce n’est pas la bonne réponse.';inp.value=''}};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+ wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Cet espace est réservé aux adultes. Pour continuer, répondez :'),h('p',{style:'font:800 1.5rem var(--f-display);margin:6px 0'},`${a} × ${b} = ?`),h('div',{class:'row',style:'justify-content:center;gap:8px'},inp,h('button',{class:'btn',onclick:ok},'Continuer')),err,h('button',{class:'btn ghost small',onclick:()=>go('aujourdhui')},'Retour à ma journée')));return wrap}
 function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p',{class:'muted'},'Ces réglages sont partagés avec l’espace de votre enfant. Le code parent protège cet onglet.'));
  const f={prenom:h('input',{id:'sPrenom',placeholder:'Ex : Yao',value:(S.profil&&S.profil.prenom)||''}),genre:h('select',{id:'sGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G',selected:(S.profil&&S.profil.genre==='G')||null},'👦 Garçon'),h('option',{value:'F',selected:(S.profil&&S.profil.genre==='F')||null},'👧 Fille')),de:h('input',{id:'sDe',placeholder:'Ex : Papa, Maman',value:'Tes parents'}),rentree:h('input',{id:'sRent',type:'date',value:DEFAULT_RENTREE}),pin:h('input',{id:'sPin',inputmode:'numeric',maxlength:4,placeholder:'4 chiffres',type:'password'}),pin2:h('input',{id:'sPin2',inputmode:'numeric',maxlength:4,placeholder:'Répéter',type:'password'})};
  const err=h('p',{class:'small',style:'color:var(--bad-ink)'});
