@@ -228,6 +228,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab[aria-current="page"]{color:var(--green);background:var(--surface-2)}
 /* v134 · compteur des révisions sur l’icône de la barre du bas */
 .tab-ic{position:relative;display:inline-flex}
+/* v142 · héros réduit sur les autres sous-onglets ; en-tête sur une ligne ; pas de navigation pendant l’accueil */
+.hero.hero-compact .hero-stats,.hero.hero-compact .zeze-row,.hero.hero-compact .mascot-box,.hero.hero-compact .hero-menu,.hero.hero-compact>div:has(>.xp-bar),.hero.hero-compact>p{display:none}
+#chipLevel{display:none}
+body.in-quiz #chipStreak{display:none}
+body.in-onb .tabs{display:none}
 /* v139 · F39 : 44 px minimum pour les petits boutons de l’en-tête et du héros */
 #btnMute,.chip-btn{min-width:44px;min-height:44px;justify-content:center}
 button.hero-pill{min-height:44px}
@@ -2207,9 +2212,9 @@ function traceQ(R){const task=traceTask(R);return{p:'Géométrie : '+esc(task.p)
 function renderTrace(Q,q,card){const T=q.task,k='tr'+Q.i,st=Q[k]=Q[k]||{P:[],tries:0};const done=Q.res.length>Q.i;const max=T.kind==='poly'?T.n:2;
  card.append(h('span',{class:'subj m-maths'},h('i'),'Géométrie · figure à tracer'),h('p',{class:'qtext'},T.p),
   h('p',{class:'small muted'},T.kind==='circle'?'Touche le centre O, puis un point du cercle.':T.kind==='seg'?'Touche le sommet A, puis le point où arrive ton segment.':`Touche les ${T.n} sommets dans l’ordre, en faisant le tour de la figure. 1 carreau = 1 cm.`));
- const paper=(h('details',{class:'lesson'},h('summary',null,'Sur papier : les instruments à utiliser'),h('div',{class:'hgpic',html:`<figure style="margin:8px 0;text-align:center"><img src="images_geo/g_instruments.jpg" alt="L’équerre, le compas et le rapporteur" loading="lazy" style="display:block;max-width:100%;max-height:170px;width:auto;height:auto;margin:0 auto;border-radius:12px"><figcaption style="font-size:.72rem;color:var(--muted);margin-top:4px">Images : Conrado Secassi, Dmitry Makeev, Radomil — CC BY-SA — Wikimedia Commons</figcaption></figure>`})));const b=board(T,st.P,done&&Q.res[Q.i].ok<1);card.append(h('div',{class:'boardwrap'},b.svg),h('p',{class:'small muted num'},measureText(T,st.P)));
+ const paper=(h('details',{class:'lesson'},h('summary',null,'Sur papier : les instruments à utiliser'),h('div',{class:'hgpic',html:`<figure style="margin:8px 0;text-align:center"><img src="images_geo/g_instruments.jpg" alt="L’équerre, le compas et le rapporteur" loading="lazy" style="display:block;max-width:100%;max-height:170px;width:auto;height:auto;margin:0 auto;border-radius:12px"><figcaption style="font-size:.72rem;color:var(--muted);margin-top:4px">Images : Conrado Secassi, Dmitry Makeev, Radomil — CC BY-SA — Wikimedia Commons</figcaption></figure>`})));const b=board(T,st.P,done&&Q.res[Q.i].ok<1);card.append(h('div',{class:'boardwrap'},b.svg),done?null:h('p',{class:'small muted num'},measureText(T,st.P)));
  const fb=h('div');
- if(done){const ok=Q.res[Q.i].ok;card.append(h('div',{class:'fb '+(ok===1?'good':ok>0?'hint':'bad')},h('strong',null,ok===1?'Figure parfaite !':ok>0?'Bien corrigé !':'La bonne figure est en pointillés verts.'),h('p',null,T.e),h('p',{class:'small'},'Refais maintenant cette figure sur ton cahier avec ta règle, ton équerre et ton compas.')),
+ if(done){const ok=Q.res[Q.i].ok;card.append(h('div',{class:'fb '+(ok===1?'good':ok>0||Q.res[Q.i].r==='aide demandée'?'hint':'bad')},h('strong',null,ok===1?'Figure parfaite !':ok>0?'Bien corrigé !':Q.res[Q.i].r==='aide demandée'?'Regarde comment on fait : la figure est en pointillés verts.':'La bonne figure est en pointillés verts.'),h('p',null,T.e),h('p',{class:'small'},'Refais maintenant cette figure sur ton cahier avec ta règle, ton équerre et ton compas.')),
    h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat'));return}
  if(st.tries&&st.msg)fb.append(h('div',{class:'fb hint'},h('strong',null,'Corrige ta figure.'),h('p',null,st.msg)));
  b.svg.style.cursor='crosshair';
@@ -3545,7 +3550,7 @@ function openSim6e(startTab){playSfx('tap');
       h('li',null,h('b',null,'Maths & Rédaction : '),'géométrie au compas/rapporteur, problèmes complexes et textes argumentés.'))),
     h('div',{class:'gcard'},
      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-      h('h3',null,`✅ Checklist « ${gForm('Prêt','Prête','Prêt(e)')} pour la 6e »`),
+      h('h3',null,`✅ Checklist « ${gForm('Prêt','Prête','En route')} pour la 6e »`),
       h('span',{class:'pill '+(doneN===SIXIEME_CHK.length?'good':'info')+' num'},`${doneN}/${SIXIEME_CHK.length}`)),
      h('div',{style:'display:grid;gap:6px;margin-top:8px'},SIXIEME_CHK.map((txt,idx)=>{const on=chks.includes(idx);
       const cb=h('input',{type:'checkbox',checked:on||null});
@@ -3667,7 +3672,7 @@ function goalCard(){const t=pYmd(today()),c=pYmd(cepeDate());const days=Math.rou
  const obj=cepeObj(),lv=cepeLevel();const pct=lv?Math.min(100,Math.round(lv.n/obj*100)):0;
  const weeks=weeksLeft().weeks;
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Objectif CEPE'),h('span',{class:'pill info num'},days===0?'C’est aujourd’hui !':`J-${days}`)),
-  h('p',{class:'small'},days===0?`Bonne chance, tu es ${gForm('prêt','prête','prêt(e)')} !`:`Encore ${days} jour${days>1?'s':''} (environ ${weeks} semaine${weeks>1?'s':''}) avant le CEPE, le ${c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`),
+  h('p',{class:'small'},days===0?`Bonne chance, ${gForm('tu es prêt','tu es prête','tu vas y arriver')} !`:`Encore ${days} jour${days>1?'s':''} (environ ${weeks} semaine${weeks>1?'s':''}) avant le CEPE, le ${c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`),
   h('p',{class:'small'},h('b',null,`Ton objectif : ${nf(obj)}/20`),lv?` · ton niveau actuel : ${nf(Math.round(lv.n*10)/10)}/20 (${lv.src})`:' · passe un mini-CEPE complet ou un CEPE blanc pour mesurer ton niveau.'),
   lv?h('div',{style:'height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:6px 0'},h('div',{style:`height:100%;width:${pct}%;background:${lv.n>=obj?'var(--good)':'var(--orange)'};border-radius:99px`})):null,
   lv?h('p',{class:'small muted'},lv.n>=obj?'Objectif atteint ! Garde ce niveau jusqu’au jour J.':`Encore ${nf(Math.round((obj-lv.n)*10)/10)} point${obj-lv.n>1?'s':''} sur 20 pour atteindre ton objectif.`):null)}
@@ -3711,6 +3716,7 @@ function startCoachPlan(){
 }
 function coachCepeCard(){
  const r=cepeReadiness();
+ if(r.bySubj.every(x=>x.pct==null))return h('section',{class:'card',style:'border:2px solid var(--green)'},h('h3',null,'🧠 Zézé t’aide pour le CEPE'),h('p',{class:'small'},'Fais ton premier mini-CEPE : ensuite, Zézé te dira quelles leçons revoir en premier.'));
  const pillCls=r.globalPct==null?'info':r.globalPct>=75?'good':r.globalPct>=55?'warn':'bad';
  const pillTxt=r.globalPct==null?'On fait le point bientôt':`Prêt à ${r.globalPct} % · ~${nf(r.globalNote)}/20`;
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
@@ -3865,7 +3871,7 @@ function progChart(){const weeks=progWeeks();const G=['Mathématiques','Françai
   hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);hit.addEventListener('pointerleave',()=>{tip.style.display='none';cr.setAttribute('visibility','hidden')})},0);
  sec.append(h('details',{class:'lesson'},h('summary',null,'Voir le tableau'),h('div',{html:`<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tr><th style="text-align:left">Semaine du</th>${G.map(g=>`<th style="text-align:right">${g==='Mathématiques'?'Maths':g}</th>`).join('')}</tr>${weeks.map(wk=>`<tr><td>${shortDate(wk.w)}</td>${G.map(g=>{const v=val(wk,g);return `<td style="text-align:right">${v==null?'—':v+' %'}</td>`}).join('')}</tr>`).join('')}</table>`})));
  return sec}
-{const _vp=viewProgress;viewProgress=function(){const w=_vp();try{if(stats().sessions>0)w.insertBefore(progChart(),w.children[2]||null);w.append(affCard())}catch(e){}return w}}
+{const _vp=viewProgress;viewProgress=function(){const w=_vp();try{if(stats().sessions>0)w.insertBefore(progChart(),w.children[2]||null)}catch(e){}return w}}
 
 /* ===== Sauvegarde et restauration des données (espace parent) ===== */
 let DLNS;let DLP=null;function dlReady(){if(!DLP)DLP=(async()=>{try{DLNS=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null}catch(e){DLNS=null}return DLNS})();return DLP}
@@ -3901,9 +3907,9 @@ function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pi
   if(prev.length&&note>Math.max(...prev))out.push(['📈',`Nouveau record, ${n} : ${nf(note)}/20, ton meilleur résultat à cette épreuve !`]);else if(note>=16)out.push(['🌟',`${nf(note)}/20 : c’est le niveau d’une mention !`]);else if(note>=10)out.push(['✅',`${nf(note)}/20 : tu as la moyenne. Continue, tu y es presque !`])}
  if(r.mode==='jour'&&r.after){const c=r.after.cur;if([3,5,10,15,20,30,50,75,100].includes(c))out.push(['🔥',`${c} jours de suite, ${n} ! Ta régularité est ta plus grande force.`]);
   const prevJ=S.jours.filter(j=>j.fini&&j.date!==d.date).slice(-5);if(prevJ.length>=3){const avg=prevJ.reduce((a,j)=>a+j.score/j.total,0)/prevJ.length;if(p>avg+.1)out.push(['🚀',`Tu fais mieux que d’habitude aujourd’hui (${Math.round(p*100)} % contre ${Math.round(avg*100)} % en moyenne). Super progrès !`])}}
- if(!out.length){if(p===1)out.push(['💯',pick([`Zéro faute, ${n} ! Tu peux être fière de toi.`,`Parfait, ${n} ! Tout est juste.`])]);else if(p>=.8)out.push(['👏',pick([`Très beau travail, ${n} !`,`Bravo ${n}, presque tout est juste !`])]);else if(p>=.5)out.push(['💪',`Bien joué, ${n}. Les erreurs du jour reviendront dans « Mes erreurs à revoir » pour que tu les maîtrises.`]);else out.push(['🌱',`Merci pour tes efforts, ${n}. C’est en se trompant qu’on apprend : on revoit tout ça bientôt.`])}
+ if(!out.length){if(p===1)out.push(['💯',pick([`Zéro faute, ${n} ! Bravo à toi.`,`Parfait, ${n} ! Tout est juste.`])]);else if(p>=.8)out.push(['👏',pick([`Très beau travail, ${n} !`,`Bravo ${n}, presque tout est juste !`])]);else if(p>=.5)out.push(['💪',`Bien joué, ${n}. Les erreurs du jour reviendront dans « Mes erreurs à revoir » pour que tu les maîtrises.`]);else out.push(['🌱',`Merci pour tes efforts, ${n}. C’est en se trompant qu’on apprend : on revoit tout ça bientôt.`])}
  return out.slice(0,3)}
-{const _vr=viewResult;viewResult=function(){const w=_vr();try{const r=S.result;if(r&&r.doc){const ms=bravoMsgs(r);if(ms.length){/* v133 · distill F86 : les mots d’encouragement rejoignent la carte de Zézé, une seule voix sous le score */const rows=ms.map(([e,t])=>h('p',{style:'display:flex;gap:8px;align-items:flex-start;margin:0'},h('span',{'aria-hidden':'true',style:'line-height:1.3'},e),h('span',null,t)));const zc=w.querySelector('.zeze-card .zeze-row>div');if(zc)rows.slice(0,1).forEach(x=>zc.append(x));else w.insertBefore(h('section',{class:'card'},h('h3',null,`Un mot pour toi, ${prenom()}`),...rows),w.children[2]||null)}}}catch(e){}return w}}
+{const _vr=viewResult;viewResult=function(){const w=_vr();try{const r=S.result;if(r&&r.doc){const ms=(r.doc.score/r.doc.total)<.5&&w.querySelector('.zeze-card')?[]:bravoMsgs(r);if(ms.length){/* v133 · distill F86 : les mots d’encouragement rejoignent la carte de Zézé, une seule voix sous le score */const rows=ms.map(([e,t])=>h('p',{style:'display:flex;gap:8px;align-items:flex-start;margin:0'},h('span',{'aria-hidden':'true',style:'line-height:1.3'},e),h('span',null,t)));const zc=w.querySelector('.zeze-card .zeze-row>div');if(zc)rows.slice(0,1).forEach(x=>zc.append(x));else w.insertBefore(h('section',{class:'card'},h('h3',null,`Un mot pour toi, ${prenom()}`),...rows),w.children[2]||null)}}}catch(e){}return w}}
 
 /* ===== Exercices d'écriture guidée (préparation à la rédaction) ===== */
 const ECR=[
@@ -3960,7 +3966,7 @@ function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(
  if(pw.acc!=null&&w.acc!=null&&w.acc>pw.acc)li.push(`📈 Ta réussite progresse : ${w.acc} % (contre ${pw.acc} % la semaine dernière)`);
  sec.append(h('ul',{style:'margin:6px 0 10px;padding-left:4px;list-style:none'},li.map(t=>h('li',{style:'margin:4px 0'},t))),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{class:'btn orange small',onclick:()=>shareWeeklyStatusPng(w)},'📲 Bilan Statut WhatsApp (PNG)'),
+   h('button',{class:'btn ghost small',onclick:()=>shareWeeklyStatusPng(w)},'📲 Envoyer mon bilan'),
    h('button',{class:'btn ghost small',onclick:()=>openDiplomeSemaine(w)},'🎓 Diplôme de la semaine')));return sec}
 function openDiplomeSemaine(w){const old=document.getElementById('diplomeView');if(old)old.remove();const ov=document.createElement('div');ov.id='diplomeView';const n=esc(prenom());const sig=esc((S.profil&&S.profil.de)||'Tes parents');
  const lines=[`${w.xp} étoiles gagnées`,`${w.seances} séance${w.seances>1?'s':''} terminée${w.seances>1?'s':''}`,`${w.ok} bonnes réponses`];if(w.best)lines.push(`Meilleure matière : ${esc(w.best.mat)}`);if(w.defis)lines.push(`${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
@@ -5756,7 +5762,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
  const CAT_OF=[['action',/Zézé Dash|Détective|Arène|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
- let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur='action';
+ let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
  const show=()=>{document.documentElement.dataset.gcat=cur;grid.replaceChildren(...featured.filter(c=>c.dataset.cat===cur));chips.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cur?'true':'false'))};
  const chips=CATS.map(([id,lab])=>{const nb=featured.filter(c=>c.dataset.cat===id).length;const b=h('button',{type:'button',class:'subtab',role:'tab','data-c':id,onclick:()=>{playSfx('tap');cur=id;LS.set(kidKey('cap6:gameCat'),id);show()}},lab,h('span',{class:'dot',style:'background:rgba(0,0,0,.1);color:inherit'},String(nb)));return b});
@@ -8709,7 +8715,7 @@ CE2_LESSONS.forEach(l=>{LBY[l.id]=l;if(l.m==='maths'){G[l.id]=R=>{const it=R.pic
 
 /* ===== Extension progressive CE2 → CM1 → CM2 → 6e ===== */
 const CLASSES_NIVEAUX=[
- {id:'CE1',lab:'CE1',badge:'Programme officiel',desc:'24 leçons de CE1 : les nombres de 0 à 10 000, les écritures additives, les problèmes, la lecture, les sciences (IST), l’histoire-géo et l’EDHC.',lessons:CE1_LESSONS.map(l=>l.id)},
+ {id:'CE1',lab:'CE1',badge:'Programme officiel',desc:'24 leçons de CE1 : les nombres, les calculs, la lecture, les sciences, l’histoire-géo et la vie ensemble.',lessons:CE1_LESSONS.map(l=>l.id)},
  {id:'CE2',lab:'CE2',badge:'Programme officiel',desc:'21 leçons de CE2 : maths, français, sciences, histoire-géo et EDHC.',lessons:CE2_LESSONS.map(l=>l.id)},
  {id:'CM1',lab:'CM1',badge:'Programme officiel',desc:'23 leçons de CM1 : maths, français, sciences, histoire-géo et EDHC.',lessons:CM1_LESSONS.map(l=>l.id)},
  {id:'CM2',lab:'CM2',badge:'Prépare le CEPE',desc:'Tout le programme de CM2, des sujets du CEPE par matière et un simulateur de note.',lessons:[]},
@@ -13030,7 +13036,7 @@ function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''
   const nm=o.prenom?(', '+o.prenom):'';const cl=o.classe||'CM2';
   card.append(head(`C’est prêt${nm} ! Voici comment ça marche.`),
    h('ul',{class:'onb-list'},
-    h('li',null,h('span',{'aria-hidden':'true'},'☀️'),h('span',null,h('b',null,'Chaque jour, une mission'),` d’environ 13 minutes sur les leçons de ${cl}.`)),
+    h('li',null,h('span',{'aria-hidden':'true'},'☀️'),h('span',null,h('b',null,'Chaque jour, une séance'),` de 10 à 15 minutes sur les leçons de ${cl}.`)),
     h('li',null,h('span',{'aria-hidden':'true'},'⭐'),h('span',null,h('b',null,'Tu gagnes des étoiles'),' et Zézé grandit avec toi.')),
     h('li',null,h('span',{'aria-hidden':'true'},'🎮'),h('span',null,h('b',null,'Tu peux jouer et t’entraîner'),' quand tu veux, même sans internet.'))),
    h('div',{class:'onb-cta'},
@@ -13219,12 +13225,12 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=s;return
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['parent','Parent','lock']];
 function revCountNow(){try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
-function renderTop(){const st=stats();$('#hello').textContent=`${prenom()} · ${curClasse()} · ${rankTitle(st.lvl)}`;
+function renderTop(){const st=stats();$('#hello').textContent=`${prenom()} · ${curClasse()}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));
  $('#chipLevel').replaceChildren(ico('star',true),h('span',{class:'num'},`Niv. ${st.lvl}`))}
 function go(r){if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'&&S.route==='aujourdhui'&&S.todayTab==='revisions')S.todayTab='jour';if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(null,'','#'+r);render();window.scrollTo(0,0)}
-function render(){try{document.body.classList.toggle('in-quiz',!!S.quiz&&!S.result&&S.route==='aujourdhui')}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
+function render(){try{document.body.classList.toggle('in-quiz',!!S.quiz&&!S.result&&S.route==='aujourdhui');document.body.classList.toggle('in-onb',!S.booting&&needOnboard())}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
  if(S.booting||(S.loaded.size<COLS.length&&Store.mode==='db'))node=h('div',{class:'skeleton'},h('p',{class:'muted'},S.slow?'La connexion est lente… tes données arrivent.':'Chargement de tes progrès…'),h('div'),h('div'));
  else if(needOnboard())node=viewOnboard();
  else node=({aujourdhui:viewToday,progres:viewProgress,badges:viewBadges,aide:viewAide,revisions:()=>{S.route='aujourdhui';S.todayTab='revisions';renderTabs();return viewToday()},parent:viewParent}[S.route]||viewToday)();
@@ -13334,7 +13340,7 @@ function zezeTalk(st,doneToday){const p=prenom();const t=today();const hr=new Da
  {const fd=feuDispo(st.sessions);if(fd<FEUILLETON.ep.length&&(LS.get(feuLuKey())||0)>=fd)return `Chut ${p}… encore une séance et je te lis l’épisode ${fd+1} : « ${FEUILLETON.ep[fd].t} » ! 📖💕`}
  if(st.cur>=3)return `Déjà ${st.cur} jours ensemble, ${p} ! Mon cœur d’éléphanteau est trop fier de toi 🔥💚`;
  const salut=hr<12?`Bonjour ${p} ! Bien ${gForm('réveillé','réveillée','réveillé(e)')} ?`:hr<18?`Coucou ${p} ! Trop content de te voir !`:`Bonsoir ${p} ! Un petit défi tranquille ensemble ?`;
- const L=[`${salut} Touche-moi pour un câlin ! 🐘💕`,`Chaque séance me fait grandir… et tu deviens un${gForm(' vrai champion','e vraie championne','(e) vrai(e) champion(ne)')}, ${p} ! 🌱💚`,`Je crois fort en toi aujourd’hui, ${p} ! ${gForm('Prêt','Prête','Prêt(e)')} pour notre mission ? 🚀`,`Une petite séance ensemble, et après on file jouer, ${p} ? 🎮✨`];
+ const L=[`${salut} Touche-moi pour un câlin ! 🐘💕`,`Chaque séance me fait grandir… et tu deviens un${gForm(' vrai champion','e vraie championne','e vraie star')}, ${p} ! 🌱💚`,`Je crois fort en toi aujourd’hui, ${p} ! ${gForm('Prêt','Prête','Prêt(e)')} pour notre mission ? 🚀`,`Une petite séance ensemble, et après on file jouer, ${p} ? 🎮✨`];
  return L[Math.round(pYmd(t)/864e5)%L.length]}
 function zezeResultCard(r){try{const d=r.doc,p=d.score/d.total,a=r.after||stats();const b0=r.b0||{repos:0,sessions:0};
  const grew=r.mode==='jour'&&zezeStade(a).min>zezeStade(b0).min;const st=zezeStade(a),nx=zezeNext(a);
@@ -13496,7 +13502,7 @@ function zezeMaisonCard(){
    h('div',{style:'font-size:.74rem;font-weight:700'},`🔥 ${st.cur} j · Niv. ${st.lvl} · ⭐ ${cagnotte()}`)),
   zBtn,
   rm.includes('rm_plante')?itemBtn('🪴','Plante tropicale','left:69%;bottom:26%','🪴 La plante tropicale embellit le coin lecture !'):null,
-  rm.includes('rm_globe')?itemBtn('🌍','Globe terrestre','right:15%;top:33%',`🌍 ${gForm('Prêt','Prête','Prêt(e)')} pour la géographie sur la petite bibliothèque !`):null,
+  rm.includes('rm_globe')?itemBtn('🌍','Globe terrestre','right:15%;top:33%',`🌍 ${gForm('Prêt','Prête','En route')} pour la géographie sur la petite bibliothèque !`):null,
   rm.includes('rm_balafon')?itemBtn('🎶','Balafon sénoufo','left:69%;bottom:7%','🎶 Le balafon joue une mélodie de victoire !'):null,
   hasCoupe?itemBtn('🏆','Coupe dorée du CEPE','right:26%;top:33%','🏆 La coupe dorée du CEPE brille sur la bibliothèque !'):null);
  return h('section',{class:'card zeze-card'},
@@ -13611,7 +13617,7 @@ const SAISONS=[
  {id:'noel',ms:[11],em:'🎄',tit:'Défi de Noël & Fin d’année',desc:'Un petit défi festif de 5 questions pour briller en décembre !',badge:'Étoile de Noël'},
  {id:'nouvelan',ms:[0,1],em:'✨',tit:'Défi du Nouvel An',desc:'Nouvelle année, nouveaux défis vers la 6e !',badge:'Champion du Nouvel An'},
  {id:'paquinou',ms:[2,3],em:'🐣',tit:'Défi de Pâques & Paquinou',desc:'5 questions variées pour fêter Paquinou en s’amusant !',badge:'Étoile de Paquinou'},
- {id:'cepe',ms:[4,5],em:'🎓',tit:'Grand Sprint CEPE',desc:'Dernière ligne droite : montre que tu es prêt(e) !',badge:'Sprinter du CEPE'},
+ {id:'cepe',ms:[4,5],em:'🎓',tit:'Grand Sprint CEPE',desc:'Dernière ligne droite : montre tout ce que tu sais !',badge:'Sprinter du CEPE'},
  {id:'vacances',ms:[6,7],em:'☀️',tit:'Défi des Vacances malines',desc:'5 questions rapides pour garder la forme tout l’été !',badge:'Vacancier Malin'}
 ];
 function curSaison(){const m=pYmd(today()).getMonth();return SAISONS.find(s=>s.ms.includes(m))||SAISONS[0]}
@@ -13679,8 +13685,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':P.revision?'C’est parti ! · 10 minutes':'C’est parti ! · 13 minutes'),
-   (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})()));
+    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':P.revision?'C’est parti ! · 10 minutes':'C’est parti ! · 13 minutes')));
+ if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
@@ -13709,7 +13715,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   const moreHead=t=>h('h3',{style:'margin:10px 2px 0;font-size:1.02rem'},t);
   if(satCepe)moreBox.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:10px;padding:2px 2px 6px;border-bottom:1px solid var(--line)'},
    h('div',{style:'flex:1 1 200px;min-width:0'},h('b',null,'🏅 Mini-CEPE du samedi'),
-    h('p',{class:'small muted',style:'margin:2px 0 0'},satNote?`Fait : ${satNote}/20. Tu peux le refaire.`:`Un mini-examen complet de 30 min, quand tu es ${gForm('prêt','prête','prêt(e)')}.`)),
+    h('p',{class:'small muted',style:'margin:2px 0 0'},satNote?`Fait : ${satNote}/20. Tu peux le refaire.`:`Un mini-examen complet de 30 min, quand tu ${gForm('es prêt','es prête','le veux')}.`)),
    h('button',{class:'btn orange small',onclick:startCepeComplet},ico('medal'),satNote?'Refaire':'Lancer')));
   if(lessonsMode){moreBox.append(moreHead('📖 Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('✨ En plus'))}
   addTo(moreBox,pbJourCard,expressCard,planRevisionCard,defiCard);
@@ -13885,10 +13891,10 @@ function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:
 function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('div',{class:'wrap'});
  if(!r._fxDone){r._fxDone=true;setTimeout(()=>window.scrollTo(0,0),0);if(r.lvlUp){playSfx('levelup');burstConfetti(105);floatPop(`🚀 Niveau ${r.lvlUp} !`)}else if(p>=.7||r.newB.length||r.newStade){playSfx('win');burstConfetti(p===1?95:70)}else playSfx('tap')}
  const isCepeAny=/^CEPE/.test(d.lecon||'')||/^ANNALE_/.test(d.lecon||'');const note20=Math.round(p*40)/2;
- const msg=p===1?'Sans faute ! Tu es au top.':p>=.8?'Très bien, continue comme ça !':p>=.5?'C’est bien, et tu progresses à chaque séance.':'Courage ! Chaque erreur t’apprend quelque chose. On revoit ces notions bientôt.';
+ const msg=p===1?'Sans faute ! Tu es au top.':p>=.8?'Très bien, continue comme ça !':p>=.5?'C’est bien, et tu progresses à chaque séance.':'On regarde ensemble ce qui coince.';
  wrap.append(h('section',{class:'card center'},h('span',{class:'eyebrow'},r.devoir?(r.devoir.t||'Devoir de classe CM2'):isCepeAny?'Épreuve CEPE terminée':r.mode==='jour'?'Séance terminée':'Entraînement terminé'),ring(p),h('h2',null,msg),
   (isCepeAny||/^DEVOIR_/.test(d.lecon||''))?h('p',{style:'font:800 1.6rem var(--f-display);margin:0'},`Note : ${nf(note20)} / 20`,isCepeAny?h('span',{class:'pill '+(note20>=10?'good':'warn'),style:'margin-left:8px;font-size:.85rem;vertical-align:middle'},cepeMention(note20)):null):null,
-  h('p',{class:'num'},`${nf(d.score)} / ${d.total} bonnes réponses · +${d.xp} ⭐ · ${Math.max(1,Math.round(d.duree/60))} min`),
+  h('p',{class:'num'},(isCepeAny?'':`${nf(d.score)} / ${d.total} bonnes réponses · `)+`+${d.xp} ⭐ · ${Math.max(1,Math.round(d.duree/60))} min`),
   r.mode==='jour'?h('p',{class:'row',style:'justify-content:center'},h('span',{class:'chip flame'},ico('flame',true),h('span',null,`Série : ${r.after.cur} jour${r.after.cur>1?'s':''}`))):null,
   isCepeAny&&note20>=10?h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn ghost small',onclick:openBulletinCepe},'📜 Ma fiche de résultat CEPE')):null,
   r.err?h('div',{class:'fb bad'},h('p',null,'Le téléphone n’a pas pu garder ton résultat. Réessaie.'),h('button',{class:'btn small',onclick:()=>{r.err=false;saveResult()}},'Réessayer')):null));
@@ -13910,7 +13916,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
   r.newB.forEach(b=>gains.append(row(h('div',{class:'ico',style:'flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--surface)'},ico(b.ic,true)),`Badge : ${b.nom}`,b.desc)));
   wrap.append(gains)}
  if(d.lecon==='CEPEX'||d.lecon==='CEPEB_FULL'){const b=cepeBreakdown(d.reponses);wrap.append(h('section',{class:'card'},h('h3',null,'Notes par matière'),h('div',{class:'list'},b.map(x=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,x.mat),h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)} / 20`)),h('div',{class:'bar'+(x.note<10?' orange':'')},h('i',{style:`width:${x.note*5}%`}))))),h('p',{class:'small muted'},'Au CEPE, il faut au moins 10/20 de moyenne (85/170 points). Travaille en priorité la matière la plus faible.')))}
- if(wrong.length)wrap.append(h('details',{class:'card lesson',open:wrong.length<=3||null},h('summary',null,h('span',null,`📝 La correction (${wrong.length} erreur${wrong.length>1?'s':''})`)),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
+ if(wrong.length)wrap.append(h('details',{class:'card lesson',open:true},h('summary',null,h('span',null,`📝 La correction (${wrong.length} erreur${wrong.length>1?'s':''})`)),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
  {const scCard=resultShareCard(r);if(scCard)wrap.append(scCard)}
  wrap.append(h('div',{class:'row'},h('button',{class:'btn ghost',onclick:()=>{S.result=null;go('progres')}},'Voir ma progression')));return wrap}
 
@@ -14272,9 +14278,9 @@ async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextE
 function viewParent(){const wrap=h('div',{class:'wrap'});
  if(!S.profil||!S.profil.pin)return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
- return dashboard(wrap)}
+ {const dw=dashboard(wrap);try{dw.append(affCard())}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
-function adultGate(wrap){const R=newRng();const a=R.int?R.int(12,19):13,b=R.int?R.int(6,9):7;const inp=h('input',{type:'text',inputmode:'numeric',autocomplete:'off','aria-label':'Réponse',style:'max-width:140px'});const err=h('p',{class:'small',style:'color:var(--bad-ink);min-height:1.4em'});
+function adultGate(wrap){const R=newRng();const a=R.int(23,48),b=R.int(26,79);const inp=h('input',{type:'text',inputmode:'numeric',autocomplete:'off','aria-label':'Réponse',style:'max-width:140px'});const err=h('p',{class:'small',style:'color:var(--bad-ink);min-height:1.4em'});
  const ok=()=>{if(String(a*b)===inp.value.trim()){S.adultOk=true;render()}else{err.textContent='Ce n’est pas la bonne réponse.';inp.value=''}};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
  wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Cet espace est réservé aux adultes. Pour continuer, répondez :'),h('p',{style:'font:800 1.5rem var(--f-display);margin:6px 0'},`${a} × ${b} = ?`),h('div',{class:'row',style:'justify-content:center;gap:8px'},inp,h('button',{class:'btn',onclick:ok},'Continuer')),err,h('button',{class:'btn ghost small',onclick:()=>go('aujourdhui')},'Retour à ma journée')));return wrap}
