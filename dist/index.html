@@ -3787,8 +3787,8 @@ function recoPending(doc){return doc.demandes.filter(x=>x.statut==='demande').re
 function cagnotte(){const doc=recoDoc();let xp=0;try{xp=stats().xp}catch(e){}return Math.max(0,xp-recoSpent(doc)-avShopSpent())}
 function recoChildCard(){const doc=recoDoc();const cag=cagnotte(),dispo=cag-recoPending(doc);
  const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'Mes récompenses'),h('span',{class:'pill info num'},`⭐ ${cag} étoile${cag>1?'s':''}`)),
-  h('p',{class:'small muted'},'Chaque bonne réponse te fait gagner des étoiles. Quand tu en as assez, demande ta récompense : tes parents la valideront.'));
- if(!doc.list.length){sec.append(h('p',{class:'small'},'Garde tes étoiles précieusement : un jour, tu pourras les échanger contre une récompense choisie en famille.'));return sec}
+  h('p',{class:'small muted'},doc.list.length?'Tes parents ont prévu des récompenses. Quand tu as assez d’étoiles, demande-la : ils la valideront.':'Tes étoiles servent à décorer ton espace dans « Mon coin ». Tes parents pourront aussi ajouter des récompenses ici.'));
+ if(!doc.list.length)return sec;
  sec.append(h('div',{class:'list'},doc.list.map(r=>{const pend=doc.demandes.some(x=>x.rid===r.id&&x.statut==='demande');const pct=Math.min(100,Math.round(dispo/(+r.cout||1)*100));
   return h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('b',null,r.nom),h('span',{class:'small num'},`${r.cout} ⭐`)),
    h('div',{style:'height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:6px 0'},h('div',{style:`height:100%;width:${pend?100:pct}%;background:${pend||dispo>=r.cout?'var(--good)':'var(--orange)'}`})),
@@ -5741,13 +5741,13 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  const featured=[
   coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Ton record : ${dashBest} points`:'Réponds juste et Zézé court dans la savane !',openZezeDash,'Course'),
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Trouve l’erreur cachée dans chaque dossier.',openDetectiveZeze,'Enquête'),
-  coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`${bossCnt} monstre${bossCnt>1?'s':''} vaincu${bossCnt>1?'s':''} sur 4`:'Bats un monstre par matière avec tes bonnes réponses.',openZezeBossArena,'4 Boss'),
+  coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
   coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec de vrais billets en FCFA.',openMarcheZeze,'La monnaie'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Devine le mot caché, lettre par lettre.',openMotMystereZeze,'Mots'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Joue avec les syllabes et les mots.',openJeuxLecturePnapas,'Lecture'),
-  coverCard('./worlds/etoiles.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Ton record : ${vfBest} points`:'Vrai ou faux ? Réponds vite pendant 1 minute.',openVraiFaux,'Chrono'),
-  coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
-  coverCard('./worlds/galaxie.jpg','⚡ Course contre la montre',blitzBest?`Ton record : ${blitzBest} points`:'Chaque bonne réponse te donne un peu plus de temps.',openBlitz60,'Rapide'),
+  coverCard('./worlds/plage.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Ton record : ${vfBest} points`:'Vrai ou faux ? Réponds vite pendant 1 minute.',openVraiFaux,'Chrono'),
+  coverCard('./worlds/drapeau.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
+  coverCard('./worlds/foret.jpg','⚡ Course contre la montre',blitzBest?`Ton record : ${blitzBest} points`:'Chaque bonne réponse te donne un peu plus de temps.',openBlitz60,'Rapide'),
   coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
   coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Ton record : ${conjBest} points`:'Conjugue le plus de verbes possible avant la fin.',openGameConjSprint,'Verbes'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
@@ -5760,7 +5760,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Zézé Dash|Détective|Arène|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
+ const CAT_OF=[['action',/Zézé Dash|Détective|grands défis|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
@@ -13835,7 +13835,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.92)},'🔊 Écouter'),
    !Q.examMode?h('label',{class:'small muted',style:'display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;padding:0 6px'},alChk,'Lire chaque question'):null));
   if(!Q.examMode&&LS.get('cap6:autoListen')&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.92),180)}}
- card.append(headRow,h('div',{class:'qtext',html:q.p}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
+ card.append(headRow,h('div',{class:'qtext',html:nbspFr(q.p)}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
  const fb=h('div',{'aria-live':'polite'});let locked=Q.locked||false;
  function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(q.p).slice(0,170),r:String(ok===0.5&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:ok===0.5&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
@@ -13861,7 +13861,9 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   card.append(h('div',{class:'answer'},inp,q.u?h('span',{class:'unit'},q.u):null,h('button',{class:'btn',onclick:go1,disabled:Q.locked||null},'Valider')));setTimeout(()=>inp.focus(),60)}
  card.append(fb);wrap.append(card);if(Q.res.length>Q.i){Q.locked=true;card.querySelectorAll('button.choice,input').forEach(x=>x.disabled=true);showFb(Q.res[Q.i].ok)}return wrap}
 const R_OK=()=>['Bravo !','Excellent !','Super, c’est juste !','Bien joué !','Parfait !'][Math.floor(Math.random()*5)];
-function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Commence par écarter le choix qui ne va pas.`;
+/* v143 · critique F21 : le « ? » ne reste plus seul en début de ligne */
+function nbspFr(x){return String(x).replace(/ ([?!:;])(?=\s|<|$)/g,'\u202F$1')}
+function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Relis la question, puis compare les choix qui restent.`;
  const norm=x=>stripHtml(String(x)).toLowerCase();const SP=/[^a-zàâçéèêëîïôûùüÿœ0-9]+/;
  const ansT=norm(q.a).trim();const aw=ansT.split(SP).filter(w=>w.length>2&&!/^(les|des|une|est|sont|pour|dans|avec|par|sur|que|qui|aux|du|de|la|le)$/.test(w));if(!aw.length)ansT.split(SP).filter(w=>w.length>1).forEach(w=>aw.push(w));
  const qw=norm(q.p).split(SP).filter(w=>w.length>3);
@@ -13870,7 +13872,7 @@ function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot,
  const lim=['CE1','CE2'].includes(curClasse())?14:18;
  let best='',sc=0;parts.forEach(p=>{const lc=p.toLowerCase();if(leaks(lc))return;const n=p.split(/\s+/).length;const s=qw.filter(w=>lc.includes(w)).length*3-(n>lim?2:0);if(s>sc){sc=s;best=p}});
  if(sc<6)best='';/* v137 · critique F34 : un seul mot en commun ne suffit pas */
- if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot. Commence par écarter le choix qui ne va pas.':gen;
+ if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot. Relis la question, puis compare les choix qui restent.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
 function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
 async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok,0),total=Q.qs.filter(q=>q.type!=='lecture').length,duree=Math.round((Date.now()-Q.start)/1000);
