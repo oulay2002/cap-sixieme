@@ -384,6 +384,9 @@ details.fold>.fold-body{display:flex;flex-direction:column;gap:12px;margin-top:1
 .stade{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .stade.locked{background:var(--surface-2)}
 .stade.locked .medal{opacity:.5;filter:grayscale(1)}
+/* v145 · le prochain stade à gagner garde sa couleur */
+.stade.locked.next{background:var(--surface);outline:2px dashed var(--orange);outline-offset:-2px}
+.stade.locked.next .medal{opacity:1;filter:none}
 .stade.current{border:2px solid var(--orange)}
 .medal{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;color:#1E1306;font-size:1.05rem;position:relative;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}
 .medal::before{content:"";position:absolute;top:-12px;left:50%;width:22px;height:12px;transform:translateX(-50%);background:linear-gradient(90deg,var(--green) 0 50%,var(--orange) 50%);clip-path:polygon(0 0,100% 0,80% 100%,20% 100%)}
@@ -1459,7 +1462,7 @@ const EDHC=[
   ['En quelle année la Convention relative aux droits de l’enfant a-t-elle été adoptée ?',['1989','1960','2016'],'Elle a été adoptée par les Nations unies en 1989.'],
   ['Un exemple de participation à l’école :',['être élu au gouvernement scolaire','sécher les cours','déchirer le règlement'],'Les élèves participent à la vie de l’école.'],
   ['Lequel fait partie des 4 grands principes de la Convention des droits de l’enfant (CDE) ?',['La non-discrimination et l’intérêt supérieur de l’enfant','Le droit de ne jamais aller à l’école','La loi du plus fort'],'Les 4 principes : non-discrimination, intérêt supérieur, survie/développement, participation.'],
-  ['Le principe de « non-discrimination » de la CDE signifie que :',['tous les enfants ont les mêmes droits, sans distinction de sexe, d’origine ou de handicap','seuls les garçons ont des droits','seuls les élèves riches vont à l’école'],'Chaque enfant mérite le même respect et les mêmes chances.'],
+  ['Le principe de « non-discrimination » de la CDE signifie que :',['tous les enfants ont les mêmes droits, sans distinction de sexe, d’origine ou de handicap','les enfants qui ont de bonnes notes ont plus de droits','les droits changent selon la région où l’on habite'],'Chaque enfant mérite le même respect et les mêmes chances.'],
   ['Choisir toujours ce qui protège le mieux l’enfant dans une décision, c’est respecter :',['l’intérêt supérieur de l’enfant','l’indifférence','la punition collective'],'C’est un principe central de la CDE.']]},
  {id:'E6',m:'edhc',th:'La vie communautaire',t:'L’hospitalité et la préservation de la cohésion de la communauté',w:[16,17],cours:[
   'L’hospitalité est l’accueil chaleureux réservé aux visiteurs et aux étrangers.',
@@ -3070,7 +3073,7 @@ const HGI=[
  {f:'h_traite',c:'La « porte du non-retour » de la maison des esclaves, à Gorée (Sénégal)',cr:'Wandering Angel, CC BY 2.0',k:/esclav|traite|négrier|triangulaire|schœlcher|schoelcher/,x:/gorée|esclav/,d:['H2']},
  {f:'h_chemin_fer',c:'Un train sur le pont de Dimbokro (ligne Abidjan–Niger)',cr:'Kod B, CC0',k:/chemin de fer|\btrains?\b|ferroviaire|abidjan-niger|abidjan–niger/,x:/chemin de fer|\btrain|ferroviaire|dimbokro/,d:['H4']},
  {f:'h_bassam',c:'Une maison de l’époque coloniale à Grand-Bassam',cr:'WILLAV-FR, CC BY-SA 4.0',k:/bassam/,x:/bassam/,d:['H3','H4']},
- {f:'h_assemblee',c:'Le bâtiment de l’Assemblée nationale, au Plateau (Abidjan)',cr:'Zenman, domaine public',k:/assemblée|députés?\b|parlement|\blois?\b/,x:/assemblée|député|parlement|plateau|abidjan/,d:['H6']},
+ {f:'h_assemblee',c:'Le bâtiment de l’Assemblée nationale, au Plateau (Abidjan)',cr:'Zenman, domaine public',k:/assemblée|députés?\b|parlement|votent? (les|la|une) lois?/,x:/assemblée|député|parlement|plateau|abidjan/,d:['H6']},
  {f:'g_yamoussoukro',c:'La basilique Notre-Dame-de-la-Paix, à Yamoussoukro',cr:'Didierwiki, CC0',k:/yamoussoukro|capitale politique|basilique/,x:/yamoussoukro|basilique/,d:['G2']},
  {f:'g_abidjan',c:'Le Plateau, quartier des affaires d’Abidjan, la nuit',cr:'Edison McCullen, CC BY 4.0',k:/abidjan|capitale économique|plateau/,x:/abidjan|plateau/,d:['G2','G1']},
  {f:'g_cacao',c:'Cabosses de cacao sur un cacaoyer',cr:'Otuo-Akyampong Boakye, CC BY-SA 4.0',k:/cacao|chocolat|cabosse/,x:/cacao|cabosse/,d:['G3','G7']},
@@ -13872,7 +13875,17 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
 const R_OK=()=>['Bravo !','Excellent !','Super, c’est juste !','Bien joué !','Parfait !'][Math.floor(Math.random()*5)];
 /* v143 · critique F21 : le « ? » ne reste plus seul en début de ligne */
 function nbspFr(x){return String(x).replace(/ ([?!:;])(?=\s|<|$)/g,'\u202F$1')}
-function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Relis la question, puis compare les choix qui restent.`;
+/* v145 · critique F8 : un indice qui aide vraiment, selon le type de question (sans donner la réponse) */
+function typeHint(q){const t=stripHtml(String(q.p||'')).toLowerCase();
+ if(/en chiffres|en lettres/.test(t))return 'Découpe le nombre : les milliers, puis les centaines, les dizaines et les unités.';
+ if(/ordre (dé)?croissant|range |compare/.test(t))return 'Compare d’abord le nombre de chiffres, puis les chiffres un par un en partant de la gauche.';
+ if(/convertis|= ___ ?(k?m|c?m|k?g|c?l|dl)/.test(t))return 'Rappel : 1 km = 1 000 m ; 1 m = 100 cm ; 1 kg = 1 000 g ; 1 L = 100 cL.';
+ if(/aiguille|horloge|quelle heure|combien de temps|durée/.test(t))return 'Rappel : 1 h = 60 min. Avance d’abord jusqu’à l’heure pile, puis ajoute le reste.';
+ if(/périmètre/.test(t))return 'Le périmètre, c’est le tour de la figure : additionne tous ses côtés.';
+ if(/double|moitié/.test(t))return 'Le double, c’est × 2 ; la moitié, c’est ÷ 2.';
+ if(/reste|partage|chacun/.test(t))return 'Pense à la table de multiplication : quel nombre, fois le diviseur, s’approche le plus sans dépasser ?';
+ return null}
+function hintFor(q){{const th=typeHint(q);if(th)return th}const L=LBY[q.l];if(!L)return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.';const gen=`Repense à la leçon « ${shortLesson(L.t)} ». Relis la question, puis compare les choix qui restent.`;
  const norm=x=>stripHtml(String(x)).toLowerCase();const SP=/[^a-zàâçéèêëîïôûùüÿœ0-9]+/;
  const ansT=norm(q.a).trim();const aw=ansT.split(SP).filter(w=>w.length>2&&!/^(les|des|une|est|sont|pour|dans|avec|par|sur|que|qui|aux|du|de|la|le)$/.test(w));if(!aw.length)ansT.split(SP).filter(w=>w.length>1).forEach(w=>aw.push(w));
  const qw=norm(q.p).split(SP).filter(w=>w.length>3);
@@ -14216,8 +14229,8 @@ function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(st
  wrap.append(h('section',{class:'card','data-k':'stades'},h('h2',null,cs?`Ton stade : ${cs.nom}`:'Ton premier stade t’attend'),
   h('p',{class:'muted'},nx?`Série actuelle : ${st.cur} jour${st.cur>1?'s':''} d’affilée. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour atteindre le stade ${nx.nom}.`:'Tu as atteint le stade Légende. Incroyable !'),
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
-  h('div',{class:'stades'},STADES.map(s=>h('div',{class:'stade'+(st.best>=s.j?'':' locked')+(cs&&cs.id===s.id?' current':'')},h('div',{class:'medal '+s.id},s.j),h('b',null,s.nom),h('span',{class:'small muted'},`${s.j} jours de suite`)))),
-  h('p',{class:'small muted'},'Un stade gagné reste à toi pour toujours. Ta série compte chaque jour du lundi au vendredi. Le week-end et les vacances scolaires ne la cassent jamais, et un jour de repos 🛡️ la protège si tu manques un jour d’école. Une séance le week-end la fait grandir.')));
+  h('div',{class:'stades'},STADES.map(s=>h('div',{class:'stade'+(st.best>=s.j?'':' locked')+(cs&&cs.id===s.id?' current':'')+(STADES.find(x=>st.best<x.j)===s?' next':'')},h('div',{class:'medal '+s.id},s.j),h('b',null,s.nom),h('span',{class:'small muted'},`${s.j} jours de suite`)))),
+  h('p',{class:'small muted'},'Fais ta séance chaque jour d’école : le week-end et les vacances ne cassent jamais ta série, et un stade gagné reste à toi.')));
  const got=BADGES.filter(b=>b.t(st)).length;
  wrap.append(h('section',{class:'card','data-k':'badges'},h('div',{class:'row',style:'justify-content:space-between'},h('h2',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${BADGES.length}`)),
   ...badgeGrid(st)));return wrap}
