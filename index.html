@@ -644,6 +644,9 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .fl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .fl-tab{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
 .fl-tab.on{border-color:var(--orange);background:var(--orange-soft);color:#8C4704}
+:root[data-theme="dark"] .fl-tab.on{color:#FDBA74}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fl-tab.on{color:#FDBA74}}
+.fig svg text{paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:2.5px;stroke-linejoin:round}
 @keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes pulseGlow{0%,100%{box-shadow:0 3px 0 rgba(0,0,0,.18),0 0 0 0 rgba(232,128,15,.45)}50%{box-shadow:0 3px 0 rgba(0,0,0,.18),0 0 0 8px rgba(232,128,15,0)}}
 @keyframes xpFloat{0%{opacity:0;transform:translate(-50%,14px) scale(.8)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.06)}100%{opacity:0;transform:translate(-50%,-46px) scale(.95)}}
@@ -5877,7 +5880,7 @@ function kidsCard(){const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 
   h('div',{class:'list'},all.map(k=>{const gi=k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'';return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,gi+k.prenom+(k.id===KID?' (affiché)':'')),h('span',{class:'row',style:'gap:6px'},k.id===KID?null:h('button',{class:'btn small ghost',onclick:()=>kidSwitch(k.id)},'Passer à ce profil'),k.id&&k.id!==KID?h('button',{class:'btn small ghost','aria-label':'Retirer '+k.prenom,onclick:async()=>{if(!confirm(`Retirer ${k.prenom} de la liste ? Sa progression reste gardée sur ce téléphone et reviendra si vous l’ajoutez de nouveau avec le même identifiant.`))return;const list=(S.enfants||[]).filter(x=>x.id!==k.id);try{await Store.put('config','enfants',{list});S.enfants=list;render()}catch(e){}}},'Retirer'):null))})),
   h('div',{class:'grid2',style:'margin-top:8px'},fld('Ajouter un enfant','kNom',inp),fld('Genre (pour Zézé)','kGenre',gSel),fld('Classe','kClasse',cSel)),
   h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:async()=>{const n=inp.value.trim();if(!n){msg.textContent='Indiquez le prénom.';return}if(!cSel.value){msg.textContent='Choisissez sa classe.';return}const gv=gSel.value;const list=(S.enfants||[]).concat([{id:'e'+Date.now().toString(36),prenom:n.slice(0,30),genre:gv,classe:cSel.value}]);try{await Store.put('config','enfants',{list});msg.textContent=`${n} est ${gv==='F'?'ajoutée':gv==='G'?'ajouté':'ajouté(e)'}. Utilisez « Passer à ce profil » pour l’ouvrir.`;inp.value='';gSel.value='';cSel.value='';S.enfants=list;const nm=n;render();try{toast(`${nm} est dans la liste : touchez « Passer à ce profil » pour l’ouvrir.`)}catch(e){}}catch(e){msg.textContent='Enregistrement impossible, réessayez.'}}},'Ajouter'),msg))}
-{const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{w.insertBefore(kidsCard(),w.children[1]||null)}catch(e){}return w}}
+{const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{const kc=kidsCard();if(kc&&kc.dataset)kc.dataset.keep='1';w.insertBefore(kc,w.children[1]||null)}catch(e){}return w}}
 
 /* ===== 1. Parcours de remise à niveau (leçons sous 50 % de réussite) ===== */
 function ranWeak(){const st=stats();return Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=4&&b.s/b.n<.5&&id!=='CMT'&&id!=='ECR').map(([id,b])=>({id,t:LBY[id].t,acc:Math.round(b.s/b.n*100),n:b.n})).sort((a,b)=>a.acc-b.acc).slice(0,3)}
@@ -7365,7 +7368,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  ov.innerHTML=`<style>#ficheMaitreView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#ficheMaitreView .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:780px;margin:0 auto 10px}#ficheMaitreView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#ficheMaitreView .bar button.g{background:#fff;color:#0D7A4D}#ficheMaitreView .pg{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45}#ficheMaitreView .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0D7A4D;padding-bottom:8px;margin-bottom:10px;gap:12px}#ficheMaitreView h1{font-size:1.25rem;margin:0;color:#0D7A4D}#ficheMaitreView .meta{font-size:.88rem;color:#333;margin-top:4px}#ficheMaitreView .rappel{background:#F4F7F2;border-left:4px solid #E8800F;padding:8px 10px;font-size:.88rem;margin:8px 0 12px}#ficheMaitreView .exo{margin:10px 0;padding-bottom:8px;border-bottom:1px dashed #ddd}#ficheMaitreView .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.94rem}#ficheMaitreView .ansline{margin-top:10px;color:#444;font-size:.92rem}#ficheMaitreView .pg2{page-break-before:always;margin-top:28px;border-top:2px solid #E8800F;padding-top:14px}#ficheMaitreView .ok{color:#0D7A4D;font-weight:700}@media print{body>*:not(#ficheMaitreView){display:none!important}#ficheMaitreView{position:static;padding:0}#ficheMaitreView .bar{display:none}}</style>
  <div class="bar"><button data-n>🔀 Sujet B (nouvelles questions)</button><button data-p>🖨️ Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>
  <div class="pg">
-  <div class="hd"><div><h1>Fiche d’exercices ${(String(l.id||'').match(/^(CE1|CE2|CM1)_/)||[0,'CM2'])[1]} — ${esc(String(l.t).replace(/^(CE1|CE2|CM1|CM2) · /,''))}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
+  <div class="hd"><div><h1>Fiche d’exercices ${(String(l.id||'').match(/^(CE1|CE2|CM1)_/)||[0,'CM2'])[1]} — ${esc(String(l.tOff||l.t).replace(/^(CE1|CE2|CM1|CM2) · /,''))}</h1><div class="meta">${ecTxt}Nom &amp; Prénoms : ____________________________ · Date : ____/____/______</div></div><div style="border:2px solid #111;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap">Note : ___ / 20</div></div>
   ${coursHtml}${exosHtml}
   <div class="pg2"><h1>Corrigé du Maître — ${esc(l.t)}</h1><ol>${corrHtml}</ol></div>
  </div>`;
@@ -7381,7 +7384,7 @@ function ficheMaitreCard(){
    :cl==='CM1'
     ?[['Leçons de CM1',CM1_LESSONS],['🔄 Révision du CE2',CE2_LESSONS]]
     :[['Mathématiques (CM2)',OPSL.concat([CONVL,PBL],MATHS)],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(FR)],['Sciences (CM2)',SCI],['Histoire-Géographie (CM2)',HG],['EDHC (CM2)',EDHC],['🔄 Révision CM1',CM1_LESSONS]];
- const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.t)))));
+ const sel=h('select',{id:'fmLesson'},groups.map(([g,ls])=>h('optgroup',{label:g},ls.filter(Boolean).map(l=>h('option',{value:l.id},l.tOff||l.t)))));
  const cnt=h('select',{id:'fmCount'},[6,8,10].map(v=>h('option',{value:v,selected:v===8||null},`${v} exercices`)));
  const ec=h('input',{id:'fmEcole',type:'text',placeholder:'Nom de l’école (facultatif)',value:LS.get('cap6:ecole')||''});
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
@@ -12272,9 +12275,9 @@ function openPourcent(){const R=newRng();const types=R.shuffle(['colorie','lire'
 
 /* ===== Échelles et plans ===== */
 function scaleMap(a,b,ppcm){const [x1,y1]=prj(CITY[a]),[x2,y2]=prj(CITY[b]);const len=Math.hypot(x2-x1,y2-y1),ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;const ncm=Math.ceil(len/ppcm)+1;let ticks='';
- for(let i=0;i<=ncm*2;i++){const x=i*ppcm/2;ticks+=`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${i%2?5:9}" stroke="#13251B" stroke-width="${i%2?.8:1.3}"/>`+(i%2?'':`<text x="${x.toFixed(1)}" y="17" text-anchor="middle" font-size="9" font-weight="700" fill="#13251B">${i/2}</text>`)}
+ for(let i=0;i<=ncm*2;i++){const x=i*ppcm/2;ticks+=`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${i%2?6:10}" stroke="#13251B" stroke-width="${i%2?.9:1.5}"/>`+(i%2?'':`<text x="${x.toFixed(1)}" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#13251B">${i/2}</text>`)}
  const flip=Math.abs(ang)>90;const rot=flip?ang+180:ang;const ox=flip?x2:x1,oy=flip?y2:y1;
- const ruler=`<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) rotate(${rot.toFixed(1)}) translate(0 6)"><rect x="-4" y="-1" width="${(ncm*ppcm+8).toFixed(1)}" height="22" fill="#FFF3C4" stroke="#B89B2E" opacity=".92"/>${ticks}</g>`;
+ const ruler=`<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) rotate(${rot.toFixed(1)}) translate(0 6)"><rect x="-4" y="-1" width="${(ncm*ppcm+8).toFixed(1)}" height="26" fill="#FFF3C4" stroke="#B89B2E" opacity=".92"/>${ticks}</g>`;
  return{svg:CSVG(270,290,`<polygon points="${pstr(CI_B)}" fill="var(--good-soft)" stroke="var(--ink)" stroke-width="2"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#C9413C" stroke-width="2" stroke-dasharray="4 3"/>${ruler}<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4" fill="#13251B"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="4" fill="#13251B"/>${CTX(x1,y1-8,a,{s:10})}${CTX(x2,y2-8,b,{s:10})}`,'Carte avec règle'),cm:Math.round(len/ppcm*2)/2}}
 function openEchelle(){const R=newRng();const types=R.shuffle(['carte','carte','plan','inverse','numerique','numerique']);const PPCM=prj([-4,5])[0]-prj([-4.45,5])[0];// 1 cm ≈ 50 km (0,45° de longitude)
  atelierRun('echView','📐 Échelles et plans','L’échelle dit combien représente 1 cm sur la carte ou le plan. Exemple : « 1 cm pour 50 km ».',6,'ECHELLE',3,(k,A)=>{const t=types[k];
@@ -12842,7 +12845,7 @@ function openCarteMentale(lid){const ls=cmLessons();if(!ls.length){toast('Pas de
  const ov=gameOverlay('cmView','🧠 Carte mentale','Une leçon en un coup d’œil : le titre de la leçon, puis une idée par branche. Touche une branche pour lire l’idée en entier.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#cmView .map{overflow-x:auto;background:var(--surface,#fff);border-radius:16px;border:1px solid var(--line,#ddd);padding:6px;margin:8px 0}#cmView .map g:focus{outline:none}#cmView .map g:focus rect,#cmView .map g.on rect{stroke-width:5;fill:#FFFBEA}#cmView .det{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;min-height:44px;margin:6px 0}#cmView ol{padding-left:22px;line-height:1.5}#cmView ol li{margin:4px 0}#cmView select{font:inherit;padding:8px;border-radius:10px;max-width:100%;border:2px solid var(--line,#ddd)}@media print{body>*:not(#cmView){display:none!important}#cmView{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}#cmView .bar,#cmView .gintro,#cmView .noprint,#cmView .det{display:none!important}#cmView .map{border:0;overflow:visible}#cmView .map svg{min-width:0!important}}</style>');
  const subj={};ls.forEach(l=>{const k=SUBJ[l.m]||l.m;(subj[k]=subj[k]||[]).push(l)});
- const sel=h('select',{'aria-label':'Choisir une leçon'},...Object.keys(subj).map(k=>h('optgroup',{label:k},...subj[k].map(l=>h('option',{value:l.id},l.t)))));
+ const sel=h('select',{'aria-label':'Choisir une leçon'},...Object.keys(subj).map(k=>h('optgroup',{label:k},...subj[k].map(l=>h('option',{value:l.id},l.tOff||l.t)))));
  const map=h('div',{class:'map'});const det=h('div',{class:'det','aria-live':'polite'},'👆 Touche une branche de la carte.');const list=h('ol');const head=h('h3',{style:'margin:6px 0 0'});
  const draw=()=>{sel.value=cur.id;head.textContent=`${SUBJ[cur.m]||''} · ${cur.t}`;map.innerHTML=cmSvg(cur);list.replaceChildren(...cur.cours.slice(0,8).map(c=>h('li',{html:c})));det.replaceChildren('👆 Touche une branche de la carte.');
   map.querySelectorAll('[data-i]').forEach(gn=>{const show=()=>{map.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));gn.classList.add('on');const i=+gn.dataset.i;det.replaceChildren(h('b',null,`Idée ${i+1} : `),h('span',{html:cur.cours[i]}));playSfx('tap')};gn.addEventListener('click',show);gn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})};
@@ -13106,7 +13109,7 @@ function shopList(items,rowFor,ach,cag){const own=items.filter(x=>ach.includes(x
 {const _dbZ=dashboard;dashboard=function(wrap){const w=_dbZ(wrap);try{
  const inFold=new Set([...w.querySelectorAll('.fold section.card h3')].map(x=>x.textContent.trim()));
  [...w.children].filter(c=>c.matches&&c.matches('section.card')).forEach(c=>{const t=c.querySelector('h3');if(t&&inFold.has(t.textContent.trim()))c.remove()});
- const cards=[...w.children].filter(c=>c.matches&&c.matches('section.card'));const rest=cards.slice(5);
+ const cards=[...w.children].filter(c=>c.matches&&c.matches('section.card'));const rest=cards.slice(5).filter(c=>!(c.dataset&&c.dataset.keep));
  if(rest.length){const fb=foldBox('parentPlus','⚙️ Réglages, sauvegarde et autres outils',rest.length+' rubriques',rest);const h2=[...w.children].find(c=>c.tagName==='H2');w.insertBefore(fb,h2||null)}
 }catch(e){}return w}}
 /* v156 · critique H F7 : le parent voit d’abord comment va son enfant */
@@ -13919,7 +13922,7 @@ function practiceCard(){
    :cl==='CM1'
     ?[['Leçons de CM1',CM1_LESSONS],['🔄 Révision du CE2',CE2_LESSONS]]
     :[['Mathématiques (CM2)',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['🔄 Révision CM1',CM1_LESSONS]];
- const sel=h('select',{id:'practiceSel'},opts.map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id},l.t)))));
+ const sel=h('select',{id:'practiceSel'},opts.map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id},l.tOff||l.t)))));
  const st=stats();const weak=Object.keys(st.by).filter(k=>st.by[k].n>=2&&acc(st.by[k])<.7).map(k=>LBY[k]).filter(Boolean);
  const grp=(title,btns)=>h('div',{class:'pgrp'},h('h4',null,title),h('div',{class:'row',style:'gap:8px'},btns));
  const mkLvlGrp=(lvl,title)=>grp(title,[
@@ -14743,7 +14746,7 @@ function openDevoirMaitre(){const P=plan(today());
  const inE=h('input',{id:'dvEcole',placeholder:'Ex : EPP Plateau CM2 A'});
  const inT=h('input',{id:'dvTitre',placeholder:'Ex : Révision Fractions & Grammaire',value:'Révision CM2 de la semaine'});
  const selN=h('select',{id:'dvNb'},[2,3,4].map(n=>h('option',{value:String(n),selected:n===3||null},`${n} questions par leçon`)));
- const selL=h('select',{id:'dvLec'},devoirGroups().map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id,selected:l.id===P.m.id||null},l.t)))));
+ const selL=h('select',{id:'dvLec'},devoirGroups().map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id,selected:l.id===P.m.id||null},l.tOff||l.t)))));
  const chosen=[P.m.id];let seed=(Date.now()^Math.floor(Math.random()*1e9))>>>0;
  const chipsBox=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin:6px 0'});
  const infoBox=h('div',{class:'card soft',style:'padding:10px 12px;margin:8px 0'});
@@ -14864,13 +14867,20 @@ function autoFocusOk(){try{return !matchMedia('(pointer:coarse)').matches}catch(
 /* v165 · aperçu d'un message WhatsApp : *gras* affiché en gras, drapeau retiré */
 function waRich(t){return String(t||'').replace(/🇨🇮\s*/g,'').split(/(\*[^*\n]+\*)/).filter(x=>x!=='').map(x=>/^\*[^*\n]+\*$/.test(x)?h('b',null,x.slice(1,-1)):x)}
 /* v166 · critique 15 */
-const AT_MIN={FRACTIONS:'CE2',CONVERSION:'CE2',POURCENT:'CM1',VITESSE:'CM1',VOLUMES:'CM1',ECHELLE:'CM1',MOYENNE:'CM1',GEOOUTILS:'CM1',AIRES:'CM1',BARRES_CEPE:'CM2',REDAC_CEPE:'CM2'};
-const AT_MAX={PNAPAS_LECT:'CE2',SAUTER_PNAPAS:'CE2',JEUX_LECT_PNAPAS:'CE2',BASE10_LAB:'CM1',KARAOKE:'CM1'};
-function atFor(){const o=['CE1','CE2','CM1','CM2','6e'];let i=2;try{i=o.indexOf(curClasse());if(i<0)i=3}catch(e){}return ATELIERS.filter(a=>(!AT_MIN[a[1]]||i>=o.indexOf(AT_MIN[a[1]]))&&(!AT_MAX[a[1]]||i<=o.indexOf(AT_MAX[a[1]])))}
+const AT_HIDE={OPS_POSEES:1,HORLOGE_FCFA:1};
+const AT_MIN={SCHEMA:'CM1',FRACTIONS:'CE2',CONVERSION:'CE2',POURCENT:'CM1',VITESSE:'CM1',VOLUMES:'CM1',ECHELLE:'CM1',MOYENNE:'CM1',GEOOUTILS:'CM1',AIRES:'CM1',BARRES_CEPE:'CM2',REDAC_CEPE:'CM2'};
+const AT_MAX={DIAG_BARRES:'CE2',PNAPAS_LECT:'CE2',SAUTER_PNAPAS:'CE2',JEUX_LECT_PNAPAS:'CE2',BASE10_LAB:'CM1',KARAOKE:'CM1'};
+function atFor(){const o=['CE1','CE2','CM1','CM2','6e'];let i=2;try{i=o.indexOf(curClasse());if(i<0)i=3}catch(e){}return ATELIERS.filter(a=>!AT_HIDE[a[1]]&&(!AT_MIN[a[1]]||i>=o.indexOf(AT_MIN[a[1]]))&&(!AT_MAX[a[1]]||i<=o.indexOf(AT_MAX[a[1]])))}
 function qcmParen(q){if(!q||q.type!=='qcm'||!Array.isArray(q.ch)||q.ch.length<2)return;const a=String(q.a);const m=a.match(/^(.+?)\s*\(([^()]+)\)\s*$/);if(!m)return;if(q.ch.some(c=>c!==q.a&&/\(/.test(String(c))))return;const short=m[1].trim();if(!short||q.ch.some(c=>c!==q.a&&String(c).trim()===short))return;
  q.ch=q.ch.map(c=>c===q.a?short:c);if(!q.at||q.at===q.a)q.at=short;q.a=short;const e=String(q.e||'');if(!e.includes(m[2]))q.e=`${short} (${m[2]}). ${e}`}
 {const _brR=backupRestore;backupRestore=async function(obj,msg){await _brR(obj,msg);try{if(!S.profil&&obj&&obj.profil&&msg&&/terminée/.test(msg.textContent||'')){LS.set(ONB_KEY,1);msg.textContent+=' L’application va redémarrer…';setTimeout(()=>location.reload(),1500)}}catch(e){}}}
 {const _vo=viewOnboard;viewOnboard=function(){const w=_vo.apply(this,arguments);try{if((S.onb||{}).step===1&&w&&w.append){const d=h('details',{class:'card',style:'margin-top:10px'},h('summary',{style:'cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center'},'📲 J’ai déjà Cap Sixième sur un autre téléphone'));d.addEventListener('toggle',()=>{if(d.open&&d.children.length<2)d.append(backupCard({restoreOnly:true}))});w.append(d)}}catch(e){}return w}}
+/* v167 · titres courts pour l'enfant ; l.tOff garde le titre officiel (fiches et devoirs du maître) */
+const CT={CE1_M01:'Les nombres jusqu’à 100',CE1_M02:'Décomposer les nombres',CE1_M03:'Les nombres de 100 à 500',CE1_M1:'Les grands nombres',CE1_M2:'Les suites de nombres',CE1_M3:'Additionner et soustraire',CE1_M4:'Multiplier et partager',CE1_M5:'Problèmes (1) : ajouter, retirer',CE1_M6:'Problèmes (2) : de plus, de moins',CE1_M7:'Les formes et les lignes',CE1_M8:'Mesures, heure et monnaie',
+ CE1_F1:'Lire avec aisance',CE1_F2:'Les sons et les accents',CE1_F3:'Les mots qui se ressemblent',CE1_F4:'Le nom et l’adjectif',CE1_F5:'Conjuguer les verbes',CE1_S1:'Les animaux et les plantes',CE1_S2:'L’eau, l’air et les aliments',CE1_S3:'Le filtre à eau',CE1_S4:'La plante et le corps',CE1_H1:'Le jour, la semaine, la famille',CE1_G1:'La Terre et les directions',CE1_E1:'Les lois et les droits de l’enfant',CE1_E2:'La route, l’eau et l’hygiène',
+ CE2_M1:'Les nombres jusqu’à 100 000',CE2_M2:'Les quatre opérations',CE2_M3:'Les fractions',CE2_M4:'Résoudre des problèmes',CE2_M5:'Les figures et la symétrie',CE2_M6:'Les mesures',CE2_F1:'Bien écrire les mots',CE2_F2:'Les mots qui se ressemblent',CE2_F3:'La phrase et les accords',CE2_F4:'Les pronoms et les compléments',CE2_F5:'Conjuguer les verbes',CE2_F6:'Lire et écrire',CE2_S1:'L’homme et la nature',CE2_S2:'Le corps humain',CE2_S3:'Les maladies et les vaccins',CE2_H1:'Les mois et les siècles',CE2_H2:'Les peuples de Côte d’Ivoire',CE2_G1:'Le plan de la classe',CE2_G2:'Les métiers de l’économie',CE2_E1:'Le vote et l’honnêteté',CE2_E2:'La circulation et l’hygiène',
+ CM1_M1:'Les grands nombres et les décimaux',CM1_M2:'Pourcentages et monnaie',CM1_M4:'Calculer avec les décimaux',CM1_M5:'Périmètres et aires',CM1_M6:'Les fractions simples',CM1_F3:'La conjugaison',CM1_F4:'Les accords',CM1_F5:'Les temps du récit',CM1_F6:'Le vocabulaire',CM1_S1:'Les vertébrés et leur milieu',CM1_S2:'La reproduction',CM1_S3:'L’eau et les mélanges',CM1_H1:'Les sources de l’Histoire',CM1_H2:'Les royaumes de Côte d’Ivoire',CM1_G1:'Relief et climats',CM1_G2:'Végétation et cours d’eau',CM1_E1:'Citoyenneté et élections',CM1_E2:'Protéger l’enfant, la route',CM1_E3:'Santé, hygiène et métiers'};
+try{for(const id in CT){const l=LBY[id];if(l&&!l.tOff){l.tOff=l.t;const m=String(l.t).match(/^(CE1|CE2|CM1) · /);l.t=(m?m[0]:'')+CT[id]}}}catch(e){}
 boot();
 })();
 </script>
