@@ -1798,6 +1798,7 @@ EDHC.forEach(l=>{if(EDHC_PROG[l.id])l.q.push(...EDHC_PROG[l.id]);if(EDHC_PROG_CO
 
 const ALL=[CONJL,ORTHL,GRAML,VOCL,...MATHS,...OPSL,PBL,GEOL,CONVL,NUML,FDL,PPL,APL,...FR,...SCI,...HG,...EDHC];
 const LBY={}; ALL.forEach(l=>LBY[l.id]=l);
+if(!LBY.LECT)LBY.LECT={id:'LECT',m:'fr',th:'Lecture',t:'Comprendre un texte',w:[1,32],q:[]};
 
 /* ===== Outils ===== */
 const PI=3.14;
@@ -2162,7 +2163,7 @@ function renderProbleme(Q,q,card){const P=q.pb,k='pb'+Q.i;const S2=Q[k]=Q[k]||{i
   if(S2.i>=P.steps.length){const sc=Math.round(S2.res.reduce((a,b)=>a+b,0)/P.steps.length*100)/100;Q.res.push({l:'PB',m:'maths',pb:1,ok:sc,q:('Problème : '+P.t+' — '+P.x).slice(0,170),r:`${S2.res.filter(x=>x===1).length}/${P.steps.length} étapes justes`,c:P.rep.slice(0,170)});Q.locked=true}
   saveDraft();const msg=h('div',{class:'fb '+(ok>0?'good':'bad')},h('strong',null,ok===1?'Juste !':ok>0?'Bien rattrapé !':'Pas cette fois.'),ok<1?h('p',null,h('b',null,'Réponse : '),s.at):null,h('p',null,s.e));
   fb.replaceChildren(msg,h('div',{style:'margin-top:10px'},h('button',{class:'btn',id:'nextBtn',onclick:()=>render()},S2.i>=P.steps.length?'Voir la phrase-réponse':'Étape suivante')));setTimeout(()=>{const b=$('#nextBtn');b&&b.focus()},40)};
- const wrong=(given,btn)=>{S2.tries=1;if(btn){btn.classList.add('wrong');btn.disabled=true;(S2.elim=S2.elim||[]).push(given)}saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Réessaie.'),h('p',null,s.h)))};
+ const wrong=(given,btn)=>{if(/^(CEPE|ANNALE_)/.test(Q.lecon||'')){box.querySelectorAll('button.choice').forEach(x=>x.disabled=true);if(btn)btn.classList.add('wrong');const pi=document.getElementById('pbIn');if(pi)pi.disabled=true;end(0,given);return}S2.tries=1;if(btn){btn.classList.add('wrong');btn.disabled=true;(S2.elim=S2.elim||[]).push(given)}saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Réessaie.'),h('p',null,s.h)))};
  if(s.type==='qcm'){const ch=s.chs||(s.chs=makeRng(hashStr(s.p)).shuffle(s.ch.slice()));const g=h('div',{class:'choices'});ch.forEach(c=>{const b=h('button',{class:'choice',disabled:(S2.elim||[]).includes(c)||null},c);
    b.onclick=()=>{if(c===s.a){b.classList.add('right');g.querySelectorAll('button').forEach(x=>x.disabled=true);end(S2.tries?0.5:1,c)}else if(!S2.tries)wrong(c,b);else{b.classList.add('wrong');g.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===s.a)x.classList.add('right')});end(0,c)}};g.append(b)});box.append(g)}
  else{const inp=h('input',{id:'pbIn',type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Ta réponse'});const go1=()=>{const v=inp.value.trim();if(!v||inp.disabled)return;if(isNaN(parseAns(v))){fb.replaceChildren(h('div',{class:'fb hint'},h('p',null,'Écris seulement un nombre.')));return}
@@ -7412,7 +7413,7 @@ function transfertCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'☁️ Transfert entre téléphones (Code & WhatsApp)'),
    h('span',{class:'pill info'},'Sans compte')),
-  h('p',{class:'small muted'},'Tu changes de téléphone ? Envoie ton code de sauvegarde sur WhatsApp : tu retrouves aussitôt le prénom, la classe, les étoiles, les univers, Zézé et les séances !'),
+  h('p',{class:'small muted'},'Vous changez de téléphone ? Envoyez le code de sauvegarde sur WhatsApp : vous retrouverez aussitôt le prénom, la classe, les étoiles, les univers, Zézé et les séances.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>openWhatsApp(`☁️ *Cap Sixième — Sauvegarde ${deN(prenom())} (${curClasse()})*\nGarde ce message pour restaurer le profil sur un autre téléphone :\n\n${link||code}`)},'📲 Sauvegarder sur WhatsApp'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>copyShare(code,'Code de transfert copié !')},'📋 Copier le code CAP6')),
@@ -10783,7 +10784,7 @@ function parentVoiceCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'❤️ Message vocal du Parent ou du Maître'),
    h('span',{class:'pill info'},'100 % hors-ligne')),
-  h('p',{class:'small muted'},'Enregistre un court mot d’encouragement (jusqu’à 25 s) avec ta vraie voix : ton enfant le verra et l’écoutera dès l’ouverture de l’accueil !'),
+  h('p',{class:'small muted'},'Enregistrez un court mot d’encouragement (jusqu’à 25 s) avec votre voix : votre enfant l’écoutera dès l’ouverture de l’accueil.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},fromIn,recBtn,
    cur?h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{LS.del(pVoiceKey())}catch(e){}render();toast('Message vocal supprimé.')}},'🗑️ Supprimer'):null),
   cur&&cur.dataUrl?boostAudioEl(h('audio',{controls:true,src:cur.dataUrl,style:'width:100%;height:38px'}),2.6):null,
@@ -10804,7 +10805,7 @@ function ardoiseBox(){
  const copyAns=v=>{const s=String(v||'').trim();if(!s){toast('Écris d’abord ton résultat.');return}const a=document.getElementById('ans');if(a){a.value=s;a.dispatchEvent(new Event('input',{bubbles:true}));toast('Résultat recopié dans la case réponse !')}else toast('Résultat noté : '+s)};
  const drawOp=()=>{
   opRow.replaceChildren(h('span',{class:'small muted'},'Opération :'),
-   ...['+','−','×','÷'].map(sg=>h('button',{type:'button',class:'btn small '+(op===sg?'orange':'ghost'),style:'min-height:32px;padding:4px 12px',onclick:()=>{op=sg;drawOp()}},sg)));
+   ...['+','−','×','÷'].map(sg=>h('button',{type:'button',class:'btn small '+(op===sg?'orange':'ghost'),style:'min-height:44px;min-width:44px;padding:4px 12px',onclick:()=>{op=sg;drawOp()}},sg)));
   if(op==='÷'){
    const divd=mkNumIn('Dividende'),divr=mkNumIn('Diviseur','text-align:left;letter-spacing:.12em'),quot=mkNumIn('Quotient','text-align:left;letter-spacing:.12em;border-color:var(--green);color:#0D7A4D');
    const steps=h('textarea',{rows:4,placeholder:'Soustractions / restes…',style:'width:100%;font:700 1rem/1.35 "Courier New",Consolas,monospace;padding:6px 8px;border:1.5px dashed #CBD5E1;border-radius:8px;background:#FFF;color:#13251B;resize:vertical'});
@@ -13877,10 +13878,10 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.92)},'🔊'):null),h('p',null,ht)));fbShow(fb)}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?0.5:1,c)}
-    else if(!Q.tries)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
+    else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||''))wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
  else{const inp=h('input',{id:'ans',type:'text',inputmode:(q.type==='frac'||q.type==='conj')?'text':'decimal',autocapitalize:'off',spellcheck:'false',autocomplete:'off',placeholder:q.type==='conj'?'écris la forme du verbe':q.type==='frac'?'ex : 5/8':'ta réponse','aria-label':'Ta réponse'});
   const go1=()=>{if(Q.locked)return;const v=inp.value.trim();if(!v){inp.focus();return}if(q.type!=='qcm'&&q.type!=='conj'&&isNaN(parseAns(v))){fb.replaceChildren(h('div',{class:'fb hint'},h('p',null,'Écris seulement un nombre'+(q.type==='frac'?' ou une fraction comme 7/8.':', par exemple 12,5.'))));return}
-   if(Q.examMode){inp.disabled=true;finishQ(isRight(q,v)?1:0,v);return}if(isRight(q,v)){inp.disabled=true;finishQ(Q.tries?0.5:1,v)}else if(!Q.tries){wrongFirst(v);inp.select()}else{inp.disabled=true;finishQ(0,v)}};
+   if(Q.examMode){inp.disabled=true;finishQ(isRight(q,v)?1:0,v);return}if(isRight(q,v)){inp.disabled=true;finishQ(Q.tries?0.5:1,v)}else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')){wrongFirst(v);inp.select()}else{inp.disabled=true;finishQ(0,v)}};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')go1()});
   card.append(h('div',{class:'answer'},inp,q.u?h('span',{class:'unit'},q.u):null,h('button',{class:'btn',onclick:go1,disabled:Q.locked||null},'Valider')));setTimeout(()=>inp.focus(),60)}
  card.append(fb);wrap.append(card);if(Q.res.length>Q.i){Q.locked=true;card.querySelectorAll('button.choice,input').forEach(x=>x.disabled=true);showFb(Q.res[Q.i].ok)}return wrap}
@@ -14062,7 +14063,7 @@ function dictDiff(c){
    S.tts?h('button',{type:'button',class:'btn ghost small',style:'min-height:30px;padding:3px 9px',onclick:()=>say(d.exp,0.7)},'🔊 Écouter'):null))):null;
  return h('div',{style:'display:flex;flex-direction:column;gap:8px'},h('span',{class:'small muted'},'Ce que tu as écrit (en rouge : les mots fautifs ou en trop) :'),mine,h('span',{class:'small muted'},'Le texte correct, à recopier avec ses majuscules et sa ponctuation :'),exp,diagBox)}
 function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>Q.i;
- card.append(h('span',{class:'subj m-fr'},h('i'),`Dictée · ${(LBY[q.l]||{}).t||'Français'}`),h('p',{class:'qtext'},'Écoute bien, puis écris la dictée.'));{const dp=q.pic||(typeof dictPic==='function'?dictPic(q.text):'');if(dp)card.append(h('div',{class:'hgpic',html:dp}))}
+ card.append(h('span',{class:'subj m-fr'},h('i'),'Dictée'),h('p',{class:'qtext'},'Écoute bien, puis écris la dictée.'));{const dp=q.pic||(typeof dictPic==='function'?dictPic(q.text):'');if(dp)card.append(h('div',{class:'hgpic',html:dp}))}
  const chunks=dictChunks(q.text);const sk=typedKey+'_step';if(Q[sk]==null)Q[sk]=0;
  if(!S.dictRate)S.dictRate=0.86;
  const audUrl=dictAudioUrl(q);
@@ -14080,14 +14081,15 @@ function renderDictee(Q,q,card){const typedKey='dt'+Q.i;const done=Q.res.length>
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
      h('b',null,`🎧 Dictée vocale guidée · Morceau ${st+1} / ${chunks.length}`),
      h('span',{class:'row',style:'gap:4px'},audUrl?h('span',{class:'pill good'},'Audio HD'):null,h('span',{class:'pill info num'},`${wc} mot${wc>1?'s':''}`))),
-    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;align-items:center'},
+    h('details',{class:'lesson',open:S.dictCfgOpen||null},h('summary',null,'⚙️ Réglages de la voix'),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px'},
      h('span',{class:'small muted'},'Vitesse :'),
-     ...speeds.map(([lb,rt])=>h('button',{type:'button',class:'btn small '+(Math.abs(S.dictRate-rt)<.05?'':'ghost'),style:'min-height:32px;padding:4px 10px',onclick:()=>{S.dictRate=rt;if(S._dictAud)S._dictAud.playbackRate=rt;drawGuide()}},lb))),
-    voiceRow,
+     ...speeds.map(([lb,rt])=>h('button',{type:'button',class:'btn small '+(Math.abs(S.dictRate-rt)<.05?'':'ghost'),style:'min-height:44px;padding:4px 10px',onclick:()=>{S.dictRate=rt;S.dictCfgOpen=true;if(S._dictAud)S._dictAud.playbackRate=rt;drawGuide()}},lb))),
+    voiceRow),
     S.tts?h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
      h('button',{type:'button',class:'btn orange small',onclick:()=>{const s=spoken(cur);say([{text:s},{text:s}],S.dictRate)}},'🔊 Écouter le morceau (×2)'),
      h('button',{type:'button',class:'btn ghost small',onclick:()=>say(words.map(w=>({text:w})),Math.max(0.62,S.dictRate-0.1))},'🔤 Mot par mot'),
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${words[0]}… »`}},'👁️ Indice')):null,
+     /^(CEPE|ANNALE_)/.test(Q.lecon||'')?null:h('button',{type:'button',class:'btn ghost small',onclick:()=>{hintOut.textContent=`Début : « ${words[0]}… »`}},'👁️ Indice')):null,
     hintOut,
     S.tts?h('div',{class:'row',style:'justify-content:space-between;gap:6px'},
      h('button',{type:'button',class:'btn ghost small',disabled:st<=0||null,onclick:()=>{Q[sk]=st-1;drawGuide();say(spoken(chunks[Q[sk]]),S.dictRate)}},'← Précédent'),
@@ -14192,8 +14194,8 @@ const LECT=[
   ['Avec quel argent la nouvelle école a-t-elle été construite ?',['l’argent des impôts','l’argent des élèves','l’argent d’un jeu'],'C’est le sous-préfet qui l’explique.'],
   ['Qu’a compris l’enfant à la fin ?',['Payer l’impôt, c’est construire l’avenir','Les impôts ne servent à rien','Il faut quitter l’école'],'C’est la dernière phrase.']]}]];
 function lectQs(lesson,R){const th=Math.max(0,Math.min(5,Math.floor(FR.indexOf(lesson)/3)));const T=R.pick(LECT[th]);
- const read={p:'Lecture : '+esc(T.t),type:'lecture',title:T.t,text:T.x,l:lesson.id,m:'fr',at:'',e:''};
- const qs=T.q.map(it=>({p:`<details class="ltext"><summary>Relire « ${esc(T.t)} »</summary><p>${esc(T.x)}</p></details>${esc(it[0])}`,type:'qcm',a:it[1][0],at:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2],l:lesson.id,m:'fr',h:'Relis le texte : la réponse s’y trouve.'}));
+ const read={p:'Lecture : '+esc(T.t),type:'lecture',title:T.t,text:T.x,l:'LECT',m:'fr',at:'',e:''};
+ const qs=T.q.map(it=>({p:`<details class="ltext"><summary>Relire « ${esc(T.t)} »</summary><p>${esc(T.x)}</p></details>${esc(it[0])}`,type:'qcm',a:it[1][0],at:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2],l:'LECT',m:'fr',h:'Relis le texte : la réponse s’y trouve.'}));
  return [read,...qs]}
 function renderLecture(Q,q,card){const done=Q.res.length>Q.i;const n=dictTokens(q.text).length;
  card.append(h('span',{class:'subj m-fr'},h('i'),'Lecture'),h('h2',null,q.title));{const lp=lectPic(q.title);if(lp)card.append(lp)}card.append(h('div',{class:'reading'},h('p',null,q.text)),h('p',{class:'small muted'},`${n} mots. Lis le texte attentivement : ${q.nq||3} questions vont suivre.`));
