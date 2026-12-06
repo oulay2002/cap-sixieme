@@ -10649,7 +10649,7 @@ function planRevisionCard(){
     h('span',{title:x.k,role:'img','aria-label':`${shortDate(x.k)} : ${x.n} mission${x.n>1?'s':''} sur 3`,style:`display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:.75rem;font-weight:800;border:${x.isTd?'2px solid var(--orange)':'1px solid var(--line)'};background:${x.n===3?'var(--good)':x.n>0?'var(--warn-soft)':'var(--surface-2)'};color:${x.n===3?'#fff':'var(--ink)'}`},x.lbl)))),
   h('div',{class:'list'},
    mkStep(dayDone.c,'⚡','Échauffement Calculine (3 min)','Bande numérique, calcul rapide et calcul mental.','▶ Lancer',()=>{mark('c');openCalculine()},'c'),
-   mkStep(dayDone.l,'🎯',`Leçon prioritaire : ${prioL.t.slice(0,42)}`,weakId?'Détectée comme ta notion à renforcer en priorité.':'Leçon clé de ton niveau '+cl+'.','▶ Pratiquer',()=>{mark('l');startPractice(prioL.id)},'l'),
+   mkStep(dayDone.l,'🎯',`Leçon prioritaire : ${shortLesson(prioL.t)}`,weakId?'Détectée comme ta notion à renforcer en priorité.':'Leçon clé de ton niveau '+cl+'.','▶ Pratiquer',()=>{mark('l');startPractice(prioL.id)},'l'),
    mkStep(dayDone.v,'🎙️','Lecture au micro ou Dictée (5 min)','Choisis entre lecture fluide enregistrée ou dictée parlante.','▶ Dictée',()=>{mark('v');openDicteeParlante()},'v')));
 }
 
@@ -13581,28 +13581,21 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   h('span',{class:'zeze-hint','aria-hidden':'true'},zHugs.today>0?'💕 '+zHugs.today:'💕'));
  zBubble.onclick=()=>zezePet(zBtn,zBubble,68,zst.acc,zMood,st,!!doneToday);
  const advNew=albumNew()+feuilletonNew();
- const eveilTag=P.e===P.sc?'🔬 Sciences':'🗺️ H-Géo';
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
    h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),84)},
     h('span',{class:'hero-cam','aria-hidden':'true'},'📷')),
    h('div',{style:'flex:1 1 160px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px'},
-    h('span',{class:'eyebrow',style:'color:rgba(255,255,255,.88)'},longDate(ds)+` · semaine ${P.week}`),
     h('h1',null,doneToday?`Super ${prenom()} ! 🎉`:`Salut ${prenom()} !`),
+    h('p',{style:'margin:-4px 0 0;font-size:.88rem;font-weight:600;color:rgba(255,255,255,.9)'},(s=>s.charAt(0).toUpperCase()+s.slice(1))(longDate(ds))+` · semaine ${P.week}`),
     h('div',{class:'zeze-row'},zBtn,zBubble))),
   h('div',{class:'hero-stats'},
    h('button',{type:'button',class:'hero-pill',style:'cursor:pointer;color:inherit',title:'Ouvrir la boutique d’étoiles pour transformer ton espace !',onclick:()=>{playSfx('tap');go('badges')}},`⭐ ${cagnotte()} étoiles 🛍️`),
-   h('span',{class:'hero-pill'},`🔥 ${st.cur} jour${st.cur>1?'s':''}`),
-   h('span',{class:'hero-pill'},`🛡️ ${st.repos||0} repos`),
+   st.repos>0?h('span',{class:'hero-pill'},`🛡️ ${st.repos} jour${st.repos>1?'s':''} de repos`):null,
    nx?h('span',{class:'hero-pill'},`🥚 ${nx.nom} dans ${nx.j-st.cur} j`):null),
   doneToday?h('p',{style:'font-weight:700;position:relative;z-index:1'},`🎉 Mission du jour réussie (${nf(doneToday.score)}/${doneToday.total} · +${doneToday.xp} ⭐) ! Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour ta série.`)
-   :P.revision?h('div',{class:'hero-menu'},h('span',{class:'hero-mchip'},isCepeCl()?'✨ Mode Révisions CEPE (~10 min)':'✨ Mode Révisions (~10 min)'))
-   :h('div',{class:'hero-menu'},
-    h('span',{class:'hero-mchip',title:P.m.t},'🔢 Maths'),
-    h('span',{class:'hero-mchip',title:P.f.t},'📖 Français'),
-    h('span',{class:'hero-mchip',title:P.e.t},eveilTag),
-    h('span',{class:'hero-mchip',title:P.c.t},'🤝 EDHC'),
-    h('span',{class:'hero-mchip',style:'background:rgba(255,209,102,.24);border-color:rgba(255,209,102,.5)'},'⏱️ ~13 min · +40 ⭐')),
+   :P.revision?h('div',{class:'hero-menu'},h('span',{class:'hero-mchip'},isCepeCl()?'✨ Mode Révisions CEPE':'✨ Mode Révisions'))
+   :null,
   h('div',{style:'position:relative;z-index:1'},
    h('div',{class:'row',style:'justify-content:space-between;font-size:.84rem;font-weight:700;opacity:.95'},
     h('span',null,`🏅 ${rankTitle(st.lvl)} · Niv. ${st.lvl}`),
@@ -13610,7 +13603,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':'C’est parti ! (~13 min)'),
+    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':P.revision?'C’est parti ! (~10 min)':'C’est parti ! (~13 min)'),
    (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})(),
    h('button',{class:'btn orange hero-cta',onclick:()=>{playSfx('tap');S.todayTab='jeux';render()}},'🎮 Jouer & Duel')));
  wrap.append(hero);
