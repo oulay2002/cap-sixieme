@@ -2207,7 +2207,7 @@ function traceQ(R){const task=traceTask(R);return{p:'Géométrie : '+esc(task.p)
 function renderTrace(Q,q,card){const T=q.task,k='tr'+Q.i,st=Q[k]=Q[k]||{P:[],tries:0};const done=Q.res.length>Q.i;const max=T.kind==='poly'?T.n:2;
  card.append(h('span',{class:'subj m-maths'},h('i'),'Géométrie · figure à tracer'),h('p',{class:'qtext'},T.p),
   h('p',{class:'small muted'},T.kind==='circle'?'Touche le centre O, puis un point du cercle.':T.kind==='seg'?'Touche le sommet A, puis le point où arrive ton segment.':`Touche les ${T.n} sommets dans l’ordre, en faisant le tour de la figure. 1 carreau = 1 cm.`));
- card.append(h('details',{class:'lesson'},h('summary',null,'Sur papier : les instruments à utiliser'),h('div',{class:'hgpic',html:`<figure style="margin:8px 0;text-align:center"><img src="images_geo/g_instruments.jpg" alt="L’équerre, le compas et le rapporteur" loading="lazy" style="display:block;max-width:100%;max-height:170px;width:auto;height:auto;margin:0 auto;border-radius:12px"><figcaption style="font-size:.72rem;color:var(--muted);margin-top:4px">Images : Conrado Secassi, Dmitry Makeev, Radomil — CC BY-SA — Wikimedia Commons</figcaption></figure>`})));const b=board(T,st.P,done&&Q.res[Q.i].ok<1);card.append(h('div',{class:'boardwrap'},b.svg),h('p',{class:'small muted num'},measureText(T,st.P)));
+ const paper=(h('details',{class:'lesson'},h('summary',null,'Sur papier : les instruments à utiliser'),h('div',{class:'hgpic',html:`<figure style="margin:8px 0;text-align:center"><img src="images_geo/g_instruments.jpg" alt="L’équerre, le compas et le rapporteur" loading="lazy" style="display:block;max-width:100%;max-height:170px;width:auto;height:auto;margin:0 auto;border-radius:12px"><figcaption style="font-size:.72rem;color:var(--muted);margin-top:4px">Images : Conrado Secassi, Dmitry Makeev, Radomil — CC BY-SA — Wikimedia Commons</figcaption></figure>`})));const b=board(T,st.P,done&&Q.res[Q.i].ok<1);card.append(h('div',{class:'boardwrap'},b.svg),h('p',{class:'small muted num'},measureText(T,st.P)));
  const fb=h('div');
  if(done){const ok=Q.res[Q.i].ok;card.append(h('div',{class:'fb '+(ok===1?'good':ok>0?'hint':'bad')},h('strong',null,ok===1?'Figure parfaite !':ok>0?'Bien corrigé !':'La bonne figure est en pointillés verts.'),h('p',null,T.e),h('p',{class:'small'},'Refais maintenant cette figure sur ton cahier avec ta règle, ton équerre et ton compas.')),
    h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat'));return}
@@ -2218,7 +2218,7 @@ function renderTrace(Q,q,card){const T=q.task,k='tr'+Q.i,st=Q[k]=Q[k]||{P:[],tri
  const finish=(ok,msg)=>{Q.res.push({l:'GEO',m:'maths',geo:1,ok,q:T.p,r:ok===1?'figure juste':(msg||'figure fausse').slice(0,120),c:T.e.slice(0,170)});Q.locked=true;saveDraft();render()};
  card.append(h('div',{class:'row'},h('button',{class:'btn ghost small',disabled:!st.P.length||null,onclick:()=>{st.P.pop();saveDraft();render()}},'Annuler le dernier point'),h('button',{class:'btn ghost small',disabled:!st.P.length||null,onclick:()=>{st.P=[];saveDraft();render()}},'Tout effacer'),
   h('button',{class:'btn',disabled:st.P.length<max||null,onclick:()=>{const c=checkTask(T,st.P);if(c.ok)return finish(st.tries?0.5:1);if(!st.tries){st.tries=1;st.msg=c.msg;saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Corrige ta figure.'),h('p',null,c.msg),h('p',{class:'small'},'Utilise « Annuler le dernier point » ou « Tout effacer », puis vérifie à nouveau.')))}else finish(0,c.msg)}},'Vérifier ma figure'),
-  h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');finish(0,'aide demandée')}},'Je ne sais pas, montre-moi')),fb)}
+  h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');finish(0,'aide demandée')}},'Je ne sais pas, montre-moi')),fb,paper)}
 function startTrace(){const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];while(qs.length<3){const q=traceQ(R);if(!qs.some(x=>x.p===q.p))qs.push(q)}S.quiz={mode:'entr',lecon:'GEO',date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 
 const LONG=[{u:'km',e:3},{u:'hm',e:2},{u:'dam',e:1},{u:'m',e:0},{u:'dm',e:-1},{u:'cm',e:-2},{u:'mm',e:-3}];
@@ -3726,11 +3726,11 @@ function coachCepeCard(){
     h('div',{class:'bar'+(x.pct!=null&&x.pct<60?' orange':'')},h('i',{style:`width:${x.pct==null?8:x.pct}%`}))))),
   h('div',{class:'card soft',style:'padding:10px 12px;gap:6px'},
    h('b',{class:'small'},'🎯 Tes 3 priorités à renforcer maintenant :'),
-   ...r.prio.map(x=>h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
+   ...r.prio.map(x=>h('div',{style:'display:flex;flex-direction:column;align-items:flex-start;gap:4px'},
     h('span',{class:'small'},x.l.t,x.rate!=null?h('span',{class:'pill '+(x.rate<0.55?'bad':'warn'),style:'margin-left:6px'},Math.round(x.rate*100)+' %'):h('span',{class:'pill info',style:'margin-left:6px'},'À travailler')),
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPractice(x.l.id)}},'Réviser')))),
   h('div',{class:'row'},
-   h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');startCoachPlan()}},'🚀 Lancer ma séance Coach CEPE (9 questions)')))}
+   h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');startCoachPlan()}},'🚀 Ma séance avec Zézé (9 questions)')))}
 function goalSettingsCard(){const p=S.profil||{};const d=h('input',{id:'gDate',type:'date',value:cepeDate()});const o=h('select',{id:'gObj'},[10,11,12,13,14,15,16,17,18].map(v=>h('option',{value:v,selected:v===cepeObj()||null},v+'/20')));const msg=h('span',{class:'small muted'});
  return h('section',{class:'card'},h('h3',null,'Date du CEPE et objectif'),h('p',{class:'small muted'},'La date officielle du CEPE est annoncée par la DECO. La date proposée par défaut (mi-mai) est une estimation : ajustez-la dès qu’elle est connue.'),
   h('div',{class:'grid2'},fld('Date du CEPE','gDate',d),fld('Objectif de note (sur 20)','gObj',o)),
@@ -3903,7 +3903,7 @@ function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pi
   const prevJ=S.jours.filter(j=>j.fini&&j.date!==d.date).slice(-5);if(prevJ.length>=3){const avg=prevJ.reduce((a,j)=>a+j.score/j.total,0)/prevJ.length;if(p>avg+.1)out.push(['🚀',`Tu fais mieux que d’habitude aujourd’hui (${Math.round(p*100)} % contre ${Math.round(avg*100)} % en moyenne). Super progrès !`])}}
  if(!out.length){if(p===1)out.push(['💯',pick([`Zéro faute, ${n} ! Tu peux être fière de toi.`,`Parfait, ${n} ! Tout est juste.`])]);else if(p>=.8)out.push(['👏',pick([`Très beau travail, ${n} !`,`Bravo ${n}, presque tout est juste !`])]);else if(p>=.5)out.push(['💪',`Bien joué, ${n}. Les erreurs du jour reviendront dans « Mes erreurs à revoir » pour que tu les maîtrises.`]);else out.push(['🌱',`Merci pour tes efforts, ${n}. C’est en se trompant qu’on apprend : on revoit tout ça bientôt.`])}
  return out.slice(0,3)}
-{const _vr=viewResult;viewResult=function(){const w=_vr();try{const r=S.result;if(r&&r.doc){const ms=bravoMsgs(r);if(ms.length){/* v133 · distill F86 : les mots d’encouragement rejoignent la carte de Zézé, une seule voix sous le score */const rows=ms.map(([e,t])=>h('p',{style:'display:flex;gap:8px;align-items:flex-start;margin:0'},h('span',{'aria-hidden':'true',style:'line-height:1.3'},e),h('span',null,t)));const zc=w.querySelector('.zeze-card .zeze-row>div');if(zc)rows.forEach(x=>zc.append(x));else w.insertBefore(h('section',{class:'card'},h('h3',null,`Un mot pour toi, ${prenom()}`),...rows),w.children[2]||null)}}}catch(e){}return w}}
+{const _vr=viewResult;viewResult=function(){const w=_vr();try{const r=S.result;if(r&&r.doc){const ms=bravoMsgs(r);if(ms.length){/* v133 · distill F86 : les mots d’encouragement rejoignent la carte de Zézé, une seule voix sous le score */const rows=ms.map(([e,t])=>h('p',{style:'display:flex;gap:8px;align-items:flex-start;margin:0'},h('span',{'aria-hidden':'true',style:'line-height:1.3'},e),h('span',null,t)));const zc=w.querySelector('.zeze-card .zeze-row>div');if(zc)rows.slice(0,1).forEach(x=>zc.append(x));else w.insertBefore(h('section',{class:'card'},h('h3',null,`Un mot pour toi, ${prenom()}`),...rows),w.children[2]||null)}}}catch(e){}return w}}
 
 /* ===== Exercices d'écriture guidée (préparation à la rédaction) ===== */
 const ECR=[
@@ -5733,28 +5733,28 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':'En plus de ta séance, pour t’amuser.')),
   h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
  const featured=[
-  coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Record : ${dashBest} pts · 🥭 Mangues & Turbo ×3`:'Course savane 3D · 3 cœurs · Boss toutes les 5 Q',openZezeDash,'Top 3D'),
-  coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Record : ${detBest} pts · Dossiers 12 s`:'Bureau d’enquête · Démasque les vrais pièges !',openDetectiveZeze,'Enquête'),
-  coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`🏅 ${bossCnt}/4 Boss vaincus · Critiques −35 PV`:'Affronte 4 Boss (Maths, Français, H-Géo, Sciences) !',openZezeBossArena,'4 Boss'),
-  coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'La monnaie'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Tuiles Scrabble en bois · Devine le mot avant 0 🥭 !',openMotMystereZeze,'Mots'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture'),
-  coverCard('./worlds/etoiles.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux,'Chrono'),
-  coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel à deux','À deux sur ce téléphone · 8 manches rapides',openDuel2J,'À deux'),
-  coverCard('./worlds/galaxie.jpg','⚡ Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
+  coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Ton record : ${dashBest} points`:'Réponds juste et Zézé court dans la savane !',openZezeDash,'Course'),
+  coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Trouve l’erreur cachée dans chaque dossier.',openDetectiveZeze,'Enquête'),
+  coverCard('./croquis/jeux/boss_arena.jpg','⚔️ Arène des 4 Boss',bossCnt?`${bossCnt} monstre${bossCnt>1?'s':''} vaincu${bossCnt>1?'s':''} sur 4`:'Bats un monstre par matière avec tes bonnes réponses.',openZezeBossArena,'4 Boss'),
+  coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec de vrais billets en FCFA.',openMarcheZeze,'La monnaie'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Devine le mot caché, lettre par lettre.',openMotMystereZeze,'Mots'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Joue avec les syllabes et les mots.',openJeuxLecturePnapas,'Lecture'),
+  coverCard('./worlds/etoiles.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Ton record : ${vfBest} points`:'Vrai ou faux ? Réponds vite pendant 1 minute.',openVraiFaux,'Chrono'),
+  coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
+  coverCard('./worlds/galaxie.jpg','⚡ Course contre la montre',blitzBest?`Ton record : ${blitzBest} points`:'Chaque bonne réponse te donne un peu plus de temps.',openBlitz60,'Rapide'),
   coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
-  coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Record : ${conjBest} pts · +2 s par verbe juste`:'45 s pour conjuguer le plus de verbes possible',openGameConjSprint,'Verbes'),
+  coverCard('./images_fr/f_biblio.jpg','⏱️ Sprint Conjugaison',conjBest?`Ton record : ${conjBest} points`:'Conjugue le plus de verbes possible avant la fin.',openGameConjSprint,'Verbes'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_fr/f_classe.jpg','🔗 Jeu des paires',`5 séries d’associations adaptées au ${curClasse()}`,openGamePaires,curClasse()),
-  coverCard('./images_maths/m_pieces.jpg','✖️ Défi Tables (60 s)',`Tables adaptées au ${curClasse()} · Combos ×3${bestTables(curClasse())?` · Record : ${bestTables(curClasse())} pts`:''}`,openDefiTables,'Tables'),
-  coverCard('./images_fr/f_biblio.jpg','🎙️ Dictée audio Zézé',`5 phrases lues à voix haute (${curClasse()}) · Correction mot à mot`,openDicteeAudio,'Audio'),
+  coverCard('./images_maths/m_pieces.jpg','✖️ Défi Tables (60 s)',bestTables(curClasse())?`Ton record : ${bestTables(curClasse())} points`:'Révise tes tables de multiplication en 1 minute.',openDefiTables,'Tables'),
+  coverCard('./images_fr/f_biblio.jpg','🎙️ Dictée audio Zézé','Zézé lit 5 phrases, tu les écris.',openDicteeAudio,'Audio'),
   coverCard('./images_hg/g_abidjan.jpg','🗺️ Jeu des villes','Repère les villes sur la carte de CI',openGameVilles,'Villes'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
   coverCard('./worlds/savane.jpg','🎲 Jeu de l’oie','Aventure sur le plateau de révision',()=>openOie(),'Plateau')
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Zézé Dash|Détective|Arène|Vrai ou Faux|Blitz/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
+ const CAT_OF=[['action',/Zézé Dash|Détective|Arène|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur='action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
@@ -5763,7 +5763,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  show();
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length} jeux`)),
-  h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, manipule la monnaie FCFA, bats les 4 Boss et progresse en t’amusant !'),
+  h('p',{class:'small muted'},'Choisis une catégorie, puis un jeu. Tu révises en t’amusant !'),
   heroDaily,
   subtabsFx(h('div',{class:'subtabs wrapchips',role:'tablist','aria-label':'Catégories de jeux',style:'margin-top:12px'},chips)),
   grid)}
@@ -8010,7 +8010,7 @@ function tournoiCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🏅 Tournoi de la Classe & Podium 🥇🥈🥉'),
    h('span',{class:'pill good'},n?`${n} score${n>1?'s':''}`:'Hors-ligne')),
-  h('p',{class:'small muted'},'Crée un code de tournoi (10 questions identiques pour toute la classe ou la famille), partage-le sur WhatsApp et affiche le Podium officiel !'),
+  h('p',{class:'small muted'},'Crée un tournoi : toute la classe ou la famille répond aux 10 mêmes questions, puis on regarde qui est sur le podium.'),
   h('div',{class:'row'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openTournoi()}},'🏅 Ouvrir le Tournoi & Podium')));
 }
@@ -13350,7 +13350,6 @@ function zezeResultCard(r){try{const d=r.doc,p=d.score/d.total,a=r.after||stats(
   let epNew=-1;if(r.mode==='jour'){const e0=feuDispo(b0.sessions),e1=feuDispo(a.sessions);if(e1>e0){epNew=e1-1;gain=true;lines.push(h('p',{style:'margin:0'},`📖 Nouvel épisode du feuilleton : « ${FEUILLETON.ep[epNew].t} » !`))}}
   const goAv=ep=>{S.result=null;S.todayTab='aventure';S.routeSel=null;S.episode=ep;S.route='aujourdhui';render();window.scrollTo(0,0)};
   if(gain)lines.push(h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},epNew>=0?h('button',{class:'btn small orange',onclick:()=>goAv(epNew)},'📖 Lire l’épisode'):null,h('button',{class:'btn small '+(epNew>=0?'ghost':'orange'),onclick:()=>goAv(null)},'🗺️ Voir mon aventure')))}
- if(nx)lines.push(h('p',{class:'small muted',style:'margin:0'},`Encore ${nx.min-(a.sessions||0)} séance${nx.min-(a.sessions||0)>1?'s':''} pour que je passe au stade « ${nx.nom} ».`));
  const resMood=(p>=.8||grew)?'love':p>=.5?'happy':'soft';
  const zBtn=h('button',{class:'zeze-btn',title:'Touche Zézé pour un câlin !','aria-label':'Caresser Zézé',
   onclick:()=>zezePet(zBtn,talkEl,78,st.acc,resMood,a,true)},
@@ -13912,7 +13911,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
  if(d.lecon==='CEPEX'||d.lecon==='CEPEB_FULL'){const b=cepeBreakdown(d.reponses);wrap.append(h('section',{class:'card'},h('h3',null,'Notes par matière'),h('div',{class:'list'},b.map(x=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,x.mat),h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)} / 20`)),h('div',{class:'bar'+(x.note<10?' orange':'')},h('i',{style:`width:${x.note*5}%`}))))),h('p',{class:'small muted'},'Au CEPE, il faut au moins 10/20 de moyenne (85/170 points). Travaille en priorité la matière la plus faible.')))}
  if(wrong.length)wrap.append(h('details',{class:'card lesson',open:wrong.length<=3||null},h('summary',null,h('span',null,`📝 La correction (${wrong.length} erreur${wrong.length>1?'s':''})`)),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
  {const scCard=resultShareCard(r);if(scCard)wrap.append(scCard)}
- wrap.append(h('div',{class:'row'},h('button',{class:'btn',onclick:quitNow},'Terminer'),h('button',{class:'btn ghost',onclick:()=>{S.result=null;go('progres')}},'Voir ma progression')));return wrap}
+ wrap.append(h('div',{class:'row'},h('button',{class:'btn ghost',onclick:()=>{S.result=null;go('progres')}},'Voir ma progression')));return wrap}
 
 
 /* ===== Dictées (une paire par leçon de français, notions de la leçon) ===== */
@@ -14390,13 +14389,13 @@ function amiDefiCard(){const sel=h('select',{id:'amiMode'},Object.entries(AMI_MO
  const codeIn=h('input',{type:'text',id:'amiCodeIn',placeholder:'Ex. MIX-4K9P',maxlength:18,style:'flex:1;min-width:130px;text-transform:uppercase','aria-label':'Code défi court'});
  const codeOut=h('div',{class:'small muted',style:'font-weight:700'});
  return h('section',{class:'card',style:'border:2px solid var(--green)'},
-  h('h3',null,'🏆 Défier un ami ou la classe (WhatsApp & Code court)'),
+  h('h3',null,'🏆 Défier un ami ou la classe'),
   h('p',{class:'small muted'},'Joue un défi et partage le lien WhatsApp ou le code court (qui marche même 100 % hors-ligne en classe) : ton ami aura exactement les mêmes questions !'),
   h('div',{class:'field'},h('label',{for:'amiMode'},'Choisis le défi'),sel),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{class:'btn',onclick:()=>startAmiDefi(sel.value)},'🎮 Jouer puis défier'),
    h('button',{class:'btn orange small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);const url=defiShareUrl(p);codeOut.textContent=`Code du défi : ${sc}`;openWhatsApp(`🇨🇮 *Cap Sixième — Défi ${curClasse()} !*\n${prenom()} te lance un ${AMI_MODES[p.m].toLowerCase()}.\n🔑 Code court (hors-ligne) : *${sc}*\nOu ouvre ce lien 👇\n${url}`)}},'📲 WhatsApp'),
-   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);codeOut.textContent=`Code prêt à dicter : ${sc}`;copyShare(sc,`Code défi ${sc} copié !`)}},'🔑 Code court'),
+   h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();const sc=defiShortCode(p.m,p.s);codeOut.textContent=`Code prêt à dicter : ${sc}`;copyShare(sc,`Code défi ${sc} copié !`)}},'🔑 Code à dicter'),
    h('button',{class:'btn ghost small',onclick:()=>{const p=mkPayload();copyShare(defiShareUrl(p),'Lien du défi copié !')}},'🔗 Lien')),
   codeOut,
   h('hr',{style:'margin:4px 0'}),
