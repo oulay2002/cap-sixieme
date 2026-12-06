@@ -226,6 +226,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:0;background:none;border-radius:12px;color:var(--muted);font-size:.78rem;font-weight:700;cursor:pointer;min-width:0}
 .tab svg{width:24px;height:24px}
 .tab[aria-current="page"]{color:var(--green);background:var(--surface-2)}
+/* v134 · compteur des révisions sur l’icône de la barre du bas */
+.tab-ic{position:relative;display:inline-flex}
+.tab-dot{position:absolute;top:-6px;right:-12px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--orange);color:#1E1306;font:800 .7rem/18px var(--f-display);text-align:center;font-variant-numeric:tabular-nums}
 @media (min-width:820px){
   body{padding-block:0 40px}
   .tabs{position:static;border:0;background:none;padding:0 0 14px}
@@ -5720,7 +5723,6 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    badge?h('span',{style:'position:absolute;top:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.72rem;border:1px solid rgba(253,230,138,.45);backdrop-filter:blur(4px)'},badge):null,
    h('span',{style:'position:absolute;left:10px;bottom:8px;color:#fff;font-weight:900;font-size:.96rem;text-shadow:0 2px 6px rgba(0,0,0,.78)'},title)),
   h('div',{style:'padding:10px 12px;font-size:.82rem;line-height:1.35;font-weight:700;color:var(--muted,#475569)'},sub));
- const flDeck=curFlashDeck(),flRev=flDeck.filter(c=>flashGet()[c.id]==='rev').length;
  const heroDaily=h('button',{type:'button',style:"display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(115deg,rgba(15,23,42,.76),rgba(13,122,77,.62)),url('./croquis/jeux/defi_jour.jpg') center/cover;color:#fff;border:1.5px solid rgba(253,230,138,.45);width:100%;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(15,23,42,.22);margin-bottom:14px",onclick:()=>{markArcadePlay();openDefiJourZeze()}},
   zgZeze(58,'happy'),
   h('div',{style:'flex:1;min-width:0;text-shadow:0 2px 6px rgba(0,0,0,.55)'},
@@ -5748,16 +5750,26 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul','Calcul mental chronométré (60 s)',openGameCalcul,'Calcul'),
   coverCard('./worlds/savane.jpg','🎲 Jeu de l’oie','Aventure sur le plateau de révision',()=>openOie(),'Plateau')
  ].filter(Boolean);
- const items=[
-  tile('🃏','var(--good-soft)',`Cartes à retourner (${curClasse()})`,flRev?`${flRev} carte${flRev>1?'s':''} à revoir · ${flDeck.length} notions clés`:`${flDeck.length} cartes : formules, règles, sciences, géo, EDHC`,()=>openFlashcards())
- ];
+ /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
+ const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
+ const CAT_OF=[['action',/Zézé Dash|Détective|Arène|Vrai ou Faux|Blitz/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
+ featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
+ let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur='action';
+ const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
+ const show=()=>{grid.replaceChildren(...featured.filter(c=>c.dataset.cat===cur));chips.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cur?'true':'false'))};
+ const chips=CATS.map(([id,lab])=>{const nb=featured.filter(c=>c.dataset.cat===id).length;const b=h('button',{type:'button',class:'subtab',role:'tab','data-c':id,onclick:()=>{playSfx('tap');cur=id;LS.set(kidKey('cap6:gameCat'),id);show()}},lab,h('span',{class:'dot',style:'background:rgba(0,0,0,.1);color:inherit'},String(nb)));return b});
+ show();
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length+items.length+1} jeux`)),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length+1} jeux`)),
   h('p',{class:'small muted'},'Joue avec Zézé dans ses décors 3D, manipule la monnaie FCFA, bats les 4 Boss et progresse en t’amusant !'),
   heroDaily,
-  h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-bottom:14px'},featured),
-  h('div',{class:'small muted',style:'font-weight:900;letter-spacing:.06em;margin:4px 0 8px'},'RÉVISION PAR CARTES'),
-  h('div',{class:'arcade-grid'},items))}
+  subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Catégories de jeux',style:'margin-top:12px'},chips)),
+  grid)}
+/* v134 · F66 : les cartes à retourner vivent dans Révisions */
+function flashRevCard(){const flDeck=curFlashDeck(),flRev=flDeck.filter(c=>flashGet()[c.id]==='rev').length;if(!flDeck.length)return null;
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'🃏 Cartes à retourner'),flRev?h('span',{class:'pill warn'},`${flRev} à revoir`):null),
+  h('p',{class:'small muted'},`${flDeck.length} cartes de ${curClasse()} : formules, règles, sciences, géo, EDHC. Lis la question, retourne la carte, vérifie.`),
+  h('div',{class:'row'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openFlashcards()}},flRev?'Revoir mes cartes':'Ouvrir les cartes')))}
 
 /* ===== Profils enfants : chaque enfant a ses propres collections (Merveille garde les collections d'origine) ===== */
 function kidApplyConfig(list){S.famille=list.find(d=>d.id==='famille')||null;S.avatar=list.find(d=>d.id===(KID?'avatar-'+KID:'avatar'))||null;const main=list.find(d=>d.id==='profil')||null;S.mainProfil=main;const en=list.find(d=>d.id==='enfants');S.enfants=(en&&Array.isArray(en.list))?en.list:[];
@@ -13148,7 +13160,8 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=s;return
 
 /* ----- Interface : en-tête et navigation ----- */
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['parent','Parent','lock']];
-function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;return h('button',{class:'tab','aria-current':cur?'page':null,onclick:()=>go(id)},ico(ic),h('span',null,lab))}))}
+function revCountNow(){try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}}
+function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();$('#hello').textContent=`${prenom()} · ${curClasse()} · ${rankTitle(st.lvl)}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));
@@ -13568,6 +13581,11 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const addTo=(target,...fns)=>fns.forEach(fn=>{try{const c=typeof fn==='function'?fn():fn;if(Array.isArray(c))c.forEach(x=>x&&target.append(x));else if(c)target.append(c)}catch(e){}});
  const addSafe=(...fns)=>addTo(wrap,...fns);
  addSafe(storageFullCard,updateCard,pwaCard,incomingDevoirCard,incomingDefiCard,childVoiceNoteCard,parentNote,newDiplomaCard);
+ if(S.todayTab==='revisions'){/* v134 · distill F5 : Révisions n’a plus qu’une entrée, la barre du bas */
+  wrap.append(h('h1',{style:'margin:4px 2px 0'},'🔁 Mes révisions'),h('p',{class:'small muted',style:'margin:2px 4px'},'Les questions à revoir, ton cahier d’erreurs et les cartes mentales des leçons.'));
+  addSafe(srCard,ranCard,pbNRCard,erreursCard,erreursVideCard,flashRevCard,carteMentaleCard);
+  if(isCepeCl())addSafe(programmeCard);
+  return wrap}
  const hasNewPQ=(()=>{try{return pqNew().length>0}catch(e){return false}})();
  if(hasNewPQ)addSafe(parentQCard);
  const nx=nextStade(st.cur);
@@ -13607,14 +13625,12 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})(),
    h('button',{class:'btn orange hero-cta',onclick:()=>{playSfx('tap');S.todayTab='jeux';render()}},'🎮 Jouer & Duel')));
  wrap.append(hero);
- const revCount=(()=>{try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}})();
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const TABS=[
   ['jour','🌟 Ma journée',null],
-  ['revisions','🔁 Révisions',revCount>0?String(revCount):null],
   ['entrainer','📚 S’entraîner',null],
   ...(isCepeLvl?[['cepe','🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
   ['jeux','🎮 Jeux & Mots',null],
@@ -13651,10 +13667,6 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('span',{class:'small muted'},'👋 Première visite ? Un parent peut régler ton prénom et la date de rentrée.'),
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
- }else if(tab==='revisions'){
-  wrap.append(h('p',{class:'small muted',style:'margin:2px 4px'},'Ici, tout ce qui sert à réviser : les questions à revoir, ton cahier d’erreurs et les cartes mentales des leçons.'));
-  addSafe(srCard,ranCard,pbNRCard,erreursCard,erreursVideCard,carteMentaleCard);
-  if(isCepeLvl)addSafe(programmeCard);
  }else if(tab==='entrainer'){
   const SECS=trainSecs(),sec=SECS.find(x=>x[0]===S.trainSec);
   if(sec){wrap.append(h('div',{class:'row',style:'align-items:center;gap:10px;margin:2px 2px 0'},h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');S.trainSec=null;render();window.scrollTo(0,0)}},'← Retour'),h('h2',{style:'margin:0;font-size:1.25rem'},sec[1]+' '+sec[2])));addSafe(...sec[5])}
@@ -13672,7 +13684,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  }else if(tab==='aventure'){
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,collectorCard,saisonCard,feuilletonCard,routeCard,albumCard);
  }else if(tab==='jeux'){
-  addSafe(routePlateauCard,tournoiCard,amiDefiCard,gamesCard,croisesCard,famCard,motsDuJourCard);
+  addSafe(gamesCard,amiDefiCard,famCard,routePlateauCard,tournoiCard,croisesCard,motsDuJourCard);
  }
  return wrap}
 function practiceCard(){
