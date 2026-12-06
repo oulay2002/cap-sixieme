@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v162';
+const CACHE_NAME = 'cap6-offline-v163';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -210,7 +210,8 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS.map((u) => new Request(u, { cache: 'reload' })));
     await cacheBatch(cache, OPTIONAL_HTML, true);
-    await cacheStatic(IMAGE_ASSETS);
+    /* v163 : seules les polices ; les images (environ 8 Mo) attendent l'accord de la famille (message CACHE_IMAGES) */
+    await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/')));
     await self.skipWaiting();
   })());
 });
@@ -228,6 +229,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === 'CACHE_IMAGES') {
+    event.waitUntil(cacheStatic(IMAGE_ASSETS).catch(() => null));
     return;
   }
   if (event.data && event.data.type === 'CACHE_STATUS') {

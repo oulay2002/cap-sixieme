@@ -2972,7 +2972,7 @@ function startCepeComplet(){const R=newRng();const P=plan(today());const fs=seen
  ['CMT','OP',R.pick(['NUM','FD']),R.pick(['CONV','PP']),'AP','PB'].forEach(id=>add(()=>qFor(id,R)));
  qs.push(dictQ(pickWeak(fs,R),R));const lq=lectQs(pickWeak(fs,R),R);qs.push(...lq);add(()=>gramQ(R,fIds));add(()=>conjQ(R,fIds));
  for(let i=0;i<2;i++)add(()=>makeQ(pickWeak(E.ss,R),R));add(()=>makeQ(pickWeak(E.hist.length?E.hist:E.hs,R),R));add(()=>makeQ(pickWeak(E.geo.length?E.geo:E.hs,R),R));add(()=>croqQ(R,E.ids));
- for(let i=0;i<2;i++)add(()=>makeQ(pickWeak(cs,R),R));
+ for(let i=0;i<4;i++)add(()=>makeQ(pickWeak(cs,R),R));
  launchQuiz('CEPEX',qs)}
 function cepeBreakdown(reps){const g={};reps.filter(r=>!r.x).forEach(r=>{const s=SEC_OF(r.m);(g[s]=g[s]||{s:0,n:0});g[s].s+=r.ok;g[s].n++});return['Mathématiques','Français','Éveil','EDHC'].filter(k=>g[k]).map(k=>({mat:k,s:g[k].s,n:g[k].n,note:Math.round(g[k].s/g[k].n*40)/2}))}
 
@@ -3840,14 +3840,16 @@ function speakText(q){let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').
 
 /* ===== Affichage : thème sombre et grande police (réglage propre à cet appareil) ===== */
 function affGet(){try{return JSON.parse(localStorage.getItem('cap6:aff')||'{}')}catch(e){return{}}}
-function affApply(){const a=affGet();const r=document.documentElement;if(a.theme==='light'||a.theme==='dark')r.setAttribute('data-theme',a.theme);else r.removeAttribute('data-theme');r.style.fontSize=a.big?'118%':''}
+function affBig(a){a=a||affGet();if('big' in a)return !!a.big;try{return ['CE1','CE2'].includes(curClasse())}catch(e){return false}}
+function affApply(){const a=affGet();const r=document.documentElement;if(a.theme==='light'||a.theme==='dark')r.setAttribute('data-theme',a.theme);else r.removeAttribute('data-theme');r.style.fontSize=affBig(a)?'118%':''}
 function affSet(k,v){const a=affGet();a[k]=v;try{localStorage.setItem('cap6:aff',JSON.stringify(a))}catch(e){}affApply();render()}
 function affCard(){const a=affGet();const th=a.theme||'auto';const b=(lab,on,fn)=>h('button',{class:'btn small '+(on?'':'ghost'),onclick:fn},lab);
- const swTxt=offlineFull()?'✓ Marche sans Internet sur ce téléphone.':S.swReady&&S.swCached?`Téléchargement pour le hors-ligne : ${S.swCached.cached}/${S.swCached.total} fichiers. Gardez Internet encore un peu.`:(/^https?:$/.test(location.protocol)?'Préparation pour marcher sans Internet…':'Ouvrez l’application une fois avec Internet pour qu’elle marche ensuite sans connexion.');
+ const swTxt=offlineFull()?'✓ Marche sans Internet sur ce téléphone.':S.swReady&&S.swCached&&!imgOk()?'Les leçons marchent sans Internet. Les images (environ 8 Mo) ne sont pas encore téléchargées : « Télécharger les images » ci-dessous.':S.swReady&&S.swCached?`Téléchargement pour le hors-ligne : ${S.swCached.cached}/${S.swCached.total} fichiers. Gardez Internet encore un peu.`:(/^https?:$/.test(location.protocol)?'Préparation pour marcher sans Internet…':'Ouvrez l’application une fois avec Internet pour qu’elle marche ensuite sans connexion.');
  return h('section',{class:'card'},h('h3',null,'Affichage et hors-ligne'),h('p',{class:'small muted'},'Ce réglage ne concerne que cet appareil.'),
   h('p',{class:'small'},h('b',null,'Thème')),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},b('Automatique',th==='auto',()=>affSet('theme','auto')),b('Clair',th==='light',()=>affSet('theme','light')),b('Sombre',th==='dark',()=>affSet('theme','dark'))),
-  h('p',{class:'small'},h('b',null,'Taille du texte')),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},b('Normale',!a.big,()=>affSet('big',false)),b('Grande',!!a.big,()=>affSet('big',true))),
+  h('p',{class:'small'},h('b',null,'Taille du texte')),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},b('Normale',!affBig(a),()=>affSet('big',false)),b('Grande',affBig(a),()=>affSet('big',true))),
   h('p',{class:'small muted',style:'margin-top:4px'},'📡 ',swTxt),
+  (S.swReady&&S.swCached&&!offlineFull()&&!imgOk())?h('button',{class:'btn small',onclick:()=>{imgDownload();render()}},'📥 Télécharger les images (8 Mo)'):null,
   S.installPrompt?h('div',null,h('button',{class:'btn small orange',onclick:triggerInstall},'📲 Installer l’application sur cet appareil')):null)}
 try{affApply()}catch(e){}
 
@@ -4620,7 +4622,7 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
  const runDuel=()=>{const pool=arcadePool(theme);const used=new Set();const qs=[];
   for(let i=0;i<8;i++){const q=pool.next(used);if(q)qs.push(q)}
   if(qs.length<4){toast('Questions indisponibles.');return}
-  let turn=0,sc=[0,0],tick=null,locked=false,closed=false;
+  let turn=0,sc=[0,0],okN=[0,0],tick=null,locked=false,closed=false;
   ov._stop=()=>{closed=true;if(tick)clearInterval(tick)};
   const nextTurn=()=>{if(closed||!document.body.contains(ov))return;turn++;if(turn>=qs.length)endDuel();else showTurn()};
   const showTurn=()=>{locked=false;const who=turn%2,q=qs[turn];let left=15;
@@ -4633,7 +4635,7 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
    const chBox=h('div',{class:'choices'},q.ch.map(c=>{const b=h('button',{class:'choice'},c);
     b.onclick=()=>{if(locked)return;locked=true;if(tick)clearInterval(tick);
      const ok=c===q.a;chBox.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});
-     if(ok){const pts=10+left;sc[who]+=pts;b.classList.add('right');playSfx('ok',2);fb.textContent=`✅ Bravo ${who===0?p1:p2} ! +${pts} pts`}
+     if(ok){const pts=10+left;sc[who]+=pts;okN[who]++;b.classList.add('right');playSfx('ok',2);fb.textContent=`✅ Bravo ${who===0?p1:p2} ! +${pts} pts`}
      else{b.classList.add('wrong');playSfx('ko');fb.textContent=`❌ Dommage ! Réponse : ${q.a}`}
      passOn()};return b}));
    const passOn=()=>{const last=turn+1>=qs.length;const nxt=(turn+1)%2===0?p1:p2;fb.after(h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{if(last){nextTurn();return}body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:28px 12px'},h('div',{style:'font-size:3rem'},'📱'),h('h2',null,`Passe le téléphone à ${nxt}`),h('p',{class:'muted'},'Le chrono démarre quand tu touches le bouton.'),h('button',{type:'button',class:'btn orange block',style:'margin-top:14px',onclick:nextTurn},`C’est parti, ${nxt} !`)))}},last?'Voir le résultat':'Continuer'))};
@@ -4655,7 +4657,7 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
      h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
       h('button',{class:'go',onclick:runDuel},'🔁 Revanche immédiate'),
       h('button',{class:'cl',onclick:setup},'Changer les joueurs'))));
-   try{await Store.put('entrainements',today()+'-duel-'+Date.now().toString(36),{date:today(),lecon:'DUEL_2J',score:1,total:1,duree:60,xp:20,reponses:[],ts:Date.now()})}catch(e){}};
+   try{await Store.put('entrainements',today()+'-duel-'+Date.now().toString(36),{date:today(),lecon:'DUEL_2J',score:okN[0],total:Math.ceil(qs.length/2),duree:60,xp:20,reponses:[],ts:Date.now()})}catch(e){}};
   showTurn()};
  setup()}
 function openBlitz60(){markArcadePlay();playSfx('tap');
@@ -5377,7 +5379,7 @@ function openDetectiveZeze(){
 
 function openZezeBossArena(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeBossOv',`⚔️ Arène des Boss avec Zézé (${curClasse()})`,'Choisis un Boss, enchaîne les bonnes réponses pour lancer des Super Attaques (−25 PV · Coup Critique −35 PV) et remporte les 4 médailles !');
+ const ov=gameOverlay('zezeBossOv',`⚔️ Arène des Boss avec Zézé (${curClasse()})`,'Choisis un Boss et réponds juste : chaque bonne réponse lui enlève 15 PV, et 3 bonnes réponses de suite lancent un Coup Critique (−20 PV). Gagne les 4 médailles !');
  const body=ov.querySelector('.gbody');
  const BOSSES=[
   {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:'Boss Mathématiques · Calculs, mesures & problèmes'},
@@ -5387,7 +5389,7 @@ function openZezeBossArena(){
  ];
  const loadMedals=()=>{try{const a=LS.get(kidKey('cap6:zezeBosses'));return Array.isArray(a)?a:[]}catch(e){return[]}};
  const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set(kidKey('cap6:zezeBosses'),a)}catch(e){}}};
- let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now();
+ let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now(),breps=[];
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const hpBar=(lab,val,col)=>h('div',{style:'width:100%'},
   h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between;color:#F8FAFC;margin-bottom:4px'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
@@ -5405,7 +5407,7 @@ function openZezeBossArena(){
        h('div',{style:'font-size:1.05rem;font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`))),
      medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill warn'},'⚔️ Choisis')),
     h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px'},
-     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(b.id);picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
+     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];cur=zezePickQ(b.id);picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
       h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
        h('span',{style:'font-size:2.4rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))'},b.ico),
        medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
@@ -5415,7 +5417,8 @@ function openZezeBossArena(){
   }
   if(bHp<=0||zHp<=0){
    const win=bHp<=0;
-   if(win){saveMedal(boss.id);gameSave('ZEZE_BOSS',[{ok:1},{ok:1},{ok:1},{ok:1}],Math.max(1,Math.round((Date.now()-t0)/1000)),8);playSfx('win');burstConfetti(60)}
+   if(!breps._s){breps._s=1;try{gameSave('ZEZE_BOSS',breps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),8)}catch(e){}}
+   if(win){saveMedal(boss.id);playSfx('win');burstConfetti(60)}
    else playSfx('bad');
    body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
     h('div',{style:'margin-bottom:8px'},zgZeze(84,win?'happy':'sad')),
@@ -5423,7 +5426,7 @@ function openZezeBossArena(){
     h('p',{class:'small',style:'font-weight:700'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
     h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
      h('button',{type:'button',class:'go',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
-     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();cur=zezePickQ(boss.id);picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'))));
+     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];cur=zezePickQ(boss.id);picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'))));
    return;
   }
   body.replaceChildren(
@@ -5433,13 +5436,13 @@ function openZezeBossArena(){
      hpBar('🐘 Zézé',zHp,'#22C55E')),
     h('div',{style:'text-align:center'},
      h('div',{style:'font-weight:900;font-size:1.3rem;color:#FBBF24;text-shadow:0 3px 10px rgba(0,0,0,.7)'},'VS'),
-     h('span',{class:'pill warn',style:'font-size:.74rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −35':'⚡ −25 PV')),
+     h('span',{class:'pill warn',style:'font-size:.74rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −20':'⚡ −15 PV')),
     h('div',{class:hitSide==='b'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
      h('span',{class:'zg-boss-ico'},boss.ico),
      hpBar(boss.nom,bHp,boss.col))),
    h('div',{class:'zg-stage'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:8px'},
-     h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−35 PV) !':'⚡ Attaque normale (−25 PV)'),
+     h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−20 PV) !':'⚡ Attaque normale (−15 PV)'),
      h('button',{type:'button',class:'cl',style:'padding:4px 10px;font-size:.82rem;min-height:44px',onclick:()=>{if(tNext){clearTimeout(tNext);tNext=null}boss=null;draw()}},'← Boss')),
     h('p',{style:'font-weight:900;font-size:1.06rem;line-height:1.4;margin:4px 0 12px'},cur.p),
     h('div',{style:'display:flex;flex-direction:column;gap:9px'},
@@ -5448,12 +5451,12 @@ function openZezeBossArena(){
       return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
        if(locked)return;locked=true;picked=op;
        if(op===cur.a){
-        const dmg=streak>=2?35:25;streak++;bHp-=dmg;hitSide='b';fbOk=true;playSfx('ok',streak);
-        floatPop(dmg===35?'🔥 COUP CRITIQUE −35 !':'⚡ ATTAQUE −25 !');
+        const dmg=streak>=2?20:15;streak++;bHp-=dmg;breps.push({ok:1,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});hitSide='b';fbOk=true;playSfx('ok',streak);
+        floatPop(dmg===20?'🔥 COUP CRITIQUE −20 !':'⚡ ATTAQUE −15 !');
         fb=`Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
         tNext=setTimeout(()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()},1100);
        }else{
-        streak=0;zHp-=20;hitSide='z';fbOk=false;playSfx('bad');
+        streak=0;zHp-=20;hitSide='z';fbOk=false;breps.push({ok:0,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});playSfx('bad');
         fb=`${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a}. ${cur.e}`;
         tNext=null;
        }
@@ -13567,7 +13570,18 @@ function albumCard(){const c=albumCount(stats().sessions,S.entr),ord=albumOrder(
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🃏 Mon album de Côte d’Ivoire'),h('span',{class:'pill '+(c===ALBUM.length?'good':'info')},`${c}/${ALBUM.length} cartes`)),
   h('p',{class:'small muted'},'1 carte par séance du jour terminée'+(isCepeCl()?', et 1 carte par sujet CEPE réussi (14/20 ou plus)':'')+'. Chaque carte cache un secret à apprendre !'),...fams,info)}
 /* ===== Le feuilleton : « Le mystère du cahier bleu » (saison 1). 1er épisode offert, puis 1 épisode par séance du jour terminée ===== */
-const FEUILLETON={titre:'Le mystère du cahier bleu',ep:[
+const FEUILLETON_CE={titre:'Zézé et la graine de manguier',ep:[
+ {t:'Le gros noyau',x:'Mariam mange une mangue bien sucrée. Il reste un gros noyau. Grand-mère dit : « Plante-le, il deviendra un arbre. » Avec Zézé, Mariam creuse un petit trou près de la case. Elle pose le noyau et le couvre de terre.',q:'Que plante Mariam ?',a:'Un noyau de mangue.'},
+ {t:'L’eau du matin',x:'Chaque matin, avant l’école, Mariam arrose la terre avec une petite calebasse. Un jour, elle oublie. Zézé lève sa trompe et barrit : « Mariam, l’eau ! » Mariam rit et court chercher la calebasse.',q:'Avec quoi Mariam arrose-t-elle ?',a:'Avec une petite calebasse.'},
+ {t:'La petite pousse',x:'Lundi, une petite pousse verte sort de la terre. Mariam compte les jours : lundi, mardi, mercredi, jeudi, vendredi. Le samedi, la pousse a deux feuilles. Mariam est très fière.',q:'Combien de feuilles a la pousse le samedi ?',a:'Deux feuilles.'},
+ {t:'Les chèvres gourmandes',x:'Les chèvres du voisin tournent autour de la pousse. Elles veulent la manger ! Mariam et son petit frère Ibou plantent des bâtons tout autour. La petite clôture protège l’arbre.',q:'Qu’est-ce qui protège la pousse ?',a:'Une clôture de bâtons.'},
+ {t:'La saison sèche',x:'Il ne pleut plus. La terre devient dure et le puits est presque vide. Maman dit : « Il ne faut pas gaspiller l’eau. » Alors Mariam garde l’eau qui a lavé les légumes et la donne à son arbre.',q:'Quelle eau Mariam donne-t-elle à son arbre ?',a:'L’eau qui a lavé les légumes.'},
+ {t:'La pluie revient',x:'Une nuit, l’orage gronde. Mariam a peur pour son arbre. Le matin, elle court dehors : l’arbre est bien là, tout mouillé. Avec sa règle, elle le mesure : il fait 30 centimètres !',q:'Combien mesure le petit arbre ?',a:'30 centimètres.'},
+ {t:'Le partage',x:'À l’école, la maîtresse parle des arbres. Mariam lève le doigt et raconte l’histoire de son manguier. Ses camarades veulent aussi planter un arbre. Le lendemain, Mariam apporte des noyaux pour tout le monde.',q:'Que donne Mariam à ses camarades ?',a:'Des noyaux de mangue.'},
+ {t:'Le jardin de l’école',x:'Dans la cour, la classe plante dix noyaux en rang. Chaque élève arrose à son tour. Sur le tableau, la maîtresse écrit les noms et les jours. Zézé regarde par-dessus le mur et sourit.',q:'Combien de noyaux la classe plante-t-elle ?',a:'Dix noyaux.'},
+ {t:'Le vieux manguier',x:'Le soir, grand-père s’assoit sous le grand manguier de la cour. « Tu sais, Mariam, j’ai planté cet arbre quand j’avais ton âge. » Mariam regarde les grosses branches. Un jour, son arbre sera grand comme celui-là.',q:'Qui a planté le vieux manguier ?',a:'Grand-père.'},
+ {t:'Plus grand qu’Ibou',x:'Les mois passent. Un matin, Ibou se met à côté de l’arbre : l’arbre est plus grand que lui ! Mariam fait un beau dessin pour sa grand-mère. Zézé barrit de joie : « Bientôt, nous mangerons nos propres mangues ! »',q:'Qui est plus petit que l’arbre ?',a:'Ibou, le petit frère de Mariam.'}]};
+const FEUILLETON_CM={titre:'Le mystère du cahier bleu',ep:[
  {t:'Le cahier sous la table',x:'C’est la rentrée à l’EPP Bouaflé 2. Monsieur Kouassi, le nouveau maître, écrit un seul mot au tableau : CEPE. « Dans quelques mois, vous passerez cet examen. Je veux que chacun de vous réussisse. »\nEn rangeant ses cahiers, Awa sent quelque chose de collé sous sa table-banc. C’est un vieux cahier bleu, aux coins abîmés. Sur la première page, une écriture soignée :\n« Pour celui qui veut réussir. Première énigme : je suis la moitié du quart de 80. Qui suis-je ? La réponse t’indiquera où chercher. »\nAwa montre le cahier à Koffi, son voisin. Il le feuillette, puis devient tout pâle : « Awa… regarde la dernière page. »\nElle a été arrachée. Et au bas de la page d’avant, on peut lire une signature : « Le Gardien ».',q:'La moitié du quart de 80, c’est combien ?',a:'Le quart de 80 = 80 ÷ 4 = 20. La moitié de 20 = 10. La réponse est 10.'},
  {t:'Le rayon numéro 10',x:'« Dix… dix quoi ? » se demande Koffi pendant toute la récréation. Soudain, Awa s’arrête : « La bibliothèque de l’école ! Les étagères sont numérotées ! »\nLes deux amis courent. Sur l’étagère numéro 10, il n’y a qu’un vieux dictionnaire. Entre deux pages, une feuille pliée en quatre :\n« Bravo, vous savez compter. Deuxième énigme : remettez ces lettres dans l’ordre et vous saurez ce qui vous attend : C – È – S – U – C – S. Le prochain indice dort là où l’eau ne bouge pas. »\nKoffi déchiffre les lettres à voix basse. Awa, elle, sent un frisson : par la fenêtre, une ombre les observe. Quand elle se retourne, l’ombre a disparu.',q:'Remets les lettres dans l’ordre : C – È – S – U – C – S.',a:'SUCCÈS.'},
  {t:'L’eau qui dort',x:'Dans la cour, il n’y a personne… sauf le vieux gardien de l’école, qui balaie lentement près du portail. Il leur sourit sans rien dire.\n« Là où l’eau ne bouge pas… le puits ? la lagune ? » propose Koffi. Awa réfléchit : « L’eau qui dort, c’est l’eau qu’on garde. La citerne de l’école ! »\nDerrière la citerne, coincée entre deux briques, ils trouvent une boîte en fer rouillée. Dedans : une vieille photo de classe en noir et blanc. En bas, une date : « CM2 – 1990 ». Un garçon y est entouré au stylo rouge.\nAu dos, quelques mots : « Il était le meilleur de sa classe. Il n’a jamais passé le CEPE. Pourquoi ? »',q:'Une citerne mesure 2 m de long, 2 m de large et 1 m de profondeur. Combien de litres d’eau contient-elle ?',a:'2 × 2 × 1 = 4 m³. 1 m³ = 1 000 L, donc 4 000 litres.'},
@@ -13589,7 +13603,9 @@ const FEUILLETON={titre:'Le mystère du cahier bleu',ep:[
  {t:'Saison 2 · La mémoire de Grand-Bassam',x:'De retour sur la côte, les deux amis marchent dans le quartier historique de Grand-Bassam, inscrit au patrimoine mondial de l’UNESCO.\nIls découvrent les anciens bâtiments coloniaux, la plage bordée de cocotiers et le musée du Costume. « C’est ici que les femmes courageuses ont marché en 1949 ! » chuchote Awa, émue.\nKoffi note la date dans son cahier : l’histoire d’un pays aide à construire son avenir.',q:'Quelle fut la première capitale coloniale de la Côte d’Ivoire ?',a:'Grand-Bassam (1893), avant Bingerville (1900) puis Abidjan (1934).'},
  {t:'Saison 2 · Les secrets de la forêt de Taï',x:'Avant la rentrée, toute la famille visite l’entrée du parc national de Taï, l’une des plus grandes forêts tropicales protégées d’Afrique de l’Ouest.\nLes arbres géants abritent des perroquets gris, des chimpanzés et des plantes médicinales rares. Un garde forestier de la SODEFOR leur confie : « Protéger la forêt, c’est protéger la pluie, l’air pur et tous les animaux. »\nAwa et Koffi promettent de planter chacun un arbre dans la cour de leur futur collège.',q:'Comment appelle-t-on l’action de planter de nouveaux arbres pour protéger la forêt ?',a:'Le reboisement.'},
  {t:'Saison 2 · Bienvenue en Sixième !',x:'C’est le grand matin de la rentrée au collège ! Awa et Koffi portent leurs nouveaux cahiers tout neufs. Dans la grande cour, ils ne sont plus les plus grands… mais ils n’ont plus peur.\nIls ont appris à lire avec soin, à poser leurs calculs, à s’entraider et à croire en eux. Sur le porte-clés du sac d’Awa se balance le petit éléphanteau de Man.\n« Prêt pour la 6e, Koffi ? » « Toujours prêt ! » Et toi aussi, chaque séance t’emmène un peu plus près de ce beau jour !',q:'Quel est ton plus grand rêve pour ta rentrée en 6e ?',a:'Réussir avec confiance, curiosité et plaisir d’apprendre !'}]};
-const feuLuKey=()=>'cap6:feuilletonLu'+(KID?'-'+KID:'');
+function feuCE(){try{return ['CE1','CE2'].includes(curClasse())}catch(e){return false}}
+const FEUILLETON={get titre(){return (feuCE()?FEUILLETON_CE:FEUILLETON_CM).titre},get ep(){return (feuCE()?FEUILLETON_CE:FEUILLETON_CM).ep}};
+const feuLuKey=()=>'cap6:feuilletonLu'+(feuCE()?'CE':'')+(KID?'-'+KID:'');
 function feuDispo(sessions){return Math.min(FEUILLETON.ep.length,(sessions||0)+1)}
 function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.get(feuLuKey())||0))}catch(e){return 0}}
 function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feuLuKey())||0,N=FEUILLETON.ep.length;
@@ -13599,10 +13615,10 @@ function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feu
   return h('section',{class:'card'},h('span',{class:'eyebrow'},`📖 ${FEUILLETON.titre} · épisode ${i+1}/${N}`),h('h2',null,E.t),tts,box,
    h('details',{class:'lesson',style:'margin-top:10px'},h('summary',null,'🔍 Question du détective : '+E.q),h('p',{style:'margin:8px 0 0'},'Réponse : '+E.a)),
    h('div',{class:'row',style:'gap:8px;margin-top:10px;flex-wrap:wrap'},i>0?h('button',{class:'btn ghost small',onclick:()=>{S.episode=i-1;render();window.scrollTo(0,0)}},'← Épisode précédent'):null,
-    i+1<n?h('button',{class:'btn small orange',onclick:()=>{S.episode=i+1;render();window.scrollTo(0,0)}},'Épisode suivant →'):i+1<N?h('span',{class:'small muted'},'🔒 La suite se débloque après ta prochaine séance du jour.'):h('span',{class:'small muted'},'🎬 Fin de la saison 2 ! Bravo, tu as tout lu !'),
+    i+1<n?h('button',{class:'btn small orange',onclick:()=>{S.episode=i+1;render();window.scrollTo(0,0)}},'Épisode suivant →'):i+1<N?h('span',{class:'small muted'},'🔒 La suite se débloque après ta prochaine séance du jour.'):h('span',{class:'small muted'},feuCE()?'🎬 Fin de l’histoire ! Bravo, tu as tout lu !':'🎬 Fin de la saison 2 ! Bravo, tu as tout lu !'),
     h('button',{class:'btn ghost small',onclick:()=>{S.episode=null;render()}},'Tous les épisodes')))}
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`📖 Le feuilleton : ${FEUILLETON.titre}`),h('span',{class:'pill info'},`${n}/${N} épisodes`)),
-  h('p',{class:'small muted'},'Saisons 1 & 2 (21 épisodes) : le 1er épisode est à lire tout de suite, puis chaque séance du jour débloque la suite !'),
+  h('p',{class:'small muted'},`${feuCE()?'Une histoire en '+N+' petits épisodes':'Saisons 1 et 2 ('+N+' épisodes)'} : le 1er épisode est à lire tout de suite, puis chaque séance du jour débloque la suite !`),
   (()=>{const mk=(E,i)=>{const ok=i<n,isNew=ok&&i>=lu;return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'+(ok?'':';opacity:.6')},
    h('span',null,`${i+1}. `,ok?E.t:'🔒 Épisode à découvrir',isNew?h('span',{class:'pill warn',style:'margin-left:6px'},'Nouveau'):null),
    ok?h('button',{class:'btn small '+(isNew?'orange':'ghost'),onclick:()=>{playSfx('tap');S.episode=i;render();window.scrollTo(0,0)}},isNew?'Lire':'Relire'):h('span',{class:'small muted'},i===n?'après ta prochaine séance':''))};
@@ -14759,12 +14775,12 @@ function initPWA(){
   let hadCtrl=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;S.updateReady=true;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}});
   navigator.serviceWorker.register('./sw.js').then(reg=>{
-   S.swReady=!!reg.active;
+   S.swReady=!!reg.active;S.swReg=reg;setTimeout(imgAuto,1500);
    try{reg.update()}catch(e){}
    const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{if(ev.data)S.swCached=ev.data;render()};sw.postMessage({type:'CACHE_STATUS'},[mc.port2])}catch(e){}};
    if(reg.active)ping(reg.active);
    {let n=0;const iv=setInterval(()=>{n++;const sw=reg.active;if(sw){S.swReady=true;ping(sw)}if(n>40||(S.swCached&&S.swCached.cached>=S.swCached.total))clearInterval(iv)},15000)}
-   reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='activated'){S.swReady=true;ping(nw)}})});
+   reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='activated'){S.swReady=true;ping(nw);imgAuto()}})});
    render();
   }).catch(()=>{});
  }
@@ -14813,6 +14829,17 @@ function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').for
 {const _vqF=viewQuiz;viewQuiz=function(){const w=_vqF();try{setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body){const t=document.querySelector('#view .qtext');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}},80)}catch(e){}return w}}
 {const _vrF=viewResult;viewResult=function(){const w=_vrF();try{if(S.storageFull){const c=storageFullCard();if(c)w.insertBefore(c,w.firstChild)}}catch(e){}return w}}
 {const _vtS=viewToday;viewToday=function(){const w=_vtS();try{if(window.__capNoStore&&!S.quiz&&!S.result){w.insertBefore(h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Ce navigateur ne garde rien'),h('p',{class:'small'},'Tes progrès seront perdus quand tu fermeras la page. Demande à un adulte d’ouvrir Cap Sixième dans Chrome, sans navigation privée.')),w.firstChild)}}catch(e){}return w}}
+/* v163 · images du mode hors-ligne : accord avant 8 Mo de données (automatique en Wi-Fi) */
+function imgOk(){try{return LS.get('cap6:imgDL')==='yes'}catch(e){return false}}
+function imgPost(){try{const sw=S.swReg&&(S.swReg.active||S.swReg.waiting);if(sw)sw.postMessage({type:'CACHE_IMAGES'})}catch(e){}}
+function imgDownload(){try{LS.set('cap6:imgDL','yes')}catch(e){}imgPost();try{toast('📥 Téléchargement des images lancé. Gardez Internet quelques minutes.')}catch(e){}}
+function imgWifi(){try{const c=navigator.connection;return !!(c&&!c.saveData&&/wifi|ethernet/.test(c.type||''))}catch(e){return false}}
+function imgAuto(){try{if(offlineFull())return;if(imgOk()||imgWifi()){if(!imgOk())LS.set('cap6:imgDL','yes');imgPost()}}catch(e){}}
+function imgAskCard(){try{if(!S.swReady||!S.swCached||offlineFull()||imgOk())return null;const later=+LS.get('cap6:imgLater')||0;if(Date.now()-later<7*864e5)return null;
+ return h('section',{class:'card'},h('h3',null,'📥 Les images, aussi sans Internet ?'),h('p',{class:'small'},'Les leçons marchent déjà sans Internet. Pour voir aussi les images et les cartes sans connexion, Cap Sixième peut les télécharger une seule fois : environ 8 Mo de données. Demande à un adulte.'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{imgDownload();render()}},'Télécharger maintenant'),h('button',{class:'btn ghost',onclick:()=>{try{LS.set('cap6:imgLater',Date.now())}catch(e){}render()}},'Plus tard')))}catch(e){return null}}
+{const _vtI=viewToday;viewToday=function(){const w=_vtI();try{if(!S.quiz&&!S.result){const c=imgAskCard();if(c)w.append(c)}}catch(e){}return w}}
+{const _rdB=render;render=function(){try{affApply()}catch(e){}return _rdB.apply(this,arguments)}}
 boot();
 })();
 </script>
