@@ -760,6 +760,8 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
 }
 
 @media (max-width:819px){body.in-quiz .tabs{display:none}body.in-quiz{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}}
+#view .cm-v,.gameOv .cm-v{display:grid;gap:8px}.cm-v .cm-c{background:#FFF7E6;border:3px solid #E8800F;border-radius:16px;padding:10px 12px;font-weight:800;text-align:center;color:#3B2A06}.cm-v .cm-i{display:flex;gap:10px;align-items:flex-start;border:3px solid;border-radius:14px;padding:9px 11px;background:var(--surface,#fff);cursor:pointer;min-height:44px}.cm-v .cm-i b{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:.85rem}.cm-v .cm-i.on{box-shadow:0 0 0 3px var(--sky,#0284C7)}
+@media print{@page{size:A4;margin:12mm}h1,h2,h3{break-after:avoid;page-break-after:avoid}li,tr,.ex,figure{break-inside:avoid;page-break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -3640,15 +3642,15 @@ function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');co
  const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`;
  const conseils=[];if(faibles.length)conseils.push(`Revoir en priorité : ${faibles.slice(0,3).map(x=>esc(x.t)).join(', ')}.`);if(srDueN)conseils.push(`${srDueN} erreur${srDueN>1?'s':''} à revoir aujourd’hui (bouton « Revoir mes erreurs »).`);
  if(st.cur<3)conseils.push('Viser une séance courte chaque jour d’école : la régularité compte plus que la durée.');else conseils.push(`Bravo pour la régularité : série de ${st.cur} jour${st.cur>1?'s':''}.`);
- if(!cb.length)conseils.push('Faire un CEPE blanc chronométré pour s’habituer au temps de l’examen.');
+ if(!cb.length&&isCepeCl())conseils.push('Faire un CEPE blanc chronométré pour s’habituer au temps de l’examen.');
  return `<div class="bil"><h1>Bilan ${deN(nom)}</h1><p class="sub">Cap Sixième · ${esc(curClasse())} · ${dateTxt}</p>
  <h2>Régularité</h2><table>${row('Série actuelle',st.cur+' jour'+(st.cur>1?'s':''))}${row('Meilleure série',st.best+' jour'+(st.best>1?'s':''))}${row('Séances terminées',st.sessions)}${row('Entraînements',st.entr)}${row('Niveau',st.lvl+' ('+st.xp+' étoiles gagnées)')}</table>
- <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
+ <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],subj[m].n<5?`${subj[m].n} question${subj[m].n>1?'s':''} : pas encore assez de réponses`:pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
  ${notes.length||cb.length?`<h2>Notes d’examen blanc</h2><table>${notes.map(x=>row(x.t,nf(x.l.note)+'/20 (record '+nf(x.l.best)+'/20)')).join('')}${cb.map(x=>row('CEPE blanc · '+esc(x.t),nf(x.l.note)+'/20')).join('')}</table>`:''}
  <h2>Points forts</h2>${forts.length?'<ul>'+forts.map(x=>`<li>${esc(x.t)} — ${x.a} %</li>`).join('')+'</ul>':'<p>Pas encore assez de réponses.</p>'}
  <h2>Difficultés</h2>${faibles.length?'<ul>'+faibles.map(x=>`<li>${esc(x.t)} — ${x.a} % (${x.n} questions)</li>`).join('')+'</ul>':'<p>Aucune difficulté marquée pour le moment.</p>'}
  ${lastWrong.length?`<h2>Dernières erreurs</h2><ul>${lastWrong.map(r=>`<li>${esc(String(r.q).slice(0,110))}<br><span class="sm">Réponse donnée : ${esc(String(r.r||'—'))} · Bonne réponse : ${esc(String(r.c||'—'))}</span></li>`).join('')}</ul>`:''}
- <h2>Révision espacée</h2><p>${srOk} erreur${srOk>1?'s':''} maîtrisée${srOk>1?'s':''} · ${srDueN} à revoir aujourd’hui · ${sr.filter(e=>e.box<3&&e.due>today()).length} en attente.</p>
+ <h2>Révisions programmées</h2><p>${srOk} erreur${srOk>1?'s':''} bien retenue${srOk>1?'s':''} · ${srDueN} à revoir aujourd’hui · ${sr.filter(e=>e.box<3&&e.due>today()).length} prévue${sr.filter(e=>e.box<3&&e.due>today()).length>1?'s':''} dans les prochains jours.</p>
  <h2>Conseils</h2><ul>${conseils.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 function openBilan(){const old=document.getElementById('bilanPrint');if(old)old.remove();
  const ov=document.createElement('div');ov.id='bilanPrint';
@@ -4217,9 +4219,10 @@ function openDefiTables(){
  const cl=curClasse(),R=newRng();
  const maxT=cl==='CE1'?5:cl==='CE2'?9:12;
  const allowDiv=(cl==='CM1'||cl==='CM2'||cl==='6e');
- const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,`60 secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
+ const TT=['CE1','CE2'].includes(cl)?90:60;
+ const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
  const body=ov.querySelector('.gbody');
- let left=60,pts=0,okN=0,tot=0,combo=0,done=false,cur=null,tm=null;const reps=[];
+ let left=TT,pts=0,okN=0,tot=0,combo=0,done=false,cur=null,tm=null;const reps=[];
  const stop=()=>{if(tm){clearInterval(tm);tm=null}};ov._stop=stop;
  const mkQ=()=>{
   const a=R.int(2,maxT),b=R.int(2,10),prod=a*b;
@@ -4233,7 +4236,7 @@ function openDefiTables(){
   return{q:qTxt,a:ans,ch:R.shuffle([...set])};
  };
  body.innerHTML=`<style>#tablesView .hud{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}#tablesView .qbox{text-align:center;font-family:var(--f-display);font-size:2.2rem;font-weight:900;padding:18px 12px;border-radius:16px;background:linear-gradient(135deg,#0D7A4D,#14965F);color:#fff;box-shadow:0 6px 16px rgba(13,122,77,.25);margin-bottom:12px}#tablesView .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tablesView .ans{font-size:1.45rem;font-weight:900;padding:16px 10px;border-radius:14px;border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.09)}#tablesView .ans.ok{background:#DCFCE7;border-color:#0D7A4D;color:#065F46}#tablesView .ans.ko{background:#FEE2E2;border-color:#DC2626;color:#991B1B}</style>
- <div class="hud"><span class="pill info num" id="tbTime">⏱️ 60 s</span><span class="pill good num" id="tbPts">⭐ 0 pts</span><span class="pill warn num" id="tbCombo">🔥 ×1</span></div>
+ <div class="hud"><span class="pill info num" id="tbTime">⏱️ ${TT} s</span><span class="pill good num" id="tbPts">⭐ 0 pts</span><span class="pill warn num" id="tbCombo">🔥 ×1</span></div>
  <div class="qbox" id="tbQ">…</div>
  <div class="grid4" id="tbCh"></div>
  <div id="tbEnd" style="margin-top:10px"></div>`;
@@ -4250,7 +4253,7 @@ function openDefiTables(){
   if(rec||okN>=12){playSfx('win');burstConfetti(60)}
   const cEl=body.querySelector('#tbCh');if(cEl)cEl.innerHTML='';
   const endEl=body.querySelector('#tbEnd');
-  if(endEl)endEl.innerHTML=`<div class="end"><b>${rec?'🏆 Nouveau record !':'🎉 Temps écoulé !'}</b> <b>${pts} pts</b> (${okN}/${tot} justes).${!rec&&best?` Ton record (${esc(cl)}) : ${best} pts.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer (60 s)</button></div>`;
+  if(endEl)endEl.innerHTML=`<div class="end"><b>${rec&&okN*2>=tot?'🏆 Nouveau record !':'🎉 Temps écoulé !'}</b> <b>${pts} pts</b> (${okN}/${tot} justes).${okN*2<tot?' Rejoue pour faire mieux !':''}${!rec&&best?` Ton record (${esc(cl)}) : ${best} pts.`:''}<br><button class="go" data-again style="margin-top:10px">🔁 Rejouer (${TT} s)</button></div>`;
   try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:okN,total:Math.max(1,tot),duree:60,xp:Math.min(40,okN*2),reponses:reps.slice(-20),ts:Date.now()})}catch(e){}
  };
  body.addEventListener('click',e=>{
@@ -4603,7 +4606,7 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
  const setup=()=>{
   const i1=h('input',{value:p1,maxlength:18,placeholder:'Prénom Joueur 1'});
   const i2=h('input',{value:p2,maxlength:18,placeholder:'Prénom Joueur 2'});
-  const sel=h('select',null,[['ALL','Tout CM2 (Maths, Français, Éveil)'],['MATHS','Mathématiques'],['FR','Français'],['EVEIL','Éveil & EDHC']].map(([v,t])=>h('option',{value:v},t)));
+  const sel=h('select',null,[['ALL',`Tout le programme de ${curClasse()}`],['MATHS','Mathématiques'],['FR','Français'],['EVEIL','Éveil & EDHC']].map(([v,t])=>h('option',{value:v},t)));
   const goBtn=h('button',{class:'btn orange block'},'⚔️ Lancer le duel (8 manches)');
   goBtn.onclick=()=>{p1=(i1.value.trim()||'Joueur 1').slice(0,18);p2=(i2.value.trim()||'Joueur 2').slice(0,18);theme=sel.value;playSfx('combo');runDuel()};
   body.replaceChildren(
@@ -4632,14 +4635,15 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
      const ok=c===q.a;chBox.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});
      if(ok){const pts=10+left;sc[who]+=pts;b.classList.add('right');playSfx('ok',2);fb.textContent=`✅ Bravo ${who===0?p1:p2} ! +${pts} pts`}
      else{b.classList.add('wrong');playSfx('ko');fb.textContent=`❌ Dommage ! Réponse : ${q.a}`}
-     setTimeout(nextTurn,950)};return b}));
+     passOn()};return b}));
+   const passOn=()=>{const last=turn+1>=qs.length;const nxt=(turn+1)%2===0?p1:p2;fb.after(h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{if(last){nextTurn();return}body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:28px 12px'},h('div',{style:'font-size:3rem'},'📱'),h('h2',null,`Passe le téléphone à ${nxt}`),h('p',{class:'muted'},'Le chrono démarre quand tu touches le bouton.'),h('button',{type:'button',class:'btn orange block',style:'margin-top:14px',onclick:nextTurn},`C’est parti, ${nxt} !`)))}},last?'Voir le résultat':'Continuer'))};
    body.replaceChildren(
     duelScene(`${p1} vs ${p2} · Manche ${turn+1}/${qs.length}`),
     h('div',{class:'zg-stage'},
      sb,
      h('div',{class:'zg-hud',style:'margin-top:10px'},h('span',{class:'pill '+(who===0?'warn':'good')},`Au tour de ${who===0?p1:p2}`),clk),
      h('p',{class:'qtext',style:'margin:6px 0 10px',html:q.p}),chBox,fb));
-   tick=setInterval(()=>{left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0){clearInterval(tick);if(!locked){locked=true;playSfx('ko');fb.textContent='⏱️ Temps écoulé !';setTimeout(nextTurn,850)}}},1000)};
+   tick=setInterval(()=>{left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0){clearInterval(tick);if(!locked){locked=true;playSfx('ko');fb.textContent=`⏱️ Temps écoulé ! Réponse : ${q.a}`;passOn()}}},1000)};
   const endDuel=async()=>{const tie=sc[0]===sc[1],win=sc[0]>sc[1]?p1:p2;
    playSfx('win');burstConfetti(90);floatPop('+20 ⭐ Duel terminé !');
    body.replaceChildren(
@@ -5451,12 +5455,12 @@ function openZezeBossArena(){
        }else{
         streak=0;zHp-=20;hitSide='z';fbOk=false;playSfx('bad');
         fb=`${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a}. ${cur.e}`;
-        tNext=setTimeout(()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()},2000);
+        tNext=null;
        }
        draw();
       }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
      })),
-    zgFb(fbOk,fb)));
+    zgFb(fbOk,fb),(!fbOk&&fb&&locked&&zHp>0)?h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()}},'Continuer'):null));
  };
  draw();
 }
@@ -5694,6 +5698,7 @@ function openMotMystereZeze(){
  const cl=curClasse();
  const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché du programme sur le plateau en bois avant que Zézé ne perde ses 6 mangues 🥭 !');
  const body=ov.querySelector('.gbody');
+ const ACCW={FORET:'FORÊT',COMOE:'COMOÉ',PARALLELE:'PARALLÈLE',PHOTOSYNTHESE:'PHOTOSYNTHÈSE',IMPOT:'IMPÔT'};
  const WORDS=[
   {w:'BANDAMA',cat:'Géographie CI',hint:'Le plus long fleuve entièrement ivoirien.',lv:1},
   {w:'CACAO',cat:'Économie CI',hint:'La Côte d’Ivoire est le 1er producteur mondial de cette fève.',lv:1},
@@ -5775,7 +5780,7 @@ function openMotMystereZeze(){
        draw();
       }},L);
      })):h('div',{style:'margin-top:8px'},
-     zgFb(won,won?`Bravo ! Le mot était bien ${cur.w}.`:`Le mot caché était : ${cur.w}.`),
+     zgFb(won,won?`Bravo ! Le mot était bien ${ACCW[cur.w]||cur.w}.`:`Le mot caché était : ${ACCW[cur.w]||cur.w}.`),
      h('button',{type:'button',class:'go',style:'margin-top:12px',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))));
  };
  draw();
@@ -7272,7 +7277,7 @@ function rapportHTML(){const st=stats();const nom=esc(prenom());const date=new D
  const ann=ANNALES.map(A=>({t:A.t,l:S.entr.filter(e=>e.lecon==='ANNALE_'+A.id)})).filter(x=>x.l.length);
  const lessons=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=4).map(([id,b])=>({t:LBY[id].t,m:SUBJ[LBY[id].m]||'',a:Math.round(b.s/b.n*100),n:b.n}));
  const faibles=lessons.filter(x=>x.a<60).sort((a,b)=>a.a-b.a).slice(0,6),forts=lessons.filter(x=>x.a>=80).sort((a,b)=>b.a-a.a).slice(0,5);
- return `<div class="rp"><h1>Rapport d’entraînement au CEPE</h1><p class="sub">Élève : <b>${nom}</b> · CM2 · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE 2026).</p>
+ return `<div class="rp"><h1>Rapport d’entraînement au CEPE</h1><p class="sub">Élève : <b>${nom}</b> · ${curClasse()} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE 2026).</p>
  <h2>CEPE blanc chronométré</h2><table><tr><th>Épreuve</th><th>Dernière note</th><th></th></tr>${cbRows}</table>${moy!=null?`<p><b>Moyenne : ${nf(Math.round(moy*10)/10)}/20</b> (environ ${Math.round(moy*8.5)}/170 ; seuil d’admission : 85/170). Total sur 170 indicatif : chaque épreuve est notée sur 20.</p>`:''}
  ${mini.length?`<h2>Mini-CEPE</h2><table>${mini.map(x=>row(x.t,nf(x.l.note)+'/20',`record ${nf(x.l.best)}/20 · ${x.l.n} passage${x.l.n>1?'s':''}`)).join('')}</table>`:''}
  ${ann.length?`<h2>Annales</h2><table>${ann.map(x=>row(esc(x.t),nf(Math.max(...x.l.map(e=>Math.round(e.score/e.total*40)/2)))+'/20','meilleure note')).join('')}</table>`:''}
@@ -9591,7 +9596,7 @@ function openBase10Lab(){
 
 /* ===== v85-2 / v90 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
 function openJeuxLecturePnapas(){
- const ov=gameOverlay('jeuxLectOv','🧺 Jeux de mots : panier, bingo, chaîne','Les 3 grands jeux de remédiation Lecture du guide DPFC (p. 42–47) sur table en bois sculpté avec Zézé !');
+ const ov=gameOverlay('jeuxLectOv','🧺 Jeux de mots : panier, bingo, chaîne','Trois jeux pour lire avec Zézé : le panier des mots, le bingo et la chaîne des mots.');
  const body=ov.querySelector('.gbody');
  let tab='panier',score=0;
  const PANIER_ITEMS=['a','e','i','o','u','blé','flou','plan','soin','verre','ma','pa','li','ro','tu','pha','gno','chou','pou','cra','gro','trou'];
@@ -9611,7 +9616,7 @@ function openJeuxLecturePnapas(){
    h('div',{style:'display:flex;align-items:center;gap:10px'},
     zgZeze(54,'happy'),
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.72)'},
-     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'ATELIER LECTURE PNAPAS · TABLE EN BOIS'),
+     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'JEUX DE LECTURE AVEC ZÉZÉ'),
      h('div',{style:'font-size:.95rem;font-weight:900'},modeLabel))),
    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${score} pts`));
   const tabs=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:10px'},
@@ -10231,7 +10236,7 @@ function openAserEvolution(){
     </div>
    </div>`;
   document.body.appendChild(pov);
-  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilise Imprimer dans le menu du navigateur.')}}});
+  pov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)pov.remove();if(b.dataset.p){try{window.print()}catch(err){toast('Utilisez Imprimer dans le menu du navigateur.')}}});
  };
  const mkBar=(label,pct,col)=>h('div',{style:'margin:6px 0'},
   h('div',{class:'row',style:'justify-content:space-between;font-size:.86rem;font-weight:700'},h('span',null,label),h('span',null,pct+' %')),
@@ -10856,7 +10861,7 @@ function parentVoiceCard(){
 }
 
 {const _vb4=viewBadges;viewBadges=function(){const w=_vb4();try{const av=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Mon avatar'));w.insertBefore(bgTag(shopCard(),'shop'),av?av.nextSibling:(w.children[2]||null))}catch(e){}return w}}
-{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(parentVoiceCard(),w.children[2]||null);w.insertBefore(transfertCard(),w.children[3]||null);w.insertBefore(classeNiveauCard(),w.children[4]||null);w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
+{const _db7=dashboard;dashboard=function(wrap){const w=_db7(wrap);try{const b=[...w.children].find(c=>c.textContent&&c.textContent.startsWith('Bilan imprimable'));w.insertBefore(weeklyWaCard(),w.children[1]||null);w.insertBefore(parentVoiceCard(),w.children[2]||null);w.insertBefore(transfertCard(),w.children[3]||null);w.insertBefore(classeNiveauCard(),w.children[4]||null);if(isCepeCl())w.insertBefore(rapportCard(),b?b.nextSibling:null)}catch(e){}return w}}
 function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
@@ -11253,17 +11258,17 @@ function ficheHtml(qs,weak){const name=esc(prenom()),d=new Date().toLocaleDateSt
   else{body=`<div class="q">${ficheClean(q.p)}</div>`;if(q.type==='qcm'&&Array.isArray(q.ch))body+=`<p class="chs">${q.ch.map(c=>'☐ '+(/</.test(String(c))?ficheClean(c):esc(c))).join('&nbsp;&nbsp;&nbsp; ')}</p>`;else body+=`<p>Réponse : <span class="ln"></span> ${esc(q.u||'')}</p>`}
   return`<div class="ex"><h3>Exercice ${i+1} <small>· ${esc(lt(q.l))}</small></h3>${body}</div>`}).join('');
  const cor=qs.map((q,i)=>q.type==='probleme'?`<li><b>${esc(q.pb.t)}</b> : ${q.pb.steps.map((s,j)=>String.fromCharCode(97+j)+') '+esc(String(s.at))).join(' ; ')}. ${esc(q.pb.rep)}</li>`:`<li><b>${ficheClean(q.at)}</b>${q.e?' : '+ficheClean(q.e):''}</li>`).join('');
- const css=`body{font-family:Arial,Helvetica,sans-serif;color:#111;max-width:760px;margin:0 auto;padding:16px;font-size:15px}h1{font-size:20px;margin:0}h2{font-size:17px}.ex{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin:10px 0;page-break-inside:avoid}.ex h3{font-size:15px;margin:0 0 6px}.ex h3 small{font-weight:400;color:#555}.ln{display:inline-block;min-width:160px;border-bottom:1px dotted #333}.lg{height:28px;border-bottom:1px dotted #333;margin:4px 0}.chs{line-height:1.8}svg{max-width:300px;height:auto}.cor{page-break-before:always}.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #0D7A4D;padding-bottom:6px}`;
- const inner=`<div class="top"><h1>Cap Sixième · Fiche d’exercices</h1><span>${d}</span></div><p>Nom : <b>${name}</b> &nbsp;·&nbsp; ${weak.length?'Points à retravailler : '+esc([...new Set(weak.map(lt))].slice(0,5).join(', ')):'Révision de ce qui a été vu'}</p><p><i>Travaille sur la fiche avec ton crayon. Écris tes calculs à côté. Ne regarde pas le corrigé avant d’avoir fini !</i></p>${ex}<div class="cor"><h2>Corrigé (pour le parent)</h2><ol>${cor}</ol></div>`;
+ const css=`body{font-family:Arial,Helvetica,sans-serif;color:#111;max-width:760px;margin:0 auto;padding:16px;font-size:15px}h1{font-size:20px;margin:0}h2{font-size:17px}.ex{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin:10px 0;page-break-inside:avoid}.ex h3{font-size:15px;margin:0 0 6px}.ex h3 small{font-weight:400;color:#555}.ln{display:inline-block;min-width:160px;border-bottom:1px dotted #333}.lg{height:28px;border-bottom:1px dotted #333;margin:4px 0}.chs{line-height:1.8}svg{max-width:300px;height:auto}.cor{page-break-before:always}.ftop{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #0D7A4D;padding-bottom:6px}`;
+ const inner=`<div class="ftop"><h1>Cap Sixième · Fiche d’exercices</h1><span>${d}</span></div><p>Nom : <b>${name}</b> &nbsp;·&nbsp; ${weak.length?'Points à retravailler : '+esc([...new Set(weak.map(lt))].slice(0,5).join(', ')):'Révision de ce qui a été vu'}</p><p><i>Travaille sur la fiche avec ton crayon. Écris tes calculs à côté. Ne regarde pas le corrigé avant d’avoir fini !</i></p>${ex}<div class="cor"><h2>Corrigé (pour le parent)</h2><ol>${cor}</ol></div>`;
  return{css,inner,doc:`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Fiche d’exercices ${name}</title><style>${css}</style></head><body>${inner}</body></html>`}}
 function openFicheImp(){const {qs,weak}=ficheBuild();if(!qs.length){toast('Pas assez d’exercices pour le moment.');return}const F=ficheHtml(qs,weak);const old=document.getElementById('ficheView');if(old)old.remove();const ov=document.createElement('div');ov.id='ficheView';
  ov.innerHTML=`<style>#ficheView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:14px}#ficheView .bar{max-width:760px;margin:0 auto 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#ficheView .bar button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 14px}#ficheView .go{background:#0D7A4D;color:#fff;border:0}#ficheView .cl{background:transparent;border:1px solid #0D7A4D;color:#0D7A4D}#ficheView .msg{max-width:760px;margin:0 auto;font-size:.9rem}${F.css.split('}').filter(r=>r.includes('{')).map(r=>{const i=r.indexOf('{');return r.slice(0,i).split(',').map(x=>'#ficheView .fiche'+(x.trim()==='body'?'':' '+x.trim())).join(',')+r.slice(i)+'}'}).join('')}
  @media print{body>*:not(#ficheView){display:none!important}#ficheView{position:static;overflow:visible;padding:0}#ficheView .bar,#ficheView .msg{display:none}}</style><div class="bar"><b style="flex:1">🖨️ Fiche d’exercices (${qs.length} exercices + corrigé)</b><button class="go" data-print>Imprimer</button><button class="go" data-dl>Télécharger</button><button class="cl" data-new>Autre fiche</button><button class="cl" data-close>Fermer</button></div><p class="msg"></p><div class="fiche"></div>`;
  document.body.appendChild(ov);const fi=ov.querySelector('.fiche');fi.innerHTML=F.inner;const msg=ov.querySelector('.msg');
  ov.querySelector('[data-close]').onclick=()=>ov.remove();ov.querySelector('[data-new]').onclick=()=>openFicheImp();
- ov.querySelector('[data-print]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilise « Télécharger », puis imprime le fichier.'};
+ ov.querySelector('[data-print]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilisez « Télécharger », puis imprimez le fichier.'};
  ov.querySelector('[data-dl]').onclick=async()=>{const name=`fiche-exercices-${today()}.html`;const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:name,data:F.doc});msg.textContent='Fiche enregistrée : ouvre-la puis imprime-la.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise le bouton « Imprimer ».'}}
-function ficheImpCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Fiche d’exercices à imprimer'),h('p',{class:'small muted'},'10 exercices sur tes points faibles, pour travailler sur papier. Le corrigé est sur une page à part.')),h('button',{class:'btn ghost',onclick:openFicheImp},'🖨️ Créer ma fiche')))}
+function ficheImpCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Fiche d’exercices à imprimer'),h('p',{class:'small muted'},'10 exercices sur les points faibles de votre enfant, à faire sur papier. Le corrigé est sur une page à part.')),h('button',{class:'btn ghost',onclick:openFicheImp},'🖨️ Créer la fiche')))}
 {const _db9=dashboard;dashboard=function(wrap){const w=_db9(wrap);try{w.append(ficheImpCard())}catch(e){}return w}}
 
 /* ===== Schéma en barres (méthode de Singapour) : « voir » le problème avant de calculer ===== */
@@ -11436,7 +11441,7 @@ function openCarnet(mode,prefill){const ov=gameOverlay('carnetView','📒 Mon ca
    const w=due[i];const pool=all.filter(x=>x.id!==w.id&&x.sens!==w.sens);const fb=h('div');
    const after=ok=>h('div',null,h('div',{class:ok?'end':'tip',style:'margin-top:8px'},h('b',null,ok?'Bravo ! ':'À revoir : '),`« ${w.mot} » : ${w.sens}`,w.ex?h('div',{style:'font-style:italic;margin-top:4px'},w.ex):null),h('button',{class:'go',style:'margin-top:8px',onclick:()=>{i++;show()}},i+1<due.length?'Mot suivant':'Terminer'));
    body.replaceChildren(h('p',{class:'small muted'},`Mot ${i+1} sur ${due.length}`),h('div',{class:'card3'},h('p',{class:'small muted',style:'margin:0'},'Que veut dire ce mot ?'),h('p',{style:'font-size:1.6rem;font-weight:800;margin:6px 0'},w.mot)),fb);
-   if(pool.length>=2){const ch=R.shuffle([w.sens,...R.shuffle(pool).slice(0,2).map(x=>x.sens)]);const box=h('div',{class:'ch'},ch.map(c=>{const b=h('button',null,c);b.onclick=async()=>{const ok=c===w.sens;box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===w.sens)x.classList.add('ok')});if(!ok)b.classList.add('ko');await grade(w,ok);box.after(after(ok))};return b}));fb.append(box)}
+   if(pool.length>=2){const ch=R.shuffle([w.sens,...R.shuffle(pool).slice(0,2).map(x=>x.sens)]);const box=h('div',{class:'ch'},ch.map(c=>{const b=h('button',{'data-v':c},c);b.onclick=async()=>{const ok=c===w.sens;box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.dataset.v===w.sens)x.classList.add('ok')});if(!ok)b.classList.add('ko');await grade(w,ok);box.after(after(ok))};return b}));fb.append(box)}
    else fb.append(h('button',{class:'go',onclick:()=>{fb.replaceChildren(h('div',{class:'card3',style:'text-align:left'},h('b',null,'Le sens : '),w.sens,w.ex?h('div',{style:'font-style:italic;margin-top:4px'},w.ex):null),h('p',{style:'font-weight:700'},'Tu le savais ?'),h('div',{class:'row',style:'gap:8px'},h('button',{class:'go',onclick:async()=>{await grade(w,true);i++;show()}},'Oui, je savais'),h('button',{class:'cl',onclick:async()=>{await grade(w,false);i++;show()}},'Non, pas encore')))}},'Voir le sens'))};show()};
  if(mode==='add'){body.replaceChildren(h('p',{class:'big'},'Ajouter un mot'),carnetForm(prefill,home),h('button',{class:'cl',style:'margin-top:8px',onclick:home},'Voir mon carnet'))}else if(mode==='review'&&carnetDue().length)review();else home()}
 
@@ -12427,7 +12432,7 @@ function oieBoard(pos){const C=6,Rw=5,s=52,cells=[];for(let i=0;i<30;i++){const 
  return `<svg viewBox="0 0 ${C*s+8} ${Rw*s+8}" width="100%" style="max-width:360px" role="img" aria-label="Plateau du jeu">${g}</svg>`}
 const OIE_T=(()=>{const t=[];const subj=['maths','fr','sci','hg','maths','fr','edhc'];for(let i=0;i<30;i++)t.push(subj[i%subj.length]);t[0]='depart';t[29]='arrivee';[5,13,22].forEach(i=>t[i]='bonus');[9,18,26].forEach(i=>t[i]='piege');return t})();
 const OIE_ICO={maths:'🔢',fr:'📖',sci:'🔬',hg:'🗺️',edhc:'🤝',bonus:'⭐',piege:'🕳️',depart:'🏁',arrivee:'🏆'};const OIE_COL={maths:'#FFF4E0',fr:'#E8F2FB',sci:'#EAF6EC',hg:'#F6EEDF',edhc:'#F3EAF7'};
-function oieQuestion(subj,R){const P=plan(today());const pools={maths:seen(MATHS,P.m).map(l=>l.id).concat(['CMT','OP']),fr:['CONJ','GRAM','VOC'].concat(seen(FR,P.f).map(l=>l.id)),sci:seen(SCI,P.sc).map(l=>l.id),hg:seen(HG,P.hg).map(l=>l.id),edhc:seen(EDHC,P.c).map(l=>l.id)};
+function oieQuestion(subj,R){if(['CE1','CE2','CM1'].includes(curClasse())){try{const L=classLessons(curClasse()).filter(l=>Array.isArray(l.q)&&l.q.length);let sub=L.filter(l=>l.m===subj);if(!sub.length&&subj!=='maths'&&subj!=='fr')sub=L.filter(l=>l.m!=='maths'&&l.m!=='fr');if(!sub.length)sub=L;if(sub.length){const it=R.pick(R.pick(sub).q);return {p:esc(it[0]),type:'qcm',a:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2]}}}catch(e){}}const P=plan(today());const pools={maths:seen(MATHS,P.m).map(l=>l.id).concat(['CMT','OP']),fr:['CONJ','GRAM','VOC'].concat(seen(FR,P.f).map(l=>l.id)),sci:seen(SCI,P.sc).map(l=>l.id),hg:seen(HG,P.hg).map(l=>l.id),edhc:seen(EDHC,P.c).map(l=>l.id)};
  const ids=pools[subj]&&pools[subj].length?pools[subj]:pools.maths;for(let g=0;g<20;g++){let q=null;try{q=qFor(R.pick(ids),R)}catch(e){}if(q&&['qcm','num','frac','conj'].includes(q.type)&&String(q.p).length<700)return q}return G.CMT(R)}
 function openOie(){const R=newRng();let pos=0,turns=0,good=0,asked=0;const reps=[];const t0=Date.now();
  const ov=gameOverlay('oieView','🎲 Jeu de l’oie de révision','Lance le dé et avance. Sur chaque case, une question : juste, tu restes ; faux, tu recules d’une case. ⭐ = avance de 2, 🕳️ = recule de 2. Arrive à la case 30 !');const body=ov.querySelector('.gbody');
@@ -12566,7 +12571,7 @@ function diplomaHTML(d){const name=esc(prenom()),dt=new Date().toLocaleDateStrin
  return{css,inner,doc:`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(d.t)} – ${name}</title><style>${css}</style></head><body>${inner}</body></html>`}}
 function openDiplome(d){const D=diplomaHTML(d);const old=document.getElementById('dipView');if(old)old.remove();const ov=document.createElement('div');ov.id='dipView';
  ov.innerHTML=`<style>#dipView{position:fixed;inset:0;z-index:10000;background:#fff;overflow:auto;padding:12px}#dipView .bar{max-width:760px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}#dipView .bar button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 14px}#dipView .go{background:#0D7A4D;color:#fff;border:0}#dipView .cl{background:transparent;border:1px solid #0D7A4D;color:#0D7A4D}#dipView .msg{max-width:760px;margin:6px auto;font-size:.9rem}${D.css.replace(/body\{[^}]*\}/,'').replace(/\.dip/g,'#dipView .dip')}@media print{body>*:not(#dipView){display:none!important}#dipView{position:static;padding:0}#dipView .bar,#dipView .msg{display:none}}</style><div class="bar"><button class="go" data-p>🖨️ Imprimer</button><button class="go" style="background:#E8800F;color:#1E1306" data-s>📲 Partager</button><button class="go" data-d>Télécharger</button><button class="cl" data-c>Fermer</button></div><p class="msg"></p>${D.inner}`;
- document.body.appendChild(ov);const msg=ov.querySelector('.msg');ov.querySelector('[data-c]').onclick=()=>ov.remove();ov.querySelector('[data-p]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilise « Télécharger », puis imprime le fichier.'};
+ document.body.appendChild(ov);const msg=ov.querySelector('.msg');ov.querySelector('[data-c]').onclick=()=>ov.remove();ov.querySelector('[data-p]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilisez « Télécharger », puis imprimez le fichier.'};
  ov.querySelector('[data-s]').onclick=()=>{const url=publicBaseUrl();shareCardPng({title:d.t,big:'🎓 '+prenom(),sub:d.why,badgeText:'Diplôme obtenu · Cap Sixième',footer:'Rejoins-moi pour préparer le CEPE sur Cap Sixième !',filename:`diplome-${d.id}-${today()}.png`,gold:true,waText:`🎓 *Cap Sixième — ${d.t} !*\n${prenom()} vient d’obtenir son diplôme (${d.why}).\nPrépare le CEPE gratuitement ici 👇\n${url}`})};
  ov.querySelector('[data-d]').onclick=async()=>{const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:`diplome-${d.id}-${today()}.html`,data:D.doc});msg.textContent='Diplôme enregistré : ouvre-le puis imprime-le.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise « Imprimer ».'}}
 function openDiplomes(){const ov=gameOverlay('dipsView','🎓 Mes diplômes','Gagne des diplômes en travaillant bien. Touche un diplôme gagné pour l’afficher et l’imprimer.');const body=ov.querySelector('.gbody');const L=diplomas();
@@ -12806,23 +12811,24 @@ function openProblemeJour(extra){const cl=curClasse();const daily=!extra&&!LS.ge
 function cmLessons(){const cl=curClasse();const ok=a=>(a||[]).filter(l=>l&&l.cours&&l.cours.length);
  if(cl==='CE1')return ok(CE1_LESSONS);if(cl==='CE2')return ok(CE2_LESSONS).concat(ok(CE1_LESSONS));if(cl==='CM1')return ok(CM1_LESSONS).concat(ok(CE2_LESSONS));
  return ok([...MATHS,...FR,...SCI,...HG,...EDHC]).concat(ok(CM1_LESSONS))}
-function cmLabel(t){const s=String(t).replace(/<[^>]+>/g,'').trim();const c=s.indexOf(' : ');if(c>2&&c<=40)return s.slice(0,c);const m=s.match(/^(.{6,48}?)[.;:](\s|$)/);let x=m?m[1]:s;const w=x.split(/\s+/);if(w.length>7||x.length>52)x=w.slice(0,6).join(' ')+'…';return x}
+function cmLabel(t){const s=String(t).replace(/<[^>]+>/g,'').replace(/\s*\([^)]*\)/g,'').replace(/\b(ex|cf|etc|env)\./gi,'$1§').trim();const c=s.indexOf(' : ');if(c>2&&c<=40)return s.slice(0,c);const m=s.match(/^(.{6,48}?)[.;:](\s|$)/);let x=m?m[1]:s;x=x.replace(/§/g,'.');const w=x.split(/\s+/);if(w.length>10||x.length>70)x=w.slice(0,9).join(' ').replace(/[,;:]$/,'')+'…';return x}
 function cmWrap(t,n,max){const w=String(t).split(/\s+/);const L=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>n&&cur){L.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)L.push(cur);if(L.length>max){L.length=max;L[max-1]=L[max-1].replace(/[,;:]?$/,'')+'…'}return L}
 const CM_COL=['#0D7A4D','#1C76AE','#E8800F','#7C3AED','#C9413C','#B88A1E','#0F766E','#BE185D'];
 function cmSvg(L){const ideas=L.cours.slice(0,8);const n=ideas.length;const W=640,H=460,cx=320,cy=230;let g='';const pos=ideas.map((_,i)=>{const t=(-90+360*i/n)*Math.PI/180;return[cx+232*Math.cos(t),cy+168*Math.sin(t)]});
  pos.forEach(([x,y],i)=>{const mx=(cx+x)/2+(y-cy)*.12,my=(cy+y)/2-(x-cx)*.12;g+=`<path d="M${cx},${cy} Q${mx.toFixed(1)},${my.toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}" fill="none" stroke="${CM_COL[i%8]}" stroke-width="4" stroke-linecap="round" opacity=".75"/>`});
  const tl=cmWrap(L.t.replace(/^(CE1|CE2|CM1|CM2) · /,''),22,3);g+=`<ellipse cx="${cx}" cy="${cy}" rx="128" ry="${30+tl.length*10}" fill="#FFF7E6" stroke="#E8800F" stroke-width="3"/>`+tl.map((l,j)=>`<text x="${cx}" y="${cy+(j-(tl.length-1)/2)*19+6}" font-size="16" font-weight="800" text-anchor="middle" fill="#3B2A06" font-family="var(--f-display),sans-serif">${esc(l)}</text>`).join('');
  pos.forEach(([x,y],i)=>{const lab=cmWrap(cmLabel(ideas[i]),20,3);const hh=22+lab.length*17;g+=`<g data-i="${i}" role="button" tabindex="0" aria-label="Idée ${i+1} : ${esc(cmLabel(ideas[i]))}" style="cursor:pointer"><rect x="${(x-88).toFixed(1)}" y="${(y-hh/2).toFixed(1)}" width="176" height="${hh}" rx="14" fill="#fff" stroke="${CM_COL[i%8]}" stroke-width="3"/><circle cx="${(x-88).toFixed(1)}" cy="${(y-hh/2).toFixed(1)}" r="12" fill="${CM_COL[i%8]}"/><text x="${(x-88).toFixed(1)}" y="${(y-hh/2+4.5).toFixed(1)}" font-size="13" font-weight="800" text-anchor="middle" fill="#fff">${i+1}</text>`+lab.map((l,j)=>`<text x="${x.toFixed(1)}" y="${(y+(j-(lab.length-1)/2)*17+5).toFixed(1)}" font-size="14" text-anchor="middle" fill="#1d2a22">${esc(l)}</text>`).join('')+'</g>'});
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte mentale : ${esc(L.t)}" style="width:100%;min-width:560px;height:auto">${g}</svg>`}
+ if(window.innerWidth<520)return `<div class="cm-v"><div class="cm-c">${esc(L.t.replace(/^(CE1|CE2|CM1|CM2) · /,''))}</div>${ideas.map((c,i)=>`<div data-i="${i}" role="button" tabindex="0" class="cm-i" style="border-color:${CM_COL[i%8]}"><b style="background:${CM_COL[i%8]}">${i+1}</b><span>${esc(cmLabel(c))}</span></div>`).join('')}</div>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte mentale : ${esc(L.t)}" style="width:100%;height:auto">${g}</svg>`}
 function carteMentaleCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧠 Cartes mentales'),h('p',{class:'small muted'},'Chaque leçon résumée en un schéma en étoile : une idée par branche. Touche une branche pour la relire, imprime-la pour ton cahier.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openCarteMentale()}},'Ouvrir')))}
 function openCarteMentale(lid){const ls=cmLessons();if(!ls.length){toast('Pas de leçon disponible.');return}let cur=(lid&&LBY[lid]&&LBY[lid].cours)?LBY[lid]:null;if(!cur){try{const td=(curClasse()==='CM2'||curClasse()==='6e')?lessonsOfToday():[];cur=td[0]||null}catch(e){}}if(!cur)cur=ls[0];
- const ov=gameOverlay('cmView','🧠 Carte mentale','Une leçon en un coup d’œil : le titre au centre, une idée par branche. Touche une branche pour lire l’idée en entier.');const body=ov.querySelector('.gbody');
+ const ov=gameOverlay('cmView','🧠 Carte mentale','Une leçon en un coup d’œil : le titre de la leçon, puis une idée par branche. Touche une branche pour lire l’idée en entier.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#cmView .map{overflow-x:auto;background:var(--surface,#fff);border-radius:16px;border:1px solid var(--line,#ddd);padding:6px;margin:8px 0}#cmView .map g:focus{outline:none}#cmView .map g:focus rect,#cmView .map g.on rect{stroke-width:5;fill:#FFFBEA}#cmView .det{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;min-height:44px;margin:6px 0}#cmView ol{padding-left:22px;line-height:1.5}#cmView ol li{margin:4px 0}#cmView select{font:inherit;padding:8px;border-radius:10px;max-width:100%;border:2px solid var(--line,#ddd)}@media print{body>*:not(#cmView){display:none!important}#cmView{position:static!important;overflow:visible!important;background:#fff!important;padding:0!important}#cmView .bar,#cmView .gintro,#cmView .noprint,#cmView .det{display:none!important}#cmView .map{border:0;overflow:visible}#cmView .map svg{min-width:0!important}}</style>');
  const subj={};ls.forEach(l=>{const k=SUBJ[l.m]||l.m;(subj[k]=subj[k]||[]).push(l)});
  const sel=h('select',{'aria-label':'Choisir une leçon'},...Object.keys(subj).map(k=>h('optgroup',{label:k},...subj[k].map(l=>h('option',{value:l.id},l.t)))));
  const map=h('div',{class:'map'});const det=h('div',{class:'det','aria-live':'polite'},'👆 Touche une branche de la carte.');const list=h('ol');const head=h('h3',{style:'margin:6px 0 0'});
  const draw=()=>{sel.value=cur.id;head.textContent=`${SUBJ[cur.m]||''} · ${cur.t}`;map.innerHTML=cmSvg(cur);list.replaceChildren(...cur.cours.slice(0,8).map(c=>h('li',{html:c})));det.replaceChildren('👆 Touche une branche de la carte.');
-  map.querySelectorAll('g[data-i]').forEach(gn=>{const show=()=>{map.querySelectorAll('g.on').forEach(x=>x.classList.remove('on'));gn.classList.add('on');const i=+gn.dataset.i;det.replaceChildren(h('b',null,`Idée ${i+1} : `),h('span',{html:cur.cours[i]}));playSfx('tap')};gn.addEventListener('click',show);gn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})};
+  map.querySelectorAll('[data-i]').forEach(gn=>{const show=()=>{map.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));gn.classList.add('on');const i=+gn.dataset.i;det.replaceChildren(h('b',null,`Idée ${i+1} : `),h('span',{html:cur.cours[i]}));playSfx('tap')};gn.addEventListener('click',show);gn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}})})};
  sel.onchange=()=>{const l=LBY[sel.value];if(l){cur=l;draw()}};
  body.replaceChildren(h('div',{class:'row noprint',style:'gap:8px;flex-wrap:wrap;align-items:center'},sel),head,map,det,h('h4',null,'Les idées de la leçon'),list,
   h('div',{class:'row noprint',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'go',onclick:()=>{try{window.print()}catch(e){toast('Utilisez le menu Imprimer de votre navigateur.')}}},'🖨️ Imprimer'),h('button',{class:'cl',onclick:()=>{const id=cur.id;ov.remove();openDiapo(id)}},'▶️ Diaporama'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')));
