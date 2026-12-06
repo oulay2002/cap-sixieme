@@ -2210,7 +2210,8 @@ function renderTrace(Q,q,card){const T=q.task,k='tr'+Q.i,st=Q[k]=Q[k]||{P:[],tri
   const gx=Math.max(0,Math.min(b.W,Math.round((x-b.m)/b.S))),gy=Math.max(0,Math.min(b.H,Math.round((y-b.m)/b.S)));if(st.P.some(p=>p[0]===gx&&p[1]===gy))return;st.P.push([gx,gy]);saveDraft();render()});
  const finish=(ok,msg)=>{Q.res.push({l:'GEO',m:'maths',geo:1,ok,q:T.p,r:ok===1?'figure juste':(msg||'figure fausse').slice(0,120),c:T.e.slice(0,170)});Q.locked=true;saveDraft();render()};
  card.append(h('div',{class:'row'},h('button',{class:'btn ghost small',disabled:!st.P.length||null,onclick:()=>{st.P.pop();saveDraft();render()}},'Annuler le dernier point'),h('button',{class:'btn ghost small',disabled:!st.P.length||null,onclick:()=>{st.P=[];saveDraft();render()}},'Tout effacer'),
-  h('button',{class:'btn',disabled:st.P.length<max||null,onclick:()=>{const c=checkTask(T,st.P);if(c.ok)return finish(st.tries?0.5:1);if(!st.tries){st.tries=1;st.msg=c.msg;saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Corrige ta figure.'),h('p',null,c.msg),h('p',{class:'small'},'Utilise « Annuler le dernier point » ou « Tout effacer », puis vérifie à nouveau.')))}else finish(0,c.msg)}},'Vérifier ma figure')),fb)}
+  h('button',{class:'btn',disabled:st.P.length<max||null,onclick:()=>{const c=checkTask(T,st.P);if(c.ok)return finish(st.tries?0.5:1);if(!st.tries){st.tries=1;st.msg=c.msg;saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Corrige ta figure.'),h('p',null,c.msg),h('p',{class:'small'},'Utilise « Annuler le dernier point » ou « Tout effacer », puis vérifie à nouveau.')))}else finish(0,c.msg)}},'Vérifier ma figure'),
+  h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');finish(0,'aide demandée')}},'Je ne sais pas, montre-moi')),fb)}
 function startTrace(){const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const qs=[];while(qs.length<3){const q=traceQ(R);if(!qs.some(x=>x.p===q.p))qs.push(q)}S.quiz={mode:'entr',lecon:'GEO',date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 
 const LONG=[{u:'km',e:3},{u:'hm',e:2},{u:'dam',e:1},{u:'m',e:0},{u:'dm',e:-1},{u:'cm',e:-2},{u:'mm',e:-3}];
@@ -3482,7 +3483,7 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'CEPE blanc chronométré'),
-   h('button',{class:'btn ghost small',onclick:openBulletinCepe},'📜 Bulletin officiel')),
+   h('button',{class:'btn ghost small',onclick:openBulletinCepe},'📜 Ma fiche de résultat')),
   h('p',{class:'small muted'},'Les 4 épreuves du CEPE, chacune avec son temps réel. Le chrono continue même si tu fais une pause, comme le jour de l’examen.'),
   h('label',{style:'display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.9rem;cursor:pointer'},chk,h('span',null,'Mode copie d’examen réel (1 seul essai par question, correction détaillée à la fin)')),
   h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
@@ -8777,11 +8778,10 @@ function passerelleCard(){
   const mainCard=h('section',{class:'card',style:'border:2px solid var(--green)'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('h3',null,`🎓 Mes leçons de ${cid}`),
-    h('span',{class:'pill good'},OPEN.length<L.length?`${OPEN.length} sur ${L.length} leçons`:`${L.length} leçons`)),
+    h('span',{class:'pill good'},OPEN.length<L.length?`${OPEN.length} leçons vues en classe`:`${L.length} leçons`)),
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`),
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`)),
    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},mkSubjs(cid).map(([k,lab])=>
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid,k)}},lab))),
    det);
@@ -8795,8 +8795,7 @@ function passerelleCard(){
    h('span',{class:'pill info'},info.badge)),
   h('p',{class:'small muted'},info.desc),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série ${info.lab} (6 questions)`),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>go('parent')},'Changer de classe')));
+   h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série ${info.lab} (6 questions)`)));
 }
 function classeNiveauCard(){
  const cur=curClasse(),prev=prevClasse(cur),gCur=curGenre();
@@ -13320,7 +13319,7 @@ function zezeTalk(st,doneToday){const p=prenom();const t=today();const hr=new Da
  if(doneToday)return `Je suis trop fier de toi ${p} ! Viens faire un câlin ou retrouve-moi bientôt 💚 ${zezeDemain()}`;
  if(recent)return `Coucou ${p}, tu m’as manqué ! Ton jour de repos a protégé ta série 🛡️. On continue main dans la patte ? 💚`;
  if(isVacDay(t))return st.cur>0?`C’est les vacances, ${p} ! Ta série de ${st.cur} jour${st.cur>1?'s':''} 🔥 est en pause, elle t’attend sans risque. Une petite séance pour le plaisir ? 🌴💚`:`C’est les vacances, ${p} ! Repose-toi bien. Si tu as envie, une petite séance pour le plaisir ? 🌴💚`;
- {const last=(S.jours||[]).filter(j=>j.fini).map(j=>j.date).sort().pop();if(last&&(pYmd(t)-pYmd(last))>=2*864e5)return `Youpi, te revoilà ${p} ! Tu m’as manqué, je t’attendais avec le sourire 🤗💚`}
+ {const last=(S.jours||[]).filter(j=>j.fini).map(j=>j.date).sort().pop();let miss=0;if(last){for(let x=pYmd(last).getTime()+864e5,xe=pYmd(t).getTime();x<xe;x+=864e5){const dd=new Date(x);if(dd.getDay()%6&&!isVacDay(ymd(dd)))miss++}}if(miss>=2)return `Youpi, te revoilà ${p} ! Tu m’as manqué, je t’attendais avec le sourire 🤗💚`}
  {const fd=feuDispo(st.sessions);if(fd<FEUILLETON.ep.length&&(LS.get(feuLuKey())||0)>=fd)return `Chut ${p}… encore une séance et je te lis l’épisode ${fd+1} : « ${FEUILLETON.ep[fd].t} » ! 📖💕`}
  if(st.cur>=3)return `Déjà ${st.cur} jours ensemble, ${p} ! Mon cœur d’éléphanteau est trop fier de toi 🔥💚`;
  const salut=hr<12?`Bonjour ${p} ! Bien ${gForm('réveillé','réveillée','réveillé(e)')} ?`:hr<18?`Coucou ${p} ! Trop content de te voir !`:`Bonsoir ${p} ! Un petit défi tranquille ensemble ?`;
@@ -13657,7 +13656,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   h('div',{class:'hero-stats'},
    h('button',{type:'button',class:'hero-pill',style:'cursor:pointer;color:inherit',title:'Ouvrir la boutique d’étoiles pour transformer ton espace !',onclick:()=>{playSfx('tap');go('badges')}},`⭐ ${cagnotte()} étoiles 🛍️`),
    st.repos>0?h('span',{class:'hero-pill'},`🛡️ ${st.repos} jour${st.repos>1?'s':''} de repos`):null,
-   nx?h('span',{class:'hero-pill'},`🥚 ${nx.nom} dans ${nx.j-st.cur} j`):null),
+   null),
   doneToday?h('p',{style:'font-weight:700;position:relative;z-index:1'},`🎉 Mission du jour réussie (${nf(doneToday.score)}/${doneToday.total} · +${doneToday.xp} ⭐) ! Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour ta série.`)
    :P.revision?h('div',{class:'hero-menu'},h('span',{class:'hero-mchip'},isCepeCl()?'✨ Mode Révisions CEPE':'✨ Mode Révisions'))
    :null,
@@ -13668,9 +13667,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':P.revision?'C’est parti ! (~10 min)':'C’est parti ! (~13 min)'),
-   (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})(),
-   h('button',{class:'btn orange hero-cta',onclick:()=>{playSfx('tap');S.todayTab='jeux';render()}},'🎮 Jouer & Duel')));
+    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':P.revision?'C’est parti ! · 10 minutes':'C’est parti ! · 13 minutes'),
+   (()=>{let dN=0;try{dN=srDue().length}catch(e){}return dN>0?h('button',{class:'btn ghost hero-cta',style:'background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)',onclick:()=>{playSfx('tap');startSR()}},`🎯 Revoir mes erreurs (${Math.min(dN,8)})`):null})()));
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
@@ -13836,7 +13834,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
  if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?0.5:1,c)}
     else if(!Q.tries)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
- else{const inp=h('input',{id:'ans',type:'text',inputmode:(q.type==='frac'||q.type==='conj')?'text':'decimal',autocapitalize:'off',spellcheck:'false',autocomplete:'off',placeholder:q.type==='conj'?'écris la forme du verbe':q.type==='frac'?'ex : 5/8':'ta réponse (virgule pour les décimaux)','aria-label':'Ta réponse'});
+ else{const inp=h('input',{id:'ans',type:'text',inputmode:(q.type==='frac'||q.type==='conj')?'text':'decimal',autocapitalize:'off',spellcheck:'false',autocomplete:'off',placeholder:q.type==='conj'?'écris la forme du verbe':q.type==='frac'?'ex : 5/8':'ta réponse','aria-label':'Ta réponse'});
   const go1=()=>{if(Q.locked)return;const v=inp.value.trim();if(!v){inp.focus();return}if(q.type!=='qcm'&&q.type!=='conj'&&isNaN(parseAns(v))){fb.replaceChildren(h('div',{class:'fb hint'},h('p',null,'Écris seulement un nombre'+(q.type==='frac'?' ou une fraction comme 7/8.':', par exemple 12,5.'))));return}
    if(Q.examMode){inp.disabled=true;finishQ(isRight(q,v)?1:0,v);return}if(isRight(q,v)){inp.disabled=true;finishQ(Q.tries?0.5:1,v)}else if(!Q.tries){wrongFirst(v);inp.select()}else{inp.disabled=true;finishQ(0,v)}};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')go1()});
@@ -13851,6 +13849,7 @@ function hintFor(q){const L=LBY[q.l];if(!L)return 'Relis la question mot à mot,
  const parts=[];L.cours.forEach(c=>String(c).split(/(?<=[.!?])(?<!\b(?:ex|etc|cf|av|apr|env|cad|p)\.)\s+|\s+·\s+/i).forEach(p=>{p=stripHtml(p).trim().replace(/^(Attention|Remarque|Astuce|Rappel|Retiens|À retenir)\s*:\s*/i,'');if(p.length>24&&!/^[)\]]/.test(p))parts.push(p)}));
  const lim=['CE1','CE2'].includes(curClasse())?14:18;
  let best='',sc=0;parts.forEach(p=>{const lc=p.toLowerCase();if(leaks(lc))return;const n=p.split(/\s+/).length;const s=qw.filter(w=>lc.includes(w)).length*3-(n>lim?2:0);if(s>sc){sc=s;best=p}});
+ if(sc<6)best='';/* v137 · critique F34 : un seul mot en commun ne suffit pas */
  if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot. Commence par écarter le choix qui ne va pas.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
 function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
@@ -13867,18 +13866,18 @@ async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).red
 async function saveResult(){const r=S.result;if(!r)return;try{await Store.put(r.col,r.id,r.doc);r.saved=true;if(r.mode==='jour')LS.del('cap6:draft:'+r.doc.date)}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(p*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
- sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:p>=.8?'var(--good)':p>=.5?'var(--orange)':'var(--bad)','stroke-width':14,'stroke-linecap':'round','stroke-dasharray':`${C*p} ${C}`,transform:'rotate(-90 75 75)'}),
+ sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:p>=.8?'var(--good)':'var(--orange)','stroke-width':14,'stroke-linecap':'round','stroke-dasharray':`${C*p} ${C}`,transform:'rotate(-90 75 75)'}),
  sv('text',{x:75,y:84,'text-anchor':'middle',style:'font:800 30px var(--f-display);fill:var(--ink)'},`${Math.round(p*100)} %`))}
 function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('div',{class:'wrap'});
- if(!r._fxDone){r._fxDone=true;if(r.lvlUp){playSfx('levelup');burstConfetti(105);floatPop(`🚀 Niveau ${r.lvlUp} !`)}else if(p>=.7||r.newB.length||r.newStade){playSfx('win');burstConfetti(p===1?95:70)}else playSfx('tap')}
+ if(!r._fxDone){r._fxDone=true;setTimeout(()=>window.scrollTo(0,0),0);if(r.lvlUp){playSfx('levelup');burstConfetti(105);floatPop(`🚀 Niveau ${r.lvlUp} !`)}else if(p>=.7||r.newB.length||r.newStade){playSfx('win');burstConfetti(p===1?95:70)}else playSfx('tap')}
  const isCepeAny=/^CEPE/.test(d.lecon||'')||/^ANNALE_/.test(d.lecon||'');const note20=Math.round(p*40)/2;
  const msg=p===1?'Sans faute ! Tu es au top.':p>=.8?'Très bien, continue comme ça !':p>=.5?'C’est bien, et tu progresses à chaque séance.':'Courage ! Chaque erreur t’apprend quelque chose. On revoit ces notions bientôt.';
  wrap.append(h('section',{class:'card center'},h('span',{class:'eyebrow'},r.devoir?(r.devoir.t||'Devoir de classe CM2'):isCepeAny?'Épreuve CEPE terminée':r.mode==='jour'?'Séance terminée':'Entraînement terminé'),ring(p),h('h2',null,msg),
   (isCepeAny||/^DEVOIR_/.test(d.lecon||''))?h('p',{style:'font:800 1.6rem var(--f-display);margin:0'},`Note : ${nf(note20)} / 20`,isCepeAny?h('span',{class:'pill '+(note20>=10?'good':'warn'),style:'margin-left:8px;font-size:.85rem;vertical-align:middle'},cepeMention(note20)):null):null,
   h('p',{class:'num'},`${nf(d.score)} / ${d.total} bonnes réponses · +${d.xp} ⭐ · ${Math.max(1,Math.round(d.duree/60))} min`),
   r.mode==='jour'?h('p',{class:'row',style:'justify-content:center'},h('span',{class:'chip flame'},ico('flame',true),h('span',null,`Série : ${r.after.cur} jour${r.after.cur>1?'s':''}`))):null,
-  isCepeAny?h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:openBulletinCepe},'📜 Bulletin officiel CEPE (PDF / WhatsApp)')):null,
-  r.err?h('div',{class:'fb bad'},h('p',null,'Ton résultat n’a pas pu être enregistré (connexion).'),h('button',{class:'btn small',onclick:()=>{r.err=false;saveResult()}},'Réessayer')):null));
+  isCepeAny&&note20>=10?h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn ghost small',onclick:openBulletinCepe},'📜 Ma fiche de résultat CEPE')):null,
+  r.err?h('div',{class:'fb bad'},h('p',null,'Le téléphone n’a pas pu garder ton résultat. Réessaie.'),h('button',{class:'btn small',onclick:()=>{r.err=false;saveResult()}},'Réessayer')):null));
  /* v128 · distill F78/F79 : les deux suites possibles juste sous le score, plus à 2 200 px */
  const wrong=d.reponses.filter(x=>x.ok<1);
  const redo=wrong.filter(x=>x.l&&x.q&&!x.mental&&!x.d&&!x.croq&&!x.pb&&!x.geo);
@@ -14386,6 +14385,8 @@ function amiDefiCard(){const sel=h('select',{id:'amiMode'},Object.entries(AMI_MO
    codeIn,
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseDefiShortCode(codeIn.value);if(!p){toast('Code invalide. Exemple : MIX-4K9P');codeIn.focus();return}playSfx('tap');startAmiDefi(p.m,p.s,p)}},'Relever ce code')))}
 function resultShareCard(r){const d=r.doc,p=d.score/d.total;const dv=r.devoir;const isCepe=/^CEPE/.test(d.lecon||'')||/^ANNALE_/.test(d.lecon||'');const isDev=!!dv||/^DEVOIR_/.test(d.lecon);
+ /* v137 · critique F30 : on ne propose pas de diffuser un score sous la moyenne (sauf devoir à rendre) */
+ if(!isDev&&p<.5&&!(r.defi&&r.defi.sc!=null))return null;
  const note20=Math.round(p*40)/2;const scoreTxt=(isCepe||isDev)?`${nf(note20)}/20`:`${nf(d.score)}/${d.total}`;
  const mode=r.defiMode||defiModeFromLecon(d.lecon);const seed=(r.defi&&r.defi.s)||r.seed||hashStr(today()+'|'+d.lecon);
  const shortCode=defiShortCode(mode,seed);const secDur=Math.max(1,Math.round(d.duree||0));
