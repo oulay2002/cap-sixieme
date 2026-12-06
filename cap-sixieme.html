@@ -3925,27 +3925,21 @@ function startEcriture(){const R=newRng();const qs=R.shuffle(ECR.slice()).slice(
 function ecritureCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Exercices d’écriture'),h('p',{class:'small muted'},'6 petits exercices pour préparer ta rédaction : le plan, l’introduction, enrichir une phrase, les mots de liaison.')),h('button',{class:'btn ghost',onclick:startEcriture},'S’entraîner')))}
 
 /* ===== Tableau d'honneur hebdomadaire, Ligue & Statut WhatsApp ===== */
-const LEAGUES=[{id:'bronze',nom:'Ligue Bronze',ico:'🥉',min:0,col:'#B5733A'},{id:'argent',nom:'Ligue Argent',ico:'🥈',min:120,col:'#9AA6B2'},{id:'or',nom:'Ligue Or',ico:'🥇',min:260,col:'#D9A714'},{id:'diamant',nom:'Ligue Diamant',ico:'💎',min:450,col:'#1C76AE'},{id:'legende',nom:'Ligue Légende',ico:'👑',min:700,col:'#E8800F'}];
-function leagueOf(xp){let cur=LEAGUES[0],nxt=null;LEAGUES.forEach((l,i)=>{if(xp>=l.min){cur=l;nxt=LEAGUES[i+1]||null}});return{cur,nxt}}
-/* Ligue sans humiliation : elle se fonde sur la meilleure semaine de l’enfant (son record) et ne descend donc jamais ; on ne se compare qu’à soi-même. */
+/* v135 · moins de systèmes de récompense : plus de ligue à métaux (les stades de série gardent Bronze, Argent, Or…) */
 function weeksXp(){const m={};(S.jours||[]).filter(j=>j.fini&&j.date).forEach(j=>{const k=weekMon(j.date);m[k]=(m[k]||0)+(j.xp||0)});(S.entr||[]).filter(e=>e.date).forEach(e=>{const k=weekMon(e.date);m[k]=(m[k]||0)+(e.xp||0)});return m}
-function ligueRecord(w){const W=weeksXp();return Math.max((w&&w.xp)||0,0,...Object.values(W))}
-function ligueDe(w){return leagueOf(ligueRecord(w))}
-function shareWeeklyStatusPng(w){const lg=ligueDe(w);const subs=[`${w.seances} séance${w.seances>1?'s':''}`,`${w.ok}/${w.n} justes`];if(w.best)subs.push(`Top : ${w.best.mat}`);
- const wa=`🇨🇮 *Cap Sixième — Bilan de la semaine !*\n${lg.cur.ico} *${prenom()}* est en *${lg.cur.nom}* avec *${w.xp} ⭐* cette semaine !\n📚 ${subs.join(' · ')}\nPrépare le CEPE sur Cap Sixième 👇\n${publicBaseUrl()}`;
- shareCardPng({title:`${lg.cur.ico} ${lg.cur.nom} · ${prenom()}`,big:`${w.xp} ⭐`,sub:subs.join(' · '),badgeText:w.acc!=null?`${w.acc} % de réussite cette semaine !`:'En route vers le CEPE !',footer:'Cap Sixième · Tableau d’honneur CM2 Côte d’Ivoire',filename:`bilan-semaine-${w.mon}.png`,gold:lg.cur.id==='or'||lg.cur.id==='legende',waText:wa})}
+function shareWeeklyStatusPng(w){const subs=[`${w.seances} séance${w.seances>1?'s':''}`,`${w.ok}/${w.n} justes`];if(w.best)subs.push(`Top : ${w.best.mat}`);
+ const wa=`🇨🇮 *Cap Sixième — Bilan de la semaine !*\n🏆 *${prenom()}* a gagné *${w.xp} ⭐* cette semaine !\n📚 ${subs.join(' · ')}\n${isCepeCl()?'Prépare le CEPE':'Révise ton programme'} sur Cap Sixième 👇\n${publicBaseUrl()}`;
+ shareCardPng({title:`🏆 Tableau d’honneur · ${prenom()}`,big:`${w.xp} ⭐`,sub:subs.join(' · '),badgeText:w.acc!=null?`${w.acc} % de réussite cette semaine !`:'Bravo pour ta semaine !',footer:`Cap Sixième · Tableau d’honneur ${curClasse()} Côte d’Ivoire`,filename:`bilan-semaine-${w.mon}.png`,gold:w.acc!=null&&w.acc>=80,waText:wa})}
 function weekMon(ds){const d=pYmd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
 function weekStats(mon){const end=srAddDays(mon,6);const inW=ds=>ds&&ds>=mon&&ds<=end;
  const js=S.jours.filter(j=>j.fini&&inW(j.date)),es=S.entr.filter(e=>inW(e.date));const xp=js.reduce((a,j)=>a+(j.xp||0),0)+es.reduce((a,e)=>a+(e.xp||0),0);
  const ans=stats().ans.filter(r=>inW(r.date));const g={};ans.forEach(r=>{const k=SEC_OF(r.m);const c=g[k]=g[k]||{n:0,s:0};c.n++;c.s+=r.ok});
  const best=Object.entries(g).filter(([k,c])=>c.n>=5).sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n)[0];
  return{mon,end,seances:js.length,entr:es.length,xp,n:ans.length,ok:ans.filter(r=>r.ok===1).length,acc:ans.length?Math.round(ans.reduce((a,r)=>a+r.ok,0)/ans.length*100):null,best:best?{mat:best[0],acc:Math.round(best[1].s/best[1].n*100)}:null,defis:es.filter(e=>e.lecon==='DEFI'&&e.score>=1).length}}
-function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(srAddDays(mon,-7));const W=weeksXp();const rec=ligueRecord(w);const lg=leagueOf(rec);
+function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(srAddDays(mon,-7));const W=weeksXp();
  const prev=[1,2,3,4].map(k=>W[srAddDays(mon,-7*k)]||0);const moy=Math.round(prev.reduce((x,y)=>x+y,0)/4);const recAvant=Math.max(0,...Object.entries(W).filter(([k])=>k!==mon).map(([,v])=>v));
- const sec=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('h3',null,'🏆 Ma ligue & mon tableau d’honneur'),h('span',{class:'pill info'},`${lg.cur.ico} ${lg.cur.nom}`)));
- sec.append(h('p',{class:'small muted',style:'margin:0'},'Ta ligue ne descend jamais : elle récompense ta meilleure semaine. Ici, tu ne te compares qu’à toi-même.'));
- if(lg.nxt){const pct=Math.min(100,Math.round(w.xp/lg.nxt.min*100));sec.append(h('p',{class:'small',style:'margin:6px 0 2px'},`Pour monter en ${lg.nxt.ico} ${lg.nxt.nom} : une semaine à ${lg.nxt.min} ⭐. Cette semaine : ${w.xp} ⭐.`),h('div',{class:'bar'},h('i',{style:`width:${Math.max(3,pct)}%`})))}
- else sec.append(h('p',{class:'small',style:'margin:6px 0'},'👑 Tu as atteint la ligue la plus haute. Bravo !'));
+ const sec=h('section',{class:'card'},h('h3',null,'🏆 Mon tableau d’honneur'));
+ sec.append(h('p',{class:'small muted',style:'margin:0'},'Ta semaine comparée à tes semaines d’avant. Ici, tu ne te compares qu’à toi-même.'));
  if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},'Une nouvelle semaine commence : chaque séance, chaque quiz et chaque jeu te rapporte des étoiles ⭐'));return sec}
  const li=[];
  if(w.xp>recAvant&&recAvant>0)li.push(`🎉 Nouveau record personnel : ${w.xp} ⭐ cette semaine (ton ancien record : ${recAvant} ⭐) !`);
@@ -3968,7 +3962,7 @@ function openDiplomeSemaine(w){const old=document.getElementById('diplomeView');
  <div class="bar"><button data-p>Imprimer</button><button class="g" data-c>Fermer</button></div>
  <div class="dip"><h1>Tableau d’honneur</h1><p class="sub">Cap Sixième · semaine du ${shortDate(w.mon)} au ${shortDate(w.end)}</p><p>Ce diplôme est décerné à</p><p class="nom">${n}</p><p>pour son travail et sa persévérance cette semaine :</p><ul>${lines.map(l=>`<li>★ ${l}</li>`).join('')}</ul><p><b>Bravo et continue ainsi jusqu’au CEPE !</b></p><div class="sig"><span>Le ${new Date().toLocaleDateString('fr-FR')}</span><span>${sig}</span></div></div>`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}})}
-{const _vb2=viewBadges;viewBadges=function(){const w=_vb2();try{w.insertBefore(bgTag(honneurCard(),'ligue'),w.children[1]||null)}catch(e){}return w}}
+{const _vp2=viewProgress;viewProgress=function(){const w=_vp2();try{w.insertBefore(honneurCard(),w.children[1]||null)}catch(e){}return w}}
 {const _db4=dashboard;dashboard=function(wrap){const w=_db4(wrap);try{w.append(backupCard())}catch(e){}return w}}
 /* ===== Garde-fous de temps d’écran : pause du cerveau, limite par jour, heure du coucher (réglables dans l’Espace Parent) ===== */
 /* Seul le temps actif compte (écran visible + interaction dans la dernière minute et demie). Jamais d’interruption pendant une activité en cours ; le mode classe n’est pas compté. */
@@ -13828,7 +13822,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
  const msg=p===1?'Sans faute ! Tu es au top.':p>=.8?'Très bien, continue comme ça !':p>=.5?'C’est bien, et tu progresses à chaque séance.':'Courage ! Chaque erreur t’apprend quelque chose. On revoit ces notions bientôt.';
  wrap.append(h('section',{class:'card center'},h('span',{class:'eyebrow'},r.devoir?(r.devoir.t||'Devoir de classe CM2'):isCepeAny?'Épreuve CEPE terminée':r.mode==='jour'?'Séance terminée':'Entraînement terminé'),ring(p),h('h2',null,msg),
   (isCepeAny||/^DEVOIR_/.test(d.lecon||''))?h('p',{style:'font:800 1.6rem var(--f-display);margin:0'},`Note : ${nf(note20)} / 20`,isCepeAny?h('span',{class:'pill '+(note20>=10?'good':'warn'),style:'margin-left:8px;font-size:.85rem;vertical-align:middle'},cepeMention(note20)):null):null,
-  h('p',{class:'num'},`${nf(d.score)} / ${d.total} bonnes réponses · +${d.xp} points · ${Math.max(1,Math.round(d.duree/60))} min`),
+  h('p',{class:'num'},`${nf(d.score)} / ${d.total} bonnes réponses · +${d.xp} ⭐ · ${Math.max(1,Math.round(d.duree/60))} min`),
   r.mode==='jour'?h('p',{class:'row',style:'justify-content:center'},h('span',{class:'chip flame'},ico('flame',true),h('span',null,`Série : ${r.after.cur} jour${r.after.cur>1?'s':''}`))):null,
   isCepeAny?h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:6px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:openBulletinCepe},'📜 Bulletin officiel CEPE (PDF / WhatsApp)')):null,
   r.err?h('div',{class:'fb bad'},h('p',null,'Ton résultat n’a pas pu être enregistré (connexion).'),h('button',{class:'btn small',onclick:()=>{r.err=false;saveResult()}},'Réessayer')):null));
@@ -13842,9 +13836,13 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
   redoQs.length?h('button',{class:'btn orange',onclick:redoNow},'🎯 ',`Revoir mes erreurs (${redoQs.length})`):null,
   h('button',{class:'btn'+(redoQs.length?' ghost':''),onclick:quitNow},'Terminer')));
  {const zc=zezeResultCard(r);if(zc)wrap.append(zc)}
- if(r.lvlUp)wrap.append(h('section',{class:'card center pop',style:'border:2px solid var(--orange);background:var(--orange-soft)'},h('div',{style:'font-size:2.4rem'},'🚀'),h('h2',null,`Niveau ${r.lvlUp} atteint !`),h('p',{class:'small'},`Tu deviens ${rankTitle(r.lvlUp)}. Continue comme ça !`)));
- if(r.newStade)wrap.append(h('section',{class:'card center pop'},h('div',{class:'medal '+r.newStade.id},r.newStade.j),h('h2',null,`Stade ${r.newStade.nom} débloqué !`),h('p',{class:'muted'},`${r.newStade.j} jours de travail d’affilée. Quelle régularité !`)));
- if(r.newB.length)wrap.append(h('section',{class:'card'},h('h3',null,r.newB.length>1?'Nouveaux badges':'Nouveau badge'),h('div',{class:'badges'},r.newB.map(b=>h('div',{class:'badge pop'},h('div',{class:'ico'},ico(b.ic,true)),h('b',null,b.nom),h('span',null,b.desc))))));
+ /* v135 · niveau, stade et badges gagnés : une seule carte au lieu de trois */
+ if(r.lvlUp||r.newStade||r.newB.length){const gains=h('section',{class:'card pop',style:'border:2px solid var(--orange);background:var(--orange-soft)'},h('h2',{style:'font-size:1.25rem'},'🎁 Gagné aujourd’hui'));
+  const row=(vis,titre,txt)=>h('div',{class:'row',style:'gap:12px;align-items:center;margin-top:10px;flex-wrap:nowrap'},vis,h('div',{style:'min-width:0'},h('b',null,titre),h('div',{class:'small'},txt)));
+  if(r.lvlUp)gains.append(row(h('div',{style:'font-size:2rem;line-height:1','aria-hidden':'true'},'🚀'),`Niveau ${r.lvlUp} atteint !`,`Tu deviens ${rankTitle(r.lvlUp)}.`));
+  if(r.newStade)gains.append(row(h('div',{class:'medal '+r.newStade.id,style:'flex:none'},r.newStade.j),`Stade ${r.newStade.nom} débloqué !`,`${r.newStade.j} jours de travail d’affilée. Quelle régularité !`));
+  r.newB.forEach(b=>gains.append(row(h('div',{class:'ico',style:'flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--surface)'},ico(b.ic,true)),`Badge : ${b.nom}`,b.desc)));
+  wrap.append(gains)}
  if(d.lecon==='CEPEX'||d.lecon==='CEPEB_FULL'){const b=cepeBreakdown(d.reponses);wrap.append(h('section',{class:'card'},h('h3',null,'Notes par matière'),h('div',{class:'list'},b.map(x=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,x.mat),h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)} / 20`)),h('div',{class:'bar'+(x.note<10?' orange':'')},h('i',{style:`width:${x.note*5}%`}))))),h('p',{class:'small muted'},'Au CEPE, il faut au moins 10/20 de moyenne (85/170 points). Travaille en priorité la matière la plus faible.')))}
  if(wrong.length)wrap.append(h('details',{class:'card lesson',open:wrong.length<=3||null},h('summary',null,h('span',null,`📝 La correction (${wrong.length} erreur${wrong.length>1?'s':''})`)),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(LBY[x.l]||{}).t),h('span',null,x.q),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
  {const scCard=resultShareCard(r);if(scCard)wrap.append(scCard)}
@@ -14136,7 +14134,7 @@ function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(st
   h('p',{class:'muted'},nx?`Série actuelle : ${st.cur} jour${st.cur>1?'s':''} d’affilée. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour atteindre le stade ${nx.nom}.`:'Tu as atteint le stade Légende. Incroyable !'),
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
   h('div',{class:'stades'},STADES.map(s=>h('div',{class:'stade'+(st.best>=s.j?'':' locked')+(cs&&cs.id===s.id?' current':'')},h('div',{class:'medal '+s.id},s.j),h('b',null,s.nom),h('span',{class:'small muted'},`${s.j} jours de suite`)))),
-  h('p',{class:'small muted'},'Un stade gagné reste à toi pour toujours. Ta série compte chaque jour du lundi au vendredi, jours fériés et vacances compris : si tu en sautes un, elle repart à zéro. Le week-end ne casse jamais ta série, et une séance le week-end la fait grandir.')));
+  h('p',{class:'small muted'},'Un stade gagné reste à toi pour toujours. Ta série compte chaque jour du lundi au vendredi. Le week-end et les vacances scolaires ne la cassent jamais, et un jour de repos 🛡️ la protège si tu manques un jour d’école. Une séance le week-end la fait grandir.')));
  const got=BADGES.filter(b=>b.t(st)).length;
  wrap.append(h('section',{class:'card','data-k':'badges'},h('div',{class:'row',style:'justify-content:space-between'},h('h2',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${BADGES.length}`)),
   ...badgeGrid(st)));return wrap}
@@ -14201,7 +14199,7 @@ async function askTutor(isFirst){const c=S.chat;c.busy=true;c.err=null;const bub
   try{if(isFirst)await Store.put('aides',c.id,{date:today(),ts:Date.now(),matiere:c.mat,type:c.type,notion:c.notion||c.mat,echanges:1,resolu:false});else await Store.patch('aides',c.id,{echanges:Math.floor(c.turns.length/2)})}catch(e){}}
  catch(e){c.view.pop();if(e&&e.code==='cancelled'){if(e.text){bubble.text=cleanT(e.text);c.view.push(bubble);c.turns.push({role:'assistant',content:e.text})}}else{c.err=SAMPLE_ERR[e&&e.code]||'Le coach n’a pas pu répondre. Réessaie dans un instant.';c.retry=isFirst?'first':'next'}}
  c.busy=false;render()}
-async function resolveChat(){const c=S.chat;c.resolu=true;try{await Store.patch('aides',c.id,{resolu:true})}catch(e){}toast('Bravo ! +15 points pour avoir compris par toi-même.');render()}
+async function resolveChat(){const c=S.chat;c.resolu=true;try{await Store.patch('aides',c.id,{resolu:true})}catch(e){}toast('Bravo ! +15 ⭐ pour avoir compris par toi-même.');render()}
 
 /* ----- Vue : Espace parent ----- */
 async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h1=5381;for(const ch of s)h1=(h1*33^ch.charCodeAt(0))>>>0;return 'd'+h1.toString(16)}}
@@ -14228,7 +14226,7 @@ function dashboard(wrap){const st=stats();const p=S.profil;const t0=pYmd(today()
  wrap.append(h('div',{class:'row',style:'justify-content:space-between'},h('h1',null,`Suivi de ${p.prenom}`),h('button',{class:'btn ghost small',onclick:()=>{S.parentOk=false;go('aujourdhui')}},ico('lock'),'Verrouiller')));
  const todayDone=S.jours.find(j=>j.date===today()&&j.fini);
  wrap.append(h('div',{class:'card soft'},h('p',null,todayDone?`Aujourd’hui : séance faite (${nf(todayDone.score)}/${todayDone.total}).`:`Aujourd’hui : séance pas encore faite.`),h('p',{class:'small muted'},`Programme en cours (semaine ${P.week}${P.vac?', vacances':''}) : Maths « ${P.m.t} » · Français « ${P.f.t} » · Sciences « ${P.sc.t} » · Histoire-Géo « ${P.hg.t} » · EDHC « ${P.c.t} ».`)));
- wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(cs?cs.nom:'—',`Stade (record ${st.best} j)`),tile(`${w7.length}/7`,'Séances sur 7 jours'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite sur 14 jours'),tile(mins+' min','Temps cette semaine'),tile(st.sessions,'Séances au total'),tile(st.aides,'Aides photo'),(()=>{const dd=st.ans.filter(r=>r.d);const f=dd.map(r=>parseInt(r.r)||0);return tile(dd.length?(f.reduce((a,b)=>a+b,0)/dd.length).toFixed(1).replace('.',','):'—',`Fautes par dictée (${dd.length} dictée${dd.length>1?'s':''})`)})(),(()=>{const f=lastFluence();return tile(f?f.r.split(' · ')[0]:'—','Lecture à voix haute (dernière)')})(),(()=>{const c=lastCepe();return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE maths (record ${nf(c.best)}/20)`:'Mini-CEPE maths')})(),(()=>{const c=lastCepeOf('CEPEF');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE français (record ${nf(c.best)}/20)`:'Mini-CEPE français')})(),(()=>{const c=lastCepeOf('CEPEE');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE éveil (record ${nf(c.best)}/20)`:'Mini-CEPE éveil')})(),(()=>{const c=lastCepeOf('CEPEC');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE EDHC (record ${nf(c.best)}/20)`:'Mini-CEPE EDHC')})(),(()=>{const c=lastCepeOf('CEPEX');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE complet (record ${nf(c.best)}/20)`:'Mini-CEPE complet')})(),tile(`Niv. ${st.lvl}`,`${st.xp} points`)));
+ wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(cs?cs.nom:'—',`Stade (record ${st.best} j)`),tile(`${w7.length}/7`,'Séances sur 7 jours'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite sur 14 jours'),tile(mins+' min','Temps cette semaine'),tile(st.sessions,'Séances au total'),tile(st.aides,'Aides photo'),(()=>{const dd=st.ans.filter(r=>r.d);const f=dd.map(r=>parseInt(r.r)||0);return tile(dd.length?(f.reduce((a,b)=>a+b,0)/dd.length).toFixed(1).replace('.',','):'—',`Fautes par dictée (${dd.length} dictée${dd.length>1?'s':''})`)})(),(()=>{const f=lastFluence();return tile(f?f.r.split(' · ')[0]:'—','Lecture à voix haute (dernière)')})(),(()=>{const c=lastCepe();return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE maths (record ${nf(c.best)}/20)`:'Mini-CEPE maths')})(),(()=>{const c=lastCepeOf('CEPEF');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE français (record ${nf(c.best)}/20)`:'Mini-CEPE français')})(),(()=>{const c=lastCepeOf('CEPEE');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE éveil (record ${nf(c.best)}/20)`:'Mini-CEPE éveil')})(),(()=>{const c=lastCepeOf('CEPEC');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE EDHC (record ${nf(c.best)}/20)`:'Mini-CEPE EDHC')})(),(()=>{const c=lastCepeOf('CEPEX');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE complet (record ${nf(c.best)}/20)`:'Mini-CEPE complet')})(),tile(`Niv. ${st.lvl}`,`${st.xp} ⭐ gagnées`)));
  wrap.append(h('section',{class:'card'},h('h3',null,'Scores des 14 derniers jours'),scoreChart(14),h('p',{class:'small muted'},'Barre grise : pas de séance ce jour-là.')));
  // Difficultés
  const rows=Object.keys(st.by).map(k=>({l:LBY[k],b:st.by[k],a:acc(st.by[k])})).filter(r=>r.l).sort((x,y)=>x.a-y.a);
@@ -14547,7 +14545,9 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
 {const _vbF=viewBadges;viewBadges=function(){const w=_vbF();try{const k=id=>w.querySelector(':scope>[data-k="'+id+'"]');
  const med=k('medailles');let medF=null;if(med){const t=med.querySelector('h3');const sub=med.querySelector('p');if(t)t.remove();if(sub)sub.remove();med.classList.remove('card');medF=foldBox('medailles','🏅 Médailles des ateliers',sub?sub.textContent:null,[med])}
  const av=k('avatar'),sh=k('shop');const coin=(av||sh)?foldBox('moncoin','🛍️ Mon coin : avatar et boutique',`⭐ ${cagnotte()} étoiles à dépenser`,[av,sh].filter(Boolean)):null;
- [k('badges'),k('stades'),k('diplomes'),medF,k('ligue'),k('reco'),coin].forEach(n=>{if(n)w.append(n)})}catch(e){}return w}}
+ /* v135 · deux systèmes en tête (série, étoiles), le reste replié */
+ const dip=k('diplomes');let dipF=null;if(dip){const t=dip.querySelector('h3');const sub=dip.querySelector('p');const st=sub?sub.textContent:null;if(t)t.remove();if(sub)sub.remove();dip.classList.remove('card');dipF=foldBox('diplomes','🎓 Mes diplômes',st,[dip])}
+ [k('badges'),k('stades'),k('reco'),coin,dipF,medF].forEach(n=>{if(n)w.append(n)})}catch(e){}return w}}
 {const _vqF=viewQuiz;viewQuiz=function(){const w=_vqF();try{
  const lb=w.querySelector('button[aria-label="Écouter la question"]');const subj=w.querySelector('.subj');
  if(lb&&subj&&subj.parentElement){const box=lb.parentElement;lb.textContent='🔊';lb.style.minWidth='44px';let slot=subj.parentElement.querySelector(':scope>span.row');if(!slot){slot=h('span',{class:'row',style:'gap:6px;align-items:center'});subj.parentElement.append(slot)}slot.prepend(lb);if(box&&!box.children.length)box.remove()}
