@@ -235,6 +235,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:min(1em,12.5px)}
 body.in-quiz #chipStreak{display:none}
 body.in-quiz .hgpic img{max-height:130px!important}
+@media (max-height:820px){body.in-quiz .hgpic img{max-height:100px!important}body.in-quiz .hgpic figure{margin:6px 0!important}}
 .card.pop .ico svg{width:26px;height:26px}
 body.in-onb .tabs{display:none}
 /* v139 · F39 : 44 px minimum pour les petits boutons de l’en-tête et du héros */
@@ -5161,9 +5162,9 @@ const ZG_LETS=['A','B','C','D'];
 
 function openZezeDash(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! 3 cœurs · Mode Turbo ×3 · Boss toutes les 5 questions.');
+ const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! Tu as 3 cœurs. 3 bonnes réponses de suite : tes points comptent double. Toutes les 5 questions, une question plus dure.');
  const body=ov.querySelector('.gbody');
- let hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
+ let missed=[],hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
  try{best=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0)}catch(e){}
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const draw=()=>{
@@ -5179,8 +5180,10 @@ function openZezeDash(){
     h('div',{style:'margin-bottom:8px'},zgZeze(82,pts>=100?'happy':'')),
     h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Course terminée : ${pts} pts !`),
     h('p',{class:'small',style:'font-weight:700'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
+    h('p',{class:'small',style:'margin:6px 0 0'},pts>=100?'Belle course ! Regarde quand même ce qui t’a fait trébucher :':pts>0?'Bien couru ! Voici ce qui t’a fait trébucher :':'La savane, c’est dur au début ! Regarde ces réponses, puis recours.'),
+    missed.length?h('div',{style:'text-align:left;margin:10px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px'},missed.slice(-3).map(m=>h('div',{style:'padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.9);color:#0F172A;font-size:.85rem;line-height:1.35'},h('div',null,m.p),h('b',{style:'color:#0D7A4D'},'✔ '+m.a)))):null,
     h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
-     h('button',{type:'button',class:'go',onclick:()=>{hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'go',onclick:()=>{missed=[];hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;draw()}},'🔁 Recourir avec Zézé'),
      h('button',{type:'button',class:'cl',onclick:()=>{if(ov._stop)ov._stop();ov.remove();render()}},'Quitter'))));
    return;
   }
@@ -5211,7 +5214,7 @@ function openZezeDash(){
         fbTxt=`Bravo ! +${gain} pts. ${cur.e}`;
         tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1050);
        }else{
-        hearts--;combo=0;fbOk=false;playSfx('bad');
+        hearts--;combo=0;fbOk=false;playSfx('bad');missed.push(cur);
         fbTxt=`Bonne réponse : ${cur.a}. ${cur.e}`;
         tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1950);
        }
@@ -5740,8 +5743,8 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   h('div',{style:'padding:10px 12px;font-size:.82rem;line-height:1.35;font-weight:700;color:var(--muted,#475569)'},sub));
  const heroDaily=h('button',{type:'button',style:"display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(115deg,rgba(15,23,42,.76),rgba(13,122,77,.62)),url('./croquis/jeux/defi_jour.jpg') center/cover;color:#fff;border:1.5px solid rgba(253,230,138,.45);width:100%;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(15,23,42,.22);margin-bottom:14px",onclick:()=>{markArcadePlay();openDefiJourZeze()}},
   zgZeze(58,'happy'),
-  h('div',{style:'flex:1;min-width:0;text-shadow:0 2px 6px rgba(0,0,0,.55)'},
-   h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},dailyDone?'✅ BONUS DU JOUR FAIT':`🎁 BONUS DU JOUR · CLASSE ${curClasse()}`),
+  h('div',{style:'flex:1 1 170px;min-width:0;text-shadow:0 2px 6px rgba(0,0,0,.55)'},
+   h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},dailyDone?'✅ BONUS DU JOUR FAIT':'🎁 BONUS DU JOUR'),
    h('div',{style:'font-size:1.1rem;font-weight:900;margin:2px 0'},'Le bonus de Zézé : 5 questions'),
    h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':'En plus de ta séance, pour t’amuser.')),
   h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
@@ -8772,7 +8775,7 @@ function passerelleCard(){
   return h('details',{class:'card soft',style:'padding:12px 14px;border:1.5px solid rgba(13,122,77,.28)'},
    h('summary',{style:'cursor:pointer;font-weight:800;color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none'},
     h('span',null,`🔄 Réviser les bases du ${prevId} (programme officiel)`),
-    h('span',{class:'pill good'},`${L.length} leçons`)),
+    h('span',{class:'pill good'},`${L.length} leçons ▾`)),
    h('p',{class:'small muted',style:'margin:8px 0'},desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(prevId)}},`🚀 Révision ${prevId} complète (8 questions)`),
@@ -13065,7 +13068,7 @@ function subtabsFx(el){const upd=()=>{const over=el.scrollWidth-el.clientWidth>4
 /* ===== v110 · polish ===== */
 function isCepeCl(){const c=curClasse();return c==='CM2'||c==='6e'}
 /* ===== v111 · quiz : retour visible, étiquette courte ===== */
-function shortLesson(t){t=String(t||'').replace(/^(CE1|CE2|CM1|CM2|6e)\s*·\s*/,'');const c=t.split(/\s*[:(]\s*/)[0].trim();return c.length>=3&&c.length<=34?c:(t.length>34?t.slice(0,34).replace(/\s+\S*$/,'').replace(/[\s,&·]+$/,'')+'…':t)}
+function shortLesson(t){t=String(t||'').replace(/^(CE1|CE2|CM1|CM2|6e)\s*·\s*/,'');const c=t.split(/\s*[:(]\s*/)[0].trim();return c.length>=3&&c.length<=46?c:(t.length>46?t.slice(0,46).replace(/\s+\S*$/,'').replace(/[\s,&·]+$/,'')+'…':t)}
 function fbShow(el){try{const r=el.getBoundingClientRect();if(r.bottom>innerHeight-8||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}catch(e){}}
 /* ===== v116 · page Badges : ce qui est gagné d'abord, boutique et avatar repliés ===== */
 function bgTag(n,k){try{if(n&&n.dataset)n.dataset.k=k}catch(e){}return n}
