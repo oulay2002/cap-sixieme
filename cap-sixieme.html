@@ -228,6 +228,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tab[aria-current="page"]{color:var(--green);background:var(--surface-2)}
 /* v134 · compteur des révisions sur l’icône de la barre du bas */
 .tab-ic{position:relative;display:inline-flex}
+/* v139 · F39 : 44 px minimum pour les petits boutons de l’en-tête et du héros */
+#btnMute,.chip-btn{min-width:44px;min-height:44px;justify-content:center}
+button.hero-pill{min-height:44px}
 /* v138 · les catégories de jeux trient aussi les défis, plateaux et mots */
 html:not([data-gcat="deux"]) .gx-deux,html:not([data-gcat="mots"]) .gx-mots{display:none}
 /* v138 · F5/F19 : sur petit écran, les onglets passent à la ligne au lieu de fuir hors écran */
@@ -7052,8 +7055,13 @@ function avatarCard(){const a=avGet();const sec=h('section',{class:'card'},h('h3
 function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths',MATHS,P.m],['Français',FR,P.f],['Sciences',SCI,P.sc],['Histoire-Géo',HG,P.hg],['EDHC',EDHC,P.c]];let mast=0,tot=0;
  const rows=groups.map(([g,list,cur])=>{const ci=list.indexOf(cur);return h('div',{style:'margin:8px 0'},h('p',{class:'small',style:'margin:0 0 4px'},h('b',null,g)),h('div',{style:'display:flex;flex-wrap:wrap;gap:4px'},list.map((l,i)=>{const b=st.by[l.id];const acc=b&&b.n>=3?b.s/b.n:null;tot++;const m=acc!=null&&acc>=.8;if(m)mast++;
   const begun=!!(b&&b.n>0);const col=m?'var(--good)':begun?(acc!=null&&acc<.5?'var(--bad)':'var(--orange)'):i<=ci?'var(--sky-soft)':'var(--line)';return h('span',{title:`${l.t}${acc!=null?' · '+Math.round(acc*100)+' %':''}${i>ci?' · à venir':''}`,style:`width:22px;height:22px;border-radius:50%;background:${col};display:inline-block;${!begun&&!m&&i<=ci?'box-shadow:inset 0 0 0 2px var(--sky);':''}${i===ci?'outline:3px solid var(--ink);outline-offset:1px;':''}`})})))});
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'Mon chemin vers le CEPE'),h('span',{class:'pill good num'},`${mast}/${tot} maîtrisées`)),...rows,
-  h('p',{class:'small muted',style:'margin-top:6px',html:'<span style="color:var(--good-ink)">●</span> maîtrisée (80 % ou plus) · <span style="color:var(--orange)">●</span> commencée · <span style="color:var(--bad-ink)">●</span> à retravailler · <span style="color:var(--sky-ink)">○</span> vue en classe, pas encore travaillée ici · <span style="color:var(--line)">●</span> à venir. Le cercle entouré est la leçon de la semaine. Touche un rond pour voir son nom.'}))}
+ /* v139 · critique F28 : une barre lisible par matière ; le détail leçon par leçon reste disponible, replié */
+ const bars=groups.map(([g,list])=>{let m=0,b=0;list.forEach(l=>{const x=st.by[l.id];const acc=x&&x.n>=3?x.s/x.n:null;if(acc!=null&&acc>=.8)m++;else if(x&&x.n>0)b++});const pm=list.length?m/list.length*100:0,pb=list.length?b/list.length*100:0;
+  return h('div',{style:'margin:8px 0'},h('div',{class:'row',style:'justify-content:space-between;font-size:.88rem'},h('b',null,g),h('span',{class:'muted num'},`${m} leçon${m>1?'s':''} sur ${list.length}`)),h('div',{class:'bar',role:'img','aria-label':`${g} : ${m} leçons maîtrisées, ${b} commencées, sur ${list.length}`,style:'display:flex;overflow:hidden'},h('i',{style:`width:${pm}%;background:var(--good)`}),h('i',{style:`width:${pb}%;background:var(--orange);border-radius:0`})))});
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,isCepeCl()?'Mon chemin vers le CEPE':'Mon chemin dans le programme'),h('span',{class:'pill good num'},`${mast}/${tot} maîtrisées`)),...bars,
+  h('p',{class:'small muted',style:'margin:4px 0 0'},'Vert : leçon maîtrisée (80 % ou plus) · orange : commencée.'),
+  h('details',{style:'margin-top:8px'},h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},'Voir chaque leçon'),...rows,
+  h('p',{class:'small muted',style:'margin-top:6px',html:'<span style="color:var(--good-ink)">●</span> maîtrisée (80 % ou plus) · <span style="color:var(--orange)">●</span> commencée · <span style="color:var(--bad-ink)">●</span> à retravailler · <span style="color:var(--sky-ink)">○</span> vue en classe, pas encore travaillée ici · <span style="color:var(--line)">●</span> à venir. Le cercle entouré est la leçon de la semaine. Touche un rond pour voir son nom.'})))}
 
 /* ===== 7. Alertes intelligentes pour le parent ===== */
 function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
@@ -8786,8 +8794,8 @@ function passerelleCard(){
    h('p',{class:'small muted'},info.desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(cid)}},`🚀 Série complète ${cid} (8 questions)`)),
-   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:4px'},mkSubjs(cid).map(([k,lab])=>
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid,k)}},lab))),
+   h('details',{style:'margin-top:6px'},h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},'🎯 Choisir une matière'),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},mkSubjs(cid).map(([k,lab])=>
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(cid,k)}},lab)))),
    det);
   const prev=prevClasse(cid);
   if(!prev)return mainCard;
@@ -13465,9 +13473,11 @@ function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feu
     h('button',{class:'btn ghost small',onclick:()=>{S.episode=null;render()}},'Tous les épisodes')))}
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`📖 Le feuilleton : ${FEUILLETON.titre}`),h('span',{class:'pill info'},`${n}/${N} épisodes`)),
   h('p',{class:'small muted'},'Saisons 1 & 2 (21 épisodes) : le 1er épisode est offert, puis chaque séance du jour débloque la suite !'),
-  h('div',{class:'list'},FEUILLETON.ep.slice(0,Math.min(N,n+1)).map((E,i)=>{const ok=i<n,isNew=ok&&i>=lu;return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'+(ok?'':';opacity:.6')},
+  (()=>{const mk=(E,i)=>{const ok=i<n,isNew=ok&&i>=lu;return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'+(ok?'':';opacity:.6')},
    h('span',null,`${i+1}. `,ok?E.t:'🔒 Épisode à découvrir',isNew?h('span',{class:'pill warn',style:'margin-left:6px'},'Nouveau'):null),
-   ok?h('button',{class:'btn small '+(isNew?'orange':'ghost'),onclick:()=>{playSfx('tap');S.episode=i;render();window.scrollTo(0,0)}},isNew?'Lire':'Relire'):h('span',{class:'small muted'},i===n?'après ta prochaine séance':''))})),N>n+1?h('p',{class:'small muted',style:'margin:0'},`Encore ${N-n-1} épisode${N-n-1>1?'s':''} à découvrir, un par séance du jour.`):null)}
+   ok?h('button',{class:'btn small '+(isNew?'orange':'ghost'),onclick:()=>{playSfx('tap');S.episode=i;render();window.scrollTo(0,0)}},isNew?'Lire':'Relire'):h('span',{class:'small muted'},i===n?'après ta prochaine séance':''))};
+   const all=FEUILLETON.ep.slice(0,Math.min(N,n+1)).map((E,i)=>[E,i]);const read=all.filter(([,i])=>i<n&&i<lu),next=all.filter(([,i])=>!(i<n&&i<lu)).slice(0,2);
+   return h('div',null,h('div',{class:'list'},next.map(([E,i])=>mk(E,i))),read.length?h('details',{style:'margin-top:8px'},h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Épisodes déjà lus (${read.length})`),h('div',{class:'list',style:'margin-top:6px'},read.map(([E,i])=>mk(E,i)))):null)})(),N>n+1?h('p',{class:'small muted',style:'margin:0'},`Encore ${N-n-1} épisode${N-n-1>1?'s':''} à découvrir, un par séance du jour.`):null)}
 
 /* ===== La maison évolutive de Zézé (décor photographique ultra-réaliste) ===== */
 function zezeMaisonCard(){
@@ -13730,7 +13740,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
   wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
  }else if(tab==='aventure'){
-  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,collectorCard,saisonCard,feuilletonCard,routeCard,albumCard);
+  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(zezeMaisonCard,saisonCard,feuilletonCard,routeCard,()=>foldBox('albums','🃏 Mes albums de cartes','les trésors et les cartes de Côte d’Ivoire',[collectorCard,albumCard]));
  }else if(tab==='jeux'){
   {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
    addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(routePlateauCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
