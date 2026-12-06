@@ -3883,7 +3883,7 @@ function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h
 
 /* ===== Félicitations automatiques après une séance ===== */
 function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pick=a=>a[hashStr(today()+d.lecon+d.score)%a.length];
- if(d.lecon==='DEFI'&&d.score>=1)out.push(['🏆',pick([`Défi relevé, ${n} ! Tu as répondu à une question du niveau CEPE.`,`Bravo ${n}, défi réussi ! 25 étoiles de plus dans ta cagnotte.`])]);
+ if(d.lecon==='DEFI'&&d.score>=1)out.push(['🏆',pick([`Défi relevé, ${n} ! Tu as répondu à une question du niveau ${niveauLab()}.`,`Bravo ${n}, défi réussi ! 25 étoiles de plus dans ta cagnotte.`])]);
  if(['CEPEM','CEPEF','CEPEE','CEPEC','CEPEX'].includes(d.lecon)||d.lecon.startsWith('CEPEB_')){const note=Math.round(d.score/d.total*40)/2;const prev=S.entr.filter(e=>e.lecon===d.lecon&&e.ts!==d.ts).map(e=>Math.round(e.score/e.total*40)/2);
   if(prev.length&&note>Math.max(...prev))out.push(['📈',`Nouveau record, ${n} : ${nf(note)}/20, ton meilleur résultat à cette épreuve !`]);else if(note>=16)out.push(['🌟',`${nf(note)}/20 : c’est le niveau d’une mention !`]);else if(note>=10)out.push(['✅',`${nf(note)}/20 : tu as la moyenne. Continue, tu y es presque !`])}
  if(r.mode==='jour'&&r.after){const c=r.after.cur;if([3,5,10,15,20,30,50,75,100].includes(c))out.push(['🔥',`${c} jours de suite, ${n} ! Ta régularité est ta plus grande force.`]);
@@ -4948,14 +4948,14 @@ function openFlashcards(startOnlyRev){
   const frontFace=h('div',{class:'fl-face fl-face-front'},
    h('div',{class:'fl-inner'},
     h('div',{class:'fl-band',style:`--fl-c:${frontBand}`},
-     h('div',null,h('span',{class:'fl-band-sub'},'🇨🇮 CARTE CEPE · CAP SIXIÈME'),h('span',{class:'fl-band-tit'},subjLab)),
+     h('div',null,h('span',{class:'fl-band-sub'},`🇨🇮 CARTE ${niveauLab()} · CAP SIXIÈME`),h('span',{class:'fl-band-tit'},subjLab)),
      makeSeal()),
     h('div',{class:'fl-body'},
      makeWm(),
      h('div',{style:'width:100%;display:flex;justify-content:flex-end;margin-bottom:4px'},statPill()),
      h('p',{class:'fl-q'},c.q),
      h('p',{class:'small muted',style:'margin-top:8px'},'Écris ta réponse dessous ou touche la carte pour la retourner en 3D')),
-    h('div',{class:'fl-foot'},h('span',null,makeFlag(),'CAP SIXIÈME · ÉDITION CEPE'),h('span',{class:'num'},numTxt))));
+    h('div',{class:'fl-foot'},h('span',null,makeFlag(),`CAP SIXIÈME · ÉDITION ${niveauLab()}`),h('span',{class:'num'},numTxt))));
   const backFace=h('div',{class:'fl-face fl-face-back'},
    h('div',{class:'fl-inner'},
     h('div',{class:'fl-band',style:`--fl-c:${backBand}`},
@@ -4965,8 +4965,8 @@ function openFlashcards(startOnlyRev){
      makeWm(),
      evalSlot,
      h('p',{class:'fl-a'},c.a),
-     c.tip?h('div',{class:'fl-tip'},h('b',null,'💡 Astuce CEPE : '),c.tip):null),
-    h('div',{class:'fl-foot'},h('span',null,makeFlag(),'CAP SIXIÈME · ÉDITION CEPE'),h('span',{class:'num'},numTxt))));
+     c.tip?h('div',{class:'fl-tip'},h('b',null,`💡 Astuce ${niveauLab()} : `),c.tip):null),
+    h('div',{class:'fl-foot'},h('span',null,makeFlag(),`CAP SIXIÈME · ÉDITION ${niveauLab()}`),h('span',{class:'num'},numTxt))));
   const flCard=h('div',{class:'fl-card'+(flipped?' back':''),role:'button',tabindex:'0','aria-label':'Retourner la carte'},
    h('div',{class:'fl-flipper'},frontFace,backFace));
   const card=h('div',{class:'fl-deck-wrap'},flCard);
@@ -5044,7 +5044,7 @@ function openVraiFaux(){
  let left=60,score=0,combo=0,bestCombo=0,good=0,tot=0,iv=null,over=false,locked=false;
  const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);
  let deck=R.shuffle(VF_BANK.slice()),idx=0;
- const ov=gameOverlay('vfView','⚡ Vrai ou Faux Éclair CEPE','60 secondes chrono sur les 5 matières ! Enchaîne les bonnes réponses pour monter ton combo jusqu’à ×3.');
+ const ov=gameOverlay('vfView',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),'60 secondes chrono sur les 5 matières ! Enchaîne les bonnes réponses pour monter ton combo jusqu’à ×3.');
  const body=ov.querySelector('.gbody');
  ov._stop=()=>{if(iv){clearInterval(iv);iv=null}};
  const fb=h('div',{style:'margin-top:10px'});const tPill=h('span',{class:'pill warn num'},'⏱️ 60 s');
@@ -5733,7 +5733,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé',`Vrais billets & pièces FCFA · Monnaie exacte (${curClasse()})`,openMarcheZeze,'La monnaie'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Tuiles Scrabble en bois · Devine le mot avant 0 🥭 !',openMotMystereZeze,'Mots'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Panier, Bingo des Syllabes & Chaîne des mots en bois !',openJeuxLecturePnapas,'Lecture'),
-  coverCard('./worlds/etoiles.jpg','⚡ Vrai ou Faux Éclair CEPE',vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux,'Chrono'),
+  coverCard('./worlds/etoiles.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Record : ${vfBest} pts · 60 s chrono`:'60 s chrono · 5 matières · combos ×3',openVraiFaux,'Chrono'),
   coverCard('./croquis/jeux/boss_arena.jpg','👥 Duel à deux','À deux sur ce téléphone · 8 manches rapides',openDuel2J,'À deux'),
   coverCard('./worlds/galaxie.jpg','⚡ Blitz 60s Combo',blitzBest?`Record : ${blitzBest} pts · Multiplicateur ×4`:'+2 s par bonne réponse · jusqu’à ×4',openBlitz60,'Turbo'),
   coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
@@ -7675,7 +7675,7 @@ function collectorCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🗺️ Album des trésors de Côte d’Ivoire'),
    h('span',{class:'pill '+(avail>0?'info':'good')+' num'},avail>0?`${avail} nouvelle${avail>1?'s':''}`:`${owned}/${TRESORS_CI.length}`)),
-  h('p',{class:'small muted'},'Une nouvelle carte tous les 100 ⭐ : 12 trésors de Côte d’Ivoire à découvrir, utiles pour le CEPE.'),
+  h('p',{class:'small muted'},'Une nouvelle carte tous les 100 ⭐ : 12 trésors de Côte d’Ivoire à découvrir, utiles en classe'+(isCepeCl()?' et au CEPE.':'.')),
   h('div',{class:'row'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openCollectorAlbum()}},avail>0?'Découvrir ma nouvelle carte':'Voir mon album')));
 }
@@ -7719,7 +7719,7 @@ function makeDice3D(){
  return {scene:h('div',{class:'d3-scene',title:'Touche pour lancer le dé 3D'},cube),cube};
 }
 function openRouteCepe(startTwoP){
- const ov=gameOverlay('routeCepeView','🎲 La Route du CEPE · Plateau sur table','Lance le vrai dé 3D seul ou à deux (parent contre enfant) autour du plateau horizontal de Côte d’Ivoire !');
+ const ov=gameOverlay('routeCepeView',isCepeCl()?'🎲 La Route du CEPE · Plateau sur table':'🎲 La Route de Côte d’Ivoire · Plateau sur table','Lance le vrai dé 3D seul ou en duel à deux autour du plateau horizontal de Côte d’Ivoire !');
  const body=ov.querySelector('.gbody');
  const coords=[[1,1],[1,2],[1,3],[1,4],[1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[5,7],[5,6],[5,5],[5,4],[5,3],[5,2],[5,1],[4,1],[3,1],[2,1]];
  const faceRot={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
@@ -7847,8 +7847,8 @@ function routePlateauCard(){
  const p=platPos();
  return h('section',{class:'card',style:'border:2px solid var(--orange)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'🎲 Plateau de jeu : La Route du CEPE'),
-   h('span',{class:'pill info num'},`Seul : ${p}/20 · à deux`)),
+   h('h3',null,isCepeCl()?'🎲 Plateau de jeu : La Route du CEPE':'🎲 Plateau de jeu : La Route de Côte d’Ivoire'),
+   h('span',{class:'pill info num'},`Case ${p} sur 20`)),
   h('p',{class:'small muted'},'Un jeu de plateau avec un dé : joue seul avec Zézé ou en duel avec un parent, un frère ou une sœur.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openRouteCepe(false)}},p>1?`🎲 Solo (case ${p})`:'🎲 Jouer en Solo'),
@@ -8648,6 +8648,8 @@ function allowedClasses(cl){const c=cl||curClasse(),p=prevClasse(c);return p?[c,
 /* Leçons déjà « ouvertes » à la date ds : 30 % de chaque matière à la rentrée, tout à la semaine 28 (ordre du programme). */
 function classLessonsToDate(cid,ds){const L=classLessons(cid);if(!L.length)return L;let wk=1;try{wk=schoolWeek(ds||today()).week}catch(e){}const f=Math.min(1,0.3+wk/40);const out=[];
  ['maths','fr','sci','hg','edhc'].forEach(m=>{const g=L.filter(l=>l.m===m);const n=g.length<=2?g.length:Math.max(2,Math.ceil(g.length*f));out.push(...g.slice(0,n))});L.forEach(l=>{if(!out.includes(l)&&!['maths','fr','sci','hg','edhc'].includes(l.m))out.push(l)});return out}
+/* v130 · libellé du niveau : « CEPE » en CM2 et 6e, sinon la classe (CE1, CE2, CM1) */
+function niveauLab(){return isCepeCl()?'CEPE':curClasse()}
 function classLessons(cid){
  if(cid==='CE1')return typeof CE1_LESSONS!=='undefined'?CE1_LESSONS:[];
  if(cid==='CE2')return typeof CE2_LESSONS!=='undefined'?CE2_LESSONS:[];
@@ -12902,7 +12904,7 @@ function foldBox(id,title,sub,fns){S.fold=S.fold||{};const body=h('div',{class:'
 function trainSecs(){return [
  ['lecon','📖','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[pnapasAteliersCard,practiceCard,fichesCard]],
  ['ateliers','🧪','Ateliers','Tables, rapporteur, boussole, planètes, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
- ['ecrire','✍️','Écrire','Rédaction du CEPE et exercices d’écriture',`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,ecritureCard]]]}
+ ['ecrire','✍️','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,ecritureCard]]]}
 function trainHub(SECS){return h('section',{class:'card',style:'padding:14px 16px;gap:10px'},h('h2',{style:'margin:0;font-size:1.2rem'},'Que veux-tu travailler ?'),
  h('div',{class:'kid-grid'},SECS.map(([id,em,tit,sub,stVar])=>h('button',{class:'kid-tile',style:stVar,onclick:()=>{playSfx('tap');S.trainSec=id;render();window.scrollTo(0,0)}},
   h('span',{class:'kid-ico','aria-hidden':'true'},em),h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub))))))}
@@ -13359,7 +13361,7 @@ function albumCard(){const c=albumCount(stats().sessions,S.entr),ord=albumOrder(
  const fams=Object.keys(ALBUM_FAM).map(f=>{const idx=ALBUM.map((a,i)=>i).filter(i=>ALBUM[i].f===f);return h('div',null,h('h4',{style:`margin:10px 0 6px;color:${ALBUM_FAM[f]}`},`${f} · ${idx.filter(i=>owned.has(i)).length}/${idx.length}`),h('div',{class:'album-grid'},idx.map(tile)))});
  try{if(c>seen)setTimeout(()=>{LS.set(albumSeenKey(),c)},1500)}catch(e){}
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🃏 Mon album de Côte d’Ivoire'),h('span',{class:'pill '+(c===ALBUM.length?'good':'info')},`${c}/${ALBUM.length} cartes`)),
-  h('p',{class:'small muted'},'1 carte par séance du jour terminée, et 1 carte par sujet CEPE réussi (14/20 ou plus). Chaque carte cache un secret à apprendre !'),...fams,info)}
+  h('p',{class:'small muted'},'1 carte par séance du jour terminée'+(isCepeCl()?', et 1 carte par sujet CEPE réussi (14/20 ou plus)':'')+'. Chaque carte cache un secret à apprendre !'),...fams,info)}
 /* ===== Le feuilleton : « Le mystère du cahier bleu » (saison 1). 1er épisode offert, puis 1 épisode par séance du jour terminée ===== */
 const FEUILLETON={titre:'Le mystère du cahier bleu',ep:[
  {t:'Le cahier sous la table',x:'C’est la rentrée à l’EPP Bouaflé 2. Monsieur Kouassi, le nouveau maître, écrit un seul mot au tableau : CEPE. « Dans quelques mois, vous passerez cet examen. Je veux que chacun de vous réussisse. »\nEn rangeant ses cahiers, Awa sent quelque chose de collé sous sa table-banc. C’est un vieux cahier bleu, aux coins abîmés. Sur la première page, une écriture soignée :\n« Pour celui qui veut réussir. Première énigme : je suis la moitié du quart de 80. Qui suis-je ? La réponse t’indiquera où chercher. »\nAwa montre le cahier à Koffi, son voisin. Il le feuillette, puis devient tout pâle : « Awa… regarde la dernière page. »\nElle a été arrachée. Et au bas de la page d’avant, on peut lire une signature : « Le Gardien ».',q:'La moitié du quart de 80, c’est combien ?',a:'Le quart de 80 = 80 ÷ 4 = 20. La moitié de 20 = 10. La réponse est 10.'},
@@ -13404,14 +13406,14 @@ function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feu
 /* ===== La maison évolutive de Zézé (décor photographique ultra-réaliste) ===== */
 function zezeMaisonCard(){
  const st=stats(),zst=zezeStade(st),books=maitrises(st);
- const totL=MATHS.length+FR.length+SCI.length+HG.length+EDHC.length;
+ const clL=classLessons(curClasse());const totL=clL.length||MATHS.length+FR.length+SCI.length+HG.length+EDHC.length;
  const rm=Array.isArray(S.avatar&&S.avatar.room)?S.avatar.room:[];
  const hasCoupe=rm.includes('rm_coupe')||st.sessions>=5;
  const itemBtn=(em,lbl,posStyle,msg)=>h('button',{type:'button',title:lbl,'aria-label':lbl,
   style:`position:absolute;${posStyle};width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.72);background:rgba(255,255,255,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;font-size:1.4rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.24);transition:transform .14s ease`,
   onclick:()=>{playSfx('tap');toast(msg)}},em);
  const zBtn=h('button',{type:'button',class:'zeze-btn',style:'position:absolute;left:26%;bottom:29%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 6px 6px rgba(45,25,8,.38))',title:'Touche Zézé devant le pot de fleurs pour l’entendre parler !',
-  onclick:()=>{zezeSpeak(`Bienvenue dans ma maison ${prenom()} !`,'hug_0');toast(`Zézé veille sur toi à gauche du bureau (${books}/${totL} leçons maîtrisées) ! 🐘🌸`)}},
+  onclick:()=>{zezeSpeak(`Bienvenue dans ma maison ${prenom()} !`,'hug_0');toast(`Zézé veille sur toi à gauche du bureau (${Math.min(books,totL)}/${totL} leçons maîtrisées) ! 🐘🌸`)}},
   h('div',{class:'zeze',html:zezeSVG(70,zst.acc,'happy')}));
  const scene=h('div',{style:'position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:url("./worlds/maison_zeze.jpg") center/cover no-repeat;box-shadow:0 8px 22px rgba(0,0,0,.18)'},
   h('div',{style:'position:absolute;top:10px;left:10px;z-index:2;background:rgba(13,92,58,.84);color:#FFF;border:1.5px solid rgba(254,240,138,.65);border-radius:12px;padding:5px 11px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.25)'},
@@ -14250,7 +14252,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'))}
 
 /* ===== Défis partageables WhatsApp & Cartes images ===== */
-const AMI_MODES={MIX:'Défi CEPE (8 questions variées)',MATHS:'Défi Mathématiques (8 questions)',FR:'Défi Français (8 questions)',EVEIL:'Défi Éveil & EDHC (8 questions)'};
+const AMI_MODES={MIX:'Défi mixte (8 questions variées)',MATHS:'Défi Mathématiques (8 questions)',FR:'Défi Français (8 questions)',EVEIL:'Défi Éveil & EDHC (8 questions)'};
 function b64uEnc(obj){const b=new TextEncoder().encode(JSON.stringify(obj));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64uDec(str){str=String(str).replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const bin=atob(str);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(b))}
 function defiModeFromLecon(l){if(!l)return 'MIX';if(l==='MATHS'||l==='CEPEM'||l==='CEPEB_M'||l==='PB'||l==='CMT'||l==='OP'||l==='NUM'||l==='FD'||l==='PP'||l==='AP'||l==='CONV'||/^M\d+$/.test(l))return 'MATHS';if(l==='FRANCAIS'||l==='CEPEF'||l==='CEPEB_T'||l==='CEPEB_O'||l==='CONJ'||l==='GRAM'||l==='VOC'||l==='ORTH'||/^F\d+$/.test(l))return 'FR';if(l==='EVEIL'||l==='CEPEE'||l==='CEPEC'||l==='CEPEB_E'||l==='EDHC'||/^[SHGE]\d+$/.test(l))return 'EVEIL';return 'MIX'}
