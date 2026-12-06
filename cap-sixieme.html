@@ -339,6 +339,7 @@ details.fold>.fold-body{display:flex;flex-direction:column;gap:12px;margin-top:1
 .segs{display:flex;gap:4px}
 .seg{flex:1;height:8px;border-radius:4px;background:var(--line)}
 .seg.ok{background:var(--good)} .seg.half{background:var(--warn)} .seg.ko{background:var(--muted);opacity:.5} .seg.cur{background:var(--sky)}
+.qtext:focus{outline:none}
 .qtext{font-size:1.2rem;font-weight:700;line-height:1.45}
 .qtext table{border-collapse:collapse;margin-top:10px;font-size:1rem;font-weight:400}
 .qtext th,.qtext td{border:1px solid var(--line);padding:6px 10px;text-align:center}
@@ -387,7 +388,7 @@ details.fold>.fold-body{display:flex;flex-direction:column;gap:12px;margin-top:1
 @media (min-width:640px){.stades{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .stade{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 .stade.locked{background:var(--surface-2)}
-.stade.locked .medal{opacity:.5;filter:grayscale(1)}
+.stade.locked .medal{opacity:.8;filter:grayscale(1)}
 /* v145 · le prochain stade à gagner garde sa couleur */
 .stade.locked.next{background:var(--surface);outline:2px dashed var(--orange);outline-offset:-2px}
 .stade.locked.next .medal{opacity:1;filter:none}
@@ -764,20 +765,21 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand"><div class="brand-mark"><img src="icons/icon.svg" alt="Cap Sixième"></div><div>Cap Sixième<br><small id="hello">CE1 → 6e · Côte d'Ivoire</small></div></div>
+    <div class="brand"><div class="brand-mark"><img src="icons/icon.svg" alt=""></div><div>Cap Sixième<br><small id="hello">CE1 → 6e · Côte d’Ivoire</small></div></div>
     <div class="spacer"></div>
     <button type="button" class="chip chip-btn" id="btnMute" title="Activer ou couper les sons" aria-label="Son des jeux">🔊</button>
-    <span class="chip flame" id="chipStreak" title="Jours d'affilée"></span>
+    <span class="chip flame" id="chipStreak" title="Jours d’affilée"></span>
     <span class="chip" id="chipLevel" title="Niveau"></span>
   </div>
   <div class="pagne" aria-hidden="true"></div>
   <div style="height:12px"></div>
 </header>
 <nav class="tabs" aria-label="Navigation"><div class="tabs-in" id="tabs"></div></nav>
-<main class="wrap" id="view"><div class="skeleton"><div></div><div></div><div></div></div></main>
+<main class="wrap" id="view"><p style="margin:14px 4px 10px;font-weight:700">Chargement de Cap Sixième…<br><small style="font-weight:500;opacity:.8">La première ouverture peut prendre un moment avec une connexion lente. Ensuite, l’application s’ouvre même sans Internet.</small></p><div class="skeleton"><div></div><div></div><div></div></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 (function(){'use strict';
+const localStorage=(()=>{try{const st=window.localStorage;st.setItem('__cap6t','1');st.removeItem('__cap6t');return st}catch(e){window.__capNoStore=true;const m=new Map();return {getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]===undefined?null:[...m.keys()][i],get length(){return m.size}}}})();
 /* ===== PROGRAMME ÉDUCATIF CM2 – Côte d'Ivoire (MENA, APC) =====
    Leçons et semaines reprises de la progression annuelle officielle
    (Mathématiques, Sciences et Technologie, Histoire-Géographie). */
@@ -9364,7 +9366,7 @@ const PNAPAS_ERREURS=[
  {bad:'Maman achète des banane mûres.',opts:['Maman achète des bananes mûres.','Maman achète des banane mûre.','Maman achète des bananes mûr.'],ok:0,regle:'Après « des », le nom prend un -s : des bananes mûres.'}
 ];
 function openSyllabairePnapas(startTab){
- const ov=gameOverlay('sylPnapasOv','🔤 Atelier lecture : syllabes et phrases','Remédiation officielle MENAET : tableau phonético-syllabique parlant, triangle des phrases et chasse aux erreurs.');
+ const ov=gameOverlay('sylPnapasOv','🔤 Atelier lecture : syllabes et phrases','Lis et écoute les syllabes, construis des phrases et trouve les erreurs.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#sylPnapasOv .sgridw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#sylPnapasOv table.sgrid{border-collapse:collapse;min-width:540px;width:100%}#sylPnapasOv table.sgrid th,#sylPnapasOv table.sgrid td{border:1px solid var(--line,#D9E3D6);text-align:center;padding:3px}#sylPnapasOv table.sgrid th{background:#EAF1E8;font-weight:800;font-size:.86rem;color:#0D7A4D}#sylPnapasOv .sbtn{width:100%;min-width:36px;padding:6px 4px;border:none;border-radius:8px;background:#FFF;color:#13251B;font-weight:800;font-size:.9rem;cursor:pointer}#sylPnapasOv .sbtn:hover,#sylPnapasOv .sbtn.act{background:#FF8A3D;color:#FFF}#sylPnapasOv .sbtn.hit{background:#15803D;color:#FFF}</style>');
  let tab=startTab||'syl';
@@ -10395,9 +10397,9 @@ function openLectureKaraoke(){
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#karaokeOv .kw{display:inline-block;padding:2px 5px;margin:2px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}#karaokeOv .kw:hover{background:rgba(255,138,61,.2)}#karaokeOv .kw.hi{background:#FF8A3D;color:#FFF;font-weight:800;transform:scale(1.06)}</style>');
  const texts=[
-  {t:'Paragraphe ASER (CE2)',x:'Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade.'},
-  {t:'Histoire ASER · Le petit singe',x:'Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger. Puis, le petit singe se sauve.'},
-  ...(typeof LECT!=='undefined'?LECT.slice(0,6):[])
+  {t:'Mains propres',x:'Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade.'},
+  {t:'Le petit singe',x:'Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger. Puis, le petit singe se sauve.'},
+  ...(typeof LECT!=='undefined'?(['CE1','CE2'].includes(curClasse())?LECT_CE:LECT.flat().filter(x=>x&&x.x).slice(0,6)):[])
  ];
  let idx=0,speed=0.72,playing=false,tm=null,curW=-1;
  const stopK=()=>{playing=false;if(tm){clearTimeout(tm);tm=null}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
@@ -12672,7 +12674,7 @@ function compactStorage(force){const t=today();let freed=0;try{if(!force&&localS
 let _storageWarnAt=0;
 function storageFull(){try{S.storageFull=true}catch(e){}const now=Date.now();if(now-_storageWarnAt<60000)return;_storageWarnAt=now;try{toast('⚠️ La mémoire de l’appareil est pleine : la progression n’a pas pu être enregistrée. Demande à un parent de faire une sauvegarde (espace Parent).')}catch(e){}try{render()}catch(e){}}
 function storagePersist(){try{if(navigator.storage&&navigator.storage.persist&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{if(!p)return navigator.storage.persist()}).catch(()=>{})}catch(e){}}
-function storageFullCard(){if(!S.storageFull)return null;return h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Mémoire pleine'),h('p',{class:'small'},'Les dernières réponses n’ont pas pu être enregistrées sur cet appareil. Un parent peut faire une sauvegarde depuis l’espace Parent, puis libérer de la place (autres applications, photos).'),h('button',{class:'btn small',onclick:()=>go('parent')},'Aller à l’espace Parent'))}
+function storageFullCard(){if(!S.storageFull)return null;return h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Mémoire pleine'),h('p',{class:'small'},'Les dernières réponses n’ont pas pu être enregistrées sur cet appareil. Un parent peut faire une sauvegarde depuis l’espace Parent, puis supprimer d’anciennes données. Effacer des photos ne suffit pas : la place de Cap Sixième est fixée par le navigateur.'),h('button',{class:'btn small',onclick:()=>go('parent')},'Aller à l’espace Parent'))}
 function updateCard(){if(!S.updateReady)return null;return h('section',{class:'card',style:'border:2px solid var(--green,#0D7A4D)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🔄 Nouvelle version prête'),h('p',{class:'small muted'},'Cap Sixième a été mise à jour. Termine ce que tu fais, puis touche le bouton.')),h('button',{class:'btn',onclick:()=>{try{saveDraft()}catch(e){}location.reload()}},'Mettre à jour')))}
 
 
@@ -13170,7 +13172,8 @@ function h(tag,props,...kids){const el=document.createElement(tag);if(props)for(
  if(k==='class'){el.className=v;if(/(^|\s)fb(\s|$)/.test(v)&&!(props.role))el.setAttribute('role','status')}else if(k==='html')el.innerHTML=v;else if(k.startsWith('on')&&typeof v==='function')el.addEventListener(k.slice(2),v);else if(k==='style')el.style.cssText=v;else if(k==='value')el.value=v;else el.setAttribute(k,v===true?'':v)}
  /* v129 · un champ sans libellé reçoit son texte d’aide comme nom accessible (lecteurs d’écran) */
  if(props&&(tag==='input'||tag==='textarea')&&props.placeholder&&!props['aria-label']&&!props.id)el.setAttribute('aria-label',String(props.placeholder).replace(/\s*…$/,''));
- for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)))}return el}
+ const nb=!(tag==='textarea'||tag==='option'||tag==='pre'||tag==='code'||(props&&/(^|\s)choice(\s|$)/.test(props.class||'')));
+ for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(nb&&typeof nbspFr==='function'?nbspFr(c):String(c)))}return el}
 const SVGNS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,...kids){const el=document.createElementNS(SVGNS,tag);for(const k in attrs||{})el.setAttribute(k,attrs[k]);kids.flat().forEach(c=>{if(c!=null)el.append(c.nodeType?c:document.createTextNode(String(c)))});return el}
 const ICONS={
@@ -13635,7 +13638,7 @@ function zezeMaisonCard(){
 /* ===== Atelier Lecture à voix haute / Fluidité CM2 ===== */
 function openLectureFluide(){
  const old=document.getElementById('lectFluideView');if(old)old.remove();
- let idx=Math.floor(Math.random()*LECT.length),running=false,t0=0,iv=null,sec=0,done=false;
+ let idx=['CE1','CE2'].includes(curClasse())?Math.floor(Math.random()*LECT_CE.length):Math.floor(Math.random()*lectPool().length),running=false,t0=0,iv=null,sec=0,done=false;
  let rec=null,stream=null,chunks=[],audioUrl=null,micOn=false,micErr='',spokenTxt='',sr=null;
  const ov=document.createElement('div');ov.id='lectFluideView';
  ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(20px,env(safe-area-inset-bottom,20px)) max(14px,env(safe-area-inset-left,14px))';
@@ -13680,7 +13683,7 @@ function openLectureFluide(){
   draw();
  };
  const draw=()=>{
-  const L=LECT[idx%LECT.length];const words=String(L.x||'').trim().split(/\s+/).filter(Boolean).length;
+  const POOL=lectPool();const L=POOL[idx%POOL.length];const words=String(L.x||'').trim().split(/\s+/).filter(Boolean).length;
   const cls=curClasse(),egraTarget=cls==='CE1'?70:cls==='CE2'?90:100;
   const chronoEl=h('span',{id:'lfChrono',class:'pill info num'},`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`);
   const resBox=h('div');
@@ -13709,7 +13712,7 @@ function openLectureFluide(){
     h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Fermer')),
    h('section',{class:'card'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
-     h('b',null,`${L.t} (${L.th})`),
+     h('b',null,L.t),
      h('span',{class:'row',style:'gap:6px'},h('span',{class:'pill neutral num'},`${words} mots`),chronoEl)),
     running&&micOn?h('div',{class:'pill warn',style:'align-self:flex-start'},'🔴 Micro actif — lis bien fort à voix haute !'):null,
     micErr?h('p',{class:'small muted'},micErr):null,
@@ -13719,7 +13722,7 @@ function openLectureFluide(){
       :h('button',{type:'button',class:'btn',onclick:()=>{stopTimer();stopMedia();sec=Math.max(3,Math.round((Date.now()-t0)/1000));done=true;playSfx('ok',2);draw()}},'⏹️ J’ai fini de lire'),
      !running?h('button',{type:'button',class:'btn ghost small',onclick:()=>startReading(false)},'⏱️ Sans micro'):null,
      S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say(L.t+'. '+L.x,0.88)},'🔊 Écouter un modèle'):null,
-     h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();stopMedia();idx=(idx+1)%LECT.length;sec=0;done=false;audioUrl=null;draw()}},'🔀 Autre texte')),
+     h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();stopMedia();idx=(idx+1)%lectPool().length;sec=0;done=false;audioUrl=null;draw()}},'🔀 Autre texte')),
     resBox));
  };
  draw();
@@ -13781,7 +13784,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const advNew=albumNew()+feuilletonNew();
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
-   h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),84)},
+   h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar','aria-label':'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),84)},
     h('span',{class:'hero-cam','aria-hidden':'true'},'📷')),
    h('div',{style:'flex:1 1 160px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px'},
     h('h1',null,doneToday?(doneToday.score/doneToday.total>=.7?`Super ${prenom()} ! 🎉`:`Bravo ${prenom()}, séance faite !`):`Salut ${prenom()} !`),
@@ -13938,7 +13941,7 @@ function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!is
 /* ----- Vue : quiz ----- */
 function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,' ').replace(/<svg[\s\S]*?<\/svg>/gi,' ').replace(/<figure[\s\S]*?<\/figure>/gi,' ');
  const t=stripHtml(raw).replace(/___+/g,' blanc ');
- return Array.isArray(q.ch)&&q.ch.length?`${t}. Choix possibles : ${q.ch.map(c=>stripHtml(String(c))).join(' ; ')}.`:t}
+ return Array.isArray(q.ch)&&q.ch.length?`${/[.?!:…]\s*$/.test(t)?t:t+'.'} Choix possibles : ${q.ch.map(c=>stripHtml(String(c))).join(' ; ')}.`:t}
 function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('div',{class:'wrap'});
  wrap.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
   h('span',{class:'row',style:'gap:8px;align-items:center'},
@@ -13968,9 +13971,11 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
     S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+(stripHtml(String(q.e||''))),0.92)},'🔊 Écouter'):null),
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
-  setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50)}
+  setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50);
+  try{if(S.tts&&autoListenOn())say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+stripHtml(String(q.e||'')),0.92)}catch(e){}}
  function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
-  const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.92)},'🔊'):null),h('p',null,ht)));fbShow(fb)}
+  const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.92)},'🔊'):null),h('p',null,ht)));fbShow(fb);
+  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())say('Pas encore ! Réessaie. '+stripHtml(String(ht)),0.92)}catch(e){}}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?0.5:1,c)}
     else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&(q.ch||[]).length>2)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
@@ -14215,6 +14220,13 @@ function startDictee(){const P=plan(today());const R=makeRng((Date.now()^Math.fl
 
 
 /* ===== Lecture : 6 thèmes officiels de lecture du CM2, 3 textes par thème ===== */
+const LECT_CE=[
+ {t:'Le marché de Koffi',th:'CE',x:'Le samedi, Koffi va au marché avec sa maman. Il porte le panier. Maman achète des tomates, du riz et du poisson. Koffi voit des mangues bien jaunes. Il en demande une. Maman sourit et lui donne une pièce.'},
+ {t:'La pluie',th:'CE',x:'Ce matin, le ciel est gris. Il pleut fort sur le village. Awa met son imperméable et prend son parapluie. Dans la cour, les enfants sautent dans les flaques. Le soir, le soleil revient et les fleurs sont belles.'},
+ {t:'Le chat de Mariam',th:'CE',x:'Mariam a un petit chat blanc. Il s’appelle Neige. Le matin, il boit du lait. Puis il dort au soleil devant la porte. Quand Mariam rentre de l’école, Neige court vers elle et ronronne.'},
+ {t:'En classe',th:'CE',x:'La cloche sonne. Les élèves entrent en classe. Le maître écrit la date au tableau. Moussa sort son ardoise et sa craie. Aujourd’hui, on apprend à compter jusqu’à cent. Tout le monde lève le doigt pour répondre.'},
+ {t:'Le grand manguier',th:'CE',x:'Près de la maison, il y a un grand manguier. Ses feuilles font une ombre fraîche. Le soir, grand-père s’assoit dessous pour raconter des contes. Les enfants écoutent sans faire de bruit. À la fin, tout le monde rit.'}];
+function lectPool(){const ce=['CE1','CE2'].includes(curClasse());const all=LECT.flat().filter(x=>x&&x.x);return ce?LECT_CE.concat(all.slice(0,4)):all}
 const LECT=[
  [{t:'La bibliothèque de l’école',x:'À l’EPP de Gagnoa, les élèves de CM2 ont créé une petite bibliothèque. Chacun a apporté un livre de la maison : des contes, des bandes dessinées, un vieil atlas. Le maître a fabriqué une étagère avec des planches. Chaque vendredi, Akissi, la responsable, note les livres empruntés dans un cahier. « Un livre prêté doit revenir propre », répète-t-elle. Grâce à la bibliothèque, même les élèves qui n’ont pas de livres chez eux peuvent lire. Le directeur est fier : les notes en lecture ont beaucoup progressé.',q:[
   ['Qui a fabriqué l’étagère ?',['le maître','Akissi','le directeur'],'« Le maître a fabriqué une étagère avec des planches. »'],
@@ -14471,7 +14483,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
  const f={prenom:h('input',{id:'pPrenom',value:p.prenom}),genre:h('select',{id:'pGenre'},h('option',{value:''},'Non précisé'),h('option',{value:'G',selected:p.genre==='G'||null},'👦 Garçon'),h('option',{value:'F',selected:p.genre==='F'||null},'👧 Fille')),de:h('input',{id:'pDe',value:p.de||''}),rentree:h('input',{id:'pRent',type:'date',value:p.rentree||DEFAULT_RENTREE}),email:h('input',{id:'pMail',type:'email',value:p.email||'',placeholder:'adresse de l’enfant'}),ovM:sel('pOvM',MATHS,p.ovM),ovF:sel('pOvF',FR,p.ovF),ovE:sel('pOvE',EDHC,p.ovE),ovS:sel('pOvS',SCI,p.ovS),ovH:sel('pOvH',HG,p.ovH),pin:h('input',{id:'pPin',inputmode:'numeric',maxlength:4,type:'password',placeholder:'laisser vide pour garder'})};
  return h('details',{class:'card'},h('summary',{style:'cursor:pointer;font-weight:700'},'Réglages'),
   h('div',{class:'grid2',style:'margin-top:12px'},fld('Prénom','pPrenom',f.prenom),fld('Genre (pour Zézé)','pGenre',f.genre),fld('Signature','pDe',f.de),fld('Rentrée scolaire','pRent',f.rentree),fld('E-mail de l’enfant (rappel quotidien)','pMail',f.email),
-   fld('Leçon de maths en classe','pOvM',f.ovM),fld('Leçon de français en classe','pOvF',f.ovF),fld('Leçon d’EDHC en classe','pOvE',f.ovE),fld('Leçon de sciences en classe','pOvS',f.ovS),fld('Leçon d’histoire-géo en classe','pOvH',f.ovH),fld('Nouveau code parent','pPin',f.pin)),
+   ...(curClasse()==='CM2'?[fld('Leçon de maths en classe','pOvM',f.ovM),fld('Leçon de français en classe','pOvF',f.ovF),fld('Leçon d’EDHC en classe','pOvE',f.ovE),fld('Leçon de sciences en classe','pOvS',f.ovS),fld('Leçon d’histoire-géo en classe','pOvH',f.ovH)]:[]),fld('Nouveau code parent','pPin',f.pin)),
   h('p',{class:'small muted'},'Si la classe avance plus vite ou moins vite que la progression officielle, choisissez la leçon en cours : les séances suivront.'),
   h('button',{class:'btn',onclick:async()=>{const d={prenom:f.prenom.value.trim().slice(0,30)||p.prenom,genre:f.genre.value,de:f.de.value.trim().slice(0,30),rentree:f.rentree.value||DEFAULT_RENTREE,email:f.email.value.trim().slice(0,120),ovM:f.ovM.value,ovF:f.ovF.value,ovE:f.ovE.value,ovS:f.ovS.value,ovH:f.ovH.value};
    if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=Math.random().toString(36).slice(2,10);d.pin=await sha(d.salt+f.pin.value)}
@@ -14789,6 +14801,12 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
  const card=h('section',{class:'card',style:'border:2px solid var(--orange)'},h('h3',null,'📝 Ton épreuve t’attend'),h('p',null,`Tu t’es ${curGenre()==='F'?'arrêtée':'arrêté'} à la question ${Math.min(d.qs.length,(d.i||0)+1)} sur ${d.qs.length}. Tes réponses sont gardées.`),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.quiz=d;S.route='aujourdhui';render();window.scrollTo(0,0)}},'Reprendre mon épreuve'),h('button',{class:'btn ghost',onclick:()=>{if(confirm('Abandonner cette épreuve ? Tes réponses seront perdues.')){LS.del(kidKey('cap6:draft:cepe'));render()}}},'Abandonner')));
  const hero=w.querySelector('.hero');if(hero)hero.after(card);else w.prepend(card)}}}catch(e){}return w}}
+/* v161 · critique 12 : focus de la question, boutons 🔊 nommés, stockage */
+function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(b.textContent.trim()==='🔊')b.setAttribute('aria-label','Écouter')})}catch(e){}}
+{const _rdA=render;render=function(){const r=_rdA.apply(this,arguments);setTimeout(a11yFix,0);return r}}
+{const _vqF=viewQuiz;viewQuiz=function(){const w=_vqF();try{setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body){const t=document.querySelector('#view .qtext');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}},80)}catch(e){}return w}}
+{const _vrF=viewResult;viewResult=function(){const w=_vrF();try{if(S.storageFull){const c=storageFullCard();if(c)w.insertBefore(c,w.firstChild)}}catch(e){}return w}}
+{const _vtS=viewToday;viewToday=function(){const w=_vtS();try{if(window.__capNoStore&&!S.quiz&&!S.result){w.insertBefore(h('section',{class:'card',style:'border:2px solid var(--bad,#C9413C)'},h('h3',null,'⚠️ Ce navigateur ne garde rien'),h('p',{class:'small'},'Tes progrès seront perdus quand tu fermeras la page. Demande à un adulte d’ouvrir Cap Sixième dans Chrome, sans navigation privée.')),w.firstChild)}}catch(e){}return w}}
 boot();
 })();
 </script>
