@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v173';
+const CACHE_NAME = 'cap6-offline-v174';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -148,19 +148,19 @@ const IMAGE_ASSETS = [
   "./worlds/etoiles.jpg",
   "./worlds/galaxie.jpg",
   "./worlds/maison_zeze.jpg",
-  "./audio/voix/coach_start.mp3",
-  "./audio/voix/coach_ok.mp3",
-  "./audio/voix/coach_retry.mp3",
-  "./audio/voix/coach_streak.mp3",
-  "./audio/voix/hug_0.mp3",
-  "./audio/voix/hug_1.mp3",
-  "./audio/voix/hug_2.mp3",
-  "./audio/voix/hug_3.mp3",
-  "./audio/voix/hug_3_F.mp3",
-  "./audio/voix/hug_4.mp3",
-  "./audio/voix/hug_4_F.mp3",
-  "./audio/voix/hug_done.mp3",
-  "./audio/voix/hug_done_low.mp3"
+  "./audio/voix2/coach_start.mp3",
+  "./audio/voix2/coach_ok.mp3",
+  "./audio/voix2/coach_retry.mp3",
+  "./audio/voix2/coach_streak.mp3",
+  "./audio/voix2/hug_0.mp3",
+  "./audio/voix2/hug_1.mp3",
+  "./audio/voix2/hug_2.mp3",
+  "./audio/voix2/hug_3.mp3",
+  "./audio/voix2/hug_3_F.mp3",
+  "./audio/voix2/hug_4.mp3",
+  "./audio/voix2/hug_4_F.mp3",
+  "./audio/voix2/hug_done.mp3",
+  "./audio/voix2/hug_done_low.mp3"
 ];
 
 async function cacheBatch(cache, urls, reload) {
