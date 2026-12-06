@@ -18,6 +18,14 @@
 <link rel="preload" href="fonts/baloo2-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* Polices embarquées localement (hors-ligne, sans Google Fonts) */
 @font-face {
+  font-family: 'Cap Chiffres';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/baloo2-var-latin.woff2) format('woff2');
+  unicode-range: U+0030-0039;
+}
+@font-face {
   font-family: 'Atkinson Hyperlegible';
   font-style: normal;
   font-weight: 400;
@@ -109,7 +117,7 @@
   --bronze:#B5733A; --argent:#9AA6B2; --or:#D9A714; --platine:#3FB3A5; --diamant:#4C86E8; --legende:#E8800F;
   --shadow:0 1px 2px rgba(19,37,27,.06),0 6px 20px rgba(19,37,27,.06);
   --f-display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
-  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Cap Chiffres","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:16px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -5840,7 +5848,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
  const show=()=>{document.documentElement.dataset.gcat=cur;grid.replaceChildren(...featured.filter(c=>c.dataset.cat===cur));chips.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===cur?'true':'false'))};
- const chips=CATS.map(([id,lab])=>{const nb=featured.filter(c=>c.dataset.cat===id).length;const b=h('button',{type:'button',class:'subtab',role:'tab','data-c':id,onclick:()=>{playSfx('tap');cur=id;LS.set(kidKey('cap6:gameCat'),id);show()}},lab,h('span',{class:'dot',style:'background:rgba(0,0,0,.1);color:inherit'},String(nb)));return b});
+ const chips=CATS.map(([id,lab])=>{const nb=featured.filter(c=>c.dataset.cat===id).length;const b=h('button',{type:'button',class:'subtab',role:'tab','data-c':id,onclick:()=>{playSfx('tap');cur=id;LS.set(kidKey('cap6:gameCat'),id);show()}},lab);return b});
  show();
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`🎮 Les jeux de Zézé (${curClasse()})`),h('span',{class:'pill info'},`${featured.length} jeux`)),
@@ -7307,7 +7315,7 @@ function weeklyParentSummary(){
  const rd=cepeReadiness();
  const forts=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=3&&b.s/b.n>=0.75)
   .sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n).slice(0,2).map(([id,b])=>`${LBY[id].t} (${Math.round(b.s/b.n*100)} %)`);
- const prio=rd.prio[0]?rd.prio[0].l.t:'Révision générale CM2';
+ const prio=rd.prio[0]?rd.prio[0].l.t:`Révision générale ${curClasse()}`;
  const errs7=ans7.filter(r=>r.ok<1).slice(-12);
  const wa=[
   `🇨🇮 *Cap Sixième — Bilan hebdomadaire ${deN(prenom())}*`,
@@ -7334,7 +7342,7 @@ function weeklyWaCard(){
    h('h3',null,'📲 Suivi WhatsApp hebdomadaire (1 clic)'),
    h('span',{class:'pill info num'},`${s.j7} séance${s.j7>1?'s':''} / 7 j`)),
   h('p',{class:'small muted'},'Résumé prêt à partager entre parents ou avec le maître ou la maîtresse, plus la fiche imprimable des erreurs de la semaine.'),
-  h('pre',{class:'small',style:'margin:0;white-space:pre-wrap;background:var(--surface-2);padding:10px 12px;border-radius:12px;font-family:inherit;line-height:1.45'},s.wa),
+  h('pre',{class:'small',style:'margin:0;white-space:pre-wrap;background:var(--surface-2);padding:10px 12px;border-radius:12px;font-family:inherit;line-height:1.45'},...waRich(s.wa)),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange',onclick:()=>openWhatsApp(s.wa)},'📲 Envoyer sur WhatsApp'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>copyShare(s.wa,'Résumé hebdomadaire copié !')},'📋 Copier le résumé'),
@@ -13656,7 +13664,7 @@ function zezeMaisonCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🏠 La maison évolutive de Zézé'),
    h('span',{class:'pill good num'},`📚 ${books}/${totL} leçons maîtrisées`)),
-  h('p',{class:'small muted'},'Zézé veille sur toi à gauche du bureau, devant le pot de fleurs ! Touche-le pour l’entendre parler ou décore sa pièce dans la boutique.'),
+  h('p',{class:'small muted'},'Zézé veille sur toi dans sa chambre ! Touche-le pour l’entendre parler ou décore sa pièce dans la boutique.'),
   scene,
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('span',{class:'small muted'},`Décos placées : ${rm.length}/4 · Coupe : ${hasCoupe?'🏆 débloquée':'🔒 dès 5 séances'}`),
@@ -13898,7 +13906,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','🗺️ Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,collectorCard,albumCard]));
  }else if(tab==='jeux'){
   {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
-   addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(routePlateauCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
+   addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
  }
  return wrap}
 function practiceCard(){
@@ -14852,6 +14860,8 @@ function imgAskCard(){try{if(!S.swReady||!S.swCached||offlineFull()||imgOk())ret
 {const _rdB=render;render=function(){try{affApply()}catch(e){}return _rdB.apply(this,arguments)}}
 /* v164 · critique 14 : pas de clavier qui s'ouvre tout seul sur téléphone */
 function autoFocusOk(){try{return !matchMedia('(pointer:coarse)').matches}catch(e){return true}}
+/* v165 · aperçu d'un message WhatsApp : *gras* affiché en gras, drapeau retiré */
+function waRich(t){return String(t||'').replace(/🇨🇮\s*/g,'').split(/(\*[^*\n]+\*)/).filter(x=>x!=='').map(x=>/^\*[^*\n]+\*$/.test(x)?h('b',null,x.slice(1,-1)):x)}
 boot();
 })();
 </script>
