@@ -230,7 +230,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Onglets */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
-.tabs-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tabs-in{max-width:760px;margin:0 auto;display:flex;gap:2px}
+.tabs-in>.tab{flex:1 1 auto;min-width:44px;padding-left:2px;padding-right:2px}
+#tabs .tab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(9px,2.9vw,12.5px);letter-spacing:-.01em}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:0;background:none;border-radius:12px;color:var(--muted);font-size:.78rem;font-weight:700;cursor:pointer;min-width:0}
 .tab svg{width:24px;height:24px}
 .tab[aria-current="page"]{color:var(--green);background:var(--surface-2)}
@@ -13208,7 +13210,7 @@ function h(tag,props,...kids){const el=document.createElement(tag);if(props)for(
  for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(nb&&typeof nbspFr==='function'?nbspFr(c):String(c)))}return el}
 const SVGNS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,...kids){const el=document.createElementNS(SVGNS,tag);for(const k in attrs||{})el.setAttribute(k,attrs[k]);kids.flat().forEach(c=>{if(c!=null)el.append(c.nodeType?c:document.createTextNode(String(c)))});return el}
-const ICONS={
+const ICONS={board:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 9h7M7 12h4"/><path d="M9 20l3-4 3 4"/>',
  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  medal:'<circle cx="12" cy="15" r="6"/><path d="M8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5"/>',
@@ -13363,7 +13365,7 @@ function autoListenOn(){const v=LS.get('cap6:autoListen');return v==null?['CE1',
 function stripHtml(s){const d=document.createElement('div');d.innerHTML=String(s==null?'':s).replace(/<(br|\/p|\/div|\/li|\/blockquote|\/h\d)\b[^>]*>/gi,' $&');d.querySelectorAll('figure,figcaption,svg').forEach(x=>x.remove());return d.textContent.replace(/\s+/g,' ').trim()}
 
 /* ----- Interface : en-tête et navigation ----- */
-const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['parent','Parent','lock']];
+const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['maitre','Enseignant','board'],['parent','Parent','lock']];
 function revCountNow(){try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
@@ -14476,7 +14478,7 @@ async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextE
 function viewParent(){const wrap=h('div',{class:'wrap'});
  if(!S.profil||!S.profil.pin)return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
- {const dw=dashboard(wrap);try{dw.append(affCard())}catch(e){}try{dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
+ {const dw=dashboard(wrap);try{dw.append(affCard())}catch(e){}try{if(0)dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
 function nbLettres(n){const U=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize'];
  const d99=x=>{if(x<17)return U[x];if(x<20)return 'dix-'+U[x-10];const t=Math.floor(x/10),u=x%10;if(t===7)return 'soixante'+(u===1?' et ':'-')+d99(10+u);if(t===9)return 'quatre-vingt-'+d99(10+u);if(t===8)return 'quatre-vingt'+(u?'-'+U[u]:'s');const T=['','','vingt','trente','quarante','cinquante','soixante'][t];return T+(u===1?' et un':u?'-'+U[u]:'')};
