@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v180';
+const CACHE_NAME = 'cap6-offline-v181';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -18,6 +18,42 @@ const CORE_ASSETS = [
 ];
 const OPTIONAL_HTML = ["./", "./index.html"];
 const IMAGE_ASSETS = [
+  "./audio/dict/F10_0.mp3",
+  "./audio/dict/F10_1.mp3",
+  "./audio/dict/F11_0.mp3",
+  "./audio/dict/F11_1.mp3",
+  "./audio/dict/F12_0.mp3",
+  "./audio/dict/F12_1.mp3",
+  "./audio/dict/F13_0.mp3",
+  "./audio/dict/F13_1.mp3",
+  "./audio/dict/F14_0.mp3",
+  "./audio/dict/F14_1.mp3",
+  "./audio/dict/F15_0.mp3",
+  "./audio/dict/F15_1.mp3",
+  "./audio/dict/F16_0.mp3",
+  "./audio/dict/F16_1.mp3",
+  "./audio/dict/F17_0.mp3",
+  "./audio/dict/F17_1.mp3",
+  "./audio/dict/F18_0.mp3",
+  "./audio/dict/F18_1.mp3",
+  "./audio/dict/F1_0.mp3",
+  "./audio/dict/F1_1.mp3",
+  "./audio/dict/F2_0.mp3",
+  "./audio/dict/F2_1.mp3",
+  "./audio/dict/F3_0.mp3",
+  "./audio/dict/F3_1.mp3",
+  "./audio/dict/F4_0.mp3",
+  "./audio/dict/F4_1.mp3",
+  "./audio/dict/F5_0.mp3",
+  "./audio/dict/F5_1.mp3",
+  "./audio/dict/F6_0.mp3",
+  "./audio/dict/F6_1.mp3",
+  "./audio/dict/F7_0.mp3",
+  "./audio/dict/F7_1.mp3",
+  "./audio/dict/F8_0.mp3",
+  "./audio/dict/F8_1.mp3",
+  "./audio/dict/F9_0.mp3",
+  "./audio/dict/F9_1.mp3",
   "./fonts/atkinson-400-latin-ext.woff2",
   "./fonts/atkinson-400-latin.woff2",
   "./fonts/atkinson-700-latin-ext.woff2",
