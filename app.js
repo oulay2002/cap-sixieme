@@ -2647,7 +2647,7 @@ function startSR(){const R=newRng();const due=srDue();const qs=[];for(const e of
  if(!qs.length){toast('Rien à revoir aujourd’hui : bravo !');return}launchQuiz('REVUE',qs)}
 function srCard(){let due=[],all=[];try{all=srState();due=all.filter(e=>e.box<3&&e.due<=today())}catch(e){return null}
  const mastered=all.filter(e=>e.box>=3).length,waiting=all.filter(e=>e.box<3&&e.due>today()).length;if(!all.length)return null;
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?due.length+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?Math.min(8,due.length)+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
   h('p',{class:'small muted'},'Chaque question ratée revient 1 jour, puis 3 jours, puis 7 jours plus tard. Réussie 3 fois de suite, elle est maîtrisée.'),
   h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} reviendr${waiting>1?'ont':'a'} dans les prochains jours`),
   due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),due.length>8?`Revoir 8 erreurs sur ${due.length}`:`Revoir mes erreurs (${due.length})`):null)}
@@ -3157,7 +3157,7 @@ function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h
 /* ===== Félicitations automatiques après une séance ===== */
 function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pick=a=>a[hashStr(today()+d.lecon+d.score)%a.length];
  if(d.lecon==='DEFI'&&d.score>=1)out.push(['🏆',pick([`Défi relevé, ${n} ! Tu as répondu à une question du niveau ${niveauLab()}.`,`Bravo ${n}, défi réussi ! 25 étoiles de plus dans ta cagnotte.`])]);
- if(['CEPEM','CEPEF','CEPEE','CEPEC','CEPEX'].includes(d.lecon)||d.lecon.startsWith('CEPEB_')){const note=Math.round(d.score/d.total*40)/2;const prev=S.entr.filter(e=>e.lecon===d.lecon&&e.ts!==d.ts).map(e=>Math.round(e.score/e.total*40)/2);
+ if(['CEPEM','CEPEF','CEPEE','CEPEC','CEPEX'].includes(d.lecon)||String(d.lecon||'').startsWith('CEPEB_')){const note=Math.round(d.score/d.total*40)/2;const prev=S.entr.filter(e=>e.lecon===d.lecon&&e.ts!==d.ts).map(e=>Math.round(e.score/e.total*40)/2);
   if(prev.length&&note>Math.max(...prev))out.push(['📈',`Nouveau record, ${n} : ${nf(note)}/20, ton meilleur résultat à cette épreuve !`]);else if(note>=16)out.push(['🌟',`${nf(note)}/20 : c’est le niveau d’une mention !`]);else if(note>=10)out.push(['✅',`${nf(note)}/20 : tu as la moyenne. Continue, tu y es presque !`])}
  if(r.mode==='jour'&&r.after){const c=r.after.cur;if([3,5,10,15,20,30,50,75,100].includes(c))out.push(['🔥',`${c} jours de suite, ${n} ! Ta régularité est ta plus grande force.`]);
   const prevJ=S.jours.filter(j=>j.fini&&j.date!==d.date).slice(-5);if(prevJ.length>=3){const avg=prevJ.reduce((a,j)=>a+j.score/j.total,0)/prevJ.length;if(p>avg+.1)out.push(['🚀',`Tu fais mieux que d’habitude aujourd’hui (${Math.round(p*100)} % contre ${Math.round(avg*100)} % en moyenne). Super progrès !`])}}
@@ -3785,7 +3785,7 @@ function boostAudioEl(aud,gainVal){
  });
  return aud;
 }
-function toggleMute(){const nxt=!isMuted();LS.set('cap6:mute',nxt?1:0);if(nxt){try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{stopDictAudio()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}renderTop();if(!nxt)playSfx('combo');toast(nxt?'Sons des jeux coupés':'Sons des jeux activés !')}
+function toggleMute(){const nxt=!isMuted();LS.set('cap6:mute',nxt?1:0);if(nxt){try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{if(S._recAud){S._recAud.pause();S._recAud.currentTime=0}}catch(e){}try{stopDictAudio()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}renderTop();if(!nxt)playSfx('combo');toast(nxt?'Sons des jeux coupés':'Sons des jeux activés !')}
 function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const old=document.getElementById('fxConfetti');if(old)old.remove();
  const cv=document.createElement('canvas');cv.id='fxConfetti';cv.width=window.innerWidth||800;cv.height=window.innerHeight||600;
@@ -4389,14 +4389,13 @@ function openVraiFaux(){
   playSfx('win');burstConfetti(75);floatPop('+15 ⭐ Vrai/Faux !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:Math.min(15,good),duree:['CE1','CE2'].includes(curClasse())?90:60,reponses:[],ts:Date.now()}).catch(()=>{});
   body.replaceChildren(
-   vfScene(isRec?'🏆 Nouveau record établi !':'⚡ Fin du chrono !'),
+   (sc=>{try{sc.lastChild&&sc.lastChild.remove()}catch(e){}return sc})(vfScene('⚡ Fin du chrono !')),
    h('div',{class:'zg-stage',style:'text-align:center;padding:22px'},
     h('h2',{style:'margin:0 0 6px'},isRec?'🏆 Nouveau record Vrai ou Faux !':'⚡ Partie terminée !'),
     h('p',{style:'font:900 2.1rem var(--f-display);color:var(--green);margin:6px 0'},`${score} pts`),
-    h('p',{class:'small muted'},`${good}/${tot} bonnes réponses · Meilleur combo : ×${Math.max(1,bestCombo)} · +15 ⭐ gagnées !`),
+    h('p',{class:'small muted'},`${good}/${tot} bonnes réponses${bestCombo>1?` · meilleure série : ×${bestCombo}`:''} · +15 ⭐ gagnées !`),
     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
-     h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'),
-     h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();render()}},'Fermer'))));
+     h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'))));
  };
  const next=()=>{if(idx>=deck.length){deck=R.shuffle(vfBank().slice());idx=0}locked=false;try{fb.replaceChildren()}catch(e){}qEl.textContent=deck[idx][0]};
  const answer=val=>{
@@ -4936,8 +4935,8 @@ function openMarcheZeze(){
       draw();
       tNext=setTimeout(()=>{sum=0;tray=[];order=mkOrder();fb='';locked=false;draw()},fbOk?1300:2350);
      }},order.mode==='change'?'✅ Rendre la monnaie':'✅ Payer ce montant'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(locked||!tray.length)return;sum-=tray.pop();playSfx('tap');draw()}},'↩️'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(locked)return;sum=0;tray=[];playSfx('tap');draw()}},'🗑️')),
+     h('button',{type:'button',class:'cl','aria-label':'Annuler la dernière pièce',title:'Annuler la dernière pièce',onclick:()=>{if(locked||!tray.length)return;sum-=tray.pop();playSfx('tap');draw()}},'↩️'),
+     h('button',{type:'button',class:'cl','aria-label':'Tout reprendre',title:'Tout reprendre',onclick:()=>{if(locked)return;sum=0;tray=[];playSfx('tap');draw()}},'🗑️')),
     zgFb(fbOk,fb)));
  };
  draw();
@@ -6881,9 +6880,9 @@ const CM1_LESSONS=[
    ['Quel est un SYNONYME du mot « courageux » ?',['brave','peureux','paresseux'],'Des synonymes ont un sens voisin et la même nature grammaticale.'],
    ['Quel est l’ANTONYME (contraire) du mot « augmenter » ?',['diminuer','grandir','ajouter'],'Diminuer est le contraire exact d’augmenter.'],
    ['Lequel de ces mots n’appartient PAS à la famille du mot « terre » ?',['terrible','terrain','enterrer'],'Terrain et enterrer viennent de « terre » ; « terrible » vient de « terreur ».'],
-   ['Dans « Koffi dévore son roman passionnant », le verbe « dévorer » est employé au :', ['sens figuré','sens propre','passé composé'],'On ne mange pas vraiment le livre : « dévorer » signifie ici lire très vite avec passion (sens figuré).'],
+   ['Dans « Koffi dévore son roman passionnant », le verbe « dévorer » est employé au :', ['sens figuré','sens propre','sens contraire (opposé)'],'On ne mange pas vraiment le livre : « dévorer » signifie ici lire très vite avec passion (sens figuré).'],
    ['Dans « Le lion dévore sa proie », le verbe « dévorer » est employé au :', ['sens propre','sens figuré','futur simple'],'Ici, « dévorer » garde son sens premier (manger avidement).'],
-   ['Quel est le préfixe qui forme le contraire de « possible » et « poli » ?',['im- (impossible, impoli)','in- (inpossible, inpoli)','mé- (mépossible, mépoli)'],'Le préfixe in- devient im- devant m, b et p : impossible, impoli.']
+   ['Quel est le préfixe qui forme le contraire de « possible » et « poli » ?',['im- (impossible, impoli)','in- (comme dans « incapable »)','mé- (comme dans « mécontent »)'],'Le préfixe in- devient im- devant m, b et p : impossible, impoli.']
   ]},
  {id:'CM1_S1',m:'sci',t:'CM1 · Les 5 classes de vertébrés & écosystèmes',
   cours:['Les vertébrés possèdent une colonne vertébrale et se répartissent en 5 classes : mammifères (poils, allaitent), oiseaux (plumes, ailes), poissons (écailles, branchies), reptiles (écailles soudées, rampent) et batraciens/amphibiens (peau nue humide).','Un écosystème (aquatique ou terrestre) réunit des êtres vivants et leur milieu (eau, sol, air) en interaction.','Protéger les écosystèmes, c’est éviter les feux de brousse, la déforestation et la pollution des eaux.'],
@@ -6931,11 +6930,11 @@ const CM1_LESSONS=[
    ['Combien d’années compte un siècle ?',['100 ans','10 ans','1 000 ans'],'1 décennie = 10 ans ; 1 siècle = 100 ans ; 1 millénaire = 1 000 ans.']
   ]},
  {id:'CM1_H2',m:'hg',t:'CM1 · Royaumes & chefferies de Côte d’Ivoire',
-  cours:['Royaume de Kong (Nord) : fondé au début du XVIIIe siècle par Sékou Ouattara, grand centre commercial et religieux ; son déclin survient en 1897 face à Samory Touré.','Royaume de Krinjabo (Sud-Est) : capitale du royaume du Sanwi (Agni), dirigé par un roi assisté de notables.','Chefferie chez les Tchaman (Ébrié) : fondée sur les classes d’âge (générations) qui exercent le pouvoir à tour de rôle après la fête de génération. Chez les Krou (Bété), la chefferie veille à la cohésion et à la justice du village.'],
+  cours:['Royaume de Kong (Nord) : fondé au début du XVIIIe siècle par Sékou Ouattara, grand centre commercial et religieux ; son déclin survient en 1897 face à Samory Touré.','Royaume de Krindjabo (Sud-Est) : capitale du royaume du Sanwi (Agni), dirigé par un roi assisté de notables.','Chefferie chez les Tchaman (Ébrié) : fondée sur les classes d’âge (générations) qui exercent le pouvoir à tour de rôle après la fête de génération. Chez les Krou (Bété), la chefferie veille à la cohésion et à la justice du village.'],
   q:[
    ['Qui a fondé le royaume de Kong au nord de la Côte d’Ivoire ?',['Sékou Ouattara','Abla Pokou','Samory Touré'],'Sékou Ouattara a fondé le puissant royaume de Kong au début du XVIIIe siècle.'],
    ['En quelle année le royaume de Kong a-t-il connu son déclin face à Samory Touré ?',['En 1897','En 1960','En 1750'],'Kong a été détruit en 1897 lors du conflit avec Samory Touré.'],
-   ['De quel grand royaume du Sud-Est ivoirien la ville de Krinjabo est-elle la capitale ?',['Le royaume du Sanwi','Le royaume de Kong','Le royaume de Bouna'],'Krinjabo est la capitale historique du royaume du Sanwi.'],
+   ['De quel grand royaume du Sud-Est ivoirien la ville de Krindjabo est-elle la capitale ?',['Le royaume du Sanwi','Le royaume de Kong','Le royaume de Bouna'],'Krindjabo est la capitale historique du royaume du Sanwi.'],
    ['Sur quelle organisation repose le pouvoir traditionnel chez les Tchaman (Ébrié) ?',['Les classes d’âge (générations)','La royauté (un roi et sa cour)','La chefferie de canton (un chef nommé)'],'Chez les Tchaman (Ébrié), chaque génération gouverne à son tour après la fête de génération.'],
    ['Quel est un rôle essentiel du chef traditionnel chez les Krou (Bété) ?',['Veiller à la paix et à l’entente au village','Commander l’armée d’un grand royaume centralisé','Choisir seul le roi de tout le pays krou'],'Le chef de village règle les litiges et préserve l’entente dans la communauté.']
   ]},
@@ -11664,7 +11663,7 @@ function ateliersHubCard(){const c=atMedalCount();const tot=c.or+c.argent+c.bron
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧰 Mes ateliers'),h('p',{class:'small muted'},`${atFor().length} ateliers pour comprendre en manipulant · 🥇 ${c.or} 🥈 ${c.argent} 🥉 ${c.bronze}`)),h('button',{class:'btn orange',onclick:openAteliers},'Ouvrir les ateliers')),
   sug?h('p',{class:'small',style:'margin-top:8px'},'💡 Idée du jour : ',h('button',{class:'btn ghost small',onclick:()=>sug[5]()},`${sug[2]} ${sug[3]}`)):h('p',{class:'small',style:'margin-top:8px'},tot===atFor().length?'Tu as essayé tous les ateliers ! Vise maintenant les médailles d’or.':''),
   d?h('p',{class:'small',style:'margin-top:4px'},h('b',null,`📒 ${d} mot${d>1?'s':''} à réviser dans ton carnet. `),h('button',{class:'btn ghost small',onclick:()=>openCarnet('review')},'Réviser')):null)}
-{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=atFor().filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card','data-k':'medailles'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${atFor().length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},atFor().map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:m?'':'opacity:.5'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
+{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=atFor().filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card','data-k':'medailles'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${atFor().length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},atFor().map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:(m?'':'color:var(--muted);')+'max-width:100%;white-space:normal;text-align:left'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
 
 /* ===== Rapport des ateliers dans l'espace parent ===== */
 function atelierReportCard(){const rows=atFor().map(a=>({a,st:atStats(a[1])}));const done=rows.filter(r=>r.st.n),redo=done.filter(r=>r.st.best<.7),never=rows.filter(r=>!r.st.n);
@@ -12170,9 +12169,10 @@ function rcProg(){const d=LS.get(RC_KEY());return d&&typeof d==='object'?d:{}}
 const RC_LEV=['Je lis','1 mot sur 4 caché','La moitié cachée','3 mots sur 4 cachés','Tout caché'];
 function rcHidden(pid,li,wi,lev,first){if(lev<=0)return false;if(lev>=4)return !first;if(first)return false;return (hashStr(pid+':'+li+':'+wi)%4)<lev}
 function recitationCard(){const p=rcProg();const sues=rcAll().filter(x=>(p[x.id]||0)>=4).length;return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'📜 Ma récitation'),h('p',{class:'small muted'},sues?`${sues} poésie${sues>1?'s':''} sue${sues>1?'s':''} par cœur. On en apprend une autre ?`:'Apprendre une poésie par cœur : on l’écoute, puis les mots s’effacent peu à peu.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openRecitation()}},'Apprendre')))}
-function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitation','Écoute la poésie, puis dis-la à voix haute. À chaque étape, des mots s’effacent : touche un trou si tu as oublié le mot.');const body=ov.querySelector('.gbody');ov._stop=()=>{try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
+function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitation','Écoute la poésie, puis dis-la à voix haute. À chaque étape, des mots s’effacent : touche un trou si tu as oublié le mot.');const body=ov.querySelector('.gbody');let recAud=null;ov._stop=()=>{try{if(recAud){recAud.pause();recAud.currentTime=0;recAud=null}}catch(e){}try{if(S._recAud){S._recAud.pause();S._recAud.currentTime=0;S._recAud=null}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
  body.insertAdjacentHTML('beforebegin',ATELIER_CSS('recitView')+'<style>#recitView .poem{background:var(--surface,#fff);border:2px solid var(--line,#ddd);border-radius:16px;padding:14px 16px;font-size:1.12rem;line-height:1.9;margin:8px 0}#recitView .poem .v{display:block}#recitView .hole{display:inline-block;min-width:2.2em;border:0;border-bottom:2px dashed var(--orange,#E8800F);background:var(--orange-soft,#FDEBD3);border-radius:6px 6px 0 0;padding:0 4px;margin:0 1px;font:inherit;color:transparent;cursor:pointer;line-height:1.3}#recitView .hole.shown{color:var(--ink,#111);background:var(--warn-soft,#FBF0CF)}#recitView .lv{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#recitView .lv button.cur{outline:3px solid var(--green,#0D7A4D)}#recitView .pl button{display:flex;justify-content:space-between;width:100%;text-align:left;margin:6px 0}#recitView textarea,#recitView input.t{width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd)}</style>');
- const speak=txt=>{try{if(!S.tts){const w=makeWebTTS();if(w)S.tts=w}if(!S.tts){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}say(txt,0.8)}catch(e){}};
+ const speakTts=txt=>{try{if(!S.tts){const w=makeWebTTS();if(w)S.tts=w}if(!S.tts){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}say(txt,0.82)}catch(e){}};
+ const speakPoem=(P0,btn)=>{if(btn&&btn.dataset.playing){ov._stop();btn.dataset.playing='';btn.textContent=btn.dataset.lbl;return}ov._stop();if(isMuted()){toast('Le son est coupé.');return}const builtIn=POEMES.some(x=>x.id===P0.id);if(builtIn){try{const a=new Audio(`./audio/recit/${P0.id}.mp3`);recAud=a;S._recAud=a;a.volume=1;a.playbackRate=0.96;if(btn){btn.dataset.playing='1';btn.textContent='⏹️ Stop'}a.onended=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}};a.onerror=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)};a.play().catch(()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)});return}catch(e){}}speakTts(P0.txt)};
  const list=()=>{ov._stop();const p=rcProg();body.replaceChildren(h('p',{class:'small muted'},'Choisis une poésie :'),h('div',{class:'pl'},...rcAll().map(x=>{const lv=p[x.id]||0;return h('button',{type:'button',class:'btn ghost',onclick:()=>learn(x)},h('span',null,h('b',null,x.t),h('br'),h('small',{class:'muted'},x.a)),h('span',{'aria-label':lv>=4?'Sue par cœur':`Étape ${lv} sur 4`},lv>=4?'🏅':'⭐'.repeat(lv)+'☆'.repeat(4-lv)))})),
   h('details',{style:'margin-top:12px'},h('summary',null,'➕ Ajouter la poésie de la classe (pour un parent ou le maître)'),addForm()))};
  const addForm=()=>{const ti=h('input',{class:'t',placeholder:'Titre de la poésie','aria-label':'Titre de la poésie',maxlength:80});const au=h('input',{class:'t',placeholder:'Auteur (facultatif)','aria-label':'Auteur',maxlength:60,style:'margin-top:6px'});const tx=h('textarea',{rows:8,placeholder:'Recopie la poésie ici, un vers par ligne.','aria-label':'Texte de la poésie',maxlength:3000,style:'margin-top:6px'});
@@ -12186,7 +12186,8 @@ function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitati
     if(lev>=4&&reveals===0){playSfx('win');body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.2rem'},`🏅 Bravo ! Tu sais « ${P0.t} » par cœur !`),h('p',null,'Récite-la à quelqu’un de ta famille ce soir : c’est la meilleure façon de ne pas l’oublier.'),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'go',onclick:list},'Autre poésie'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))}
     else if(reveals===0){playSfx('good');toast('Parfait, sans regarder ! On efface d’autres mots. ⭐');learn(P0,Math.min(4,lev+1))}
     else{playSfx('ok');toast(`Tu as regardé ${reveals} mot${reveals>1?'s':''} : recommence cette étape sans regarder !`);learn(P0,lev)}}},lev===0?'J’ai bien lu, on cache des mots':'Je l’ai récitée');
-  body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',{style:'margin:0'},P0.t),h('small',{class:'muted'},P0.a)),h('button',{class:'btn ghost small',onclick:()=>speak(P0.txt)},'🔊 Écouter')),lvBar,
+  const builtIn=POEMES.some(x=>x.id===P0.id);const ecoLbl=builtIn?'🎧 Écouter (Audio HD)':'🔊 Écouter';const ecoBtn=h('button',{type:'button',class:'btn ghost small',onclick:e=>speakPoem(P0,e.currentTarget)},ecoLbl);ecoBtn.dataset.lbl=ecoLbl;
+  body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',{style:'margin:0'},P0.t),h('small',{class:'muted'},P0.a)),ecoBtn),lvBar,
    h('p',{class:'small muted'},lev===0?'Lis la poésie deux ou trois fois à voix haute, en mettant le ton.':lev>=4?'Il ne reste que le premier mot de chaque vers : récite toute la poésie !':'Dis la poésie à voix haute. Si tu oublies un mot, touche le trou pour le voir.'),poem,
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},ok,h('button',{class:'cl',onclick:list},'Autre poésie')))};
  const P0=pid?rcAll().find(x=>x.id===pid):null;if(P0)learn(P0);else list()}
@@ -12637,7 +12638,7 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=String(s
 
 /* ----- Interface : en-tête et navigation ----- */
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['maitre','Enseignant','board'],['parent','Parent','lock']];
-function revCountNow(){try{return srDue().length}catch(e){return 0}}
+function revCountNow(){try{return Math.min(8,srDue().length)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
@@ -13257,12 +13258,26 @@ function startDaily(){const ds=today();const dr=LS.get('cap6:draft:'+ds);if(dr&&
 function startPractice(id){if(String(id||'').startsWith('CE1_'))return startPasserelle('CE1',null,id);if(String(id||'').startsWith('CE2_'))return startPasserelle('CE2',null,id);if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function isCepeQuiz(Q){return !!(Q&&!Q.preview&&/^(CEPE|ANNALE_)/.test(Q.lecon||''))}
 function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set('cap6:draft:'+S.quiz.date,S.quiz);else if(isCepeQuiz(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
-function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isCepeQuiz(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isCepeQuiz(Q)&&Q.res.length)toast('Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
+function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isCepeQuiz(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isCepeQuiz(Q)&&Q.res.length)toast('Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
+function zezeThenSay(clipId,afterText,rate){
+ if(isMuted())return;
+ try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
+ try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}
+ const a=new Audio(`./audio/zeze/${clipId}.mp3`);S._zAud=a;a.volume=1;
+ let done=false;
+ const next=()=>{if(done)return;done=true;if(afterText&&S.tts&&!isMuted())say(afterText,rate||0.9)};
+ a.onended=next;a.onerror=next;
+ a.play().catch(next);
+}
 function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,' ').replace(/<svg[\s\S]*?<\/svg>/gi,' ').replace(/<figure[\s\S]*?<\/figure>/gi,' ');
  const t=stripHtml(raw).replace(/\[\s*\?\s*\]/g,' quel nombre ').replace(/_{3,}/g,' … ');
- return Array.isArray(q.ch)&&q.ch.length?`${/[.?!:…]\s*$/.test(t)?t:t+'.'} Choix possibles : ${q.ch.map(c=>stripHtml(String(c))).join(' ; ')}.`:t}
+ if(Array.isArray(q.ch)&&q.ch.length){
+  const qPart=/[.?!:…]\s*$/.test(t)?t:t+'.';
+  return [qPart,'Choix possibles : '+q.ch.map(c=>stripHtml(String(c))).join(', ')+'.'];
+ }
+ return t}
 function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('div',{class:'wrap'});
  wrap.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
   h('span',{class:'row',style:'gap:8px;align-items:center'},
@@ -13273,13 +13288,23 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
  const card=h('section',{class:'card'});if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}
  const headRow=h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
   h('span',{class:'subj m-'+q.m,title:L?L.t:null,'aria-label':`${SUBJ[q.m]} : ${L?L.t:''}`},h('i'),`${SUBJ[q.m]} · ${L?shortLesson(L.t):''}`));
+ let voicePanel=null;
  if(S.tts){const alChk=h('input',{type:'checkbox',checked:autoListenOn()||null});
-  alChk.onchange=()=>{LS.set('cap6:autoListen',alChk.checked?1:0);if(alChk.checked)say(qSpeakText(q),0.92);else try{S.tts.stop().catch(()=>{})}catch(e){}};
+  alChk.onchange=()=>{LS.set('cap6:autoListen',alChk.checked?1:0);if(alChk.checked)say(qSpeakText(q),0.9);else try{S.tts.stop().catch(()=>{})}catch(e){}};
+  const frVs=(typeof S.tts.voices==='function')?S.tts.voices():[];
+  if(frVs.length>1){
+   voicePanel=h('div',{class:'row',style:'display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,.04));margin-top:4px'},
+    h('span',{class:'small muted'},'🗣️ Voix :'),
+    h('select',{style:'flex:1;min-width:140px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:.82rem','aria-label':'Choisir la voix de lecture',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix enregistrée !');say('Bonjour, on lit la question ensemble !',0.9)}},
+     frVs.map(v=>h('option',{value:v.name,selected:S.tts.getVoice()===v.name||null},v.name.replace(/Microsoft |Google /i,'')))),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},'🔊 Tester'));
+  }
   headRow.append(h('span',{class:'row',style:'gap:6px;align-items:center'},
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.92)},'🔊 Écouter'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},'🔊 Écouter'),
+   voicePanel?h('button',{type:'button',class:'btn ghost small',title:'Changer la voix de lecture','aria-label':'Changer la voix de lecture',onclick:()=>{voicePanel.style.display=voicePanel.style.display==='none'?'flex':'none'}},'⚙️'):null,
    !Q.examMode?h('label',{class:'small muted',style:'display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;padding:0 6px'},alChk,'Lire chaque question'):null));
-  if(!Q.examMode&&autoListenOn()&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.92),180)}}
- card.append(headRow,h('div',{class:'qtext',html:nbspFr(q.p)}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
+  if(!Q.examMode&&autoListenOn()&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.9),180)}}
+ card.append(headRow);if(voicePanel)card.append(voicePanel);card.append(h('div',{class:'qtext',html:nbspFr(q.p)}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
  const fb=h('div',{'aria-live':'polite'});let locked=Q.locked||false;
  function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(String(q.p).replace(/<details class="ltext">[\s\S]*?<\/details>/,'')).slice(0,170),u:([...String(q.p).matchAll(/<u>(.*?)<\/u>/gi)].map(m=>stripHtml(m[1])).filter(Boolean)[0])||undefined,ch:q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5?q.ch.map(x=>stripHtml(String(x)).slice(0,90)):undefined,r:String(Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
@@ -13293,10 +13318,10 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50);
-  try{if(S.tts&&autoListenOn())say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+stripHtml(String(q.e||'')),0.92)}catch(e){}}
+  try{if(S.tts&&autoListenOn()){if(ok>=1)zezeThenSay((Q.combo||0)>=3?'coach_streak':'coach_ok',stripHtml(String(q.e||'')),0.9);else say('Bonne réponse : '+stripHtml(String(q.at))+'. '+stripHtml(String(q.e||'')),0.9)}}catch(e){}}
  function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
-  const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.92)},'🔊'):null),h('p',null,ht)));fbShow(fb);
-  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())say('Pas encore ! Réessaie. '+stripHtml(String(ht)),0.92)}catch(e){}}
+  const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.9)},'🔊'):null),h('p',null,ht)));fbShow(fb);
+  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())zezeThenSay('coach_retry',stripHtml(String(ht)),0.9)}catch(e){}}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?((q.ch||[]).length<=3?0.25:0.5):1,c)}
     else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&(q.ch||[]).length>2)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
@@ -13335,7 +13360,7 @@ function hintFor(q){{const th=typeHint(q);if(th)return th}const L=LBY[q.l];if(!L
  if(sc<6)best='';/* v137 · critique F34 : un seul mot en commun ne suffit pas */
  if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot, puis élimine le choix qui ne va pas.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
-function nextQ(){const Q=S.quiz;try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
+function nextQ(){const Q=S.quiz;try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
 async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok,0),total=Q.qs.filter(q=>q.type!=='lecture').length,duree=Math.round((Date.now()-Q.start)/1000);
  const before=stats();let doc,col,id,newB=[],newStade=null;
  if(Q.mode==='jour'){col='jours';id=Q.date;doc={date:Q.date,fini:true,score,total,duree,heure:new Date().getHours(),reponses:Q.res,ts:Date.now()};
@@ -13422,7 +13447,7 @@ function webVoiceScore(v){let sc=0;const n=String(v.name||''),lg=String(v.lang||
  if(v.localService)sc+=4;
  try{if(navigator.onLine===false&&!v.localService)sc-=300}catch(e){}
  return sc}
-function cleanForTTS(t){return String(t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ').replace(/_{2,}/g,' ... ').replace(/\s*·\s*/g,', ').replace(/\s*→\s*/g,', ').replace(/(^|[^\d\/])(\d+)\s?\/\s?(\d+)(?![\d\/])/g,'$1$2 sur $3').replace(/\s*×\s*/g,' fois ').replace(/\s*÷\s*/g,' divisé par ').replace(/\s+/g,' ').trim()}
+function cleanForTTS(t){return String(t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ').replace(/_{2,}/g,' ... ').replace(/\s*·\s*/g,', ').replace(/\s*→\s*/g,', ').replace(/(^|[^\d\/])(\d+)\s?\/\s?(\d+)(?![\d\/])/g,'$1$2 sur $3').replace(/\s*×\s*/g,' fois ').replace(/\s*÷\s*/g,' divisé par ').replace(/\s*=\s*/g,' égale ').replace(/(\d)\s*\+\s*(\d)/g,'$1 plus $2').replace(/(\d)\s*[−-]\s*(\d)/g,'$1 moins $2').replace(/\s*<\s*/g,' inférieur à ').replace(/\s*>\s*/g,' supérieur à ').replace(/(\d)\s*%/g,'$1 pour cent').replace(/\bcm²\b/gi,'centimètres carrés').replace(/\bm²\b/gi,'mètres carrés').replace(/\bkm²\b/gi,'kilomètres carrés').replace(/\s+/g,' ').trim()}
 function dictAudioUrl(q){try{if(!q||!q.text)return'';for(const [lid,arr] of Object.entries(DICT)){const idx=arr.indexOf(q.text);if(idx>=0)return `./audio/dict/${lid}_${idx}.mp3`}}catch(e){}return''}
 function stopDictAudio(){try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S.tts)S.tts.stop().catch(()=>{})}catch(e){}}
 async function playDictAudio(url,rate,fallbackText){
@@ -13449,9 +13474,9 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
   setVoice(name){LS.set('cap6:voiceName',name||'');pick()},
   stop(){gen++;try{ss.cancel()}catch(e){}return Promise.resolve()},
   speak(what,opt){const my=++gen;try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{ss.cancel();ss.resume&&ss.resume()}catch(e){}const list=parts(what);const rate=(opt&&opt.rate)||0.88;
-   return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){const e=new Error('stopped');e.code='stopped';rej(e);return}if(i>=list.length){res();return}
+   return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){rej({code:'stopped'});return}if(i>=list.length){res();return}
      const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=(opt&&opt.pitch)||1;u.volume=1;
-     u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){const e=new Error('stopped');e.code='stopped';rej(e)}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
+     u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){rej({code:'stopped'})}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
 async function say(what,rate,pitch){if(!S.tts)return;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
 const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
@@ -14542,5 +14567,41 @@ miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6
 /* v192 · vacances : une vraie petite séance (6 questions, une par leçon) */
 {const _sdV=startDaily;startDaily=function(){const ds=today();const had=LS.get('cap6:draft:'+ds);_sdV.apply(this,arguments);try{const Q=S.quiz;if(!had&&Q&&Q.mode==='jour'&&isVacDay(ds)&&Q.qs.length>6){const pool=Q.qs.filter(q=>q.type!=='lecture');const byM={};pool.forEach(q=>{const m=q.m||'x';(byM[m]=byM[m]||[]).push(q)});const ms=Object.keys(byM),pick=[];for(let r=0;pick.length<6&&r<12;r++)for(const m of ms){const q=byM[m][r];if(q&&pick.length<6)pick.push(q)}pick.sort((x,y)=>Q.qs.indexOf(x)-Q.qs.indexOf(y));if(pick.length>=4){Q.qs=pick;Q.vac=1;render()}}}catch(e){}}}
 
-boot();
+/* v194 · critique 26 */
+/* jeux : cartes jouables au doigt, au clavier et au lecteur d'écran ; focus gardé ; résultat annoncé ; lettres au clavier */
+function gameA11y(ov){if(!ov||ov._a11y)return;ov._a11y=1;
+ const live=document.createElement('p');live.className='sr-only';live.setAttribute('aria-live','polite');ov.appendChild(live);
+ let kb=false,lastIdx=-1,lastAnn='';
+ const foc=()=>[...ov.querySelectorAll('button:not([disabled]),[data-a11y-pt],input:not([disabled]),a[href]')].filter(x=>x.getClientRects().length);
+ const prep=()=>{ov.querySelectorAll('svg').forEach(svg=>{const pts=svg.querySelectorAll('circle[data-c],circle[data-geo]');if(!pts.length)return;
+  if(svg.getAttribute('role')==='img')svg.setAttribute('role','group');svg.removeAttribute('aria-hidden');
+  const vb=svg.viewBox&&svg.viewBox.baseVal;let i=0;pts.forEach(c=>{i++;if(c.hasAttribute('data-a11y-pt'))return;c.setAttribute('data-a11y-pt','1');c.setAttribute('tabindex','0');c.setAttribute('role','button');
+   let pos='';try{const x=+c.getAttribute('cx'),y=+c.getAttribute('cy');if(vb&&vb.width){const fx=(x-vb.x)/vb.width,fy=(y-vb.y)/vb.height;const v=fy<.34?'nord':fy>.66?'sud':'',hz=fx<.34?'ouest':fx>.66?'est':'';pos=v&&hz?v+'-'+hz:(v||hz||'centre')}}catch(e){}
+   c.setAttribute('aria-label','Point '+i+(pos?', '+pos:''))})})};
+ ov.addEventListener('pointerdown',()=>{kb=false},true);
+ ov.addEventListener('keydown',e=>{kb=true;const t=e.target;
+  if((e.key==='Enter'||e.key===' ')&&t&&t.hasAttribute&&t.hasAttribute('data-a11y-pt')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}
+  if(/^[a-zA-Z]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))){const singles=[...ov.querySelectorAll('button:not([disabled])')].filter(b=>b.textContent.trim().length===1);
+   if(singles.length>=20){const b=singles.find(b=>b.textContent.trim().toUpperCase()===e.key.toUpperCase());if(b){e.preventDefault();b.click()}}}},true);
+ ov.addEventListener('focusin',e=>{const i=foc().indexOf(e.target);if(i>=0)lastIdx=i});
+ ov.addEventListener('click',e=>{if(e._capNear)return;const t=e.target;if(!t||!t.closest||t.closest('[data-c],[data-geo]'))return;const svg=t.closest('svg');if(!svg)return;
+  const pts=[...svg.querySelectorAll('circle[data-c],circle[data-geo]')];if(!pts.length)return;let best=null,bd=1e9;
+  pts.forEach(c=>{const r=c.getBoundingClientRect();const d=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);if(d<bd){bd=d;best=c}});
+  if(best&&bd<=24){e.stopPropagation();const ev=new MouseEvent('click',{bubbles:true,clientX:e.clientX,clientY:e.clientY});ev._capNear=1;best.dispatchEvent(ev)}},true);
+ const mo=new MutationObserver(muts=>{try{prep();
+  for(const m of muts)for(const n of m.addedNodes){if(n.nodeType!==1||n===live)continue;const el=n.matches('.end,.tip,.fb')?n:n.querySelector('.end,.tip,.fb');if(el){const t=el.textContent.trim().replace(/\s+/g,' ').slice(0,220);if(t&&t!==lastAnn){lastAnn=t;live.textContent=t}}}
+  const ae=document.activeElement;if(ov.isConnected&&(!ae||ae===document.body||!ov.contains(ae))){const f=foc().filter(x=>kb||x.tagName!=='INPUT');const tgt=f[Math.min(Math.max(lastIdx,0),f.length-1)];if(tgt&&document.getElementById(ov.id)===ov)tgt.focus({preventScroll:true})}}catch(e){}});
+ mo.observe(ov,{childList:true,subtree:true});prep()}
+{const _goA=gameOverlay;gameOverlay=function(){const ov=_goA.apply(this,arguments);try{gameA11y(ov)}catch(e){}return ov}}
+/* écran de résultat : un double appui sur « Voir mon résultat » ne le ferme plus ; « Question suivante » ne saute plus une question */
+{const _vrD=viewResult;viewResult=function(){const w=_vrD.apply(this,arguments);try{const r=S.result;if(r){r._shownAt=r._shownAt||Date.now();const left=650-(Date.now()-r._shownAt);if(left>0){const bs=[...w.querySelectorAll('button')].filter(b=>!b.disabled);bs.forEach(b=>b.disabled=true);setTimeout(()=>bs.forEach(b=>{b.disabled=false}),left)}}}catch(e){}return w}}
+{const _nqD=nextQ;nextQ=function(){const t=Date.now();if(S._nqT&&t-S._nqT<350)return;S._nqT=t;return _nqD.apply(this,arguments)}}
+/* Révisions : un seul bouton principal orange */
+{const _vtO=viewToday;viewToday=function(){const w=_vtO.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.todayTab==='revisions')[...w.querySelectorAll('.btn.orange')].slice(1).forEach(b=>{b.classList.remove('orange');b.classList.add('ghost')})}catch(e){}return w}}
+/* service worker : chercher une mise à jour quand l'app revient au premier plan (au plus toutes les 30 min) */
+try{let _swU=0;document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.swReg)return;const t=Date.now();if(t-_swU<30*60000)return;_swU=t;try{S.swReg.update()}catch(e){}})}catch(e){}
+/* cibles tactiles ≥ 44 px dans les jeux */
+try{document.head.appendChild(h('style',null,'.gameOv .bar .cl,.gameOv button.cl{min-height:44px}'))}catch(e){}
+
+boot();window.__capBooted=1;
 })();
