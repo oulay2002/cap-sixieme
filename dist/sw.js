@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v192';
+const CACHE_NAME = 'cap6-offline-v193';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -193,6 +193,11 @@ const IMAGE_ASSETS = [
   "./audio/zeze/hug_3_f.mp3",
   "./audio/zeze/hug_4_f.mp3",
   "./audio/zeze/hug_done.mp3",
+  "./audio/recit/baobab.mp3",
+  "./audio/recit/rentree.mp3",
+  "./audio/recit/lagune.mp3",
+  "./audio/recit/corbeau.mp3",
+  "./audio/recit/cigale.mp3",
   "./audio/dictee_jeu/CE1_0.mp3",
   "./audio/dictee_jeu/CE1_1.mp3",
   "./audio/dictee_jeu/CE1_2.mp3",

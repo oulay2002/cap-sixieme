@@ -75,6 +75,17 @@ function extractDicteeJeuClips() {
   return out;
 }
 
+function extractRecitClips() {
+  const html = fs.readFileSync(HTML_PATH, "utf8");
+  const m = html.match(/const POEMES=(\[[\s\S]*?\n\]);/);
+  if (!m) throw new Error("Bloc POEMES introuvable dans cap-sixieme.html");
+  const arr = Function("return " + m[1])();
+  return arr.map((p) => [
+    `audio/recit/${p.id}.mp3`,
+    `${p.t}.\n\n${p.txt}`,
+  ]);
+}
+
 // 2. Extraction automatique des 36 dictées depuis cap-sixieme.html
 function extractDictClips() {
   const html = fs.readFileSync(HTML_PATH, "utf8");
@@ -115,11 +126,13 @@ async function synthesize(text, voiceSettings) {
 async function main() {
   const dictClips = extractDictClips();
   const jeuClips = extractDicteeJeuClips();
+  const recitClips = extractRecitClips();
   let jobs = [];
   if (onlyArg === "zeze") jobs = ZEZE_CLIPS.map((c) => [...c, "zeze"]);
   else if (onlyArg === "dict") jobs = dictClips.map((c) => [...c, "dict"]);
   else if (onlyArg === "dictee_jeu") jobs = jeuClips.map((c) => [...c, "dict"]);
-  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"])];
+  else if (onlyArg === "recit") jobs = recitClips.map((c) => [...c, "recit"]);
+  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"]), ...recitClips.map((c) => [...c, "recit"])];
 
   const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
   const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);
@@ -146,7 +159,9 @@ async function main() {
     const settings =
       kind === "zeze"
         ? { stability: 0.48, similarity_boost: 0.82, style: 0.35, use_speaker_boost: true }
-        : { stability: 0.72, similarity_boost: 0.85, style: 0.12, use_speaker_boost: true };
+        : kind === "recit"
+          ? { stability: 0.58, similarity_boost: 0.84, style: 0.25, use_speaker_boost: true }
+          : { stability: 0.72, similarity_boost: 0.85, style: 0.12, use_speaker_boost: true };
 
     process.stdout.write(`[${ok + 1}/${todo.length}] ${rel} ... `);
     const buf = await synthesize(text, settings);
