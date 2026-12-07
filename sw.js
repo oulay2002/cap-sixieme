@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v177';
+const CACHE_NAME = 'cap6-offline-v178';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -34,6 +34,7 @@ const IMAGE_ASSETS = [
   "./croquis/fcfa/bill_2000.jpg",
   "./croquis/fcfa/bill_500.jpg",
   "./croquis/fcfa/bill_5000.jpg",
+  "./croquis/fcfa/coin_500.svg",
   "./croquis/fcfa/coin_100.jpg",
   "./croquis/fcfa/coin_200.jpg",
   "./croquis/fcfa/coin_25.jpg",
