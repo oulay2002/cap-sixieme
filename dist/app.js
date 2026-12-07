@@ -1194,7 +1194,7 @@ function mentalQ(R){const items=[];while(items.length<8){const it=G.CMT(R);if(!i
 function renderMental(Q,q,card){const done=Q.res.length>Q.i;if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}
  card.append(h('span',{class:'subj m-maths'},h('i'),'Calcul de tête'),h('p',{class:'qtext'},'8 calculs de tête. Prends le temps de bien calculer.'));
  const ans=Q['ma'+Q.i]=Q['ma'+Q.i]||[];
- if(done){const secs=Q['ms'+Q.i]||0;const good=q.items.filter((it,k)=>isRight(it,ans[k]||'')).length;
+ if(done&&Q.examMode){card.append(h('div',{class:'fb hint'},h('strong',null,'Tes 8 calculs sont enregistrés.'),h('p',null,'La correction sera sur ta copie, à la fin de l’épreuve.')),h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));return}if(done){const secs=Q['ms'+Q.i]||0;const good=q.items.filter((it,k)=>isRight(it,ans[k]||'')).length;
   card.append(h('div',{class:'fb '+(good===8?'good':good>=6?'hint':'bad')},h('strong',null,`${good} / 8 calculs justes`),h('p',null,good===8?'Parfait : tu calcules très bien de tête !':'Regarde tes erreurs : la méthode est indiquée.')),
    h('div',{class:'list'},q.items.map((it,k)=>{const ok=isRight(it,ans[k]||'');return h('div',{class:'li small'},h('div',{class:'row'},h('span',null,it.p.replace('= ?','= '+it.at).replace('?',it.at)),h('span',{class:'pill '+(ok?'good':'bad')},ok?'juste':'ta réponse : '+(ans[k]||'—'))),ok?null:h('span',{class:'muted'},it.h))})),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));return}
@@ -2672,7 +2672,7 @@ function startCepeBlancComplet(){const qs=cbQs('CEPEB_FULL',newRng());if(!qs.len
 function cbFmt(ms){const t=Math.max(0,Math.round(ms/1000));return `${Math.floor(t/60)} min ${String(t%60).padStart(2,'0')} s`}
 {const _vqp=viewQuiz;viewQuiz=function(){const w=_vqp();try{if(S.quiz&&S.quiz.preview)w.prepend(h('div',{class:'fb hint',style:'margin:8px 0'},h('strong',null,'👩‍🏫 Aperçu enseignant : rien n’est enregistré.')))}catch(e){}return w}}
 {const _vqz=viewQuiz;viewQuiz=function(){const w=_vqz();try{const Q=S.quiz;if(Q&&Q.deadline){const pill=h('div',{class:'fb hint',style:'margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('b',null,(Q.examMode?'📝 Mode examen · ':/^CEPEB|^CB/.test(Q.lecon||'')?'⏱️ CEPE blanc · ':'⏱️ Entraînement chronométré · ')+(Q.cbTitle||'')),h('span',{id:'cbClock',class:'pill info num'},'Temps restant : '+cbFmt(Q.deadline-Date.now())));w.insertBefore(pill,w.children[1]||null);
- if(S.cbTick)clearInterval(S.cbTick);S.cbTick=setInterval(()=>{const Q2=S.quiz;if(!Q2||!Q2.deadline){clearInterval(S.cbTick);S.cbTick=null;return}const left=Q2.deadline-Date.now();const c=document.getElementById('cbClock');if(c)c.textContent='Temps restant : '+cbFmt(left);
+ if(S.cbTick)clearInterval(S.cbTick);S.cbTick=setInterval(()=>{const Q2=S.quiz;if(!Q2||!Q2.deadline){clearInterval(S.cbTick);S.cbTick=null;return}const left=Q2.deadline-Date.now();{const mL=Math.ceil(left/60000);[10,5,1].forEach(m=>{if(left>0&&mL===m&&!Q2['warn'+m]){Q2['warn'+m]=1;try{toast(m===1?'Plus qu’une minute ! Relis et termine.':'Plus que '+m+' minutes.');playSfx('tap')}catch(e){}}});const c0=document.getElementById('cbClock');if(c0&&left<=5*60000)c0.style.color='var(--bad-ink)'}const c=document.getElementById('cbClock');if(c)c.textContent='Temps restant : '+cbFmt(left);
   if(left<=0){clearInterval(S.cbTick);S.cbTick=null;Q2.deadline=null;toast('Temps écoulé ! L’épreuve est terminée.');finishQuiz()}},1000)}}catch(e){}return w}}
 function bulletinStats(){const rows=CB.map(c=>{const l=S.entr.filter(e=>e.lecon===c.id).sort((a,b)=>(b.ts||0)-(a.ts||0));const last=l[0]||null;
   const note=last?cepeNote(last):null;const best=l.length?Math.max(...l.map(cepeNote)):null;const pts=note!=null?Math.round(note*2.125*10)/10:null;
@@ -3061,7 +3061,7 @@ function recoParentCard(){const doc=recoDoc();const nom=h('input',{id:'rNom',pla
 {const _db3=dashboard;dashboard=function(wrap){const w=_db3(wrap);try{w.insertBefore(recoParentCard(),w.children[3]||null)}catch(e){}return w}}
 {const _vb=viewBadges;viewBadges=function(){const w=_vb();try{w.insertBefore(bgTag(recoChildCard(),'reco'),w.children[1]||null)}catch(e){}return w}}
 /* ===== Lecture à voix haute des questions ===== */
-function speakText(q){let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<details[\s\S]*?<\/details>/g,' ').replace(/<figure[\s\S]*?<\/figure>/g,' ');
+function speakText(q){{const r=qSpeakText(q);return Array.isArray(r)?r.join(' '):r}let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<details[\s\S]*?<\/details>/g,' ').replace(/<figure[\s\S]*?<\/figure>/g,' ');
  let t=stripHtml(p).replace(/___/g,' blanc ').replace(/\s+/g,' ').trim();
  if(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length)t+=' Les réponses possibles sont : '+q.ch.map(c=>stripHtml(String(c))).join(' ; ')+'.';return t}
 {const _vqs=viewQuiz;viewQuiz=function(){const w=_vqs();try{const Q=S.quiz,q=Q&&Q.qs[Q.i];if(q&&S.tts){
@@ -3149,7 +3149,7 @@ async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const
 function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
  const confirmBox=h('div',{style:'margin-top:8px'});
  file.onchange=async()=>{const f=file.files&&file.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!obj||obj.app!=='cap-sixieme')throw new Error('x');pending=obj;
-   confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séance${(obj.jours||[]).length>1?'s':''}, ${(obj.entrainements||[]).length} entraînement${(obj.entrainements||[]).length>1?'s':''}${obj.profil&&obj.profil.prenom?` — profil de ${obj.profil.prenom}${obj.profil.classe?' ('+obj.profil.classe+')':''}`:''}. Ces progrès seront ajoutés sur ce téléphone ; ce qui s’y trouve déjà est conservé.`),
+   confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séance${(obj.jours||[]).length>1?'s':''}, ${(obj.entrainements||[]).length} entraînement${(obj.entrainements||[]).length>1?'s':''}${obj.profil&&obj.profil.prenom?` — profil de ${obj.profil.prenom}${obj.profil.classe?' ('+obj.profil.classe+')':''}`:''}. Ces progrès seront ajoutés sur ce téléphone. Attention : le prénom, la classe, l’avatar et le code parent de la sauvegarde remplaceront ceux de ce téléphone.`),
     h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{confirmBox.replaceChildren();await backupRestore(pending,msg)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>{pending=null;confirmBox.replaceChildren()}},'Annuler'))))}
   catch(e){msg.textContent='Ce fichier n’est pas une sauvegarde Cap Sixième.'}file.value=''};
  return h('section',{class:'card'},h('h3',null,ro?'Vous avez déjà une sauvegarde ?':'Sauvegarde des données'),h('p',{class:'small muted'},ro?'Si votre enfant utilisait Cap Sixième sur un autre appareil ou à une autre adresse, choisissez ici le fichier de sauvegarde (.json) : sa progression, ses notes, son avatar et votre code parent seront repris.':'Téléchargez tout l’historique (séances, notes, erreurs, rédactions, messages, récompenses, avatar, records) dans un fichier, pour le garder en sécurité ou le restaurer sur un autre appareil ou une autre adresse.'),
@@ -3698,7 +3698,7 @@ function gameInertSync(){const on=!!document.querySelector('.gameOv');['view','t
 try{new MutationObserver(()=>gameInertSync()).observe(document.body,{childList:true})}catch(e){}
 function gameRecord(key,val,better){let best=null;try{best=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}const rec=best==null||better(val,best);if(rec)try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}return{rec,best}}
 function gsReps(ok,total,l,m){const n=Math.max(0,Math.floor(+total||0)),k=Math.max(0,Math.min(n,Math.floor(+ok||0)));return Array.from({length:n},(_,i)=>({l,m,ok:i<k?1:0,q:'',r:'',c:''}))}
-async function gameSave(lecon,reps,secs,xpPer){if(!Array.isArray(reps))reps=[];const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-'+lecon.toLowerCase()+'-'+Date.now().toString(36),{date:today(),lecon,score,total:reps.length,duree:secs,xp:score*xpPer,reponses:reps,ts:Date.now()})}catch(e){}}
+async function gameSave(lecon,reps,secs,xpPer){if(!Array.isArray(reps))reps=[];const score=reps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-'+lecon.toLowerCase()+'-'+Date.now().toString(36),{date:today(),lecon,game:1,score,total:reps.length,duree:secs,xp:score*xpPer,reponses:reps,ts:Date.now()})}catch(e){}}
 
 function openGameVilles(){const R=newRng();const names=R.shuffle(Object.keys(CITY)).slice(0,8);const ov=gameOverlay('villesView','🗺️ Jeu des villes — Côte d’Ivoire','Une ville s’affiche : touche le bon point sur la carte, le plus vite possible.');
  const body=ov.querySelector('.gbody');let k=0,errs=0,errTarget={};const t0=Date.now();
@@ -8187,7 +8187,7 @@ function classeNiveauCard(){
    h('button',{type:'button',class:'btn small '+(cur===x.id?'orange':'ghost'),'aria-pressed':cur===x.id?'true':'false',onclick:async()=>{
     if(cur===x.id)return;if(!confirm('Passer en '+x.id+' ? Les leçons, exercices et révisions de '+prenom()+' suivront le programme de '+x.id+'. Sa progression est conservée.'))return;
     const np=Object.assign({},S.profil||{prenom:prenom()},{classe:x.id});S.profil=np;
-    try{LS.del('cap6:draft:'+today())}catch(e){}
+    try{LS.del(kidKey('cap6:draft:'+today()))}catch(e){}
     if(x.id!=='CM2'&&x.id!=='6e'&&S.todayTab==='cepe')S.todayTab='jour';
     render();
     try{await Store.put('config','profil',np)}catch(e){}
@@ -8867,8 +8867,8 @@ function openBase10Lab(){
   const check=()=>{
    if(!inp.value.trim()){toast('Écris un nombre.');return}
    done++;
-   if(Number(inp.value.trim())===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',[{ok:1}],10,4)}catch(e){}toast(`✅ Exact ! ${nf(target)}`);target=mkTarget();draw()}
-   else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ Compte bien : ${tm} cube(s), ${tc} plaque(s), ${td} barre(s), ${tu} unité(s) = ${nf(target)}.`}
+   if(Number(inp.value.trim())===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',[{ok:fb.dataset.shown?0:1}],10,4)}catch(e){}toast(`✅ Exact ! ${nf(target)}`);target=mkTarget();draw()}
+   else{playSfx('bad');fb.dataset.shown='1';fb.style.color='#B91C1C';fb.textContent=`❌ Compte bien : ${tm} cube(s), ${tc} plaque(s), ${td} barre(s), ${tu} unité(s) = ${nf(target)}.`}
   };
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
   body.replaceChildren(scene,tabs,
@@ -12856,7 +12856,7 @@ const ALBUM=[
  {f:'Culture',e:'🎧',n:'Le zouglou',t:'Musique née à Abidjan dans les années 1990, qui raconte la vie des jeunes.'},
  {f:'Culture',e:'🎉',n:'L’Abissa',t:'Grande fête traditionnelle du peuple N’zima, à Grand-Bassam.'},
  {f:'Culture',e:'🥁',n:'Le tambour parleur',t:'L’attoungblan transmettait des messages d’un village à l’autre.'}];
-const ALBUM_FAM={Héros:'#C2410C',Animaux:'#15803D',Merveilles:'#1D4ED8',Culture:'#7E22CE'};
+const ALBUM_FAM={Héros:'var(--fam-h)',Animaux:'var(--fam-a)',Merveilles:'var(--fam-m)',Culture:'var(--fam-c)'};
 function albumOrder(){const R=makeRng(hashStr('album|'+((S.profil&&S.profil.prenom)||'cap6')+'|'+(KID||'')));return R.shuffle(ALBUM.map((_,i)=>i))}
 function albumCount(sessions,entr){const ex=(entr||[]).filter(e=>/^(SUJET|CEPE|ANNALE_)/.test(e.lecon||'')&&e.total&&e.score/e.total>=0.7).length;return Math.min(ALBUM.length,(sessions||0)+ex)}
 const albumSeenKey=()=>'cap6:albumVu'+(KID?'-'+KID:'');
@@ -13128,12 +13128,12 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
+    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
- if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get('cap6:draft:'+ds)){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},'🎓 Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
+ if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},'🎓 Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const TABS=[
@@ -13186,7 +13186,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
   addSafe(miniCepeCard);if(curClasse()!=='6e')addSafe(goalCard);
-  wrap.append(foldBox('cepeBlancs','📝 Examens blancs et annales',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Sujets complets en 1 heure, comme le jour de l’examen'),[cbCard,annalesCard]));
+  wrap.append(foldBox('cepeBlancs','📝 Examens blancs et annales',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Sujets complets chronométrés, comme le jour de l’examen'),[cbCard,annalesCard]));
   wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
   if(curClasse()!=='6e')wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
  }else if(tab==='aventure'){
@@ -13255,11 +13255,11 @@ function practiceCard(){
   h('div',{class:'row'},h('button',{class:'btn',onclick:()=>startPractice(sel.value)},'Lancer l’entraînement'),h('button',{class:'btn ghost',onclick:startErrors},'Mes erreurs')),
   h('div',{class:'pgrid'},...gridChildren));
 }
-function startDaily(){const ds=today();const dr=LS.get('cap6:draft:'+ds);if(dr&&dr.qs){S.quiz=dr}else{const {qs}=buildDaily(ds);S.quiz={mode:'jour',date:ds,qs,i:0,tries:0,res:[],start:Date.now(),elim:[]}}render()}
+function startDaily(){const ds=today();const dr=LS.get(kidKey('cap6:draft:'+ds));if(dr&&dr.qs){S.quiz=dr}else{const {qs}=buildDaily(ds);S.quiz={mode:'jour',date:ds,qs,i:0,tries:0,res:[],start:Date.now(),elim:[]}}render()}
 function startPractice(id){if(String(id||'').startsWith('CE1_'))return startPasserelle('CE1',null,id);if(String(id||'').startsWith('CE2_'))return startPasserelle('CE2',null,id);if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function isCepeQuiz(Q){return !!(Q&&!Q.preview&&/^(CEPE|ANNALE_)/.test(Q.lecon||''))}
-function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set('cap6:draft:'+S.quiz.date,S.quiz);else if(isCepeQuiz(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
-function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isCepeQuiz(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isCepeQuiz(Q)&&Q.res.length)toast('Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
+function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'+S.quiz.date),S.quiz);else if(isCepeQuiz(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
+function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isCepeQuiz(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isCepeQuiz(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
 function zezeThenSay(clipId,afterText,rate){
@@ -13276,7 +13276,7 @@ function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/det
  const t=stripHtml(raw).replace(/\[\s*\?\s*\]/g,' quel nombre ').replace(/_{3,}/g,' … ');
  if(Array.isArray(q.ch)&&q.ch.length){
   const qPart=/[.?!:…]\s*$/.test(t)?t:t+'.';
-  return [qPart,'Choix possibles : '+q.ch.map(c=>stripHtml(String(c))).join(', ')+'.'];
+  {const ORD=['Premier','Deuxième','Troisième','Quatrième','Cinquième','Sixième'];return [qPart,'Les choix. '+q.ch.map((c,k)=>(ORD[k]||'Choix '+(k+1))+' choix : '+stripHtml(String(c)).replace(/[.!?;\s]+$/,'')+'.').join(' ')]}
  }
  return t}
 function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('div',{class:'wrap'});
@@ -13362,7 +13362,7 @@ function hintFor(q){{const th=typeHint(q);if(th)return th}const L=LBY[q.l];if(!L
  if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot, puis élimine le choix qui ne va pas.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
 function nextQ(){const Q=S.quiz;try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
-async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok,0),total=Q.qs.filter(q=>q.type!=='lecture').length,duree=Math.round((Date.now()-Q.start)/1000);
+async function finishQuiz(){const Q=S.quiz;const _cw=isCepeQuiz(Q),_W=r=>_cw?(r.mental?2:r.pb?5:1):1,_WQ=q=>_cw?(q.type==='mental'?2:q.type==='probleme'?5:1):1;S._lastNQ=Q.qs.filter(q=>q.type!=='lecture').length;const score=Math.round(Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok*_W(r),0)*100)/100,total=Q.qs.filter(q=>q.type!=='lecture').reduce((s,q)=>s+_WQ(q),0),duree=Math.round((Date.now()-Q.start)/1000);
  const before=stats();let doc,col,id,newB=[],newStade=null;
  if(Q.mode==='jour'){col='jours';id=Q.date;doc={date:Q.date,fini:true,score,total,duree,heure:new Date().getHours(),reponses:Q.res,ts:Date.now()};
   const sim=S.jours.filter(j=>j.id!==id).concat([Object.assign({id},doc,{xp:0})]);const a0=stats(sim);
@@ -13372,7 +13372,7 @@ async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).red
  else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:Math.round(score*(Q.lecon==='DEFI'?25:5)),reponses:Q.res,ts:Date.now()};
   const after=stats(S.jours,S.entr.concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));S.result={doc,after,newB,mode:'entr'}}
  S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.preview?null:(Q.devoir||null);S.result.preview=!!Q.preview;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
-async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del('cap6:draft:'+r.doc.date);if(/^(CEPE|ANNALE_)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
+async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del(kidKey('cap6:draft:'+r.doc.date));if(/^(CEPE|ANNALE_)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(p*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:p>=.8?'var(--good)':'var(--orange)','stroke-width':14,'stroke-linecap':'round','stroke-dasharray':`${C*p} ${C}`,transform:'rotate(-90 75 75)'}),
@@ -13462,14 +13462,18 @@ function cleanForTTS(t){
  let s=String(t||'')
   .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ')
   .replace(/[\u00A0\u202F]/g,' ')
+  .replace(/\[\s*\?\s*\]/g,' quel nombre ')
   .replace(/_{2,}/g,' , ... , ')
+  .replace(/(\b[Ee]n\s+)?\b(1\d{3}|20\d{2})[-–](1\d{3}|20\d{2})\b/g,(_,en,a,b)=>en?(en[0]==='E'?'Entre ':'entre ')+a+' et '+b:'de '+a+' à '+b)
+  .replace(/\b(pages?\s+\d+)\s*[-–]\s*(\d+)/gi,'$1 à $2')
+  .replace(/\bIer\s+siècle/g,'premier siècle')
   .replace(/\s*·\s*/g,', ')
   .replace(/\s*→\s*/g,', ')
   .replace(/\bn°\s*(\d+)/gi,'numéro $1')
   .replace(/\bex\.\s*:/gi,'par exemple :')
   .replace(/\b(X{0,2}(?:IX|IV|V?I{0,3}))e\s+siècle/g,(_,r)=>{const n=romanToInt(r);return n?n+'e siècle':_});
  /* Regrouper les milliers (ex : 2 340 -> 2340) pour que la voix dise "deux mille trois cent quarante" */
- s=s.replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2').replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2');
+ s=s.replace(/(\d) (?=\d{3}(?: \d{3})*(?!\d))/g,'$1');
  /* Vitesses & monnaies avant les fractions/unités simples */
  s=s
   .replace(/(\d+(?:,\d+)?)\s*km\/h\b/gi,(_,n)=>u(n,'kilomètre par heure','kilomètres par heure'))
@@ -13493,7 +13497,7 @@ function cleanForTTS(t){
  s=s
   .replace(/\bkm²/gi,'kilomètres carrés').replace(/\bhm²/gi,'hectomètres carrés').replace(/\bdam²/gi,'décamètres carrés')
   .replace(/\bdm²/gi,'décimètres carrés').replace(/\bcm²/gi,'centimètres carrés').replace(/\bmm²/gi,'millimètres carrés')
-  .replace(/\bm²/gi,'mètres carrés')
+  .replace(/(\d)\s*m²/g,'$1 mètres carrés').replace(/\bm²/gi,'mètres carrés')
   .replace(/\bdm³/gi,'décimètres cubes').replace(/\bcm³/gi,'centimètres cubes').replace(/\bm³/gi,'mètres cubes')
   .replace(/(\d+(?:,\d+)?)\s*ha\b/g,(_,n)=>u(n,'hectare','hectares'));
  /* Longueurs, masses, capacités */
@@ -13521,7 +13525,7 @@ function cleanForTTS(t){
   .replace(/(\d+(?:,\d+)?)\s*mL\b/g,(_,n)=>u(n,'millilitre','millilitres'))
   .replace(/(\d+(?:,\d+)?)\s*L(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'litre','litres'))
   /* Unités après un blanc (ex : "= ___ cL", "= ___ g", "= ___ F") ou "en cm / en kg" */
-  .replace(/(,\s*\.\.\.\s*,\s*)(km\/h|m\/s|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|q|t|hL|daL|dL|cL|mL|L|ha|min|h|s|F)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',m:'mètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',g:'grammes',q:'quintaux',t:'tonnes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',L:'litres',ha:'hectares',min:'minutes',h:'heures',s:'secondes',F:'francs' }[un]||un))
+  .replace(/((?:,\s*)?(?:\.\.\.|…|\?|\bblanc\b|quel nombre)\s*,?\s*)(km\/h|m\/s|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|q|t|hL|daL|dL|cL|mL|L|ha|min|h|s|F)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',m:'mètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',g:'grammes',q:'quintaux',t:'tonnes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',L:'litres',ha:'hectares',min:'minutes',h:'heures',s:'secondes',F:'francs' }[un]||un))
   .replace(/\b(en\s+)(km\/h|m\/s|km|hm|dam|dm|cm|mm|kg|hg|dag|dg|cg|mg|hL|daL|dL|cL|mL|ha|min)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',ha:'hectares',min:'minutes' }[un]||un));
  /* Températures, angles, pourcentages & symboles mathématiques */
  s=s
@@ -14256,7 +14260,7 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
 }catch(e){}return w}}
 /* v160 · critique 11 F2 : reprendre un mini-CEPE gardé */
 {const _vtC=viewToday;viewToday=function(){const w=_vtC();try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const d=LS.get(kidKey('cap6:draft:cepe'));if(d&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length){
- const card=h('section',{class:'card',style:'border:2px solid var(--orange)'},h('h3',null,'📝 Ton épreuve t’attend'),h('p',null,`Tu t’es ${curGenre()==='F'?'arrêtée':'arrêté'} à la question ${Math.min(d.qs.length,(d.i||0)+1)} sur ${d.qs.length}. Tes réponses sont gardées.`),
+ const card=h('section',{class:'card',style:'border:2px solid var(--orange)'},h('h3',null,'📝 Ton épreuve t’attend'),h('p',null,`Tu t’es ${curGenre()==='F'?'arrêtée':'arrêté'} à la question ${Math.min(d.qs.length,(d.i||0)+1)} sur ${d.qs.length}. Tes réponses sont gardées.${d.deadline?(d.deadline>Date.now()?` Le chrono continue : il reste ${Math.max(1,Math.round((d.deadline-Date.now())/60000))} min.`:' Le temps est écoulé : en reprenant, tu verras ta note avec les réponses déjà données.'):''}`),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.quiz=d;S.route='aujourdhui';render();window.scrollTo(0,0)}},'Reprendre mon épreuve'),h('button',{class:'btn ghost',onclick:()=>{if(confirm('Abandonner cette épreuve ? Tes réponses seront perdues.')){LS.del(kidKey('cap6:draft:cepe'));render()}}},'Abandonner')));
  const hero=w.querySelector('.hero');if(hero)hero.after(card);else w.prepend(card)}}}catch(e){}return w}}
 /* v161 · critique 12 : focus de la question, boutons 🔊 nommés, stockage */
@@ -14387,8 +14391,8 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 // F1 · jamais de « null » affiché : les enfants vides sont ignorés
 {for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}}}}
 // F3 · étoiles des jeux plafonnées à 60 par jour
-{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1};const CAP=60;
- const _sp=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&GAME_L[doc.lecon]&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&GAME_L[e.lecon]&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
+{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
+ const _sp=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&(GAME_L[doc.lecon]||doc.game)&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GAME_L[e.lecon]||e.game)&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
 // F4 + F10 · alertes parent : demandes de récompense et réussite faible
 {const _pa=parentAlerts;parentAlerts=function(){const out=_pa.apply(this,arguments);const add=[];
  try{recoDoc().demandes.filter(x=>x.statut==='demande').slice(0,2).forEach(x=>add.push(['🎁',`${prenom()} demande « ${x.nom} » (${x.cout} ⭐).`,'Répondez à sa demande dans la carte Récompenses, plus bas sur cette page.']))}catch(e){}
@@ -14537,13 +14541,12 @@ LBY.CALC={id:'CALC',m:'maths',th:'Nombres et opérations',t:'Le calcul écrit',w
   const segs=[];(L&&Array.isArray(L.cours)?L.cours:[]).forEach(c=>String(c).split(/(?<=[.!?])\s+|\s+;\s+|\s+·\s+/).forEach(p=>{p=stripHtml(p).trim().replace(/^(Attention|Remarque|Astuce|Rappel|Retiens|À retenir)\s*:\s*/i,'');const n=p.split(/\s+/).length;if(p.length>20&&n<=lim+4&&!/^[)\]]/.test(p)&&(p.match(/\(/g)||[]).length===(p.match(/\)/g)||[]).length)segs.push(p)}));
   let best='',sc=0;segs.forEach(p=>{if(leaks(p))return;const hits=new Set(content(p).map(stem).filter(x=>qSt.has(x))).size;if(hits>sc){sc=hits;best=p}});
   if(best&&sc>=2)return 'Petit rappel : '+best.replace(/[;,:]\s*$/,'').replace(/([^.!?…])$/,'$1.');
-  const raw=stripHtml(String(q.p||''));
+  const raw=stripHtml(String(q.p||''));const lowq=raw.toLowerCase();
+  {const ph=patHint(raw,lowq);if(ph)return ph}
+  if(best&&sc>=1)return 'Petit rappel : '+best.replace(/[;,:]\s*$/,'').replace(/([^.!?…])$/,'$1.');
   const caps=(raw.match(/\b[A-ZÀ-Ý]{3,}(?:\s+[A-ZÀ-Ý]{2,})*\b/g)||[]).filter(w=>!/^(CE1|CE2|CM1|CM2|CEPE|EDHC|FCFA|ONU|UNICEF)$/.test(w));
   if(caps.length)return `Attention au mot « ${caps[0]} » dans la question : relis-la doucement, puis regarde chaque réponse.`;
-  const quo=(raw.match(/«\s*([^»]{2,40}?)\s*»/)||[])[1];
-  if(quo&&!leaks(quo))return `Relis bien « ${quo} », mot par mot. Quelle réponse va avec ?`;
-  const kws=content(raw).filter(w=>!ansSt.has(stem(w))).sort((a,b)=>b.length-a.length);
-  if(kws[0])return `Le mot important de la question est « ${kws[0]} ». Cherche la réponse qui parle vraiment de ça.`;
+  if(Array.isArray(q.ch)&&q.ch.length>=3){const good=norm(stripHtml(String(q.a!=null?q.a:q.at)));const bad=q.ch.map(c=>stripHtml(String(c))).filter(c=>norm(c)!==good);if(bad.length){const pick=bad.slice().sort((a,b)=>b.length-a.length)[0];return `Un indice : ce n’est pas « ${pick} ». Regarde bien les autres réponses.`}}
   return 'Relis la question mot à mot, puis élimine le choix qui ne va pas.'}}
 /* v184 · CM2 : pas les mêmes questions deux jours de suite */
 {const _bd=buildDaily;buildDaily=function(ds){const out=_bd.apply(this,arguments);try{if(curClasse()!=='CM2'||!out||!out.qs)return out;const recent=recentQKeys(ds,7);if(!recent.size)return out;
@@ -14663,7 +14666,7 @@ miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6
   h('div',{class:'row'},h('button',{class:'btn ghost',onclick:startMiniCepe},'Maths'),h('button',{class:'btn ghost',onclick:startMiniCepeFr},'Français'),h('button',{class:'btn ghost',onclick:startMiniCepeEv},'Éveil'),h('button',{class:'btn ghost',onclick:startMiniCepeEdhc},'EDHC')))};
 
 /* v192 · vacances : une vraie petite séance (6 questions, une par leçon) */
-{const _sdV=startDaily;startDaily=function(){const ds=today();const had=LS.get('cap6:draft:'+ds);_sdV.apply(this,arguments);try{const Q=S.quiz;if(!had&&Q&&Q.mode==='jour'&&isVacDay(ds)&&Q.qs.length>6){const pool=Q.qs.filter(q=>q.type!=='lecture');const byM={};pool.forEach(q=>{const m=q.m||'x';(byM[m]=byM[m]||[]).push(q)});const ms=Object.keys(byM),pick=[];for(let r=0;pick.length<6&&r<12;r++)for(const m of ms){const q=byM[m][r];if(q&&pick.length<6)pick.push(q)}pick.sort((x,y)=>Q.qs.indexOf(x)-Q.qs.indexOf(y));if(pick.length>=4){Q.qs=pick;Q.vac=1;render()}}}catch(e){}}}
+{const _sdV=startDaily;startDaily=function(){const ds=today();const had=LS.get(kidKey('cap6:draft:'+ds));_sdV.apply(this,arguments);try{const Q=S.quiz;if(!had&&Q&&Q.mode==='jour'&&isVacDay(ds)&&Q.qs.length>6){const pool=Q.qs.filter(q=>q.type!=='lecture');const byM={};pool.forEach(q=>{const m=q.m||'x';(byM[m]=byM[m]||[]).push(q)});const ms=Object.keys(byM),pick=[];for(let r=0;pick.length<6&&r<12;r++)for(const m of ms){const q=byM[m][r];if(q&&pick.length<6)pick.push(q)}pick.sort((x,y)=>Q.qs.indexOf(x)-Q.qs.indexOf(y));if(pick.length>=4){Q.qs=pick;Q.vac=1;render()}}}catch(e){}}}
 
 /* v194 · critique 26 */
 /* jeux : cartes jouables au doigt, au clavier et au lecteur d'écran ; focus gardé ; résultat annoncé ; lettres au clavier */
@@ -14758,6 +14761,34 @@ heatmap=function(){const st=stats();const map={};S.jours.filter(j=>j.fini).forEa
   h('div',{'aria-hidden':'true',style:'display:grid;grid-template-rows:repeat(7,1fr);gap:4px;font-size:.72rem;color:var(--muted);line-height:1'},['L','M','M','J','V','S','D'].map(d=>h('span',{style:'display:flex;align-items:center'},d))),
   h('div',{class:'heat',role:'img','aria-label':`Calendrier des 10 dernières semaines : ${nb} séance${nb>1?'s faites':' faite'}`},cells)),
   h('div',{class:'legend',style:'margin-top:8px'},h('span',null,h('i',{style:'background:var(--surface-2)'}),'aucune'),h('span',null,h('i',{class:'rest-key'}),'repos'),h('span',null,h('i',{style:'background:var(--warn)'}),'< 50 %'),h('span',null,h('i',{style:'background:#7FC79F'}),'50–79 %'),h('span',null,h('i',{style:'background:var(--good)'}),'≥ 80 %'),h('span',null,h('i',{style:'background:var(--surface-2);outline:2px solid var(--sky);outline-offset:1px'}),'aujourd’hui'),h('span',null,`${st.sessions} séance${st.sessions>1?'s':''} au total`)))};
+
+/* v198 · critique 28 */
+/* indices par motif quand le cours ne donne rien de précis */
+function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
+ if(new RegExp(B+'\\s*\\+\\s*\\d|\\d\\s*\\+\\s*'+B+'\\s*=').test(raw))return 'Pour trouver le nombre caché d’une addition, fais l’opération inverse : une soustraction.';
+ if(new RegExp(B+'\\s*[−-]\\s*\\d|\\d\\s*[−-]\\s*'+B+'\\s*=').test(raw))return 'Pour trouver le nombre caché d’une soustraction, aide-toi de l’opération inverse : une addition.';
+ if(new RegExp(B+'\\s*[×x]\\s*\\d|\\d\\s*[×x]\\s*'+B+'\\s*=').test(raw))return 'Le nombre caché d’une multiplication : cherche dans la table, ou fais une division.';
+ if(/\d\s*[×x]\s*\d/.test(raw)&&/=/.test(raw))return 'Pense à tes tables. Si les nombres sont grands, pose la multiplication.';
+ if(/\d\s*[:÷]\s*\d/.test(raw)&&/=/.test(raw))return 'Combien de fois le diviseur entre-t-il dans le nombre ? Aide-toi de la table.';
+ if(/\d\s*\+\s*\d/.test(raw)&&/=/.test(raw))return 'Commence par les unités, puis les dizaines. N’oublie pas la retenue.';
+ if(/\d\s*[−-]\s*\d/.test(raw)&&/=/.test(raw))return 'Commence par les unités. Si le chiffre du haut est plus petit, fais un échange (une retenue).';
+ if(/syllabe/.test(low))return 'Dis le mot à voix haute en tapant dans tes mains : un coup par syllabe.';
+ if(/%|pourcentage/.test(low))return '« 10 % », c’est 10 sur 100. Calcule d’abord 10 % (on divise par 10), puis ajuste.';
+ if(/\d\s*(km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|hl|dal|dl|cl|ml|l)\b/i.test(raw)&&/=|convertis|combien de/.test(low))return 'Utilise le tableau de conversion : chaque colonne vaut 10 fois plus que celle de sa droite.';
+ if(/pluriel/.test(low))return 'Pense à la règle de la leçon : la plupart des noms prennent un s ; ceux en -au, -eau, -eu prennent souvent un x.';
+ if(/féminin/.test(low))return 'Pour le féminin, on ajoute souvent un e. Écoute si la fin du mot change aussi (-eur, -ien, -er…).';
+ if(/contraire/.test(low))return 'Le contraire dit l’inverse. Mets chaque réponse dans une phrase : laquelle change le sens ?';
+ if(/synonyme|veut dire|signifie/.test(low))return 'Remplace le mot par chaque réponse dans la phrase : laquelle garde le même sens ?';
+ if(/périmètre/.test(low))return 'Le périmètre, c’est le tour de la figure : additionne les longueurs de tous les côtés.';
+ if(/\baire\b|surface/.test(low))return 'L’aire d’un rectangle : longueur × largeur. Vérifie que les deux mesures sont dans la même unité.';
+ if(/\bheures?\b|\bminutes?\b|durée/.test(low))return 'Compte d’abord les heures entières, puis les minutes. Une heure, c’est 60 minutes.';
+ if(/fraction|\d\s*\/\s*\d/.test(low))return 'Le nombre du bas dit en combien de parts égales on coupe ; celui du haut, combien de parts on prend.';
+ if(/double|moitié/.test(low))return 'Le double : on multiplie par 2. La moitié : on partage en 2 parts égales.';
+ if(/coûte|prix|monnaie|\bf\b|fcfa/.test(low))return 'Écris l’opération : pour plusieurs objets, on multiplie ; pour rendre la monnaie, on soustrait.';
+ return ''}
+/* étoiles : rien pour la réponse que le labo vient de montrer (voir aussi gameSave) */
+/* examen : les questions non traitées apparaissent dans le résultat */
+{const _vrN=viewResult;viewResult=function(){const w=_vrN.apply(this,arguments);try{const r=S.result,d=r&&r.doc;if(d&&/^(CEPE|ANNALE_|SUJET)/.test(d.lecon||'')&&Array.isArray(d.reponses)){const nq=(S._lastNQ||0)-d.reponses.filter(x=>!x.x).length;if(nq>0){const c=w.querySelector('section.card.center');if(c)c.append(h('p',{class:'fb bad',style:'margin-top:8px'},`${nq} question${nq>1?'s':''} non traitée${nq>1?'s':''} : le temps était écoulé. Elle${nq>1?'s comptent':' compte'} zéro.`))}}}catch(e){}return w}}
 
 boot();window.__capBooted=1;
 })();
