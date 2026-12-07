@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+/**
+ * Cap Sixième — Générateur de voix ivoirienne HD (ElevenLabs)
+ * Remplace les MP3 de Zézé (audio/zeze/*.mp3) et des dictées (audio/dict/*.mp3)
+ * à partir de votre voix clonée ElevenLabs (100 % hors-ligne pour les élèves).
+ *
+ * Usage PowerShell :
+ *   $env:ELEVENLABS_API_KEY="sk_..."
+ *   $env:ELEVENLABS_VOICE_ID="votre_voice_id"
+ *   node scripts/gen_voix_ivoirienne.js --dry-run          # Aperçu + coût en caractères
+ *   node scripts/gen_voix_ivoirienne.js --only=zeze --force
+ *   node scripts/gen_voix_ivoirienne.js --only=dict --force
+ *   node scripts/gen_voix_ivoirienne.js --only=all --force
+ */
+
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "..");
+const HTML_PATH = path.join(ROOT, "cap-sixieme.html");
+
+const args = process.argv.slice(2);
+const DRY_RUN = args.includes("--dry-run");
+const FORCE = args.includes("--force");
+const onlyArg = (args.find((a) => a.startsWith("--only=")) || "--only=all").split("=")[1];
+
+const API_KEY_ENV = process.env.ELEVENLABS_API_KEY || "";
+const VOICE_ID_ENV = process.env.ELEVENLABS_VOICE_ID || "";
+
+function loadLocalEnv() {
+  const envFile = path.join(ROOT, ".env.elevenlabs");
+  const out = {};
+  if (!fs.existsSync(envFile)) return out;
+  for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const eq = t.indexOf("=");
+    if (eq > 0) out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+  }
+  return out;
+}
+const localEnv = loadLocalEnv();
+const API_KEY = API_KEY_ENV || localEnv.ELEVENLABS_API_KEY || "";
+const VOICE_ID = VOICE_ID_ENV || localEnv.ELEVENLABS_VOICE_ID || "";
+const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || localEnv.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
+const OUTPUT_FORMAT = "mp3_44100_64"; // Léger (~30-50 Ko/clip) et très net sur mobile
+
+// 1. Les 10 clips de Zézé (mascotte & coach)
+const ZEZE_CLIPS = [
+  ["audio/zeze/hug_0.mp3", "Oh merci ! Ça chatouille mes grandes oreilles !"],
+  ["audio/zeze/hug_1.mp3", "Gros câlin ! Avec toi, même les problèmes de maths ont peur !"],
+  ["audio/zeze/hug_2.mp3", "Héhé, tu me fais trop sourire ! Je crois fort en toi !"],
+  ["audio/zeze/hug_3.mp3", "Psst… tu es mon meilleur ami ! Cap sur la réussite ensemble !"],
+  ["audio/zeze/hug_4.mp3", "Ma trompe fait un grand check avec toi ! Tu es génial !"],
+  ["audio/zeze/hug_done.mp3", "Câlin accepté ! Tu as assuré aujourd’hui, je veille sur tes étoiles !"],
+  ["audio/zeze/coach_start.mp3", "Allez, on réussit cette série ensemble !"],
+  ["audio/zeze/coach_ok.mp3", "Super série ! Continue sur cette lancée !"],
+  ["audio/zeze/coach_retry.mp3", "Pas grave, on respire tranquillement et on essaie encore !"],
+  ["audio/zeze/coach_streak.mp3", "Waouh, quelle série de bonnes réponses ! Tu es incroyable !"],
+];
+
+// 2. Extraction automatique des 36 dictées depuis cap-sixieme.html
+function extractDictClips() {
+  const html = fs.readFileSync(HTML_PATH, "utf8");
+  const m = html.match(/const DICT=(\{[\s\S]*?\});\r?\nfunction dictQ/);
+  if (!m) throw new Error("Bloc DICT introuvable dans cap-sixieme.html");
+  const dictObj = Function("return " + m[1])();
+  const out = [];
+  for (const [lid, arr] of Object.entries(dictObj)) {
+    arr.forEach((text, idx) => {
+      out.push([`audio/dict/${lid}_${idx}.mp3`, text]);
+    });
+  }
+  return out;
+}
+
+async function synthesize(text, voiceSettings) {
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOICE_ID)}?output_format=${OUTPUT_FORMAT}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "xi-api-key": API_KEY,
+      "Content-Type": "application/json",
+      Accept: "audio/mpeg",
+    },
+    body: JSON.stringify({
+      text,
+      model_id: MODEL_ID,
+      voice_settings: voiceSettings,
+    }),
+  });
+  if (!res.ok) {
+    const errTxt = await res.text().catch(() => "");
+    throw new Error(`ElevenLabs HTTP ${res.status}: ${errTxt.slice(0, 200)}`);
+  }
+  return Buffer.from(await res.arrayBuffer());
+}
+
+async function main() {
+  const dictClips = extractDictClips();
+  let jobs = [];
+  if (onlyArg === "zeze") jobs = ZEZE_CLIPS.map((c) => [...c, "zeze"]);
+  else if (onlyArg === "dict") jobs = dictClips.map((c) => [...c, "dict"]);
+  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"])];
+
+  const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
+  const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);
+
+  console.log(`Mode: --only=${onlyArg} | Total clips: ${jobs.length} | À générer: ${todo.length} | Caractères: ${totalChars}`);
+
+  if (DRY_RUN) {
+    todo.slice(0, 12).forEach(([rel, txt]) => console.log(`  - ${rel} (${txt.length} car.) : ${txt.slice(0, 70)}`));
+    if (todo.length > 12) console.log(`  … et ${todo.length - 12} autres clips.`);
+    console.log("\nDry-run terminé : aucun crédit ElevenLabs utilisé.");
+    return;
+  }
+
+  if (!API_KEY || !VOICE_ID) {
+    console.error("Erreur : définissez ELEVENLABS_API_KEY et ELEVENLABS_VOICE_ID avant de lancer le script.");
+    process.exit(1);
+  }
+
+  let ok = 0;
+  for (const [rel, text, kind] of todo) {
+    const dest = path.join(ROOT, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    // Réglages adaptés : Zézé plus expressif, Dictées très posées et articulées
+    const settings =
+      kind === "zeze"
+        ? { stability: 0.48, similarity_boost: 0.82, style: 0.35, use_speaker_boost: true }
+        : { stability: 0.72, similarity_boost: 0.85, style: 0.12, use_speaker_boost: true };
+
+    process.stdout.write(`[${ok + 1}/${todo.length}] ${rel} ... `);
+    const buf = await synthesize(text, settings);
+    fs.writeFileSync(dest, buf);
+    // Synchronise aussi dist/ si présent
+    const distDest = path.join(ROOT, "dist", rel);
+    if (fs.existsSync(path.join(ROOT, "dist"))) {
+      fs.mkdirSync(path.dirname(distDest), { recursive: true });
+      fs.writeFileSync(distDest, buf);
+    }
+    console.log(`OK (${(buf.length / 1024).toFixed(1)} Ko)`);
+    ok++;
+    await new Promise((r) => setTimeout(r, 350)); // pause douce anti-rate-limit
+  }
+
+  console.log(`\nTerminé ! ${ok} fichiers MP3 générés.`);
+  console.log("Pensez ensuite à incrémenter STATIC_CACHE dans sw.js (ex. cap6-static-v2) puis déployer !");
+}
+
+main().catch((err) => {
+  console.error("\nÉchec :", err.message);
+  process.exit(1);
+});
