@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v191';
+const CACHE_NAME = 'cap6-offline-v192';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=190"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=192"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -366,7 +366,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // v191 · app.js (code de index.html) : la version exacte demandée, gardée avec sa page dans le cache de la version
+  // v192 · app.js (code de index.html) : la version exacte demandée, gardée avec sa page dans le cache de la version
   if (url.pathname.endsWith('/app.js')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);

@@ -3553,9 +3553,6 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
    h('h3',null,'CEPE blanc chronométré')),
   h('p',{class:'small muted'},'Les 4 épreuves du CEPE, chacune avec son temps réel. Le chrono continue même si tu fais une pause, comme le jour de l’examen.'),
   h('label',{style:'display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.9rem;cursor:pointer'},chk,h('span',null,'Mode copie d’examen réel (1 seul essai par question, correction détaillée à la fin)')),
-  h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-   h('div',null,h('b',null,'⏱️ Simulation CEPE complet (45 min · 22 questions)'),h('div',{class:'small muted'},fullLast?`Dernière note : ${nf(fullLast.note)}/20 · record ${nf(fullLast.best)}/20`:'Toutes les matières d’affilée en conditions d’examen.')),
-   h('button',{class:'btn orange small',onclick:startCepeBlancComplet},fullLast?'Refaire':'Lancer')),
   h('div',{class:'list'},rows.map(r=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('span',null,h('b',null,r.c.t),h('span',{class:'small muted'},` · ${r.c.min>=60?Math.floor(r.c.min/60)+' h'+(r.c.min%60?' '+(r.c.min%60)+' min':''):r.c.min+' min'}`)),
    h('span',{class:'row',style:'gap:6px;align-items:center'},r.last?h('span',{class:'pill '+(r.last.note>=10?'good':'bad')+' num'},nf(r.last.note)+'/20'):null,h('button',{class:'btn small '+(r.last?'ghost':'orange'),onclick:()=>startCB(r.c.id)},r.last?'Refaire':'Commencer')))))),
@@ -3873,8 +3870,8 @@ function speakText(q){let p=String(q.p||'').replace(/<svg[\s\S]*?<\/svg>/g,' ').
 
 /* ===== Affichage : thème sombre et grande police (réglage propre à cet appareil) ===== */
 function affGet(){try{return JSON.parse(localStorage.getItem('cap6:aff')||'{}')}catch(e){return{}}}
-function affBig(a){a=a||affGet();if('big' in a)return !!a.big;try{return ['CE1','CE2'].includes(curClasse())}catch(e){return false}}
-function affApply(){const a=affGet();const r=document.documentElement;if(a.theme==='light'||a.theme==='dark')r.setAttribute('data-theme',a.theme);else r.removeAttribute('data-theme');r.style.fontSize=affBig(a)?'118%':''}
+function affBig(a,boot){a=a||affGet();if('big' in a)return !!a.big;/* v192 · au chargement, S et CLASSES_NIVEAUX n’existent pas encore : lever une erreur ici coûtait ~0,8 s (V8 recalcule les positions de tout le script) */if(boot){try{const c=((JSON.parse(localStorage.getItem('cap6:config')||'{}')||{}).profil||{}).classe;return c==='CE1'||c==='CE2'}catch(e){return false}}try{return ['CE1','CE2'].includes(curClasse())}catch(e){return false}}
+function affApply(boot){const a=affGet();const r=document.documentElement;if(a.theme==='light'||a.theme==='dark')r.setAttribute('data-theme',a.theme);else r.removeAttribute('data-theme');r.style.fontSize=affBig(a,boot)?'118%':''}
 function affSet(k,v){const a=affGet();a[k]=v;try{localStorage.setItem('cap6:aff',JSON.stringify(a))}catch(e){}affApply();render()}
 function affCard(){const a=affGet();const th=a.theme||'auto';const b=(lab,on,fn)=>h('button',{class:'btn small '+(on?'':'ghost'),'aria-pressed':on?'true':'false',onclick:fn},lab);
  const swTxt=offlineFull()?'✓ Marche sans Internet sur ce téléphone.':S.swReady&&S.swCached&&!imgOk()?'Les leçons marchent sans Internet. Les images (environ 8 Mo) ne sont pas encore téléchargées : « Télécharger les images » ci-dessous.':S.swReady&&S.swCached?`Téléchargement pour le hors-ligne : ${S.swCached.cached}/${S.swCached.total} fichiers. Gardez Internet encore un peu.`:(/^https?:$/.test(location.protocol)?'Préparation pour marcher sans Internet…':'Ouvrez l’application une fois avec Internet pour qu’elle marche ensuite sans connexion.');
@@ -3884,7 +3881,7 @@ function affCard(){const a=affGet();const th=a.theme||'auto';const b=(lab,on,fn)
   h('p',{class:'small muted',style:'margin-top:4px'},'📡 ',swTxt),
   (S.swReady&&S.swCached&&!offlineFull()&&!imgOk())?h('button',{class:'btn small',onclick:()=>{imgDownload();render()}},'📥 Télécharger les images (8 Mo)'):null,
   S.installPrompt?h('div',null,h('button',{class:'btn small orange',onclick:triggerInstall},'📲 Installer l’application sur cet appareil')):null)}
-try{affApply()}catch(e){}
+try{affApply(1)}catch(e){}
 
 /* ===== Défi du jour : une question difficile, une seule tentative, 25 étoiles si réussie ===== */
 function defiQ(){const R=makeRng(hashStr(today()+'|defi|'+prenom()));const _cl=curClasse();
@@ -13930,7 +13927,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
+    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get('cap6:draft:'+ds)?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
@@ -14891,7 +14888,7 @@ function initPWA(){
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   let hadCtrl=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;S.updateReady=true;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}});
-  navigator.serviceWorker.register('./sw.js').then(reg=>{
+  navigator.serviceWorker.register('./sw.js').then(reg=>{if(!reg)return;
    S.swReady=!!reg.active;S.swReg=reg;setTimeout(imgAuto,1500);
    try{reg.update()}catch(e){}
    const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{if(ev.data)S.swCached=ev.data;render()};sw.postMessage({type:'CACHE_STATUS'},[mc.port2])}catch(e){}};
@@ -15149,7 +15146,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){
 LBY.DICTEE={id:'DICTEE',m:'fr',th:'Orthographe',t:'La dictée',w:[1,32],cours:['J’écoute toute la phrase avant d’écrire.','J’écris morceau par morceau, puis je relis.','Je vérifie les majuscules, les points et les accords.']};
 {const _sp=startPractice;startPractice=function(id){if(id==='DICTEE'){const cl=curClasse();if(cl!=='CM2'){let L=[];try{L=classLessonsToDate(cl,today()).filter(l=>DICT[l.id])}catch(e){}if(L.length){const R=makeRng((Date.now()^Math.floor(Math.random()*1e9))>>>0);const l=R.pick(L);S.quiz={mode:'entr',lecon:'DICTEE',date:today(),qs:[dictQ(l,R)],i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0);return}}return startDictee()}return _sp.apply(this,arguments)}}
 /* v183 · « Audio HD » seulement si l'audio peut vraiment être joué (téléchargé, ou téléphone connecté) */
-const AUD_OK=new Set();try{if(window.caches)caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.keys()).then(rs=>rs.forEach(r=>{if(/\/audio\/dict\//.test(r.url))AUD_OK.add(r.url)}))))).catch(()=>{})}catch(e){}
+const AUD_OK=new Set();/* v192 · après l’affichage : le premier accès au cache bloquait ~0,5 s au démarrage */setTimeout(()=>{try{if(window.caches)caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.keys()).then(rs=>rs.forEach(r=>{if(/\/audio\/dict\//.test(r.url))AUD_OK.add(r.url)}))))).catch(()=>{})}catch(e){}},3000);
 {const _dau=dictAudioUrl;dictAudioUrl=function(q){const u=_dau(q);if(!u)return u;try{if(navigator.onLine!==false)return u;if(AUD_OK.has(new URL(u,location.href).href))return u}catch(e){}return ''}}
 /* v183 · une étiquette de notion sur chaque question */
 const Q_NOTIONS={maths:[
@@ -15328,6 +15325,23 @@ function examen1Box(){try{const bank=id=>id[1]==='F'?SUJETS_FR:id[1]==='D'?SUJET
 function lockValider(card,init){try{card.querySelectorAll('.answer button').forEach(b=>{b.disabled=true;b.style.display='none'});card.querySelectorAll('.answer input').forEach(x=>x.disabled=true);
  if(!init){const nb=document.getElementById('nextBtn');if(nb&&(typeof autoFocusOk!=='function'||autoFocusOk()))nb.focus({preventScroll:true})}}catch(e){}}
 {const _vbC=viewBadges;viewBadges=function(){const w=_vbC.apply(this,arguments);try{if(S._goCoin){S._goCoin=0;setTimeout(()=>{const sm=[...document.querySelectorAll('details summary')].find(x=>/Mon coin/.test(x.textContent));if(!sm)return;const d=sm.parentElement;d.open=true;let p=d.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}sm.scrollIntoView({block:'start',behavior:'smooth'})},120)}}catch(e){}return w}}
+
+/* v192 · un seul « CEPE complet » : le mini-CEPE et la simulation chronométrée fusionnent (case « Avec chrono ») */
+miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6:cepeChrono')==='1';
+ const chk=h('input',{type:'checkbox',id:'cepeChronoChk',checked:chrono||null});
+ const last=[lastCepeOf('CEPEX'),lastCepeOf('CEPEB_FULL')].filter(Boolean);const best=last.length?Math.max(...last.map(x=>x.best)):null;
+ const lab=h('span',{class:'small muted'});const btn=h('button',{class:'btn orange',onclick:()=>{playSfx('tap');(chk.checked?startCepeBlancComplet:startCepeComplet)()}});
+ const upd=()=>{btn.replaceChildren(ico('medal'),chk.checked?' CEPE complet chronométré (45 min)':' CEPE complet (toutes matières)');lab.textContent=chk.checked?'22 questions, 45 min, 1 seul essai si le mode copie d’examen est coché plus bas.':'22 questions de toutes les matières, sans chrono.'};
+ chk.onchange=()=>{LS.set('cap6:cepeChrono',chk.checked?1:0);upd()};upd();
+ return h('section',{class:'card'},h('h3',null,'Mini-CEPE (notés sur 20)'),
+  h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px'},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},btn,best!=null?h('span',{class:'pill info num'},'Record '+nf(best)+'/20'):null),
+   h('label',{style:'display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.9rem;cursor:pointer;min-height:44px'},chk,h('span',null,'⏱️ Avec chrono (45 min, comme le jour de l’examen)')),lab),
+  h('p',{class:'small muted',style:'margin:0 0 6px'},'Ou une seule matière, sans chrono :'),
+  h('div',{class:'row'},h('button',{class:'btn ghost',onclick:startMiniCepe},'Maths'),h('button',{class:'btn ghost',onclick:startMiniCepeFr},'Français'),h('button',{class:'btn ghost',onclick:startMiniCepeEv},'Éveil'),h('button',{class:'btn ghost',onclick:startMiniCepeEdhc},'EDHC')))};
+
+/* v192 · vacances : une vraie petite séance (6 questions, une par leçon) */
+{const _sdV=startDaily;startDaily=function(){const ds=today();const had=LS.get('cap6:draft:'+ds);_sdV.apply(this,arguments);try{const Q=S.quiz;if(!had&&Q&&Q.mode==='jour'&&isVacDay(ds)&&Q.qs.length>6){const pool=Q.qs.filter(q=>q.type!=='lecture');const byM={};pool.forEach(q=>{const m=q.m||'x';(byM[m]=byM[m]||[]).push(q)});const ms=Object.keys(byM),pick=[];for(let r=0;pick.length<6&&r<12;r++)for(const m of ms){const q=byM[m][r];if(q&&pick.length<6)pick.push(q)}pick.sort((x,y)=>Q.qs.indexOf(x)-Q.qs.indexOf(y));if(pick.length>=4){Q.qs=pick;Q.vac=1;render()}}}catch(e){}}}
 
 boot();
 })();
