@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v199';
+const CACHE_NAME = 'cap6-offline-v200';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=199"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=200"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
