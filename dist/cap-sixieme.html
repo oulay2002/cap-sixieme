@@ -4557,20 +4557,21 @@ function makeRecorder(stream,bps){
 function boostAudioEl(aud,gainVal){
  if(!aud||aud._boosted)return aud;
  aud.volume=1;
+ // Ne jamais détourner un MP3 distant/SW via createMediaElementSource (risque de silence CORS/AudioContext) :
+ // uniquement pour les notes vocales locales (blob:/data:) quand l'AudioContext est déjà actif.
  aud.addEventListener('play',()=>{
-  try{const ac=getAudioCtx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){}
   if(aud._boosted)return;
   try{
-   const ac=getAudioCtx();if(!ac)return;
+   const srcUrl=String(aud.currentSrc||aud.src||'');
+   if(!/^(blob:|data:)/i.test(srcUrl))return;
+   const ac=getAudioCtx();if(!ac||ac.state!=='running')return;
    const src=ac.createMediaElementSource(aud);
-   // Chaîne de clarté vocale : coupe-bas 85 Hz + dé-brouillage 280 Hz + présence consonnes 2,8 kHz + compresseur doux
    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;hp.Q.value=0.7;
-   const demud=ac.createBiquadFilter();demud.type='peaking';demud.frequency.value=280;demud.Q.value=1.0;demud.gain.value=-2.0;
-   const pres=ac.createBiquadFilter();pres.type='peaking';pres.frequency.value=2800;pres.Q.value=1.1;pres.gain.value=3.5;
-   const gn=ac.createGain();gn.gain.value=Math.min(2.4,Math.max(1.2,gainVal||1.8));
+   const pres=ac.createBiquadFilter();pres.type='peaking';pres.frequency.value=2800;pres.Q.value=1.1;pres.gain.value=3.0;
+   const gn=ac.createGain();gn.gain.value=Math.min(2.2,Math.max(1.2,gainVal||1.8));
    const comp=ac.createDynamicsCompressor();
    comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=0.005;comp.release.value=0.15;
-   src.connect(hp);hp.connect(demud);demud.connect(pres);pres.connect(gn);gn.connect(comp);comp.connect(ac.destination);
+   src.connect(hp);hp.connect(pres);pres.connect(gn);gn.connect(comp);comp.connect(ac.destination);
    aud._boosted=true;
   }catch(e){}
  });
@@ -13515,7 +13516,7 @@ function zezeSpeak(text,clipId){try{if(isMuted())return;
  if(clipId){try{
   if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}
   const url=`./audio/zeze/${clipId}.mp3`;
-  const a=S._zAud&&S._zAud._u===url?S._zAud:boostAudioEl(new Audio(url),1.65);
+  const a=S._zAud&&S._zAud._u===url?S._zAud:new Audio(url);
   a._u=url;S._zAud=a;a.volume=1;a.currentTime=0;a.playbackRate=1;
   const p=a.play();if(p&&p.catch)p.catch(fallback);
   return;
@@ -14214,7 +14215,7 @@ async function playDictAudio(url,rate,fallbackText){
  stopDictAudio();
  if(!url){if(fallbackText&&S.tts)return say(fallbackText,rate);return}
  try{
-  const a=S._dictAud&&S._dictAud._u===url?S._dictAud:boostAudioEl(new Audio(url),1.8);
+  const a=S._dictAud&&S._dictAud._u===url?S._dictAud:new Audio(url);
   a._u=url;S._dictAud=a;a.volume=1;a.currentTime=0;a.playbackRate=Math.max(0.6,Math.min(1.25,rate||0.85));
   await a.play();
  }catch(e){if(fallbackText&&S.tts)return say(fallbackText,rate);toast('Audio indisponible pour le moment.')}
