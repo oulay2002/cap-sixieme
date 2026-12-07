@@ -14248,7 +14248,104 @@ function webVoiceScore(v){let sc=0;const n=String(v.name||''),lg=String(v.lang||
  if(v.localService)sc+=4;
  try{if(navigator.onLine===false&&!v.localService)sc-=300}catch(e){}
  return sc}
-function cleanForTTS(t){return String(t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ').replace(/_{2,}/g,' ... ').replace(/\s*·\s*/g,', ').replace(/\s*→\s*/g,', ').replace(/(^|[^\d\/])(\d+)\s?\/\s?(\d+)(?![\d\/])/g,'$1$2 sur $3').replace(/\s*×\s*/g,' fois ').replace(/\s*÷\s*/g,' divisé par ').replace(/\s*=\s*/g,' égale ').replace(/(\d)\s*\+\s*(\d)/g,'$1 plus $2').replace(/(\d)\s*[−-]\s*(\d)/g,'$1 moins $2').replace(/\s*<\s*/g,' inférieur à ').replace(/\s*>\s*/g,' supérieur à ').replace(/(\d)\s*%/g,'$1 pour cent').replace(/\bcm²\b/gi,'centimètres carrés').replace(/\bm²\b/gi,'mètres carrés').replace(/\bkm²\b/gi,'kilomètres carrés').replace(/\s+/g,' ').trim()}
+function fracToFrench(aStr,bStr){
+ const a=parseInt(aStr,10),b=parseInt(bStr,10);
+ if(!isFinite(a)||!isFinite(b)||b<=0)return aStr+' sur '+bStr;
+ const p=a>1,n=a===1?'un':String(a);
+ const M={2:p?'demis':'demi',3:'tiers',4:p?'quarts':'quart',5:p?'cinquièmes':'cinquième',6:p?'sixièmes':'sixième',7:p?'septièmes':'septième',8:p?'huitièmes':'huitième',9:p?'neuvièmes':'neuvième',10:p?'dixièmes':'dixième',12:p?'douzièmes':'douzième',15:p?'quinzièmes':'quinzième',16:p?'seizièmes':'seizième',20:p?'vingtièmes':'vingtième',25:p?'vingt-cinquièmes':'vingt-cinquième',50:p?'cinquantièmes':'cinquantième',100:p?'centièmes':'centième',1000:p?'millièmes':'millième'};
+ return M[b]?n+' '+M[b]:a+' sur '+b;
+}
+function romanToInt(r){const v={I:1,V:5,X:10};let s=0;for(let i=0;i<r.length;i++){const c=v[r[i]]||0,nx=v[r[i+1]]||0;s+=c<nx?-c:c}return s}
+function cleanForTTS(t){
+ const sg=n=>parseFloat(String(n).replace(',','.'))<=1;
+ const u=(n,s,p)=>n+' '+(sg(n)?s:p);
+ let s=String(t||'')
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ')
+  .replace(/[\u00A0\u202F]/g,' ')
+  .replace(/_{2,}/g,' , ... , ')
+  .replace(/\s*·\s*/g,', ')
+  .replace(/\s*→\s*/g,', ')
+  .replace(/\bn°\s*(\d+)/gi,'numéro $1')
+  .replace(/\bex\.\s*:/gi,'par exemple :')
+  .replace(/\b(X{0,2}(?:IX|IV|V?I{0,3}))e\s+siècle/g,(_,r)=>{const n=romanToInt(r);return n?n+'e siècle':_});
+ /* Regrouper les milliers (ex : 2 340 -> 2340) pour que la voix dise "deux mille trois cent quarante" */
+ s=s.replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2').replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2');
+ /* Vitesses & monnaies avant les fractions/unités simples */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*km\/h\b/gi,(_,n)=>u(n,'kilomètre par heure','kilomètres par heure'))
+  .replace(/(\d+(?:,\d+)?)\s*m\/s\b/gi,(_,n)=>u(n,'mètre par seconde','mètres par seconde'))
+  .replace(/(\d+(?:,\d+)?)\s*(?:F\s*CFA|FCFA)\b/g,(_,n)=>u(n,'franc CFA','francs CFA'))
+  .replace(/\b(?:F\s*CFA|FCFA)\b/g,'francs CFA')
+  .replace(/(\d+(?:,\d+)?)\s*F(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'franc','francs'));
+ /* Fractions mathématiques (sans casser les notes comme "note : 15/20" ni les dates "14/07/2026") */
+ s=s.replace(/(^|[^\d\/])(\d+)\s*\/\s*(\d+)(?![\d\/])/g,(m,pre,a,b,off,full)=>{
+  const before=full.slice(Math.max(0,off-28),off).toLowerCase();
+  const isScore=/(note|score|résultat|question|étape|morceau|essai|faute|point|moyenne|record|\/)\s*:?\s*$/.test(before)||(b==='20'&&parseInt(a,10)>10);
+  return pre+(isScore?(a+' sur '+b):fracToFrench(a,b));
+ });
+ /* Horaires & durées */
+ s=s
+  .replace(/(\d+)\s*h\s*(\d{2})\b/g,(_,h,mn)=>u(h,'heure','heures')+(mn==='00'?'':' '+parseInt(mn,10)))
+  .replace(/(\d+(?:,\d+)?)\s*h(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'heure','heures'))
+  .replace(/(\d+(?:,\d+)?)\s*min\b/g,(_,n)=>u(n,'minute','minutes'))
+  .replace(/(\d+(?:,\d+)?)\s*s(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'seconde','secondes'));
+ /* Surfaces & volumes (avant les longueurs) */
+ s=s
+  .replace(/\bkm²/gi,'kilomètres carrés').replace(/\bhm²/gi,'hectomètres carrés').replace(/\bdam²/gi,'décamètres carrés')
+  .replace(/\bdm²/gi,'décimètres carrés').replace(/\bcm²/gi,'centimètres carrés').replace(/\bmm²/gi,'millimètres carrés')
+  .replace(/\bm²/gi,'mètres carrés')
+  .replace(/\bdm³/gi,'décimètres cubes').replace(/\bcm³/gi,'centimètres cubes').replace(/\bm³/gi,'mètres cubes')
+  .replace(/(\d+(?:,\d+)?)\s*ha\b/g,(_,n)=>u(n,'hectare','hectares'));
+ /* Longueurs, masses, capacités */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*km\b/g,(_,n)=>u(n,'kilomètre','kilomètres'))
+  .replace(/(\d+(?:,\d+)?)\s*hm\b/g,(_,n)=>u(n,'hectomètre','hectomètres'))
+  .replace(/(\d+(?:,\d+)?)\s*dam\b/g,(_,n)=>u(n,'décamètre','décamètres'))
+  .replace(/(\d+(?:,\d+)?)\s*dm\b/g,(_,n)=>u(n,'décimètre','décimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*cm\b/g,(_,n)=>u(n,'centimètre','centimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*mm\b/g,(_,n)=>u(n,'millimètre','millimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*m(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'mètre','mètres'))
+  .replace(/(\d+(?:,\d+)?)\s*kg\b/g,(_,n)=>u(n,'kilogramme','kilogrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*hg\b/g,(_,n)=>u(n,'hectogramme','hectogrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*dag\b/g,(_,n)=>u(n,'décagramme','décagrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*dg\b/g,(_,n)=>u(n,'décigramme','décigrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*cg\b/g,(_,n)=>u(n,'centigramme','centigrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*mg\b/g,(_,n)=>u(n,'milligramme','milligrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*g(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'gramme','grammes'))
+  .replace(/(\d+(?:,\d+)?)\s*q(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'quintal','quintaux'))
+  .replace(/(\d+(?:,\d+)?)\s*t(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'tonne','tonnes'))
+  .replace(/(\d+(?:,\d+)?)\s*hL\b/g,(_,n)=>u(n,'hectolitre','hectolitres'))
+  .replace(/(\d+(?:,\d+)?)\s*daL\b/g,(_,n)=>u(n,'décalitre','décalitres'))
+  .replace(/(\d+(?:,\d+)?)\s*dL\b/g,(_,n)=>u(n,'décilitre','décilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*cL\b/g,(_,n)=>u(n,'centilitre','centilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*mL\b/g,(_,n)=>u(n,'millilitre','millilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*L(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'litre','litres'))
+  /* Unités après un blanc (ex : "= ___ cL", "= ___ g", "= ___ F") ou "en cm / en kg" */
+  .replace(/(,\s*\.\.\.\s*,\s*)(km\/h|m\/s|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|q|t|hL|daL|dL|cL|mL|L|ha|min|h|s|F)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',m:'mètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',g:'grammes',q:'quintaux',t:'tonnes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',L:'litres',ha:'hectares',min:'minutes',h:'heures',s:'secondes',F:'francs' }[un]||un))
+  .replace(/\b(en\s+)(km\/h|m\/s|km|hm|dam|dm|cm|mm|kg|hg|dag|dg|cg|mg|hL|daL|dL|cL|mL|ha|min)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',ha:'hectares',min:'minutes' }[un]||un));
+ /* Températures, angles, pourcentages & symboles mathématiques */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*°C\b/g,(_,n)=>u(n,'degré Celsius','degrés Celsius'))
+  .replace(/(\d+(?:,\d+)?)\s*°/g,(_,n)=>u(n,'degré','degrés'))
+  .replace(/(\d+(?:,\d+)?)\s*%/g,'$1 pour cent')
+  .replace(/π/g,' pi ')
+  .replace(/\s*×\s*/g,' fois ')
+  .replace(/\s*÷\s*/g,' divisé par ')
+  .replace(/\s*≤\s*/g,' inférieur ou égal à ')
+  .replace(/\s*≥\s*/g,' supérieur ou égal à ')
+  .replace(/\s*≠\s*/g,' différent de ')
+  .replace(/\s*≈\s*/g,' environ égale à ')
+  .replace(/\s*=\s*/g,' égale ')
+  .replace(/\s*<\s*/g,' inférieur à ')
+  .replace(/\s*>\s*/g,' supérieur à ')
+  .replace(/(\d)\s*\+\s*(\d)/g,'$1 plus $2')
+  .replace(/\s+\+\s+/g,' plus ')
+  .replace(/(\d)\s*[−-]\s*(\d)/g,'$1 moins $2')
+  .replace(/(demis?|tiers|quarts?|ièmes?)\s*[−-]\s*/g,'$1 moins ')
+  .replace(/\s+−\s+/g,' moins ')
+  .replace(/²/g,' au carré').replace(/³/g,' au cube');
+ return s.replace(/\s+/g,' ').trim();
+}
 function dictAudioUrl(q){try{if(!q||!q.text)return'';for(const [lid,arr] of Object.entries(DICT)){const idx=arr.indexOf(q.text);if(idx>=0)return `./audio/dict/${lid}_${idx}.mp3`}}catch(e){}return''}
 function stopDictAudio(){try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S.tts)S.tts.stop().catch(()=>{})}catch(e){}}
 async function playDictAudio(url,rate,fallbackText){
