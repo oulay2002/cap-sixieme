@@ -4354,28 +4354,41 @@ const DICTEE_AUDIO_BANK={
  ]
 };
 function openDicteeAudio(){
- const cl=curClasse(),R=newRng();
- const bank=DICTEE_AUDIO_BANK[cl]||DICTEE_AUDIO_BANK.CM2;
- const pick=R.shuffle(bank.slice()).slice(0,5);
- const ov=gameOverlay('dictAudView',`🎙️ Dictée audio — ${cl}`,'Écoute bien la phrase, écris-la sans faute puis vérifie ton orthographe (5 phrases).');
+ const cl=curClasse(),bankCl=DICTEE_AUDIO_BANK[cl]?cl:'CM2',R=newRng();
+ const bank=DICTEE_AUDIO_BANK[bankCl];
+ const pick=R.shuffle(bank.map((text,origIdx)=>({text,origIdx}))).slice(0,5);
+ const ov=gameOverlay('dictAudView',`🎙️ Dictée audio — ${cl}`,'Écoute bien la phrase (voix ivoirienne HD), écris-la sans faute puis vérifie ton orthographe (5 phrases).');
  const body=ov.querySelector('.gbody');
- let idx=0,okN=0;const t0=Date.now(),reps=[];
- const stopVoice=()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
+ let idx=0,okN=0;const t0=Date.now(),reps=[];let curAud=null;
+ const stopVoice=()=>{try{if(curAud){curAud.pause();curAud.currentTime=0}}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
  ov._stop=stopVoice;
- const sayPhrase=(txt,rate)=>{
+ const sayPhrase=(item,slow)=>{
   stopVoice();
-  if(S.tts){say(txt,rate||0.88,1);return}
-  const ss=window.speechSynthesis;
-  if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Synthèse vocale non disponible sur ce navigateur.');return}
-  try{ss.resume&&ss.resume()}catch(e){}
-  const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=rate||0.88;u.volume=1;
-  const vs=(ss.getVoices?ss.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a));
-  if(vs[0])u.voice=vs[0];
-  ss.speak(u);
+  const txt=typeof item==='string'?item:item.text;
+  const fallback=()=>{
+   if(S.tts){say(txt,slow?0.68:0.88,1);return}
+   const ss=window.speechSynthesis;
+   if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Audio non disponible sur ce navigateur.');return}
+   try{ss.resume&&ss.resume()}catch(e){}
+   const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=slow?0.68:0.88;u.volume=1;
+   const vs=(ss.getVoices?ss.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a));
+   if(vs[0])u.voice=vs[0];
+   ss.speak(u);
+  };
+  if(item&&item.origIdx!=null){
+   try{
+    const url=`./audio/dictee_jeu/${bankCl}_${item.origIdx}.mp3`;
+    const a=curAud&&curAud._u===url?curAud:new Audio(url);
+    a._u=url;curAud=a;a.volume=1;a.currentTime=0;a.playbackRate=slow?0.78:1;
+    const p=a.play();if(p&&p.catch)p.catch(fallback);
+    return;
+   }catch(e){}
+  }
+  fallback();
  };
  const normW=w=>w.toLowerCase().replace(/[.,!?;:«»"()]/g,'').replace(/’/g,"'").trim();
  const renderStep=()=>{
-  const phrase=pick[idx];
+  const item=pick[idx],phrase=item.text;
   body.innerHTML=`<style>#dictAudView textarea{width:100%;min-height:76px;padding:12px;border-radius:13px;border:2px solid var(--line,#ddd);font:inherit;font-size:1.05rem;background:var(--surface,#fff);color:var(--ink,#111)}#dictAudView .diff{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:1.02rem;font-weight:700}#dictAudView .w-ok{padding:3px 8px;border-radius:8px;background:#DCFCE7;color:#065F46}#dictAudView .w-ko{padding:3px 8px;border-radius:8px;background:#FEE2E2;color:#991B1B}</style>
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
    <span class="pill info">Phrase ${idx+1} / ${pick.length}</span>
@@ -4388,10 +4401,10 @@ function openDicteeAudio(){
   <textarea id="daInp" placeholder="Écris ici la phrase que tu viens d’entendre…" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
   <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="go" id="daCheck">✅ Vérifier</button></div>
   <div id="daFb" style="margin-top:10px"></div>`;
-  body.querySelector('#daPlay').onclick=()=>sayPhrase(phrase,0.92);
-  body.querySelector('#daSlow').onclick=()=>sayPhrase(phrase,0.65);
+  body.querySelector('#daPlay').onclick=()=>sayPhrase(item,false);
+  body.querySelector('#daSlow').onclick=()=>sayPhrase(item,true);
   const inp=body.querySelector('#daInp'),fb=body.querySelector('#daFb'),chk=body.querySelector('#daCheck');
-  setTimeout(()=>sayPhrase(phrase,0.9),250);
+  setTimeout(()=>sayPhrase(item,false),250);
   chk.onclick=async()=>{
    const raw=(inp.value||'').trim();if(!raw){toast('Écris d’abord la phrase.');return}
    chk.disabled=true;inp.disabled=true;stopVoice();
@@ -4576,7 +4589,7 @@ function boostAudioEl(aud,gainVal){
  });
  return aud;
 }
-function toggleMute(){const nxt=!isMuted();LS.set('cap6:mute',nxt?1:0);renderTop();if(!nxt)playSfx('combo');toast(nxt?'Sons des jeux coupés':'Sons des jeux activés !')}
+function toggleMute(){const nxt=!isMuted();LS.set('cap6:mute',nxt?1:0);if(nxt){try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{stopDictAudio()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}renderTop();if(!nxt)playSfx('combo');toast(nxt?'Sons des jeux coupés':'Sons des jeux activés !')}
 function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const old=document.getElementById('fxConfetti');if(old)old.remove();
  const cv=document.createElement('canvas');cv.id='fxConfetti';cv.width=window.innerWidth||800;cv.height=window.innerHeight||600;
@@ -5955,7 +5968,7 @@ const SUJETS_FR=[
   text:'Ce samedi-là, l’EPP Koumassi Centre organisait sa grande kermesse. Dès sept heures, les élèves de CM2 installaient les stands sous les manguiers de la cour. Moussa et Adjoua tenaient le stand des jeux ; Koffi vendait du jus de gingembre que sa mère avait préparé la veille.\nVers dix heures, un orage éclata brusquement. Les parents coururent se mettre à l’abri sous le préau, et les cartons de jeux furent trempés. Les enfants, découragés, voulaient tout ranger. Mais le directeur rassembla tout le monde : « Une pluie ne doit pas gâcher notre fête ! »\nAussitôt, chacun se mit au travail. Les mamans essuyèrent les tables, les papas déplacèrent les stands sous les salles de classe. À midi, le soleil revint. La kermesse reprit dans la bonne humeur et rapporta assez d’argent pour acheter des livres à la bibliothèque. Ce jour-là, les élèves comprirent qu’ensemble, on vient à bout de toutes les difficultés.',
   q:[['I','Entoure la bonne réponse. Le stand des jeux est tenu par :',['Moussa et Adjoua','Koffi et sa mère','le directeur'],'« Moussa et Adjoua tenaient le stand des jeux ».'],
    ['I','Dis de quel type est ce texte.',['un texte narratif','un texte descriptif','un texte injonctif'],'Il raconte une histoire avec des personnages et des événements.'],
-   ['I','Relève la phrase qui montre que les enfants voulaient abandonner.',['« Les enfants, découragés, voulaient tout ranger. »','« À midi, le soleil revint. »','« Aussitôt, chacun se mit au travail. »'],'« découragés » et « tout ranger » montrent qu’ils voulaient arrêter.'],
+   ['I','Relève la phrase qui montre que les enfants voulaient abandonner.',['« Les enfants, découragés, voulaient tout ranger. »','« Les mamans essuyèrent les tables, les papas déplacèrent les stands sous les salles de classe. »','« Aussitôt, chacun se mit au travail. »'],'« découragés » et « tout ranger » montrent qu’ils voulaient arrêter.'],
    ['I','Donne un titre à ce texte.',['Une kermesse sauvée par la solidarité','Le jus de gingembre que Koffi vendait à la fête','Les manguiers de la cour'],'Le titre doit résumer l’idée principale du texte.'],
    ['I','Souligne la bonne réponse. « brusquement » :',['soudainement','lentement et calmement','joyeusement'],'L’orage arrive d’un coup.'],
    ['I','Souligne la bonne réponse. « se mettre à l’abri » :',['se protéger','se cacher pour jouer','s’asseoir'],'On se met à l’abri de la pluie.'],
@@ -5973,15 +5986,15 @@ const SUJETS_FR=[
   text:'Bouaflé, le 15 mars 2026\nCher Kouamé,\nJe t’écris depuis la ferme de mon oncle, où je passe mes congés de Pâques. Ici, la journée commence très tôt. À cinq heures, nous donnons du maïs aux poulets et de l’eau propre aux moutons. Ensuite, nous allons au champ d’ignames. Mon oncle m’a appris à reconnaître les plants malades et à arroser sans gaspiller l’eau. Le soir, je suis fatigué, mais je suis fier de mon travail.\nMon oncle dit que l’élevage et l’agriculture nourrissent tout le pays. Il voudrait que je devienne ingénieur agronome pour aider les paysans à produire davantage. Je crois que j’aimerais ce métier.\nEt toi, comment se passent tes vacances à Abidjan ? Écris-moi vite pour me raconter.\nTon ami qui pense à toi,\nYao',
   q:[['I','Entoure la bonne réponse. Cette lettre est écrite à :',['Kouamé','l’oncle de Yao','ses parents'],'« Cher Kouamé, »'],
    ['I','Dis de quel type est ce texte.',['un texte épistolaire (une lettre)','un texte narratif (un récit)','un texte injonctif (des consignes)'],'Lieu et date, formule d’appel, signature : c’est une lettre.'],
-   ['I','Relève l’élément qui indique le lieu et la date de la lettre.',['« Bouaflé, le 15 mars 2026 »','« Cher Kouamé, »','« Ton ami qui pense à toi »'],'Ils se placent en haut à droite.'],
+   ['I','Relève l’élément qui indique le lieu et la date de la lettre.',['« Bouaflé, le 15 mars 2026 »','« Écris-moi vite pour me raconter. »','« Ton ami qui pense à toi »'],'Ils se placent en haut à droite.'],
    ['I','Donne un titre à ce texte.',['Des vacances à la ferme','Le voyage à Abidjan','La fête de Pâques à l’école'],'Yao raconte ses congés à la ferme de son oncle.'],
-   ['I','Souligne la bonne réponse. « les congés » :',['les vacances','les travaux','les cadeaux'],'Yao est en congés de Pâques.'],
+   ['I','Souligne la bonne réponse. « les congés » :',['les vacances','les jours de classe','les cadeaux'],'Yao est en congés de Pâques.'],
    ['I','Souligne la bonne réponse. « gaspiller » :',['dépenser inutilement','économiser','verser doucement et avec soin'],'Arroser sans gaspiller = sans perdre d’eau.'],
    ['I','Souligne la racine du mot « reconnaître ».',['connaître','re-','reconnais'],'re- est un préfixe ; la racine est « connaître ».'],
    ['II','Donne la nature et la fonction de « du maïs » dans « nous donnons du maïs aux poulets ».',['groupe nominal, COD du verbe « donnons »','groupe nominal, sujet du verbe « donnons »','adverbe, complément circonstanciel'],'Nous donnons quoi ? du maïs.'],
    ['II','Donne la nature et la fonction de « aux poulets » dans la même phrase.',['groupe nominal, complément d’objet second (COS)','groupe nominal, complément d’objet direct du verbe (COD)','adjectif, attribut'],'Donner quelque chose (COD) à quelqu’un (COS).'],
    ['II','« Je suis fier de mon travail. » Réécris cette phrase à la forme interro-négative.',['Ne suis-je pas fier de mon travail ?','Suis-je fier de mon travail ?','Je ne suis pas fier de mon travail.'],'Question + négation : Ne suis-je pas… ?'],
-   ['II','« Ensuite, nous allons au champ d’ignames. » Relève le verbe de cette phrase.',['allons','nous','champ'],'Le verbe conjugué est « allons ».'],
+   ['II','« Ensuite, nous allons au champ d’ignames. » Relève le verbe de cette phrase.',['allons','Ensuite','champ'],'Le verbe conjugué est « allons ».'],
    ['II','Donne l’infinitif du verbe « allons ».',null,'Allons → aller (3e groupe).',['aller']],
    ['II','Donne le temps du verbe « allons ».',['présent de l’indicatif','futur simple','imparfait de l’indicatif'],'nous allons : présent.'],
    ['II','Réécris le verbe à l’imparfait de l’indicatif : « Ensuite, nous ___ au champ d’ignames. »',null,'Nous allions.',['allions','nous allions']],
@@ -5991,7 +6004,7 @@ const SUJETS_FR=[
   text:'Le nouveau centre de santé de Kossou se dresse à l’entrée du village, au bord de la route goudronnée. C’est un long bâtiment blanc aux volets bleus, entouré d’un petit jardin où poussent des fleurs rouges et des citronniers. Devant la porte, un grand robinet permet à chacun de se laver les mains avant d’entrer.\nÀ l’intérieur, la salle d’attente est claire et propre ; des bancs en bois s’alignent le long des murs, sous des affiches qui expliquent comment éviter le paludisme et le choléra. Au fond du couloir se trouvent la salle de consultation et la petite maternité.\nL’infirmière, madame Bamba, est une femme grande et souriante. Elle porte une blouse blanche toujours bien repassée. Patiente et douce, elle rassure les enfants qui ont peur des piqûres. Depuis l’ouverture du centre, les habitants n’ont plus besoin de marcher jusqu’à la ville pour se soigner.',
   q:[['I','Entoure la bonne réponse. Le bâtiment du centre de santé est :',['blanc aux volets bleus','rouge aux volets blancs','bleu aux volets verts'],'« un long bâtiment blanc aux volets bleus ».'],
    ['I','Dis de quel type est ce texte.',['un texte descriptif','un texte narratif','un texte épistolaire'],'Il décrit un lieu et une personne.'],
-   ['I','Relève un élément qui donne le portrait physique de l’infirmière.',['« une femme grande et souriante »','« Patiente et douce »','« elle rassure les enfants »'],'Le portrait physique décrit l’aspect du corps.'],
+   ['I','Relève un élément qui donne le portrait physique de l’infirmière.',['« une femme grande et souriante »','« Patiente et douce »','« elle rassure les enfants qui ont peur des piqûres »'],'Le portrait physique décrit l’aspect du corps.'],
    ['I','Relève un élément qui donne le portrait moral de l’infirmière.',['« Patiente et douce »','« une femme grande »','« une blouse blanche »'],'Le portrait moral décrit le caractère.'],
    ['I','Donne un titre à ce texte.',['Un centre de santé au service du village','La route goudronnée','Les longues vacances de madame Bamba au village'],'Le texte décrit le centre et son utilité.'],
    ['I','Souligne la bonne réponse. « se dresse » :',['se tient debout','se cache','s’écroule par terre'],'Le bâtiment se dresse à l’entrée du village.'],
@@ -6066,7 +6079,7 @@ SUJETS_FR.push(
   text:'Ce matin, notre nouveau maître, monsieur Kouassi, est entré dans la classe avec un large sourire. C’est un homme de taille moyenne, mince, au visage rond et aux yeux vifs. Il porte une chemise blanche bien repassée et un pantalon bleu marine. Sa voix est grave mais douce.\nDès la première leçon, nous avons compris qu’il était patient et juste : il explique plusieurs fois quand un élève ne comprend pas, et il félicite chacun de ses efforts. Il est aussi très ponctuel ; à sept heures trente, il est toujours devant le tableau.\nMon voisin Ali dit qu’il est sévère, mais moi, je pense qu’il est surtout exigeant. Avec lui, nous réussirons le CEPE !',
   q:[['I','Entoure la bonne réponse. Le nouveau maître s’appelle :',['monsieur Kouassi','Ali','monsieur Ouattara'],'« notre nouveau maître, monsieur Kouassi ».'],
    ['I','Dis de quel type est ce texte.',['un texte descriptif (un portrait)','un texte injonctif (des consignes)','un texte épistolaire (une lettre)'],'Il décrit une personne : son aspect et son caractère.'],
-   ['I','Relève un élément qui donne le portrait physique du maître.',['« au visage rond et aux yeux vifs »','« il était patient et juste »','« il est surtout exigeant »'],'Le portrait physique décrit le corps et l’apparence.'],
+   ['I','Relève un élément qui donne le portrait physique du maître.',['« au visage rond et aux yeux vifs »','« il était patient et juste »','« il explique plusieurs fois quand un élève ne comprend pas »'],'Le portrait physique décrit le corps et l’apparence.'],
    ['I','Relève un élément qui donne le portrait moral du maître.',['« patient et juste »','« mince »','« une chemise blanche »'],'Le portrait moral décrit le caractère.'],
    ['I','Donne un titre à ce texte.',['Notre nouveau maître','La chemise blanche','Les vacances d’Ali au village'],'Le texte présente le nouveau maître.'],
    ['I','Souligne la bonne réponse. « ponctuel » :',['qui arrive à l’heure','qui arrive en retard','qui est fatigué'],'À sept heures trente, il est déjà devant le tableau.'],
@@ -6085,7 +6098,7 @@ SUJETS_FR.push(
   text:'Depuis le début de la saison sèche, le puits de Kouamékro était presque à sec. Chaque matin, les femmes attendaient des heures pour remplir un seau d’eau boueuse. Un jour, le petit Seydou tomba malade : il avait bu cette eau sans la faire bouillir.\nInquiet, le chef du village réunit les habitants sous l’arbre à palabres. « Si nous restons les bras croisés, d’autres enfants seront malades », déclara-t-il. Les jeunes proposèrent de creuser le puits plus profondément ; les femmes promirent de nettoyer ses alentours ; l’infirmier expliqua comment filtrer et faire bouillir l’eau.\nAu bout de deux semaines d’efforts, une eau claire jaillit enfin. Seydou, guéri, puisa le premier seau en riant. Depuis ce jour, chaque famille protège le puits comme un trésor.',
   q:[['I','Entoure la bonne réponse. Pourquoi Seydou est-il tombé malade ?',['il avait bu de l’eau sans la faire bouillir','il était tombé dans le puits en puisant de l’eau','il avait trop couru'],'« il avait bu cette eau sans la faire bouillir ».'],
    ['I','Dis de quel type est ce texte.',['un texte narratif','un texte injonctif','un texte épistolaire'],'Il raconte une histoire, avec des personnages et des événements.'],
-   ['I','Relève la phrase qui donne la solution proposée par les jeunes.',['« Les jeunes proposèrent de creuser le puits plus profondément »','« Seydou, guéri, puisa le premier seau en riant. »','« le puits de Kouamékro était presque à sec »'],'Creuser plus profond permet d’atteindre l’eau.'],
+   ['I','Relève la phrase qui donne la solution proposée par les jeunes.',['« Les jeunes proposèrent de creuser le puits plus profondément »','« Seydou, guéri, puisa le premier seau en riant. »','« Chaque matin, les femmes attendaient des heures pour remplir un seau d’eau boueuse. »'],'Creuser plus profond permet d’atteindre l’eau.'],
    ['I','Donne un titre à ce texte.',['L’eau retrouvée de Kouamékro','La grave maladie du chef du village','Le voyage de Seydou'],'Le titre résume l’histoire : grâce à tous, l’eau revient.'],
    ['I','Souligne la bonne réponse. « à sec » :',['sans eau','plein d’eau','fermé à clé'],'Le puits n’avait presque plus d’eau.'],
    ['I','Souligne la bonne réponse. « jaillit » :',['sortit avec force','disparut au fond du puits','gela'],'L’eau claire sort enfin du fond du puits.'],
@@ -6111,7 +6124,7 @@ SUJETS_FR.push(
    ['II','Donne la nature et la fonction de « des râteaux » dans « Nos parents nous prêteront des râteaux ».',['groupe nominal, COD du verbe « prêteront »','groupe nominal, sujet du verbe « prêteront »','groupe nominal, complément circonstanciel de lieu'],'Ils prêteront quoi ? des râteaux.'],
    ['II','Donne la nature et la fonction de « nous » dans la même phrase.',['pronom personnel, complément d’objet second (COS)','pronom personnel, sujet du verbe conjugué de la phrase','adjectif possessif, épithète'],'Prêter quelque chose (COD) à quelqu’un (COS : à nous).'],
    ['II','« Nos parents nous prêteront des râteaux. » Réécris cette phrase à la forme négative.',['Nos parents ne nous prêteront pas de râteaux.','Nos parents ne nous prêteront pas des râteaux.','Nos parents nous prêteront pas de râteaux.'],'À la forme négative, « des » devient « de » : pas de râteaux.'],
-   ['II','« Le comité de gestion offrira les jeunes plants. » Relève le verbe de cette phrase.',['offrira','comité','plants'],'Le verbe conjugué est « offrira ».'],
+   ['II','« Le comité de gestion offrira les jeunes plants. » Relève le verbe de cette phrase.',['offrira','gestion','plants'],'Le verbe conjugué est « offrira ».'],
    ['II','Donne l’infinitif du verbe « offrira ».',null,'Offrira → offrir (3e groupe).',['offrir']],
    ['II','Donne le temps du verbe « offrira ».',['futur simple de l’indicatif','conditionnel présent','passé simple de l’indicatif'],'Terminaison -ra : futur simple.'],
    ['II','Réécris le verbe au présent de l’indicatif : « Le comité de gestion ___ les jeunes plants. »',null,'Le comité de gestion offre.',['offre','le comité offre','le comité de gestion offre']],
@@ -6121,7 +6134,7 @@ SUJETS_FR.push(
   text:'LA FÊTE DES IGNAMES\nChaque année, après la récolte, de nombreux villages de Côte d’Ivoire célèbrent la fête des ignames. Elle marque la fin de la période de soudure et le début de la nouvelle récolte.\nAvant la fête, personne n’a le droit de manger les ignames nouvelles. Le jour venu, les notables offrent d’abord les premières ignames aux ancêtres pour les remercier. Ensuite, les femmes préparent du foutou et de la sauce graine, que tout le village partage. Les jeunes dansent au son des tambours, et les familles venues des villes retrouvent leurs parents.\nCette fête est aussi un moment de pardon et de réconciliation : on règle les palabres et on prie pour une bonne saison. Elle attire chaque année des visiteurs curieux de découvrir les traditions.',
   q:[['I','Entoure la bonne réponse. La fête des ignames marque :',['le début de la nouvelle récolte','la rentrée des classes au mois de septembre','la fin de l’année scolaire'],'C’est écrit dans le premier paragraphe.'],
    ['I','Dis de quel type est ce texte.',['un texte informatif','un texte injonctif','une lettre adressée à un ami'],'Il donne des informations sur une fête : quand, qui, quoi, comment.'],
-   ['I','Relève ce que l’on fait d’abord le jour de la fête.',['« les notables offrent d’abord les premières ignames aux ancêtres »','« Les jeunes dansent au son des tambours »','« on règle les palabres »'],'Le mot « d’abord » indique la première action.'],
+   ['I','Relève ce que l’on fait d’abord le jour de la fête.',['« les notables offrent d’abord les premières ignames aux ancêtres »','« Les jeunes dansent au son des tambours »','« Elle attire chaque année des visiteurs curieux de découvrir les traditions. »'],'Le mot « d’abord » indique la première action.'],
    ['I','Donne un titre à ce texte.',['Une fête de partage et de réconciliation','Le grand marché de la ville le jour de la fête','La saison des pluies'],'Le texte insiste sur le partage et le pardon.'],
    ['I','Souligne la bonne réponse. « la période de soudure » :',['le moment où les réserves sont finies et la nouvelle récolte pas encore prête','le moment où l’on répare et aiguise tous les outils des champs avant les semis','le moment où l’on vend toute la récolte au marché de la ville'],'C’est une période difficile avant la récolte.'],
    ['I','Souligne la bonne réponse. « la réconciliation » :',['le fait de faire la paix après une dispute','une grande dispute entre deux familles du village','une récolte abondante'],'On règle les palabres et on se pardonne.'],
@@ -6139,7 +6152,7 @@ SUJETS_FR.push(
   text:'Pourquoi faut-il être tolérant ?\nDans notre classe, il y a des élèves de toutes les régions du pays, et même des pays voisins. Certains sont chrétiens, d’autres musulmans ; certains parlent baoulé, d’autres dioula ou bété. Ces différences ne doivent pas nous séparer.\nÊtre tolérant, c’est accepter que les autres pensent, prient ou vivent autrement que nous. Quand on se moque de l’accent ou de la religion d’un camarade, on le blesse et on crée des disputes. Au contraire, quand on l’écoute, on apprend de nouvelles choses et on se fait un ami.\nC’est pourquoi l’école nous enseigne le respect des autres. Si un conflit éclate, il faut le régler par le dialogue et non par la violence. Une classe tolérante est une classe où chacun se sent en sécurité et réussit mieux.',
   q:[['I','Entoure la bonne réponse. Selon le texte, être tolérant, c’est :',['accepter que les autres pensent ou vivent autrement','penser que tout le monde doit vivre et penser comme soi','ne parler qu’aux amis de son quartier'],'C’est la définition donnée dans le deuxième paragraphe.'],
    ['I','Dis de quel type est ce texte.',['un texte explicatif','un texte narratif','un texte épistolaire'],'Il répond à la question « Pourquoi ? ».'],
-   ['I','Relève une conséquence de la moquerie.',['« on le blesse et on crée des disputes »','« on apprend de nouvelles choses »','« chacun se sent en sécurité »'],'Se moquer fait du mal et divise.'],
+   ['I','Relève une conséquence de la moquerie.',['« on le blesse et on crée des disputes »','« on apprend de nouvelles choses »','« il faut le régler par le dialogue et non par la violence »'],'Se moquer fait du mal et divise.'],
    ['I','Donne un titre à ce texte.',['Vivre ensemble dans le respect','Les langues parlées dans le nord du pays','La récréation'],'Le texte parle du respect des différences.'],
    ['I','Souligne la bonne réponse. « un conflit » :',['une dispute, un désaccord','une fête entre amis du quartier','un jeu'],'Un conflit se règle par le dialogue.'],
    ['I','Souligne la bonne réponse. « le dialogue » :',['la discussion calme entre deux personnes','la bagarre entre deux élèves dans la cour','le silence'],'On s’écoute et on se parle.'],
@@ -6147,7 +6160,7 @@ SUJETS_FR.push(
    ['II','Donne la nature et la fonction de « Ces différences » dans « Ces différences ne doivent pas nous séparer ».',['groupe nominal, sujet du verbe « doivent »','groupe nominal, complément d’objet direct du verbe « séparer »','adjectif qualificatif, épithète'],'Qu’est-ce qui ne doit pas nous séparer ? Ces différences.'],
    ['II','Donne la nature et la fonction de « tolérante » dans « Une classe tolérante ».',['adjectif qualificatif, épithète du nom « classe »','adjectif qualificatif, attribut du sujet « classe »','verbe au participe présent'],'C’est un adjectif placé à côté du nom ; il s’accorde avec « classe ».'],
    ['II','« Il faut régler le conflit par le dialogue. » Réécris cette phrase à la forme interro-négative.',['Ne faut-il pas régler le conflit par le dialogue ?','Faut-il régler le conflit par le dialogue ?','Il ne faut pas régler le conflit par le dialogue.'],'Question + négation : ne faut-il pas… ?'],
-   ['II','« On apprend de nouvelles choses. » Relève le verbe de cette phrase.',['apprend','on','choses'],'Le verbe conjugué est « apprend ».'],
+   ['II','« On apprend de nouvelles choses. » Relève le verbe de cette phrase.',['apprend','nouvelles','choses'],'Le verbe conjugué est « apprend ».'],
    ['II','Donne l’infinitif du verbe « apprend ».',null,'Apprend → apprendre (3e groupe).',['apprendre']],
    ['II','Donne le temps du verbe « apprend ».',['présent de l’indicatif','imparfait de l’indicatif','futur simple'],'on apprend : présent.'],
    ['II','Réécris le verbe à l’imparfait de l’indicatif : « On ___ de nouvelles choses. »',null,'On apprenait.',['apprenait','on apprenait']],
@@ -6157,7 +6170,7 @@ SUJETS_FR.push(
   text:'Comment préparer de l’attiéké\nTante Akissi, qui vend de l’attiéké au marché de Dabou, nous a donné sa méthode.\nIngrédients : du manioc frais et un peu de ferment de manioc (le « magnan »).\n1. Épluche le manioc, lave-le bien et râpe-le.\n2. Mélange la pâte avec le magnan et laisse-la fermenter deux jours, à l’abri des mouches.\n3. Mets la pâte dans un sac et presse-la pour enlever le jus.\n4. Émiette la pâte et fais-la sécher un peu au soleil.\n5. Roule les grains entre tes mains, puis fais-les cuire à la vapeur pendant vingt minutes.\nAvant de commencer, lave-toi soigneusement les mains et utilise des ustensiles propres. Grâce à ce petit commerce, tante Akissi paie la scolarité de ses trois enfants.',
   q:[['I','Entoure la bonne réponse. Qui a donné cette méthode ?',['tante Akissi','la maîtresse','une vendeuse de Bouaké'],'« Tante Akissi […] nous a donné sa méthode. »'],
    ['I','Dis de quel type est ce texte.',['un texte injonctif (une recette)','un texte narratif (un récit)','un texte descriptif (une description)'],'Il donne des étapes numérotées, avec des verbes à l’impératif.'],
-   ['I','Relève la première étape de la recette.',['« Épluche le manioc, lave-le bien et râpe-le. »','« Roule les grains entre tes mains »','« Mets la pâte dans un sac »'],'C’est l’étape numéro 1.'],
+   ['I','Relève la première étape de la recette.',['« Épluche le manioc, lave-le bien et râpe-le. »','« Roule les grains entre tes mains »','« Mets la pâte dans un sac et presse-la pour enlever le jus. »'],'C’est l’étape numéro 1.'],
    ['I','Que fait-on juste avant la cuisson ?',['on roule les grains entre ses mains','on épluche le manioc et on le lave bien','on laisse fermenter la pâte'],'C’est l’étape numéro 5.'],
    ['I','Donne un titre à ce texte.',['La recette de l’attiéké de tante Akissi','Le marché de Dabou','Les enfants de tante Akissi au marché de Dabou'],'Le texte explique comment préparer l’attiéké.'],
    ['I','Souligne la bonne réponse. « soigneusement » :',['avec beaucoup de soin','rapidement','sans faire attention du tout'],'On se lave les mains avec soin.'],
@@ -6197,7 +6210,7 @@ SUJETS_FR.push(
   text:'Le jeudi, jour de grand marché, Bouaké se réveille de bonne heure. Dès six heures, des camions chargés d’ignames, de bananes et de tomates arrivent des villages voisins. Sous les hangars de tôle, les commerçantes installent leurs étals colorés.\nÀ droite, on vend des pagnes aux couleurs vives ; à gauche, des sacs de riz et de maïs sont alignés. Plus loin, l’odeur du poisson fumé se mêle au parfum des épices. Les vendeurs ambulants circulent entre les allées en criant : « Eau fraîche ! Eau fraîche ! »\nVers midi, la chaleur devient forte, mais le marché reste animé jusqu’au soir. Pour les habitants, ce n’est pas seulement un lieu de commerce : c’est aussi un lieu de rencontre.',
   q:[['I','Entoure la bonne réponse. Quel jour a lieu le grand marché ?',['le jeudi','le dimanche','le lundi'],'« Le jeudi, jour de grand marché ».'],
    ['I','Dis de quel type est ce texte.',['un texte descriptif','un texte narratif','un texte épistolaire'],'Il décrit un lieu : le marché.'],
-   ['I','Relève les mots qui situent les choses dans l’espace.',['« À droite… à gauche… Plus loin »','« Dès six heures… Vers midi »','« Le jeudi… jusqu’au soir »'],'Les repères de lieu organisent la description.'],
+   ['I','Relève les mots qui situent les choses dans l’espace.',['« À droite… à gauche… Plus loin »','« Dès six heures… Vers midi »','« Le jeudi, jour de grand marché… jusqu’au soir »'],'Les repères de lieu organisent la description.'],
    ['I','Relève un élément qui fait appel à l’odorat.',['« l’odeur du poisson fumé »','« des pagnes aux couleurs vives »','« en criant : Eau fraîche ! »'],'L’odorat, c’est le sens qui sent les odeurs.'],
    ['I','Entoure la bonne réponse. Pour les habitants, le marché est aussi :',['un lieu de rencontre','une école pour les enfants','un hôpital'],'« c’est aussi un lieu de rencontre ».'],
    ['I','Donne un titre à ce texte.',['Un jour de marché à Bouaké','Le voyage en camion','La récolte du riz dans les champs'],'Le texte décrit le marché du jeudi.'],
@@ -6206,7 +6219,7 @@ SUJETS_FR.push(
    ['II','« Vers midi, la chaleur devient forte, mais le marché reste animé. » Cette phrase est :',['une phrase complexe (deux verbes conjugués)','une phrase simple, car elle n’a qu’un seul verbe conjugué','une phrase sans verbe'],'Deux verbes conjugués (devient, reste) : deux propositions.'],
    ['II','Complète avec mais, mes, met ou mets : « La commerçante ___ les ignames dans un panier. »',['met','mais','mes'],'On peut dire « mettait » : c’est le verbe mettre, 3e personne du singulier.'],
    ['II','Donne la nature et la fonction de « colorés » dans « leurs étals colorés ».',['adjectif qualificatif, épithète du nom « étals »','adjectif qualificatif, attribut du sujet « étals »','nom, COD'],'Il est placé juste après le nom.'],
-   ['II','Relève le sujet du verbe « circulent ».',['les vendeurs ambulants','les allées','en criant'],'Qui est-ce qui circule ? Les vendeurs ambulants.'],
+   ['II','Relève le sujet du verbe « circulent ».',['les vendeurs ambulants','les allées','entre les allées en criant'],'Qui est-ce qui circule ? Les vendeurs ambulants.'],
    ['II','Donne l’infinitif du verbe « installent ».',null,'Installent → installer (1er groupe).',['installer']],
    ['II','Réécris le verbe à l’imparfait : « Les commerçantes ___ leurs étals. »',null,'Elles installaient.',['installaient','les commerçantes installaient']],
    ['II','Conjugue « acheter » au présent : « Les clients ___ des pagnes. »',null,'Les clients achètent : e devient è devant une syllabe muette.',['achètent','les clients achètent']],
@@ -6218,10 +6231,10 @@ SUJETS_FR.push(
    ['I','Entoure la bonne réponse. À qui la lettre est-elle adressée ?',['à sa grand-mère','à son maître','à monsieur Konan'],'« Chère grand-mère ».'],
    ['I','Dis de quel type est ce texte.',['un texte épistolaire (une lettre)','un texte descriptif (une description)','un texte injonctif (des consignes)'],'Lieu, date, formule d’appel, formule finale, signature : c’est une lettre.'],
    ['I','Relève la formule d’appel de cette lettre.',['« Chère grand-mère, »','« Je t’embrasse très fort. »','« Bouaflé, le 15 mars 2026 »'],'La formule d’appel salue le destinataire au début.'],
-   ['I','Relève la formule finale de cette lettre.',['« Je t’embrasse très fort. »','« Chère grand-mère, »','« Je vais bien »'],'La formule finale termine la lettre avant la signature.'],
+   ['I','Relève la formule finale de cette lettre.',['« Je t’embrasse très fort. »','« Chère grand-mère, »','« Je t’écris pour te donner de mes nouvelles. »'],'La formule finale termine la lettre avant la signature.'],
    ['I','Entoure la bonne réponse. Pourquoi Adjoua travaille-t-elle beaucoup ?',['parce que le CEPE approche','parce qu’elle est punie','parce que les vacances commencent'],'« je travaille beaucoup, car le CEPE approche ».'],
    ['I','Souligne la bonne réponse. « les cabosses » :',['les fruits du cacaoyer','les feuilles du caféier','les racines de l’igname'],'Les fèves de cacao sont dans les cabosses.'],
-   ['I','Entoure la bonne réponse. Que voudrait faire Adjoua pendant les vacances ?',['aller voir sa grand-mère au village','visiter Abidjan','travailler à la plantation'],'« j’aimerais venir te voir au village ».'],
+   ['I','Entoure la bonne réponse. Que voudrait faire Adjoua pendant les vacances ?',['aller voir sa grand-mère au village','visiter la plantation de cacao de monsieur Konan','travailler à la plantation'],'« j’aimerais venir te voir au village ».'],
    ['II','Dans « Les ouvriers nous ont montré », « ont » peut être remplacé par :',['avaient','on','étaient'],'Ont, c’est le verbe avoir : on peut dire « avaient ».'],
    ['II','Dans « comment on récolte les cabosses », « on » peut être remplacé par :',['il','avaient','ont'],'On est un pronom sujet : on peut dire « il ».'],
    ['II','Complète avec a ou à : « Ma grand-mère ___ un beau jardin. »',['a','à','as'],'On peut dire « avait » : c’est le verbe avoir.'],
@@ -6235,8 +6248,8 @@ SUJETS_FR.push(
   text:'Le paludisme est une maladie très répandue en Côte d’Ivoire. Il est transmis par un moustique, l’anophèle femelle, qui pique surtout la nuit. Quand ce moustique pique une personne malade, il aspire des parasites avec le sang. Puis il les transmet à une personne saine qu’il pique ensuite.\nLe malade a de la fièvre, des maux de tête et des frissons ; parfois, il vomit. Si on ne le soigne pas vite, le paludisme peut entraîner la mort, surtout chez les jeunes enfants et les femmes enceintes.\nPour se protéger, il faut dormir sous une moustiquaire imprégnée, supprimer les eaux stagnantes et débroussailler autour des maisons. Dès les premiers signes, il faut aller au centre de santé.',
   q:[['I','Entoure la bonne réponse. Le paludisme est transmis par :',['l’anophèle femelle','la mouche qui se pose sur la nourriture','l’eau du puits'],'« Il est transmis par un moustique, l’anophèle femelle ».'],
    ['I','Dis de quel type est ce texte.',['un texte explicatif','un texte narratif','un texte épistolaire'],'Il explique comment on attrape la maladie et comment s’en protéger.'],
-   ['I','Relève deux signes du paludisme.',['« de la fièvre, des maux de tête »','« une moustiquaire imprégnée »','« les eaux stagnantes »'],'Les signes montrent qu’une personne est malade.'],
-   ['I','Relève un moyen de se protéger du paludisme.',['« dormir sous une moustiquaire imprégnée »','« aspirer des parasites »','« piquer la nuit »'],'La moustiquaire empêche le moustique de piquer.'],
+   ['I','Relève deux signes du paludisme.',['« de la fièvre, des maux de tête »','« une moustiquaire imprégnée »','« supprimer les eaux stagnantes et débroussailler »'],'Les signes montrent qu’une personne est malade.'],
+   ['I','Relève un moyen de se protéger du paludisme.',['« dormir sous une moustiquaire imprégnée »','« il aspire des parasites avec le sang »','« Il est transmis par un moustique, l’anophèle femelle »'],'La moustiquaire empêche le moustique de piquer.'],
    ['I','Entoure la bonne réponse. Le paludisme est surtout dangereux pour :',['les jeunes enfants et les femmes enceintes','les hommes qui travaillent la nuit dans les champs','les adultes en bonne santé seulement'],'« surtout chez les jeunes enfants et les femmes enceintes ».'],
    ['I','Donne un titre à ce texte.',['Comment se protéger du paludisme','La fête au village','Le voyage du moustique à Abidjan'],'Le texte explique la maladie et la prévention.'],
    ['I','Souligne la bonne réponse. « les eaux stagnantes » :',['les eaux qui ne coulent pas','les eaux de la rivière qui coule','les eaux potables'],'Les moustiques pondent dans les eaux qui ne coulent pas.'],
@@ -6254,7 +6267,7 @@ SUJETS_FR.push(
   text:'Samedi prochain, une grande journée de salubrité aura lieu dans notre quartier. Elle est organisée par la mairie et l’association des jeunes. Tous les habitants sont invités à y participer, de sept heures à midi.\nAu programme : le curage des caniveaux, le ramassage des ordures et le désherbage des espaces publics. Des pelles, des râteaux, des brouettes et des gants seront distribués devant le centre social. Les élèves de l’école primaire planteront des arbres le long de la grande rue.\nQuant aux femmes du quartier, elles prépareront un repas pour tous les participants. Venez nombreux : un quartier propre, c’est la santé de tous !',
   q:[['I','Entoure la bonne réponse. Qui organise la journée de salubrité ?',['la mairie et l’association des jeunes','le directeur de l’école','les commerçants du marché de la grande rue'],'« Elle est organisée par la mairie et l’association des jeunes ».'],
    ['I','Dis de quel type est ce texte.',['un texte informatif (un communiqué)','un texte narratif (un récit)','un texte descriptif (une description)'],'Il donne des informations : quoi, qui, quand, où.'],
-   ['I','Relève le moment où aura lieu la journée de salubrité.',['« Samedi prochain… de sept heures à midi »','« Vers midi »','« le long de la grande rue »'],'Le texte précise le jour et l’heure.'],
+   ['I','Relève le moment où aura lieu la journée de salubrité.',['« Samedi prochain… de sept heures à midi »','« Des pelles, des râteaux, des brouettes et des gants seront distribués »','« le long de la grande rue »'],'Le texte précise le jour et l’heure.'],
    ['I','Entoure la bonne réponse. Que feront les élèves de l’école primaire ?',['ils planteront des arbres','ils prépareront le repas','ils distribueront les pelles'],'« Les élèves… planteront des arbres ».'],
    ['I','Entoure la bonne réponse. Où les outils seront-ils distribués ?',['devant le centre social','à la mairie','au grand marché du quartier'],'« seront distribués devant le centre social ».'],
    ['I','Donne un titre à ce texte.',['Tous ensemble pour un quartier propre','Le repas des femmes','La rentrée des classes dans le quartier'],'Le texte appelle tout le monde à nettoyer le quartier.'],
@@ -6276,7 +6289,7 @@ SUJETS_FR.push(
    ['I','Relève ce qu’il faut présenter pour emprunter un livre.',['« votre carte »','« vos mains »','« vos parents »'],'« présentez votre carte au bibliothécaire ».'],
    ['I','Entoure la bonne réponse. Combien de temps peut-on garder un livre ?',['une semaine','un jour','une année entière'],'« Vous pouvez garder le livre une semaine ».'],
    ['I','Entoure la bonne réponse. Que se passe-t-il si le livre est abîmé ?',['les parents devront le remplacer','l’élève est renvoyé de l’école pour toujours','rien du tout'],'« vos parents devront le remplacer ».'],
-   ['I','Relève pourquoi il faut parler à voix basse.',['« afin de ne pas déranger les lecteurs »','« avant de toucher les livres »','« ils appartiennent à toute l’école »'],'Le silence permet à chacun de lire.'],
+   ['I','Relève pourquoi il faut parler à voix basse.',['« afin de ne pas déranger les lecteurs »','« Lavez-vous les mains avant de toucher les livres. »','« ils appartiennent à toute l’école »'],'Le silence permet à chacun de lire.'],
    ['I','Souligne la bonne réponse. « emprunter un livre » :',['le prendre pour un temps et le rendre','l’acheter pour le garder','le lire sur place, sans jamais l’emporter'],'On le rend à la fin du prêt.'],
    ['I','Souligne la bonne réponse. « le bibliothécaire » :',['la personne qui s’occupe de la bibliothèque','un élève qui lit beaucoup de livres à la maison','le directeur d’école'],'Il prête les livres et les range.'],
    ['II','Dans « Entrez calmement », le verbe est au :',['présent de l’impératif','présent de l’indicatif','futur simple'],'L’impératif donne un ordre ou un conseil, sans sujet exprimé.'],
@@ -6293,7 +6306,7 @@ SUJETS_FR.push(
   q:[['I','Avec qui tante Rokia arrive-t-elle de France ?',['Avec son fils Ibrahim','Avec Mariam et Tidou','Avec ses grands-parents'],'« Tante Rokia arrive de France aujourd’hui avec son fils Ibrahim ».'],
    ['I','Qu’ont fait les enfants dans la voiture durant le voyage ?',['Ils ont longtemps joué avec Ibrahim sur sa tablette, puis Mariam et Tidou se sont endormis','Ils ont lu des livres d’histoire pendant tout le long du voyage, sans jamais jouer avec Ibrahim','Ils ont chanté tout le long de la route'],'« les enfants ont longtemps joué avec Ibrahim sur sa tablette ; puis lassés, Mariam et Tidou ont fini par s’endormir. »'],
    ['I','Quel passage montre qu’Ibrahim ne s’intéresse plus à rien lorsqu’il a sa tablette ?',['« “Hum ?” répond Ibrahim sans même lever les yeux de sa tablette. »','« Ils iront tous au village pour voir leurs grands-parents et passer de bons moments dans la nature. »','« Ils se réveillent lorsque papa leur montre une biche qui traverse la route. »'],'Même quand on lui parle de la forêt et de la biche, il ne lève pas les yeux de son écran.'],
-   ['I','Comment est formé le mot « exactement » ?',['Radical « exact(e) » + suffixe « -ment »','Préfixe « ex- » + radical « ment »','C’est un nom composé'],'L’adverbe « exactement » est formé de l’adjectif féminin « exacte » et du suffixe « -ment ».'],
+   ['I','Comment est formé le mot « exactement » ?',['Radical « exact(e) » + suffixe « -ment »','Préfixe « ex- » + radical « ment »','C’est un nom commun formé de deux mots collés ensemble'],'L’adverbe « exactement » est formé de l’adjectif féminin « exacte » et du suffixe « -ment ».'],
    ['I','Quel est le synonyme du mot « fasciné » dans « comme fasciné par son écran » ?',['Attiré (captivé)','Repoussé (dégoûté)','Joyeux'],'Être fasciné par quelque chose, c’est être fortement attiré et captivé.'],
    ['II','Quelle est la nature et la fonction de « Ils » dans « Ils iront tous au village » ?',['Pronom personnel, sujet du verbe « iront »','Article défini, complément d’objet direct du verbe « iront »','Nom commun, sujet'],'« Ils » remplace les personnages et fait l’action d’aller au village.'],
    ['II','Quelle est la nature de « les » dans « les enfants ont longtemps joué » ?',['Article défini (déterminant du nom « enfants »)','Pronom personnel, complément d’objet direct du verbe','Préposition'],'Placé devant le nom « enfants », « les » est un article défini.'],
@@ -6708,7 +6721,7 @@ const SUJETS_AEM=[
    ['H6','Relie. Le premier président de la Côte d’Ivoire est :',['Félix Houphouët-Boigny','Henri Konan Bédié','Louis-Gustave Binger, le premier gouverneur'],'Il dirige le pays de 1960 à 1993.'],
    ['G7','Complète avec : exportation – importation. Vendre du cacao à l’étranger, c’est une :',['exportation','importation','production'],'Acheter du riz à l’étranger est une importation.'],
    ['G7','Cite un grand port du commerce extérieur de la Côte d’Ivoire :',['San-Pédro','Yamoussoukro','Korhogo'],'Abidjan et San-Pédro sont les deux grands ports.']],
-  edhc:[['E11','Cite le métier qui travaille le bois :',['le menuisier','le forgeron','le tailleur'],'Le forgeron travaille le fer, le tailleur le tissu.'],
+  edhc:[['E11','Cite le métier qui travaille le bois :',['le menuisier','le forgeron','le cordonnier'],'Le forgeron travaille le fer, le cordonnier le cuir.'],
    ['E11','Situation : tu veux créer une petite activité pendant les vacances. Que fais-tu d’abord ?',['je réfléchis à ce que les gens achèteront et à ce dont j’ai besoin','j’emprunte beaucoup d’argent sans calculer','j’achète tout de suite beaucoup de marchandises au hasard, sans réfléchir'],'On étudie le marché et les ressources avant de se lancer.'],
    ['E9','Entoure le bon comportement pour préserver le cadre de vie.',['jeter les ordures dans la poubelle','jeter les ordures dans le caniveau','brûler les déchets près des maisons'],'Un cadre de vie propre protège la santé de tous.']],
   sci:[['S12','Relie. Pour qu’une balance à deux plateaux soit juste, le point d’appui doit être :',['exactement au milieu du fléau','au bout du fléau, du côté du plateau le plus lourd','sous un plateau'],'Sinon les deux bras ne sont pas égaux.'],
@@ -6724,7 +6737,7 @@ SUJETS_AEM.push(
   edhc:[['E2','Entoure la bonne réponse. En Côte d’Ivoire, on peut voter à partir de :',['18 ans','10 ans','30 ans'],'À 18 ans, on devient électeur.'],
    ['E3','Définis la loi. La loi, c’est :',['une règle votée par le Parlement que tout le monde doit respecter','le conseil d’un ami','une décision du chef de classe que seuls les élèves doivent respecter'],'Nul n’est censé ignorer la loi.'],
    ['E2','Situation : à l’élection des délégués, un camarade veut voter deux fois. Que lui dis-tu ?',['Chacun vote une seule fois : une personne, une voix.','Ce n’est pas grave : ce n’est que l’élection des délégués.','Il peut voter deux fois s’il a deux amis absents.'],'Le vote respecte l’égalité entre les électeurs.']],
-  sci:[['S5','Relie. Les poumons se trouvent :',['dans la cage thoracique','dans le ventre','dans la tête'],'Ils sont protégés par les côtes.'],
+  sci:[['S5','Relie. Les poumons se trouvent :',['dans la cage thoracique','dans le ventre, à côté de l’estomac','dans la tête'],'Ils sont protégés par les côtes.'],
    ['S9','Entoure la bonne réponse. On nettoie une blessure pour :',['empêcher les microbes d’infecter la plaie','la faire saigner davantage pour enlever le sang','la cacher'],'Une plaie sale peut s’infecter.'],
    ['S3','Cite un aliment protecteur :',['l’orange','le riz','l’huile de palme'],'Les fruits et les légumes protègent contre les maladies.']]},
  {id:'SA8',t:'Sujet 8 · La traite, l’élevage, la sécurité',hgCroq:'G3',sciCroq:'S1',
@@ -6755,13 +6768,13 @@ SUJETS_AEM.push(
    ['G6','Cite un barrage hydroélectrique de Côte d’Ivoire :',['Kossou','Bouaké','Daloa'],'Aussi : Taabo, Buyo, Soubré.'],
    ['G6','Entoure la bonne réponse. L’usine qui transforme le pétrole à Abidjan est :',['la SIR (Société ivoirienne de raffinage)','la SOTRA (Société des transports abidjanais)','la SODECI (Société de distribution d’eau)'],'Elle produit de l’essence et du gasoil.']],
   edhc:[['E10','Cite une conséquence d’une grossesse précoce :',['l’abandon de l’école','une meilleure santé','plus de temps libre pour jouer'],'Elle met en danger l’avenir de la jeune fille.'],
-   ['E11','Relie. Le tailleur travaille :',['le tissu','le fer','le bois'],'Il coud des vêtements.'],
+   ['E11','Relie. Le tailleur travaille :',['le tissu','le fer et le métal','le bois'],'Il coud des vêtements.'],
    ['E11','Situation : ton ami dit qu’un métier manuel n’a pas de valeur. Que lui réponds-tu ?',['Tout métier honnête mérite le respect et fait vivre une famille.','Il a raison : les métiers manuels sont pour ceux qui ont raté l’école.','Il a raison : seuls les métiers de bureau font bien vivre une famille.'],'Chaque métier est utile à la société.']],
   sci:[['S8','Relie. Le vaccin BCG protège contre :',['la tuberculose','le paludisme des enfants','le choléra'],'La tuberculose se transmet par la toux.'],
-   ['S8','Entoure le moyen de lutter contre le paludisme :',['dormir sous une moustiquaire imprégnée','boire l’eau du marigot','laisser les eaux stagnantes'],'Le moustique anophèle transmet le paludisme.'],
+   ['S8','Entoure le moyen de lutter contre le paludisme :',['dormir sous une moustiquaire imprégnée','boire l’eau du marigot','laisser les eaux stagnantes autour de la maison'],'Le moustique anophèle transmet le paludisme.'],
    ['S12','Cite l’instrument qui sert à mesurer une masse :',['la balance','le thermomètre','la règle'],'La balance compare des masses.']]},
  {id:'SA11',t:'Sujet 11 · Vers l’indépendance, le commerce, la participation',hgCroq:'G2',sciCroq:'S4',
-  hg:[['H5','Relie. La loi qui supprime le travail forcé en 1946 porte le nom de :',['Houphouët-Boigny','Binger','Angoulvant'],'C’est la loi Houphouët-Boigny du 11 avril 1946.'],
+  hg:[['H5','Relie. La loi qui supprime le travail forcé en 1946 porte le nom de :',['Houphouët-Boigny','Marcel Treich-Laplène','Angoulvant'],'C’est la loi Houphouët-Boigny du 11 avril 1946.'],
    ['H5','Entoure la bonne réponse. La marche des femmes sur Grand-Bassam a eu lieu en :',['1949','1960','1893'],'Les femmes voulaient faire libérer des militants emprisonnés.'],
    ['G7','Définis l’importation. C’est :',['l’achat de produits à l’étranger','la vente de produits à l’étranger','la fabrication de produits'],'Exemple : la Côte d’Ivoire importe du riz.'],
    ['G7','Cite un produit exporté par la Côte d’Ivoire :',['le cacao','le riz','les voitures'],'Aussi : le café, la noix de cajou, le pétrole, l’or.']],
@@ -6777,7 +6790,7 @@ SUJETS_AEM.push(
    ['G1','Définis le recensement. C’est :',['le comptage de tous les habitants d’un pays','la récolte du cacao dans toutes les plantations','le vote des députés'],'Le recensement de 2021 compte environ 29,4 millions d’habitants.'],
    ['G1','Entoure un problème causé par l’augmentation rapide de la population :',['le manque d’écoles et d’hôpitaux','trop d’emplois libres pour tous les jeunes','des villes vides'],'Il faut construire plus d’écoles, de logements et d’hôpitaux.']],
   edhc:[['E3','Entoure la bonne réponse. Le chef du Gouvernement est :',['le Premier ministre','le maire','le directeur d’école'],'Il est nommé par le président de la République.'],
-   ['E4','Relie. Le droit international humanitaire protège en temps de guerre :',['les civils, les blessés et les prisonniers','seulement les soldats qui combattent','seulement les chefs de l’armée'],'Il protège ceux qui ne combattent pas ou plus.'],
+   ['E4','Relie. Le droit international humanitaire protège en temps de guerre :',['les civils, les blessés et les prisonniers','seulement les soldats qui combattent avec des armes','seulement les chefs de l’armée'],'Il protège ceux qui ne combattent pas ou plus.'],
    ['E4','Situation : un homme propose à ton cousin de 14 ans de rejoindre un groupe armé contre de l’argent. Que doit-il faire ?',['refuser et prévenir ses parents ou les autorités','accepter','garder le secret et accepter l’argent qu’on lui propose'],'L’enrôlement des enfants dans les groupes armés est interdit.']],
   sci:[['S3','Relie. Le kwashiorkor est causé par :',['le manque d’aliments bâtisseurs','le manque d’aliments énergétiques','une piqûre de moustique'],'Il touche surtout les jeunes enfants mal nourris.'],
    ['S10','Cite un isolant électrique :',['le plastique','le fil de cuivre','le fer'],'Il ne laisse pas passer le courant.'],
@@ -6791,7 +6804,7 @@ SUJETS_AEM.push(
    ['G1','Relie. Une population où vivent beaucoup de personnes venues d’autres pays est dite :',['cosmopolite','vieillissante','nomade'],'Environ 1 habitant sur 5 est d’origine étrangère.']],
   edhc:[['E5','Entoure le document qui prouve le droit de l’enfant à un nom et à une nationalité.',['l’acte de naissance','le carnet de notes de l’école','le ticket de car'],'On le garde précieusement toute sa vie.'],
    ['E4','Relie. L’emblème de la Croix-Rouge est :',['une croix rouge sur fond blanc','une croix blanche sur fond rouge','un éléphant'],'Il protège ceux qui portent secours.'],
-   ['E5','Situation : la petite sœur de ton ami n’a pas d’acte de naissance et ne peut pas s’inscrire à l’école. Que peut faire sa famille ?',['demander un acte de naissance, par exemple lors d’une audience foraine','attendre qu’elle grandisse pour l’inscrire plus tard','l’inscrire avec l’acte de naissance de sa grande sœur'],'Lors des audiences foraines, des juges établissent les actes de naissance dans les villages.']],
+   ['E5','Situation : la petite sœur de ton ami n’a pas d’acte de naissance et ne peut pas s’inscrire à l’école. Que peut faire sa famille ?',['demander un acte de naissance, par exemple lors d’une audience foraine','attendre qu’elle grandisse pour l’inscrire plus tard, sans faire aucun papier','l’inscrire avec l’acte de naissance de sa grande sœur'],'Lors des audiences foraines, des juges établissent les actes de naissance dans les villages.']],
   sci:[['S5','Entoure la bonne réponse. Respirer par le nez permet :',['de filtrer et de réchauffer l’air','de digérer les aliments','de respirer moins souvent et plus lentement'],'Le nez retient une partie des poussières.'],
    ['S5','Relie. L’air va des fosses nasales aux poumons en passant par :',['la trachée et les bronches','l’œsophage et l’intestin grêle','l’estomac'],'L’œsophage, lui, conduit les aliments.'],
    ['S5','Cite une chose qui abîme les poumons :',['la fumée de cigarette','le sport pratiqué au grand air','l’air pur'],'Aussi : la poussière et la fumée de bois.']]},
@@ -6824,7 +6837,7 @@ SUJETS_AEM.push(
    ['G6','Entoure une zone industrielle d’Abidjan :',['Vridi','Man','Korhogo'],'Aussi : Yopougon et Koumassi.']],
   edhc:[['E3','Relie. L’Assemblée nationale et le Sénat :',['votent les lois','jugent les voleurs','dirigent les écoles'],'Ensemble, ils forment le Parlement.'],
    ['E2','Entoure un principe de la démocratie.',['la liberté d’expression','la loi du plus fort et du plus riche','la fraude électorale'],'Chacun peut donner son avis dans le respect des autres.'],
-   ['E1','Situation : ton cousin dit qu’il ne veut pas payer la TVA. Que lui expliques-tu ?',['La TVA est un impôt payé sur les achats : elle aide l’État à financer les services publics.','Il a raison : la TVA est un argent que les commerçants gardent pour eux.','La TVA est payée seulement par les grandes entreprises, pas par les familles.'],'Chaque citoyen participe aux dépenses publiques.']],
+   ['E1','Situation : ton cousin dit qu’il ne veut pas payer la TVA. Que lui expliques-tu ?',['La TVA est un impôt payé sur les achats : elle aide l’État à financer les services publics.','Il a raison : la TVA est un argent que les commerçants gardent pour eux, sans rien donner à l’État.','La TVA est payée seulement par les grandes entreprises, pas par les familles.'],'Chaque citoyen participe aux dépenses publiques.']],
   sci:[['S1','Relie. Dans une chaîne alimentaire, la flèche signifie :',['« est mangé par »','« mange »','« vit à côté de »'],'Exemple : herbe → criquet : l’herbe est mangée par le criquet.'],
    ['S6','Relie. Les plaquettes servent à :',['arrêter les saignements','transporter le dioxygène','défendre contre les microbes'],'Elles forment un caillot.'],
    ['S6','Entoure la bonne réponse. Le groupe sanguin receveur universel est :',['AB','O','A'],'Il peut recevoir du sang de tous les groupes.']]},
@@ -6833,23 +6846,23 @@ SUJETS_AEM.push(
    ['H6','Entoure la bonne réponse. Yamoussoukro est la capitale politique depuis :',['1983','1893','1960'],'Abidjan reste la capitale économique.'],
    ['G7','Définis le commerce intérieur. C’est :',['le commerce à l’intérieur du pays (marchés, boutiques)','le commerce avec l’étranger (exportations, importations)','la fabrication d’objets (usines, ateliers)'],'Le commerce extérieur se fait avec les autres pays.'],
    ['G2','Entoure la bonne réponse. La deuxième ville de Côte d’Ivoire est :',['Bouaké','Odienné','Grand-Bassam'],'Abidjan est la première.']],
-  edhc:[['E10','Relie. Pour se protéger des grossesses précoces, une jeune fille peut demander conseil :',['à ses parents, à l’infirmier scolaire ou à un enseignant','à un inconnu rencontré sur Internet','à une camarade de son âge seulement'],'Un adulte de confiance peut l’aider.'],
+  edhc:[['E10','Relie. Pour se protéger des grossesses précoces, une jeune fille peut demander conseil :',['à ses parents, à l’infirmier scolaire ou à un enseignant','à un inconnu rencontré sur Internet qui lui promet des cadeaux','à une camarade de son âge seulement'],'Un adulte de confiance peut l’aider.'],
    ['E11','Entoure l’outil du forgeron.',['l’enclume','la machine à coudre','la truelle'],'Le forgeron travaille le fer.'],
-   ['E11','Situation : ton grand frère veut ouvrir un atelier de réparation de vélos. Que doit-il faire d’abord ?',['vérifier qu’il y aura des clients et calculer ce dont il a besoin','emprunter beaucoup sans calculer','ouvrir sans rien prévoir'],'Un projet se prépare avant de se lancer.']],
-  sci:[['S9','Relie. Quand un microbe entre par une blessure, les globules blancs :',['l’attaquent et le détruisent','le nourrissent','le transportent au cœur'],'C’est la phagocytose.'],
-   ['S9','Entoure la bonne réponse. Le sérum sert à :',['soigner vite en apportant des anticorps tout prêts','prévenir une maladie longtemps à l’avance','remplacer le sang'],'Le vaccin, lui, prévient à l’avance.'],
+   ['E11','Situation : ton grand frère veut ouvrir un atelier de réparation de vélos. Que doit-il faire d’abord ?',['vérifier qu’il y aura des clients et calculer ce dont il a besoin','emprunter beaucoup d’argent tout de suite, sans calculer ses dépenses','ouvrir sans rien prévoir'],'Un projet se prépare avant de se lancer.']],
+  sci:[['S9','Relie. Quand un microbe entre par une blessure, les globules blancs :',['l’attaquent et le détruisent','le laissent passer sans rien faire','le transportent au cœur'],'C’est la phagocytose.'],
+   ['S9','Entoure la bonne réponse. Le sérum sert à :',['soigner vite en apportant des anticorps tout prêts','prévenir une maladie longtemps à l’avance, comme le fait un vaccin','remplacer le sang'],'Le vaccin, lui, prévient à l’avance.'],
    ['S8','Cite une maladie transmise par la piqûre d’un moustique :',['le paludisme','le tétanos','la tuberculose'],'Elle est transmise par le moustique anophèle femelle.']]},
  {id:'SA18',t:'Sujet 18 · La forêt, l’élevage, la balance',hgCroq:'G2',sciCroq:'S5',
   hg:[['G5','Cite un parc national de Côte d’Ivoire :',['le parc de Taï','le parc du Niokolo-Koba','le parc de la Pendjari'],'Aussi : le parc de la Comoé.'],
    ['G5','Relie. La forêt dense se trouve surtout :',['au sud du pays','au nord du pays','au centre, autour de Bouaké'],'Le nord est couvert de savane.'],
-   ['G4','Cite un problème de l’élevage en Côte d’Ivoire :',['la production ne suffit pas : on importe de la viande','il y a trop de bœufs','on exporte trop de viande'],'L’élevage moderne se développe (fermes avicoles, ranchs).'],
+   ['G4','Cite un problème de l’élevage en Côte d’Ivoire :',['la production ne suffit pas : on importe de la viande','il y a trop de bœufs, de moutons et de poulets dans le pays','on exporte trop de viande'],'L’élevage moderne se développe (fermes avicoles, ranchs).'],
    ['H1','Relie. Le jeune prince d’Assinie reçu à la cour du roi Louis XIV s’appelle :',['Aniaba','Samory','Binger'],'Il est emmené en France en 1687.']],
   edhc:[['E8','Cite un signe d’intoxication par un pesticide :',['des vomissements','une forte faim','des boutons de varicelle'],'Il faut aller vite au centre de santé.'],
    ['E6','Relie. Le contraire de la cohésion d’une communauté, c’est :',['la division','l’entraide','la solidarité'],'La cohésion, c’est l’union.'],
-   ['E9','Situation : à la fin du marché, les commerçants laissent leurs déchets par terre. Que peuvent faire la mairie et les habitants ?',['installer des poubelles et organiser le ramassage des ordures','brûler les déchets au milieu du marché','pousser les déchets dans le caniveau'],'Un cadre de vie propre protège la santé.']],
+   ['E9','Situation : à la fin du marché, les commerçants laissent leurs déchets par terre. Que peuvent faire la mairie et les habitants ?',['installer des poubelles et organiser le ramassage des ordures','brûler les déchets au milieu du marché, chaque soir après la vente','pousser les déchets dans le caniveau'],'Un cadre de vie propre protège la santé.']],
   sci:[['S12','Relie. Une balance à deux plateaux est en équilibre quand :',['le fléau est horizontal','un plateau touche le sol','un plateau est plus bas que l’autre'],'Les deux plateaux portent alors la même masse.'],
    ['S13','Entoure la bonne réponse. Pour une pesée simple, on pose l’objet sur un plateau et, sur l’autre :',['des masses marquées','un objet de même taille','rien du tout'],'On ajoute des masses jusqu’à l’équilibre.'],
-   ['S7','Relie. Les nerfs transportent les messages entre :',['les organes des sens, les muscles et le cerveau','l’estomac et l’intestin seulement','le cœur et les poumons seulement'],'Le cerveau commande tout le corps.']]});
+   ['S7','Relie. Les nerfs transportent les messages entre :',['les organes des sens, les muscles et le cerveau','l’estomac et l’intestin seulement, pendant la digestion','le cœur et les poumons seulement'],'Le cerveau commande tout le corps.']]});
 SUJETS_AEM.forEach(A=>{AEM_CEPE.HG.push(...A.hg);AEM_CEPE.EDHC.push(...A.edhc);AEM_CEPE.SCI.push(...A.sci)});
 function sujetAemQs(A,R){const S1='I · Histoire-Géographie',S2='II · EDHC',S3='III · Sciences et technologie';const qs=[];
  const croq=(lid,pref,sec)=>{try{const q=croqQ(R,new Set([lid]),pref);if(q){q.p=`<b>${sec}</b> · `+q.p;qs.push(q)}}catch(e){}};
@@ -7128,7 +7141,7 @@ SUJETS_DICT.push(
   dict:'Une terrible saison de pluie s’annonçait dès le mois d’avril. Personne ne pouvait s’aventurer au champ sans en revenir trempé jusqu’aux os. Néanmoins, les femmes faisaient un effort surhumain pour aller se ravitailler en denrées alimentaires.',
   q:[['Dans « s’annonçait », pourquoi met-on une cédille sous le c (ç) ?',['pour garder le son [s] devant la voyelle a','parce que c’est un verbe du 2e groupe, comme finir','pour faire le son [k]'],'Les verbes en -cer prennent une cédille devant a et o : elle s’annonçait.'],
    ['À quel temps sont conjugués les verbes « s’annonçait », « pouvait » et « faisaient » ?',['imparfait de l’indicatif','passé simple de l’indicatif','futur simple'],'Terminaisons -ait et -aient : imparfait de l’indicatif.'],
-   ['Pourquoi « s’aventurer », « revenir » et « se ravitailler » sont-ils à l’infinitif ?',['ils suivent un autre verbe ou une préposition (sans, pour)','ils sont conjugués au présent de l’indicatif','ce sont des adjectifs qualificatifs du nom'],'Après une préposition (sans, pour) ou un autre verbe (pouvait, aller), le verbe se met à l’infinitif.'],
+   ['Pourquoi « s’aventurer », « revenir » et « se ravitailler » sont-ils à l’infinitif ?',['ils suivent un autre verbe ou une préposition (sans, pour)','ils sont conjugués au présent de l’indicatif, à la 3e personne du pluriel','ce sont des adjectifs qualificatifs du nom'],'Après une préposition (sans, pour) ou un autre verbe (pouvait, aller), le verbe se met à l’infinitif.'],
    ['Pourquoi écrit-on « denrées alimentaires » avec -s à la fin des deux mots ?',['le nom « denrées » et l’adjectif « alimentaires » sont au pluriel','c’est invariable : ces deux mots prennent toujours un s, même au singulier','parce que le sujet est « les femmes »'],'L’adjectif qualificatif s’accorde en genre et en nombre avec le nom qu’il qualifie.'],
    ['Écris le verbe « faire » au futur simple : « Les femmes ___ un effort surhumain. »',null,'Les femmes feront un effort surhumain.',['feront','les femmes feront']],
    ['Écris au singulier : « des denrées alimentaires ».',null,'Une denrée alimentaire.',['une denrée alimentaire']]]});
@@ -10499,8 +10512,13 @@ function openLectureKaraoke(){
    const ss=window.speechSynthesis;
    let usedBoundary=false;
    if(ss&&typeof SpeechSynthesisUtterance==='function'){
+    try{ss.resume&&ss.resume()}catch(e){}
     const u=new SpeechSynthesisUtterance(words.join(' '));
-    u.lang='fr-FR';u.rate=speed;u.volume=1;
+    const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():(ss.getVoices?ss.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a)):[]);
+    const prefName=(S.tts&&typeof S.tts.getVoice==='function')?S.tts.getVoice():'';
+    const pickedV=(prefName&&frVs.find(v=>v.name===prefName))||frVs[0]||null;
+    if(pickedV)u.voice=pickedV;
+    u.lang=pickedV?pickedV.lang:'fr-FR';u.rate=speed;u.volume=1;
     const offsets=[];let pos=0;words.forEach(w=>{offsets.push(pos);pos+=w.length+1});
     u.onboundary=ev=>{
      if(!playing||ev.name==='sentence')return;
@@ -13532,7 +13550,7 @@ function zezePet(boxEl,talkEl,size,acc,baseMood,st,doneToday){
  const msg=zezeHugMsg(st,doneToday,nxt.total);
  if(talkEl)talkEl.textContent=msg;
  const idx=(nxt.total-1)%5;
- const clip=doneToday?'hug_done':(curGenre()==='F'&&(idx===3||idx===4)?null:'hug_'+idx);
+ const clip=doneToday?'hug_done':(curGenre()==='F'&&(idx===3||idx===4)?'hug_'+idx+'_f':'hug_'+idx);
  zezeSpeak(msg,clip);
  try{
   if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
@@ -14600,7 +14618,15 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
   h('p',{class:'small muted'},'Si la classe avance plus vite ou moins vite que la progression officielle, choisissez la leçon en cours : les séances suivront.'),
   h('button',{class:'btn',onclick:async()=>{const d={prenom:f.prenom.value.trim().slice(0,30)||p.prenom,genre:f.genre.value,de:f.de.value.trim().slice(0,30),rentree:f.rentree.value||DEFAULT_RENTREE,email:f.email.value.trim().slice(0,120),ovM:f.ovM.value,ovF:f.ovF.value,ovE:f.ovE.value,ovS:f.ovS.value,ovH:f.ovH.value};
    if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=Math.random().toString(36).slice(2,10);d.pin=await sha(d.salt+f.pin.value)}
-   try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'))}
+   try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
+  (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
+   h('b',{class:'small'},'🔊 Voix & Audio'),
+   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Zézé et les dictées utilisent la voix ivoirienne HD hors-ligne. Vous pouvez aussi choisir la voix de lecture pour les leçons.'),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},'🐘 Tester Zézé'),
+    frVs.length?h('select',{style:'flex:1;min-width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.86rem','aria-label':'Voix de lecture française',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix de lecture enregistrée !')}},
+     frVs.map(v=>h('option',{value:v.name,selected:S.tts.getVoice()===v.name||null},v.name.replace(/Microsoft |Google /i,'')))):null,
+    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say('Bonjour, je suis prêt pour réviser avec toi !',0.9)},'🔊 Tester la lecture'):null))})())}
 
 /* ===== Défis partageables WhatsApp & Cartes images ===== */
 const AMI_MODES={MIX:'Défi mixte (8 questions variées)',MATHS:'Défi Mathématiques (8 questions)',FR:'Défi Français (8 questions)',EVEIL:'Défi Éveil & EDHC (8 questions)'};
