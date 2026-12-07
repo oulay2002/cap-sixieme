@@ -1,9 +1,9 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v190';
+const CACHE_NAME = 'cap6-offline-v191';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
-const STATIC_CACHE = 'cap6-static-v2';
+const STATIC_CACHE = 'cap6-static-v3';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=190"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -190,7 +190,42 @@ const IMAGE_ASSETS = [
   "./audio/zeze/hug_2.mp3",
   "./audio/zeze/hug_3.mp3",
   "./audio/zeze/hug_4.mp3",
+  "./audio/zeze/hug_3_f.mp3",
+  "./audio/zeze/hug_4_f.mp3",
   "./audio/zeze/hug_done.mp3",
+  "./audio/dictee_jeu/CE1_0.mp3",
+  "./audio/dictee_jeu/CE1_1.mp3",
+  "./audio/dictee_jeu/CE1_2.mp3",
+  "./audio/dictee_jeu/CE1_3.mp3",
+  "./audio/dictee_jeu/CE1_4.mp3",
+  "./audio/dictee_jeu/CE1_5.mp3",
+  "./audio/dictee_jeu/CE1_6.mp3",
+  "./audio/dictee_jeu/CE1_7.mp3",
+  "./audio/dictee_jeu/CE1_8.mp3",
+  "./audio/dictee_jeu/CE2_0.mp3",
+  "./audio/dictee_jeu/CE2_1.mp3",
+  "./audio/dictee_jeu/CE2_2.mp3",
+  "./audio/dictee_jeu/CE2_3.mp3",
+  "./audio/dictee_jeu/CE2_4.mp3",
+  "./audio/dictee_jeu/CE2_5.mp3",
+  "./audio/dictee_jeu/CE2_6.mp3",
+  "./audio/dictee_jeu/CE2_7.mp3",
+  "./audio/dictee_jeu/CM1_0.mp3",
+  "./audio/dictee_jeu/CM1_1.mp3",
+  "./audio/dictee_jeu/CM1_2.mp3",
+  "./audio/dictee_jeu/CM1_3.mp3",
+  "./audio/dictee_jeu/CM1_4.mp3",
+  "./audio/dictee_jeu/CM1_5.mp3",
+  "./audio/dictee_jeu/CM1_6.mp3",
+  "./audio/dictee_jeu/CM1_7.mp3",
+  "./audio/dictee_jeu/CM2_0.mp3",
+  "./audio/dictee_jeu/CM2_1.mp3",
+  "./audio/dictee_jeu/CM2_2.mp3",
+  "./audio/dictee_jeu/CM2_3.mp3",
+  "./audio/dictee_jeu/CM2_4.mp3",
+  "./audio/dictee_jeu/CM2_5.mp3",
+  "./audio/dictee_jeu/CM2_6.mp3",
+  "./audio/dictee_jeu/CM2_7.mp3",
   "./audio/zeze/coach_start.mp3",
   "./audio/zeze/coach_streak.mp3",
   "./audio/zeze/coach_ok.mp3",
@@ -327,6 +362,23 @@ self.addEventListener('fetch', (event) => {
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         })
       );
+    })());
+    return;
+  }
+
+  // v191 · app.js (code de index.html) : la version exacte demandée, gardée avec sa page dans le cache de la version
+  if (url.pathname.endsWith('/app.js')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      try {
+        const net = await fetch(req);
+        if (net && net.ok) cache.put(req, net.clone());
+        return net;
+      } catch (e) {
+        return new Response('', { status: 404 });
+      }
     })());
     return;
   }

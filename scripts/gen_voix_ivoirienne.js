@@ -51,13 +51,29 @@ const ZEZE_CLIPS = [
   ["audio/zeze/hug_1.mp3", "Gros câlin ! Avec toi, même les problèmes de maths ont peur !"],
   ["audio/zeze/hug_2.mp3", "Héhé, tu me fais trop sourire ! Je crois fort en toi !"],
   ["audio/zeze/hug_3.mp3", "Psst… tu es mon meilleur ami ! Cap sur la réussite ensemble !"],
+  ["audio/zeze/hug_3_f.mp3", "Psst… tu es ma meilleure amie ! Cap sur la réussite ensemble !"],
   ["audio/zeze/hug_4.mp3", "Ma trompe fait un grand check avec toi ! Tu es génial !"],
+  ["audio/zeze/hug_4_f.mp3", "Ma trompe fait un grand check avec toi ! Tu es géniale !"],
   ["audio/zeze/hug_done.mp3", "Câlin accepté ! Tu as assuré aujourd’hui, je veille sur tes étoiles !"],
   ["audio/zeze/coach_start.mp3", "Allez, on réussit cette série ensemble !"],
   ["audio/zeze/coach_ok.mp3", "Super série ! Continue sur cette lancée !"],
   ["audio/zeze/coach_retry.mp3", "Pas grave, on respire tranquillement et on essaie encore !"],
   ["audio/zeze/coach_streak.mp3", "Waouh, quelle série de bonnes réponses ! Tu es incroyable !"],
 ];
+
+function extractDicteeJeuClips() {
+  const html = fs.readFileSync(HTML_PATH, "utf8");
+  const m = html.match(/const DICTEE_AUDIO_BANK=(\{[\s\S]*?\});/);
+  if (!m) throw new Error("Bloc DICTEE_AUDIO_BANK introuvable dans cap-sixieme.html");
+  const obj = Function("return " + m[1])();
+  const out = [];
+  for (const [cl, arr] of Object.entries(obj)) {
+    arr.forEach((text, idx) => {
+      out.push([`audio/dictee_jeu/${cl}_${idx}.mp3`, text]);
+    });
+  }
+  return out;
+}
 
 // 2. Extraction automatique des 36 dictées depuis cap-sixieme.html
 function extractDictClips() {
@@ -98,10 +114,12 @@ async function synthesize(text, voiceSettings) {
 
 async function main() {
   const dictClips = extractDictClips();
+  const jeuClips = extractDicteeJeuClips();
   let jobs = [];
   if (onlyArg === "zeze") jobs = ZEZE_CLIPS.map((c) => [...c, "zeze"]);
   else if (onlyArg === "dict") jobs = dictClips.map((c) => [...c, "dict"]);
-  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"])];
+  else if (onlyArg === "dictee_jeu") jobs = jeuClips.map((c) => [...c, "dict"]);
+  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"])];
 
   const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
   const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);
