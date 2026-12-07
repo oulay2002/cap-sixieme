@@ -3448,7 +3448,7 @@ function startSR(){const R=newRng();const due=srDue();const qs=[];for(const e of
  if(!qs.length){toast('Rien à revoir aujourd’hui : bravo !');return}launchQuiz('REVUE',qs)}
 function srCard(){let due=[],all=[];try{all=srState();due=all.filter(e=>e.box<3&&e.due<=today())}catch(e){return null}
  const mastered=all.filter(e=>e.box>=3).length,waiting=all.filter(e=>e.box<3&&e.due>today()).length;if(!all.length)return null;
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?due.length+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?Math.min(8,due.length)+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
   h('p',{class:'small muted'},'Chaque question ratée revient 1 jour, puis 3 jours, puis 7 jours plus tard. Réussie 3 fois de suite, elle est maîtrisée.'),
   h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} reviendr${waiting>1?'ont':'a'} dans les prochains jours`),
   due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),due.length>8?`Revoir 8 erreurs sur ${due.length}`:`Revoir mes erreurs (${due.length})`):null)}
@@ -3958,7 +3958,7 @@ function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h
 /* ===== Félicitations automatiques après une séance ===== */
 function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pick=a=>a[hashStr(today()+d.lecon+d.score)%a.length];
  if(d.lecon==='DEFI'&&d.score>=1)out.push(['🏆',pick([`Défi relevé, ${n} ! Tu as répondu à une question du niveau ${niveauLab()}.`,`Bravo ${n}, défi réussi ! 25 étoiles de plus dans ta cagnotte.`])]);
- if(['CEPEM','CEPEF','CEPEE','CEPEC','CEPEX'].includes(d.lecon)||d.lecon.startsWith('CEPEB_')){const note=Math.round(d.score/d.total*40)/2;const prev=S.entr.filter(e=>e.lecon===d.lecon&&e.ts!==d.ts).map(e=>Math.round(e.score/e.total*40)/2);
+ if(['CEPEM','CEPEF','CEPEE','CEPEC','CEPEX'].includes(d.lecon)||String(d.lecon||'').startsWith('CEPEB_')){const note=Math.round(d.score/d.total*40)/2;const prev=S.entr.filter(e=>e.lecon===d.lecon&&e.ts!==d.ts).map(e=>Math.round(e.score/e.total*40)/2);
   if(prev.length&&note>Math.max(...prev))out.push(['📈',`Nouveau record, ${n} : ${nf(note)}/20, ton meilleur résultat à cette épreuve !`]);else if(note>=16)out.push(['🌟',`${nf(note)}/20 : c’est le niveau d’une mention !`]);else if(note>=10)out.push(['✅',`${nf(note)}/20 : tu as la moyenne. Continue, tu y es presque !`])}
  if(r.mode==='jour'&&r.after){const c=r.after.cur;if([3,5,10,15,20,30,50,75,100].includes(c))out.push(['🔥',`${c} jours de suite, ${n} ! Ta régularité est ta plus grande force.`]);
   const prevJ=S.jours.filter(j=>j.fini&&j.date!==d.date).slice(-5);if(prevJ.length>=3){const avg=prevJ.reduce((a,j)=>a+j.score/j.total,0)/prevJ.length;if(p>avg+.1)out.push(['🚀',`Tu fais mieux que d’habitude aujourd’hui (${Math.round(p*100)} % contre ${Math.round(avg*100)} % en moyenne). Super progrès !`])}}
@@ -5190,14 +5190,13 @@ function openVraiFaux(){
   playSfx('win');burstConfetti(75);floatPop('+15 ⭐ Vrai/Faux !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:Math.min(15,good),duree:['CE1','CE2'].includes(curClasse())?90:60,reponses:[],ts:Date.now()}).catch(()=>{});
   body.replaceChildren(
-   vfScene(isRec?'🏆 Nouveau record établi !':'⚡ Fin du chrono !'),
+   (sc=>{try{sc.lastChild&&sc.lastChild.remove()}catch(e){}return sc})(vfScene('⚡ Fin du chrono !')),
    h('div',{class:'zg-stage',style:'text-align:center;padding:22px'},
     h('h2',{style:'margin:0 0 6px'},isRec?'🏆 Nouveau record Vrai ou Faux !':'⚡ Partie terminée !'),
     h('p',{style:'font:900 2.1rem var(--f-display);color:var(--green);margin:6px 0'},`${score} pts`),
-    h('p',{class:'small muted'},`${good}/${tot} bonnes réponses · Meilleur combo : ×${Math.max(1,bestCombo)} · +15 ⭐ gagnées !`),
+    h('p',{class:'small muted'},`${good}/${tot} bonnes réponses${bestCombo>1?` · meilleure série : ×${bestCombo}`:''} · +15 ⭐ gagnées !`),
     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
-     h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'),
-     h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();render()}},'Fermer'))));
+     h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'))));
  };
  const next=()=>{if(idx>=deck.length){deck=R.shuffle(vfBank().slice());idx=0}locked=false;try{fb.replaceChildren()}catch(e){}qEl.textContent=deck[idx][0]};
  const answer=val=>{
@@ -5737,8 +5736,8 @@ function openMarcheZeze(){
       draw();
       tNext=setTimeout(()=>{sum=0;tray=[];order=mkOrder();fb='';locked=false;draw()},fbOk?1300:2350);
      }},order.mode==='change'?'✅ Rendre la monnaie':'✅ Payer ce montant'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(locked||!tray.length)return;sum-=tray.pop();playSfx('tap');draw()}},'↩️'),
-     h('button',{type:'button',class:'cl',onclick:()=>{if(locked)return;sum=0;tray=[];playSfx('tap');draw()}},'🗑️')),
+     h('button',{type:'button',class:'cl','aria-label':'Annuler la dernière pièce',title:'Annuler la dernière pièce',onclick:()=>{if(locked||!tray.length)return;sum-=tray.pop();playSfx('tap');draw()}},'↩️'),
+     h('button',{type:'button',class:'cl','aria-label':'Tout reprendre',title:'Tout reprendre',onclick:()=>{if(locked)return;sum=0;tray=[];playSfx('tap');draw()}},'🗑️')),
     zgFb(fbOk,fb)));
  };
  draw();
@@ -7682,9 +7681,9 @@ const CM1_LESSONS=[
    ['Quel est un SYNONYME du mot « courageux » ?',['brave','peureux','paresseux'],'Des synonymes ont un sens voisin et la même nature grammaticale.'],
    ['Quel est l’ANTONYME (contraire) du mot « augmenter » ?',['diminuer','grandir','ajouter'],'Diminuer est le contraire exact d’augmenter.'],
    ['Lequel de ces mots n’appartient PAS à la famille du mot « terre » ?',['terrible','terrain','enterrer'],'Terrain et enterrer viennent de « terre » ; « terrible » vient de « terreur ».'],
-   ['Dans « Koffi dévore son roman passionnant », le verbe « dévorer » est employé au :', ['sens figuré','sens propre','passé composé'],'On ne mange pas vraiment le livre : « dévorer » signifie ici lire très vite avec passion (sens figuré).'],
+   ['Dans « Koffi dévore son roman passionnant », le verbe « dévorer » est employé au :', ['sens figuré','sens propre','sens contraire (opposé)'],'On ne mange pas vraiment le livre : « dévorer » signifie ici lire très vite avec passion (sens figuré).'],
    ['Dans « Le lion dévore sa proie », le verbe « dévorer » est employé au :', ['sens propre','sens figuré','futur simple'],'Ici, « dévorer » garde son sens premier (manger avidement).'],
-   ['Quel est le préfixe qui forme le contraire de « possible » et « poli » ?',['im- (impossible, impoli)','in- (inpossible, inpoli)','mé- (mépossible, mépoli)'],'Le préfixe in- devient im- devant m, b et p : impossible, impoli.']
+   ['Quel est le préfixe qui forme le contraire de « possible » et « poli » ?',['im- (impossible, impoli)','in- (comme dans « incapable »)','mé- (comme dans « mécontent »)'],'Le préfixe in- devient im- devant m, b et p : impossible, impoli.']
   ]},
  {id:'CM1_S1',m:'sci',t:'CM1 · Les 5 classes de vertébrés & écosystèmes',
   cours:['Les vertébrés possèdent une colonne vertébrale et se répartissent en 5 classes : mammifères (poils, allaitent), oiseaux (plumes, ailes), poissons (écailles, branchies), reptiles (écailles soudées, rampent) et batraciens/amphibiens (peau nue humide).','Un écosystème (aquatique ou terrestre) réunit des êtres vivants et leur milieu (eau, sol, air) en interaction.','Protéger les écosystèmes, c’est éviter les feux de brousse, la déforestation et la pollution des eaux.'],
@@ -7732,11 +7731,11 @@ const CM1_LESSONS=[
    ['Combien d’années compte un siècle ?',['100 ans','10 ans','1 000 ans'],'1 décennie = 10 ans ; 1 siècle = 100 ans ; 1 millénaire = 1 000 ans.']
   ]},
  {id:'CM1_H2',m:'hg',t:'CM1 · Royaumes & chefferies de Côte d’Ivoire',
-  cours:['Royaume de Kong (Nord) : fondé au début du XVIIIe siècle par Sékou Ouattara, grand centre commercial et religieux ; son déclin survient en 1897 face à Samory Touré.','Royaume de Krinjabo (Sud-Est) : capitale du royaume du Sanwi (Agni), dirigé par un roi assisté de notables.','Chefferie chez les Tchaman (Ébrié) : fondée sur les classes d’âge (générations) qui exercent le pouvoir à tour de rôle après la fête de génération. Chez les Krou (Bété), la chefferie veille à la cohésion et à la justice du village.'],
+  cours:['Royaume de Kong (Nord) : fondé au début du XVIIIe siècle par Sékou Ouattara, grand centre commercial et religieux ; son déclin survient en 1897 face à Samory Touré.','Royaume de Krindjabo (Sud-Est) : capitale du royaume du Sanwi (Agni), dirigé par un roi assisté de notables.','Chefferie chez les Tchaman (Ébrié) : fondée sur les classes d’âge (générations) qui exercent le pouvoir à tour de rôle après la fête de génération. Chez les Krou (Bété), la chefferie veille à la cohésion et à la justice du village.'],
   q:[
    ['Qui a fondé le royaume de Kong au nord de la Côte d’Ivoire ?',['Sékou Ouattara','Abla Pokou','Samory Touré'],'Sékou Ouattara a fondé le puissant royaume de Kong au début du XVIIIe siècle.'],
    ['En quelle année le royaume de Kong a-t-il connu son déclin face à Samory Touré ?',['En 1897','En 1960','En 1750'],'Kong a été détruit en 1897 lors du conflit avec Samory Touré.'],
-   ['De quel grand royaume du Sud-Est ivoirien la ville de Krinjabo est-elle la capitale ?',['Le royaume du Sanwi','Le royaume de Kong','Le royaume de Bouna'],'Krinjabo est la capitale historique du royaume du Sanwi.'],
+   ['De quel grand royaume du Sud-Est ivoirien la ville de Krindjabo est-elle la capitale ?',['Le royaume du Sanwi','Le royaume de Kong','Le royaume de Bouna'],'Krindjabo est la capitale historique du royaume du Sanwi.'],
    ['Sur quelle organisation repose le pouvoir traditionnel chez les Tchaman (Ébrié) ?',['Les classes d’âge (générations)','La royauté (un roi et sa cour)','La chefferie de canton (un chef nommé)'],'Chez les Tchaman (Ébrié), chaque génération gouverne à son tour après la fête de génération.'],
    ['Quel est un rôle essentiel du chef traditionnel chez les Krou (Bété) ?',['Veiller à la paix et à l’entente au village','Commander l’armée d’un grand royaume centralisé','Choisir seul le roi de tout le pays krou'],'Le chef de village règle les litiges et préserve l’entente dans la communauté.']
   ]},
@@ -12465,7 +12464,7 @@ function ateliersHubCard(){const c=atMedalCount();const tot=c.or+c.argent+c.bron
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧰 Mes ateliers'),h('p',{class:'small muted'},`${atFor().length} ateliers pour comprendre en manipulant · 🥇 ${c.or} 🥈 ${c.argent} 🥉 ${c.bronze}`)),h('button',{class:'btn orange',onclick:openAteliers},'Ouvrir les ateliers')),
   sug?h('p',{class:'small',style:'margin-top:8px'},'💡 Idée du jour : ',h('button',{class:'btn ghost small',onclick:()=>sug[5]()},`${sug[2]} ${sug[3]}`)):h('p',{class:'small',style:'margin-top:8px'},tot===atFor().length?'Tu as essayé tous les ateliers ! Vise maintenant les médailles d’or.':''),
   d?h('p',{class:'small',style:'margin-top:4px'},h('b',null,`📒 ${d} mot${d>1?'s':''} à réviser dans ton carnet. `),h('button',{class:'btn ghost small',onclick:()=>openCarnet('review')},'Réviser')):null)}
-{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=atFor().filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card','data-k':'medailles'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${atFor().length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},atFor().map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:m?'':'opacity:.5'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
+{const _vb9=viewBadges;viewBadges=function(){const w=_vb9();try{const c=atMedalCount();const got=atFor().filter(a=>atStats(a[1]).medal);w.append(h('section',{class:'card','data-k':'medailles'},h('h3',null,'Médailles des ateliers'),h('p',{class:'small muted'},`🥇 ${c.or} · 🥈 ${c.argent} · 🥉 ${c.bronze} · ${atFor().length-got.length} à conquérir`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},atFor().map(a=>{const m=atStats(a[1]).medal;return h('span',{class:'pill '+(m?'good':''),title:a[3],style:(m?'':'color:var(--muted);')+'max-width:100%;white-space:normal;text-align:left'},`${m?MEDAL_ICO[m]:'⚪'} ${a[3]}`)})),h('div',{style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:openAteliers},'Ouvrir mes ateliers'))))}catch(e){}return w}}
 
 /* ===== Rapport des ateliers dans l'espace parent ===== */
 function atelierReportCard(){const rows=atFor().map(a=>({a,st:atStats(a[1])}));const done=rows.filter(r=>r.st.n),redo=done.filter(r=>r.st.best<.7),never=rows.filter(r=>!r.st.n);
@@ -13440,7 +13439,7 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=String(s
 
 /* ----- Interface : en-tête et navigation ----- */
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['maitre','Enseignant','board'],['parent','Parent','lock']];
-function revCountNow(){try{return srDue().length}catch(e){return 0}}
+function revCountNow(){try{return Math.min(8,srDue().length)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
@@ -14276,9 +14275,9 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
   setVoice(name){LS.set('cap6:voiceName',name||'');pick()},
   stop(){gen++;try{ss.cancel()}catch(e){}return Promise.resolve()},
   speak(what,opt){const my=++gen;try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{ss.cancel();ss.resume&&ss.resume()}catch(e){}const list=parts(what);const rate=(opt&&opt.rate)||0.88;
-   return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){const e=new Error('stopped');e.code='stopped';rej(e);return}if(i>=list.length){res();return}
+   return new Promise((res,rej)=>{let i=0;const next=()=>{if(my!==gen){rej({code:'stopped'});return}if(i>=list.length){res();return}
      const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=(opt&&opt.pitch)||1;u.volume=1;
-     u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){const e=new Error('stopped');e.code='stopped';rej(e)}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
+     u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){rej({code:'stopped'})}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
 async function say(what,rate,pitch){if(!S.tts)return;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pitch||1})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
 const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
@@ -15369,7 +15368,43 @@ miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6
 /* v192 · vacances : une vraie petite séance (6 questions, une par leçon) */
 {const _sdV=startDaily;startDaily=function(){const ds=today();const had=LS.get('cap6:draft:'+ds);_sdV.apply(this,arguments);try{const Q=S.quiz;if(!had&&Q&&Q.mode==='jour'&&isVacDay(ds)&&Q.qs.length>6){const pool=Q.qs.filter(q=>q.type!=='lecture');const byM={};pool.forEach(q=>{const m=q.m||'x';(byM[m]=byM[m]||[]).push(q)});const ms=Object.keys(byM),pick=[];for(let r=0;pick.length<6&&r<12;r++)for(const m of ms){const q=byM[m][r];if(q&&pick.length<6)pick.push(q)}pick.sort((x,y)=>Q.qs.indexOf(x)-Q.qs.indexOf(y));if(pick.length>=4){Q.qs=pick;Q.vac=1;render()}}}catch(e){}}}
 
-boot();
+/* v194 · critique 26 */
+/* jeux : cartes jouables au doigt, au clavier et au lecteur d'écran ; focus gardé ; résultat annoncé ; lettres au clavier */
+function gameA11y(ov){if(!ov||ov._a11y)return;ov._a11y=1;
+ const live=document.createElement('p');live.className='sr-only';live.setAttribute('aria-live','polite');ov.appendChild(live);
+ let kb=false,lastIdx=-1,lastAnn='';
+ const foc=()=>[...ov.querySelectorAll('button:not([disabled]),[data-a11y-pt],input:not([disabled]),a[href]')].filter(x=>x.getClientRects().length);
+ const prep=()=>{ov.querySelectorAll('svg').forEach(svg=>{const pts=svg.querySelectorAll('circle[data-c],circle[data-geo]');if(!pts.length)return;
+  if(svg.getAttribute('role')==='img')svg.setAttribute('role','group');svg.removeAttribute('aria-hidden');
+  const vb=svg.viewBox&&svg.viewBox.baseVal;let i=0;pts.forEach(c=>{i++;if(c.hasAttribute('data-a11y-pt'))return;c.setAttribute('data-a11y-pt','1');c.setAttribute('tabindex','0');c.setAttribute('role','button');
+   let pos='';try{const x=+c.getAttribute('cx'),y=+c.getAttribute('cy');if(vb&&vb.width){const fx=(x-vb.x)/vb.width,fy=(y-vb.y)/vb.height;const v=fy<.34?'nord':fy>.66?'sud':'',hz=fx<.34?'ouest':fx>.66?'est':'';pos=v&&hz?v+'-'+hz:(v||hz||'centre')}}catch(e){}
+   c.setAttribute('aria-label','Point '+i+(pos?', '+pos:''))})})};
+ ov.addEventListener('pointerdown',()=>{kb=false},true);
+ ov.addEventListener('keydown',e=>{kb=true;const t=e.target;
+  if((e.key==='Enter'||e.key===' ')&&t&&t.hasAttribute&&t.hasAttribute('data-a11y-pt')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}
+  if(/^[a-zA-Z]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))){const singles=[...ov.querySelectorAll('button:not([disabled])')].filter(b=>b.textContent.trim().length===1);
+   if(singles.length>=20){const b=singles.find(b=>b.textContent.trim().toUpperCase()===e.key.toUpperCase());if(b){e.preventDefault();b.click()}}}},true);
+ ov.addEventListener('focusin',e=>{const i=foc().indexOf(e.target);if(i>=0)lastIdx=i});
+ ov.addEventListener('click',e=>{if(e._capNear)return;const t=e.target;if(!t||!t.closest||t.closest('[data-c],[data-geo]'))return;const svg=t.closest('svg');if(!svg)return;
+  const pts=[...svg.querySelectorAll('circle[data-c],circle[data-geo]')];if(!pts.length)return;let best=null,bd=1e9;
+  pts.forEach(c=>{const r=c.getBoundingClientRect();const d=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);if(d<bd){bd=d;best=c}});
+  if(best&&bd<=24){e.stopPropagation();const ev=new MouseEvent('click',{bubbles:true,clientX:e.clientX,clientY:e.clientY});ev._capNear=1;best.dispatchEvent(ev)}},true);
+ const mo=new MutationObserver(muts=>{try{prep();
+  for(const m of muts)for(const n of m.addedNodes){if(n.nodeType!==1||n===live)continue;const el=n.matches('.end,.tip,.fb')?n:n.querySelector('.end,.tip,.fb');if(el){const t=el.textContent.trim().replace(/\s+/g,' ').slice(0,220);if(t&&t!==lastAnn){lastAnn=t;live.textContent=t}}}
+  const ae=document.activeElement;if(ov.isConnected&&(!ae||ae===document.body||!ov.contains(ae))){const f=foc().filter(x=>kb||x.tagName!=='INPUT');const tgt=f[Math.min(Math.max(lastIdx,0),f.length-1)];if(tgt&&document.getElementById(ov.id)===ov)tgt.focus({preventScroll:true})}}catch(e){}});
+ mo.observe(ov,{childList:true,subtree:true});prep()}
+{const _goA=gameOverlay;gameOverlay=function(){const ov=_goA.apply(this,arguments);try{gameA11y(ov)}catch(e){}return ov}}
+/* écran de résultat : un double appui sur « Voir mon résultat » ne le ferme plus ; « Question suivante » ne saute plus une question */
+{const _vrD=viewResult;viewResult=function(){const w=_vrD.apply(this,arguments);try{const r=S.result;if(r){r._shownAt=r._shownAt||Date.now();const left=650-(Date.now()-r._shownAt);if(left>0){const bs=[...w.querySelectorAll('button')].filter(b=>!b.disabled);bs.forEach(b=>b.disabled=true);setTimeout(()=>bs.forEach(b=>{b.disabled=false}),left)}}}catch(e){}return w}}
+{const _nqD=nextQ;nextQ=function(){const t=Date.now();if(S._nqT&&t-S._nqT<350)return;S._nqT=t;return _nqD.apply(this,arguments)}}
+/* Révisions : un seul bouton principal orange */
+{const _vtO=viewToday;viewToday=function(){const w=_vtO.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.todayTab==='revisions')[...w.querySelectorAll('.btn.orange')].slice(1).forEach(b=>{b.classList.remove('orange');b.classList.add('ghost')})}catch(e){}return w}}
+/* service worker : chercher une mise à jour quand l'app revient au premier plan (au plus toutes les 30 min) */
+try{let _swU=0;document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.swReg)return;const t=Date.now();if(t-_swU<30*60000)return;_swU=t;try{S.swReg.update()}catch(e){}})}catch(e){}
+/* cibles tactiles ≥ 44 px dans les jeux */
+try{document.head.appendChild(h('style',null,'.gameOv .bar .cl,.gameOv button.cl{min-height:44px}'))}catch(e){}
+
+boot();window.__capBooted=1;
 })();
 </script>
 </body>
