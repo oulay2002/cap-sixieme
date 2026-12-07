@@ -1943,7 +1943,7 @@ G.M15=R=>{if(R.f()<.35){const eau=R.f()<.5,unit=eau?'m³':'kWh',soc=eau?'SODECI 
   if(R.f()<.45)return num(`Voici le relevé de la facture ${soc} :${tbl}Quelle est la consommation en ${unit} ?`,conso,'Consommation = nouvel index − ancien index.',`${nouv} − ${anc} = ${conso} ${unit}.`,unit);
   return num(`Voici le relevé de la facture ${soc} :${tbl}Quel est le montant total à payer ?`,mont,'Calcule d’abord la consommation (nouvel − ancien), multiplie par le prix unitaire, puis ajoute la prime fixe.',`Consommation : ${nouv} − ${anc} = ${conso} ${unit}. Coût : ${conso} × ${pu} = ${nf(conso*pu)} F + ${nf(prime)} F = ${nf(mont)} F.`,'F')}
  const it=R.shuffle([['Cahier de 100 pages',[150,200,250,300]],['Stylo à bille',[100,150,200]],['Tuyau (le mètre)',[750,1000,1250]],['Robinet',[750,1500,2500]],['Ardoise',[250,350,500]]]).slice(0,2).map(([n,ps])=>({n,pu:R.pick(ps),q:R.int(2,12)}));
- const tot=it.reduce((s,x)=>s+x.pu*x.q,0);const rate=R.pick([9,18]);const tva=tot*rate/100;
+ const rate=R.pick([9,18]);let tot=0;for(let g=0;g<60;g++){tot=it.reduce((s,x)=>s+x.pu*x.q,0);if((tot*rate)%100===0)break;it[g%2].q++}const tva=tot*rate/100;
  const tbl=`<div class="tablewrap"><table><tr><th>Désignation</th><th>Prix unitaire</th><th>Quantité</th><th>Total</th></tr>${it.map(x=>`<tr><td>${x.n}</td><td>${nf(x.pu)} F</td><td>${x.q}</td><td>…</td></tr>`).join('')}<tr><td colspan="3">TVA ${rate} %</td><td>…</td></tr></table></div>`;
  const intro=`Voici la facture de la quincaillerie :${tbl}`;const t=R.int(0,2);
  const det=it.map(x=>`${nf(x.pu)} × ${x.q} = ${nf(x.pu*x.q)} F`).join(' ; ');
@@ -1957,7 +1957,7 @@ G.M16=R=>{const t=R.int(0,3);
  const C=R.int(1,20)*50000,tt=R.pick([2,3,4,5,6,8,10]),n=R.int(1,3),I=C*tt*n/100;
  if(t===2)return num(`Papa place ${nf(C)} F à la banque au taux de ${tt} % par an pendant ${n} an${n>1?'s':''}. Quel intérêt reçoit-il ?`,I,'Intérêt d’un an = capital × taux ÷ 100. Multiplie ensuite par le nombre d’années.',`1 an : ${nf(C)} × ${tt} ÷ 100 = ${nf(C*tt/100)} F${n>1?` ; ${n} ans : ${nf(I)} F`:''}.`,'F');
  return num(`Papa place ${nf(C)} F au taux de ${tt} % par an pendant ${n} an${n>1?'s':''}. De quelle somme disposera-t-il à la fin (capital + intérêt) ?`,C+I,'Calcule l’intérêt, puis ajoute-le au capital.',`Intérêt : ${nf(I)} F ; capital + intérêt = ${nf(C+I)} F.`,'F')};
-G.TARE=R=>{const tare=R.int(2,10)*50,net=R.int(4,40)*50,brut=tare+net;const t=R.int(0,2);
+G.TARE=R=>{const net=R.int(8,40)*50,tare=R.int(1,Math.max(1,Math.floor(net/250)))*50,brut=tare+net;const t=R.int(0,2);
  if(t===0)return num(`Un pot de miel pèse ${nf(brut)} g. Le pot vide (la tare) pèse ${tare} g. Quelle est la masse nette du miel ?`,net,'Masse nette = masse brute − tare.',`${nf(brut)} − ${tare} = ${nf(net)} g.`,'g');
  if(t===1)return num(`Un sac contient ${nf(net)} g d’arachides. Le sac vide pèse ${tare} g. Quelle est la masse brute ?`,brut,'Masse brute = masse nette + tare.',`${nf(net)} + ${tare} = ${nf(brut)} g.`,'g');
  return num(`Une boîte pleine pèse ${nf(brut)} g. Son contenu pèse ${nf(net)} g. Quelle est la tare ?`,tare,'Tare = masse brute − masse nette.',`${nf(brut)} − ${nf(net)} = ${tare} g.`,'g')};
@@ -3450,7 +3450,7 @@ function srCard(){let due=[],all=[];try{all=srState();due=all.filter(e=>e.box<3&
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?due.length+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
   h('p',{class:'small muted'},'Chaque question ratée revient 1 jour, puis 3 jours, puis 7 jours plus tard. Réussie 3 fois de suite, elle est maîtrisée.'),
   h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} reviendr${waiting>1?'ont':'a'} dans les prochains jours`),
-  due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),`Revoir mes erreurs (${Math.min(due.length,8)})`):null)}
+  due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),due.length>8?`Revoir 8 erreurs sur ${due.length}`:`Revoir mes erreurs (${due.length})`):null)}
 /* ===== CEPE blanc chronométré (format officiel : 4 épreuves, total sur 170, admission à 85) ===== */
 const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75},{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60},{id:'CEPEB_O',t:'Orthographe (dictée)',min:45},{id:'CEPEB_M',t:'Mathématiques',min:60}];
 function cepeMention(n){if(n>=16)return 'Très Bien';if(n>=14)return 'Bien';if(n>=12)return 'Assez Bien';if(n>=10)return 'Passable';return 'À consolider'}
@@ -3672,16 +3672,16 @@ function bilanHTML(){const st=stats();const nom=esc(prenom()||'votre enfant');co
  const notes=[['CEPEM','Mini-CEPE de maths'],['CEPEF','Mini-CEPE de français'],['CEPEE','Mini-CEPE d’éveil'],['CEPEC','Mini-CEPE d’EDHC'],['CEPEX','Mini-CEPE complet']].map(([id,t])=>({t,l:lastCepeOf(id)})).filter(x=>x.l);
  const cb=CB.map(c=>({t:c.t,l:lastCepeOf(c.id)})).filter(x=>x.l);
  const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`;
- const conseils=[];if(faibles.length)conseils.push(`Revoir en priorité : ${faibles.slice(0,3).map(x=>esc(x.t)).join(', ')}.`);if(srDueN)conseils.push(`${srDueN} erreur${srDueN>1?'s':''} à revoir aujourd’hui (bouton « Revoir mes erreurs »).`);
+ const conseils=[];if(faibles.length)conseils.push(`Revoir en priorité : ${faibles.slice(0,3).map(x=>esc(x.t)).join(', ')}.`);if(srDueN)conseils.push(`${srDueN} erreur${srDueN>1?'s':''} à revoir : 8 par séance avec le bouton « Revoir mes erreurs ».`);
  if(st.cur<3)conseils.push('Viser une séance courte chaque jour d’école : la régularité compte plus que la durée.');else conseils.push(`Bravo pour la régularité : série de ${st.cur} jour${st.cur>1?'s':''}.`);
  if(!cb.length&&isCepeCl())conseils.push('Faire un CEPE blanc chronométré pour s’habituer au temps de l’examen.');
  return `<div class="bil"><h1>Bilan ${deN(nom)}</h1><p class="sub">Cap Sixième · ${esc(curClasse())} · ${dateTxt}</p>
  <h2>Régularité</h2><table>${row('Série actuelle',st.cur+' jour'+(st.cur>1?'s':''))}${row('Meilleure série',st.best+' jour'+(st.best>1?'s':''))}${row('Séances terminées',st.sessions)}${row('Entraînements',st.entr)}${row('Niveau',st.lvl+' ('+st.xp+' étoiles gagnées)')}</table>
- <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],subj[m].n<5?`${subj[m].n} question${subj[m].n>1?'s':''} : pas encore assez de réponses`:pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
+ <h2>Réussite par matière</h2><table>${Object.keys(SUBJ).filter(m=>subj[m]).map(m=>row(SUBJ[m],subj[m].n<10?`${subj[m].n} question${subj[m].n>1?'s':''} : en cours d’évaluation`:pct(subj[m])+' % ('+subj[m].n+' questions)')).join('')||row('Pas encore de réponses','—')}</table>
  ${notes.length||cb.length?`<h2>Notes d’examen blanc</h2><table>${notes.map(x=>row(x.t,nf(x.l.note)+'/20 (record '+nf(x.l.best)+'/20)')).join('')}${cb.map(x=>row('CEPE blanc · '+esc(x.t),nf(x.l.note)+'/20')).join('')}</table>`:''}
  <h2>Points forts</h2>${forts.length?'<ul>'+forts.map(x=>`<li>${esc(x.t)} — ${x.a} %</li>`).join('')+'</ul>':'<p>Pas encore assez de réponses.</p>'}
  <h2>Difficultés</h2>${faibles.length?'<ul>'+faibles.map(x=>`<li>${esc(x.t)} — ${x.a} % (${x.n} questions)</li>`).join('')+'</ul>':'<p>Aucune difficulté marquée pour le moment.</p>'}
- ${lastWrong.length?`<h2>Dernières erreurs</h2><ul>${lastWrong.map(r=>`<li>${esc(String(r.q).slice(0,110))}<br><span class="sm">Réponse donnée : ${esc(String(r.r||'—'))} · Bonne réponse : ${esc(String(r.c||'—'))}</span></li>`).join('')}</ul>`:''}
+ ${lastWrong.length?`<h2>Dernières erreurs</h2><ul>${lastWrong.filter(r=>!qHasVisual(r.q)).map(r=>`<li>${esc(qCut(qPlain(r.q),160))}<br><span class="sm">Réponse donnée : ${esc(String(r.r||'—'))} · Bonne réponse : ${esc(String(r.c||'—'))}</span></li>`).join('')}</ul>`:''}
  <h2>Révisions programmées</h2><p>${srOk} erreur${srOk>1?'s':''} bien retenue${srOk>1?'s':''} · ${srDueN} à revoir aujourd’hui · ${sr.filter(e=>e.box<3&&e.due>today()).length} prévue${sr.filter(e=>e.box<3&&e.due>today()).length>1?'s':''} dans les prochains jours.</p>
  <h2>Conseils</h2><ul>${conseils.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 function openBilan(){const old=document.getElementById('bilanPrint');if(old)old.remove();
@@ -3742,12 +3742,12 @@ function cepeReadiness(){
  const bySubj=cats.map(([k,lab,fn])=>{
   let n=0,s=0;
   Object.entries(st.by).forEach(([id,b])=>{const l=LBY[id];if(l&&fn(l)){n+=b.n;s+=b.s}});
-  const pct=n>=3?Math.round(s/n*100):null;
+  const pct=n>=10?Math.round(s/n*100):null;
   const note=pct!=null?Math.round(pct*0.2*2)/2:null;
   return{k,lab,n,pct,note};
  });
  const known=bySubj.filter(x=>x.pct!=null);
- const globalPct=known.length>=2?Math.round(known.reduce((a,x)=>a+x.pct,0)/known.length):null;
+ const _kn=known.reduce((a,x)=>a+x.n,0);const globalPct=known.length>=2&&_kn>=20?Math.round(known.reduce((a,x)=>a+x.pct*x.n,0)/_kn):null;
  const globalNote=globalPct!=null?Math.round(globalPct*0.2*2)/2:null;
  const _cl=(()=>{try{const c=curClasse();return c!=='CM2'&&c!=='6e'?classLessonsToDate(c,today()):[]}catch(e){return[]}})();
  const seenAll=_cl.length?_cl:[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c),...OPSL,ORTHL,GRAML,CONJL,VOCL].filter(Boolean);
@@ -4012,7 +4012,7 @@ function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(
  const prev=[1,2,3,4].map(k=>W[srAddDays(mon,-7*k)]||0);const _pa=prev.filter(x=>x>0);const moy=_pa.length?Math.round(_pa.reduce((x,y)=>x+y,0)/_pa.length):0;const recAvant=Math.max(0,...Object.entries(W).filter(([k])=>k!==mon).map(([,v])=>v));
  const sec=h('section',{class:'card'},h('h3',null,'🏆 Mon tableau d’honneur'));
  sec.append(h('p',{class:'small muted',style:'margin:0'},'Ta semaine comparée à tes semaines d’avant. Ici, tu ne te compares qu’à toi-même.'));
- if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},'Une nouvelle semaine commence : chaque séance, chaque quiz et chaque jeu te rapporte des étoiles ⭐'));return sec}
+ if(!w.n&&!w.seances&&!w.xp){sec.append(h('p',{class:'small'},[0,1].includes(new Date().getDay())?'Une nouvelle semaine commence : chaque séance, chaque quiz et chaque jeu te rapporte des étoiles ⭐':'Pas encore d’étoiles cette semaine : une séance, un quiz ou un jeu, et c’est parti ⭐'));return sec}
  const li=[];
  if(w.xp>recAvant&&recAvant>0)li.push(`🎉 Nouveau record personnel : ${w.xp} ⭐ cette semaine (ton ancien record : ${recAvant} ⭐) !`);
  else if(moy>0&&w.xp>moy)li.push(`📈 ${w.xp} ⭐ cette semaine : c’est ${w.xp-moy} ⭐ de plus que ta moyenne habituelle !`);
@@ -7177,7 +7177,7 @@ function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths'
 
 /* ===== 7. Alertes intelligentes pour le parent ===== */
 function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
- const byL={};ans.forEach(r=>{(byL[r.l]=byL[r.l]||[]).push(r)});Object.entries(byL).forEach(([l,rs])=>{const last=rs.slice(-3);if(last.length===3&&last.every(r=>r.ok<1)&&LBY[l])out.push(['⚠️',`3 erreurs de suite sur « ${LBY[l].t} ».`,'Proposez-lui de relire la fiche de la leçon puis de faire le parcours de remise à niveau.'])});
+ const byL={};ans.forEach(r=>{(byL[r.l]=byL[r.l]||[]).push(r)});Object.entries(byL).forEach(([l,rs])=>{const last=rs.slice(-3);if(last.length===3&&last.every(r=>r.ok===0)&&LBY[l])out.push(['⚠️',`3 erreurs de suite sur « ${LBY[l].t} ».`,'Proposez-lui de relire la fiche de la leçon puis de faire le parcours de remise à niveau.'])});
  const mon=weekMon(today()),pmon=srAddDays(mon,-7);const inW=(d,m)=>d>=m&&d<=srAddDays(m,6);const dur=m=>{const js=S.jours.filter(j=>j.fini&&inW(j.date,m)&&j.duree);return js.length?js.reduce((a,j)=>a+j.duree,0)/js.length:null};
  const d1=dur(mon),d0=dur(pmon);if(d1!=null&&d0!=null&&d1<d0*0.6)out.push(['⏱️','Les séances sont nettement plus courtes cette semaine.',`Environ ${Math.round(d1/60)} min contre ${Math.round(d0/60)} min la semaine dernière : vérifiez ${gForm('qu’il','qu’elle','qu’il/elle')} prend le temps de lire les questions.`]);
  let miss=0;const first0=[...st.done].sort()[0];const d=pYmd(today());d.setDate(d.getDate()-1);for(let k=0;k<10&&!st.done.has(today());k++){const ds=ymd(d),wd=d.getDay();if(!first0||ds<first0)break;if(wd!==0&&wd!==6){if(st.done.has(ds))break;miss++}d.setDate(d.getDate()-1)}if(miss>=2)out.push(['📅',`Aucune séance depuis ${miss} jours d’école.`,'Un petit mot d’encouragement dans l’espace parent peut l’aider à reprendre.']);
@@ -7314,7 +7314,7 @@ function rapportHTML(){const st=stats();const nom=esc(prenom());const date=new D
  const ann=ANNALES.map(A=>({t:A.t,l:S.entr.filter(e=>e.lecon==='ANNALE_'+A.id)})).filter(x=>x.l.length);
  const lessons=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=4).map(([id,b])=>({t:LBY[id].t,m:SUBJ[LBY[id].m]||'',a:Math.round(b.s/b.n*100),n:b.n}));
  const faibles=lessons.filter(x=>x.a<60).sort((a,b)=>a.a-b.a).slice(0,6),forts=lessons.filter(x=>x.a>=80).sort((a,b)=>b.a-a.a).slice(0,5);
- return `<div class="rp"><h1>Rapport d’entraînement au CEPE</h1><p class="sub">Élève : <b>${nom}</b> · ${curClasse()} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE 2026).</p>
+ return `<div class="rp"><h1>Rapport d’entraînement au CEPE</h1><p class="sub">Élève : <b>${nom}</b> · ${curClasse()} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE ${(()=>{try{return String(cepeDate()).slice(0,4)}catch(e){return new Date().getFullYear()+1}})()}).</p>
  <h2>CEPE blanc chronométré</h2><table><tr><th>Épreuve</th><th>Dernière note</th><th></th></tr>${cbRows}</table>${moy!=null?`<p><b>Moyenne : ${nf(Math.round(moy*10)/10)}/20</b> (environ ${Math.round(moy*8.5)}/170 ; seuil d’admission : 85/170). Total sur 170 indicatif : chaque épreuve est notée sur 20.</p>`:''}
  ${mini.length?`<h2>Mini-CEPE</h2><table>${mini.map(x=>row(x.t,nf(x.l.note)+'/20',`record ${nf(x.l.best)}/20 · ${x.l.n} passage${x.l.n>1?'s':''}`)).join('')}</table>`:''}
  ${ann.length?`<h2>Annales</h2><table>${ann.map(x=>row(esc(x.t),nf(Math.max(...x.l.map(e=>Math.round(e.score/e.total*40)/2)))+'/20','meilleure note')).join('')}</table>`:''}
@@ -7350,9 +7350,9 @@ function weeklyParentSummary(){
 function openWeeklyErrorsPrint(){
  const s=weeklyParentSummary();const old=document.getElementById('weeklyErrView');if(old)old.remove();
  const ov=document.createElement('div');ov.id='weeklyErrView';
- const rows=s.errs7.length?s.errs7.map(e=>`<tr><td>${esc((LBY[e.l]||{}).t||'CM2')}</td><td>${esc(e.q||'')}</td><td><b>${esc(e.c||'')}</b></td></tr>`).join('')
+ const _e7=s.errs7.filter(e=>!qHasVisual(e.q));const rows=_e7.length?_e7.map(e=>`<tr><td>${esc((LBY[e.l]||{}).t||'CM2')}</td><td>${esc(qPlain(e.q))}</td><td><b>${esc(e.c||'')}</b></td></tr>`).join('')
   :'<tr><td colspan="3">Aucune erreur enregistrée ces 7 derniers jours — bravo !</td></tr>';
- ov.innerHTML=`<style>#weeklyErrView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#weeklyErrView .bar{display:flex;gap:8px;justify-content:flex-end;max-width:760px;margin:0 auto 10px}#weeklyErrView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#weeklyErrView .bar button.g{background:#fff;color:#0D7A4D}#weeklyErrView .rp{max-width:760px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.4}#weeklyErrView table{width:100%;border-collapse:collapse;margin-top:10px}#weeklyErrView th,#weeklyErrView td{border:1px solid #ccc;padding:6px;text-align:left;font-size:.9rem}@media print{body>*:not(#weeklyErrView){display:none!important}#weeklyErrView{position:static;padding:0}#weeklyErrView .bar{display:none}}</style><div class="bar"><button data-p>Imprimer / PDF</button><button class="g" data-c>Fermer</button></div><div class="rp"><h1>Fiche de révision du week-end — ${esc(prenom())}</h1><p>Priorité recommandée : <b>${esc(s.prio)}</b> · ${new Date().toLocaleDateString('fr-FR')}</p><table><tr><th>Leçon</th><th>Question</th><th>Bonne réponse</th></tr>${rows}</table></div>`;
+ ov.innerHTML=`<style>#weeklyErrView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#weeklyErrView .bar{display:flex;gap:8px;justify-content:flex-end;max-width:760px;margin:0 auto 10px}#weeklyErrView .bar button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#weeklyErrView .bar button.g{background:#fff;color:#0D7A4D}#weeklyErrView .rp{max-width:760px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.4}#weeklyErrView table{width:100%;border-collapse:collapse;margin-top:10px}#weeklyErrView th,#weeklyErrView td{border:1px solid #ccc;padding:6px;text-align:left;font-size:.9rem}@media print{body>*:not(#weeklyErrView){display:none!important}#weeklyErrView{position:static;padding:0}#weeklyErrView .bar{display:none}}</style><div class="bar"><button data-p>Imprimer / PDF</button><button class="g" data-c>Fermer</button></div><div class="rp"><h1>Fiche de révision ${[0,5,6].includes(new Date().getDay())?'du week-end':'de la semaine'} — ${esc(prenom())}</h1><p>Priorité recommandée : <b>${esc(s.prio)}</b> · ${new Date().toLocaleDateString('fr-FR')}</p><table><tr><th>Leçon</th><th>Question</th><th>Bonne réponse</th></tr>${rows}</table></div>`;
  document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.c!=null)ov.remove();else if(t.dataset.p!=null){try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}});
 }
 function weeklyWaCard(){
@@ -7419,7 +7419,7 @@ const CLASSE_KEY='cap6:classeSuivi';
 function classeList(){try{const l=LS.get(CLASSE_KEY);return Array.isArray(l)?l:[]}catch(e){return[]}}
 function classeSave(l){try{LS.set(CLASSE_KEY,l.slice(0,120))}catch(e){}}
 function parseWaNote(txt){
- const s=String(txt||'').trim();if(!s)return null;
+ const s=String(txt||'').trim();if(!s||/Bilan hebdomadaire|Niveau estimé/i.test(s))return null;
  const nm=s.match(/([A-ZÀ-Ý][A-Za-zÀ-ÿ'’\- ]{1,40}?)\s+(?:a terminé|vient d[’']obtenir|a eu)/);
  const nt=s.match(/\*?(\d{1,2}(?:[.,]\d)?)\s*\/\s*20\*?/);
  const mt=s.match(/«\s*([^»]{2,40})\s*»/);
@@ -7459,7 +7459,7 @@ function suiviClasseCard(){
    h('button',{type:'button',class:'btn small',onclick:()=>{const nm=nomIn.value.trim(),nt=parseFloat(noteIn.value);if(!nm||isNaN(nt)||nt<0||nt>20){toast('Indiquez le prénom et une note entre 0 et 20.');return}addRec(nm,matIn.value.trim()||'Général',Math.round(nt*2)/2)}},'+ Ajouter')),
   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
    waIn,
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseWaNote(waIn.value);if(!p){toast('Aucune note /20 détectée dans ce message.');return}addRec(p.nom,p.mat,p.note)}},'📲 Importer WhatsApp')),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseWaNote(waIn.value);if(!p){toast(/Bilan hebdomadaire|Niveau estimé/i.test(waIn.value)?'Ce message est un bilan de la semaine, pas une note : seules les notes de mini-CEPE ou de CEPE blanc s’importent.':'Aucune note /20 détectée dans ce message.');return}if(p.nom==='Élève'){const n=prompt('Prénom de l’élève pour cette note ('+p.note+'/20) ?');if(!n||!n.trim())return;p.nom=n.trim().slice(0,24)}addRec(p.nom,p.mat,p.note)}},'📲 Importer WhatsApp')),
   L.length?h('div',{class:'list',style:'max-height:220px;overflow:auto'},L.slice(0,20).map(x=>
    h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('span',{class:'small'},h('b',null,x.nom),' · ',x.mat,' ',h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)}/20`)),
@@ -8831,7 +8831,7 @@ const CLASSES_NIVEAUX=[
  {id:'CE2',lab:'CE2',badge:'Programme officiel',desc:'21 leçons de CE2 : maths, français, sciences, histoire-géo et EDHC.',lessons:CE2_LESSONS.map(l=>l.id)},
  {id:'CM1',lab:'CM1',badge:'Programme officiel',desc:'23 leçons de CM1 : maths, français, sciences, histoire-géo et EDHC.',lessons:CM1_LESSONS.map(l=>l.id)},
  {id:'CM2',lab:'CM2',badge:'Prépare le CEPE',desc:'Tout le programme de CM2, des sujets du CEPE par matière et un simulateur de note.',lessons:[]},
- {id:'6e',lab:'6e (Passerelle)',badge:'Vers le collège',desc:'Des défis plus difficiles pour bien entrer au collège : proportionnalité, aires, analyse logique, rédaction.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
+ {id:'6e',lab:'6e (Passerelle)',badge:'Vers le collège',desc:'Révision solide du programme de CM2 et défis Passerelle (proportionnalité, aires, analyse logique, rédaction) pour bien entrer au collège.',lessons:['M4','M6','M14','M15','M16','F14','F16','F18','S6','G6']}
 ];
 function curClasse(){const c=S.profil&&S.profil.classe;return CLASSES_NIVEAUX.some(x=>x.id===c)?c:'CM2'}
 const PREV_CLASSE={CE2:'CE1',CM1:'CE2',CM2:'CM1','6e':'CM2'};
@@ -11290,7 +11290,7 @@ function ficheLessons(){const st=stats();const weak=Object.keys(st.by).filter(k=
  const P=plan(today());const pool=[...seen(MATHS,P.m).map(l=>l.id),'OP','CONJ','GRAM',...seen(FR,P.f).map(l=>l.id),...seen(SCI,P.sc).map(l=>l.id),...seen(HG,P.hg).map(l=>l.id)];
  const ids=[...new Set(weak.filter(k=>k!=='POSEE'))];const R=newRng();for(const id of R.shuffle(pool)){if(ids.length>=5)break;if(!ids.includes(id))ids.push(id)}return{ids:ids.slice(0,5),weak:weak.filter(k=>LBY[k]||['CONJ','GRAM','PB','OP'].includes(k))}}
 function ficheBuild(){const R=newRng();const {ids,weak}=ficheLessons();const qs=[];let guard=0;
- while(qs.length<10&&guard++<120){const id=ids[qs.length%ids.length];let q=null;try{q=qFor(id,R)}catch(e){}if(!q||['dictee','lecture','mental','trace'].includes(q.type))continue;if(qs.some(x=>x.p===q.p))continue;qs.push(q)}
+ while(qs.length<10&&guard++<200){const id=ids[guard%ids.length];let q=null;try{q=qFor(id,R)}catch(e){}if(!q||['dictee','lecture','mental','trace'].includes(q.type))continue;if(qs.some(x=>x.p===q.p))continue;qs.push(q)}
  return{qs,weak}}
 function ficheClean(x){return String(x||'').replace(/<img[^>]*>/g,'').replace(/<figure[\s\S]*?<\/figure>/g,'').replace(/<details[\s\S]*?<\/details>/g,'').replace(/<button[\s\S]*?<\/button>/g,'')}
 function ficheHtml(qs,weak){const name=esc(prenom()),d=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});const lt=id=>({CONJ:'Conjugaison',GRAM:'Grammaire',PB:'Problèmes',OP:'Les 4 opérations',VOC:'Vocabulaire',ORTH:'Orthographe'}[id]||(LBY[id]&&LBY[id].t)||id);
@@ -11309,7 +11309,7 @@ function openFicheImp(){const {qs,weak}=ficheBuild();if(!qs.length){toast('Pas a
  ov.querySelector('[data-close]').onclick=()=>ov.remove();ov.querySelector('[data-new]').onclick=()=>openFicheImp();
  ov.querySelector('[data-print]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilisez « Télécharger », puis imprimez le fichier.'};
  ov.querySelector('[data-dl]').onclick=async()=>{const name=`fiche-exercices-${today()}.html`;const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:name,data:F.doc});msg.textContent='Fiche enregistrée : ouvre-la puis imprime-la.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise le bouton « Imprimer ».'}}
-function ficheImpCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Fiche d’exercices à imprimer'),h('p',{class:'small muted'},'10 exercices sur les points faibles de votre enfant, à faire sur papier. Le corrigé est sur une page à part.')),h('button',{class:'btn ghost',onclick:openFicheImp},'🖨️ Créer la fiche')))}
+function ficheImpCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Fiche d’exercices à imprimer'),h('p',{class:'small muted'},'Jusqu’à 10 exercices sur les points faibles de votre enfant, à faire sur papier. Le corrigé est sur une page à part.')),h('button',{class:'btn ghost',onclick:openFicheImp},'🖨️ Créer la fiche')))}
 {const _db9=dashboard;dashboard=function(wrap){const w=_db9(wrap);try{w.append(ficheImpCard())}catch(e){}return w}}
 
 /* ===== Schéma en barres (méthode de Singapour) : « voir » le problème avant de calculer ===== */
@@ -13379,7 +13379,7 @@ function stripHtml(s){const d=document.createElement('div');d.innerHTML=String(s
 
 /* ----- Interface : en-tête et navigation ----- */
 const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['maitre','Enseignant','board'],['parent','Parent','lock']];
-function revCountNow(){try{return srDue().length+(typeof ranWeak==='function'?ranWeak().length:0)+(typeof pbNRList==='function'?pbNRList().length:0)}catch(e){return 0}}
+function revCountNow(){try{return srDue().length}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
@@ -13981,13 +13981,13 @@ function practiceCard(){
     h('button',{class:'btn ghost small',onclick:startCroquis},'Croquis et schémas'),
     h('button',{class:'btn ghost small',onclick:startEdhc},'EDHC')
    ]),
-   mkLvlGrp('CM1','🔄 Révision CM1 (bases du CEPE)')
+   mkLvlGrp('CM1',curClasse()==='6e'?'🔄 Révision CM1 (les bases)':'🔄 Révision CM1 (bases du CEPE)')
   ];
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
    h('h3',null,`S’entraîner sur une leçon (${cl})`),
    h('span',{class:'pill info'},pv?`${cl} + révision ${pv}`:cl)),
-  h('p',{class:'muted small'},pv?`Leçons officielles ${cl} + révision des bases du ${pv}. Chaque séance compte pour tes étoiles et tes badges.`:`Leçons officielles ${cl}. Chaque séance compte pour tes étoiles et tes badges.`),
+  h('p',{class:'muted small'},cl==='6e'?'Révision du CM2 pour bien commencer la 6e, avec les bases du CM1. Chaque séance compte pour tes étoiles et tes badges.':pv?`Leçons officielles ${cl} + révision des bases du ${pv}. Chaque séance compte pour tes étoiles et tes badges.`:`Leçons officielles ${cl}. Chaque séance compte pour tes étoiles et tes badges.`),
   weak.length?h('p',{class:'small'},h('b',null,'À retravailler : '),weak.map(l=>l.t).join(' · ')):null,
   h('div',{class:'field'},h('label',{for:'practiceSel'},'Choisis la leçon'),sel),
   h('div',{class:'row'},h('button',{class:'btn',onclick:()=>startPractice(sel.value)},'Lancer l’entraînement'),h('button',{class:'btn ghost',onclick:startErrors},'Mes erreurs')),
@@ -14399,9 +14399,9 @@ function scoreChart(days){const W=360,H=190,pl=46,pb=26,pt=12;const end=pYmd(tod
 function masteryList(st,list){const rows=list.filter(l=>st.by[l.id]).map(l=>{const a=acc(st.by[l.id]);const cls=a>=.8?'good':a>=.6?'warn':'bad';
  return h('div',{class:'mastery'},h('span',null,l.t),h('div',{class:'bar'+(a<.6?' orange':'')},h('i',{style:`width:${Math.round(a*100)}%`})),h('span',{class:'pill '+cls+' num'},Math.round(a*100)+' %'))});
  return rows.length?rows:[h('p',{class:'muted small'},'Pas encore de réponses dans cette matière.')]}
-function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&(pYmd(today())-pYmd(j.date))/864e5<14);const avg=last14.length?last14.reduce((s,j)=>s+j.score/j.total,0)/last14.length:null;
+function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&j.total).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-10);const avg=last14.length?last14.reduce((s,j)=>s+j.score/j.total,0)/last14.length:null;
  const wrap=h('div',{class:'wrap'},h('h1',null,'Ma progression'));
- wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite (14 jours)')));
+ wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite (10 dernières séances)')));
  wrap.append(h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,`Niveau ${st.lvl}`),h('span',{class:'muted num small'},`${st.xp-st.lvlFrom}/${st.lvlTo-st.lvlFrom} ⭐`)),h('div',{class:'bar'},h('i',{style:`width:${Math.round((st.xp-st.lvlFrom)/(st.lvlTo-st.lvlFrom)*100)}%`})),h('p',{class:'small muted'},`Encore ${nf(st.lvlTo-st.xp)} étoiles gagnées pour le niveau ${st.lvl+1}. Une séance en rapporte de 20 à 140 selon tes réponses. Les étoiles dépensées en boutique ne font pas baisser ton niveau.`)));
  if(isCepeCl()||curClasse()==='6e'){wrap.append(childCepe())}
  if(st.sessions>0){wrap.append(h('section',{class:'card'},h('h3',null,'Mes 14 derniers jours'),scoreChart(14)));
@@ -14997,7 +14997,7 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 {const _pa=parentAlerts;parentAlerts=function(){const out=_pa.apply(this,arguments);const add=[];
  try{recoDoc().demandes.filter(x=>x.statut==='demande').slice(0,2).forEach(x=>add.push(['🎁',`${prenom()} demande « ${x.nom} » (${x.cout} ⭐).`,'Répondez à sa demande dans la carte Récompenses, plus bas sur cette page.']))}catch(e){}
  try{const lim=srAddDays(today(),-13);const rs=stats().ans.filter(r=>(r.date||'')>=lim);if(rs.length>=15){const p=rs.reduce((a,r)=>a+(+r.ok||0),0)/rs.length;if(p<.5)out.push(['🧭',`Réussite de ${Math.round(p*100)} % sur les 2 dernières semaines.`,`Les questions semblent difficiles en ce moment : asseyez-vous avec ${gForm('lui','elle','lui/elle')} pour une séance, ou vérifiez que la classe choisie est la bonne.`])}}catch(e){}
- return add.concat(out).slice(0,6)}}
+ return add.concat(out).slice(0,4)}}
 {const _rpc=recoParentCard;recoParentCard=function(){const c=_rpc.apply(this,arguments);try{if(c&&c.dataset&&recoDoc().demandes.some(x=>x.statut==='demande'))c.dataset.keep='1'}catch(e){}return c}}
 // F5 · onboarding : coller un code CAP6 directement
 {const _vo5=viewOnboard;viewOnboard=function(){const w=_vo5.apply(this,arguments);try{const d=w&&w.querySelector&&[...w.querySelectorAll('details')].find(x=>/autre téléphone/.test(x.textContent||''));if(d&&!d.dataset.cap6){d.dataset.cap6='1';d.addEventListener('toggle',()=>{if(!d.open||d.querySelector('.cap6-paste'))return;const ta=h('textarea',{rows:3,placeholder:'CAP6-…','aria-label':'Code de transfert CAP6',style:'width:100%;font-family:monospace'});const msg=h('p',{class:'small muted',role:'status'});
@@ -15027,6 +15027,13 @@ function creditsCard(){const set=new Set();try{Object.values(CRED).forEach(v=>se
   h('p',{class:'small muted'},'Les photos et cartes viennent de Wikimedia Commons. Merci à leurs auteurs. Licences indiquées entre parenthèses ou après la virgule.'),
   h('ul',{class:'small',style:'margin:6px 0 0;padding-left:18px;line-height:1.5'},L.map(x=>h('li',null,x)))))}
 {const _vP=viewParent;viewParent=function(){const w=_vP.apply(this,arguments);try{if(S.parentOk&&w&&w.append&&w.querySelector('section'))w.append(creditsCard())}catch(e){}return w}}
+
+// ── v180 · critique 21 ──
+function qPlain(q){return String(q||'').replace(/\s*Images?\s*:[^—\n]*—\s*Wikimedia Commons\.?/g,' ').replace(/\s{2,}/g,' ').trim()}
+function qHasVisual(q){const t=String(q||'');return /Images?\s*:[^—]*Wikimedia|cette figure|ce graphique|ce schéma|cette carte|ce dessin|ce croquis|ci-dessous|sur l’image|sur le dessin|Quelle lettre indique|\[SVG\]/i.test(t)}
+function qCut(t,n){t=String(t||'');if(t.length<=n)return t;const c=t.slice(0,n);const i=c.lastIndexOf(' ');return (i>n*0.6?c.slice(0,i):c).replace(/[\s,;:]+$/,'')+'…'}
+// F12 · titres de français à plusieurs notions raccourcis pour les bilans
+try{FR.forEach(l=>{if(l&&typeof l.t==='string'&&/ · /.test(l.t)&&l.t.length>40&&!l.tFull){const p=l.t.split(' · ');l.tFull=l.t;l.t=p[0]+' (+ '+(p.length-1)+' notion'+(p.length>2?'s':'')+')'}})}catch(e){}
 
 boot();
 })();
