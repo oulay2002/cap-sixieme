@@ -389,7 +389,7 @@ details.fold>.fold-body{display:flex;flex-direction:column;gap:12px;margin-top:1
 #view .mastery .bar{height:8px}
 .heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;max-width:420px}
 .heat i{aspect-ratio:1;border-radius:4px;background:var(--surface-2);display:block;max-width:100%}
-:root{--fam-h:#C2410C;--fam-a:#15803D;--fam-m:#1D4ED8;--fam-c:#7E22CE} :root[data-theme="dark"]{--fam-h:#FDBA74;--fam-a:#86EFAC;--fam-m:#93C5FD;--fam-c:#D8B4FE} @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fam-h:#FDBA74;--fam-a:#86EFAC;--fam-m:#93C5FD;--fam-c:#D8B4FE}} .heat i.rest,.legend i.rest-key{background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--line) 3px 4.5px)} .heat i.l1{background:var(--warn)} .heat i.l2{background:#7FC79F} .heat i.l3{background:var(--good)} .heat i.today{outline:2px solid var(--sky);outline-offset:1px}
+:root{--fam-h:#C2410C;--fam-a:#15803D;--fam-m:#1D4ED8;--fam-c:#7E22CE} :root[data-theme="dark"]{--fam-h:#FDBA74;--fam-a:#86EFAC;--fam-m:#93C5FD;--fam-c:#D8B4FE} @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fam-h:#FDBA74;--fam-a:#86EFAC;--fam-m:#93C5FD;--fam-c:#D8B4FE}} .mview .btn,.mview button{min-height:44px} .heat i.rest,.legend i.rest-key{background:repeating-linear-gradient(45deg,var(--surface-2) 0 3px,var(--line) 3px 4.5px)} .heat i.l1{background:var(--warn)} .heat i.l2{background:#7FC79F} .heat i.l3{background:var(--good)} .heat i.today{outline:2px solid var(--sky);outline-offset:1px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);align-items:center}
 .legend i{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-2px;margin-right:4px}
 .chart{width:100%;height:auto;display:block}
@@ -4743,12 +4743,12 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
    const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:blitzBest'),String(pts))}catch(e){}
    const xpGain=Math.min(45,Math.max(5,right*3+5));
    if(rec&&pts>0||pts>=100){playSfx('win');burstConfetti(85)}else playSfx('ok',3);
-   floatPop(`+${xpGain} ⭐`);
+   const xpShow=Math.min(xpGain,gameStarsLeft());floatPop(xpShow?`+${xpShow} ⭐`:'Bravo !');
    stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
     h('h2',{style:'margin:0 0 6px'},rec&&pts>0?'🏆 Nouveau record Blitz !':'⚡ Partie terminée !'),
     h('p',{style:'font-size:1.6rem;font-weight:900;color:var(--orange)'},`${pts} points`),
     h('p',null,`${right} bonne${right>1?'s':''} réponse${right>1?'s':''} sur ${tot} · Meilleure série : ${bestCombo} · Record : ${Math.max(best,pts)} pts`),
-    h('p',{class:'small muted'},`+${xpGain} étoiles ajoutées à ta cagnotte !`),
+    h('p',{class:'small muted'},xpShow?`+${xpShow} étoiles ajoutées à ta cagnotte !`:'Tu as déjà gagné toutes tes étoiles de jeux aujourd’hui : reviens demain !'),
     h('button',{class:'go',style:'margin-top:8px',onclick:openBlitz60},'🔁 Rejouer maintenant')));
    try{await Store.put('entrainements',today()+'-blitz-'+Date.now().toString(36),{date:today(),lecon:'BLITZ_60',score:right,total:Math.max(1,tot),duree:60,xp:xpGain,reponses:[],ts:Date.now()})}catch(e){}}},1000);
  showQ()}
@@ -4840,12 +4840,12 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
    if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0)}catch(e){}
     const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:jeuConjSprint'),String(pts))}catch(e){}
     const xp=Math.min(45,Math.max(5,right*3+5));if((rec&&pts>0)||pts>=80){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
-    floatPop(`+${xp} ⭐`);
+    const xpShow=Math.min(xp,gameStarsLeft());floatPop(xpShow?`+${xpShow} ⭐`:'Bravo !');
     stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
      h('h2',{style:'margin:0 0 6px'},rec&&pts>0?'🏆 Nouveau record !':'⏱️ Sprint terminé !'),
      h('p',{style:'font-size:1.55rem;font-weight:900;color:var(--orange)'},`${pts} points`),
      h('p',null,`${right}/${tot} verbes justes · Meilleure série : ${bestC} · Record : ${Math.max(best,pts)} pts`),
-     h('p',{class:'small muted'},`+${xp} étoiles gagnées !`),
+     h('p',{class:'small muted'},xpShow?`+${xpShow} étoiles gagnées !`:'Tu as déjà gagné toutes tes étoiles de jeux aujourd’hui : reviens demain !'),
      h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},h('button',{class:'go',onclick:run},'🔁 Rejouer'),h('button',{class:'cl',onclick:setup},'Changer de temps'))));
     try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:right,total:Math.max(1,tot),duree:['CE1','CE2'].includes(curClasse())?90:45,xp,reponses:[],ts:Date.now()})}catch(e){}}},1000);
   nextVerb()};
@@ -9189,7 +9189,7 @@ function aserCard(){
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openPlanSessionPnapas()}},'📅 Plan hebdo PNAPAS (PDF)')));
 }
 
-/* ===== Fiche de résultats ASER de toute la classe (PDF imprimable — Format officiel DEP/CPPP PNAPAS) ===== */
+/* ===== Fiche de résultats ASER de toute la classe (PDF imprimable — inspiré du format DEP/CPPP PNAPAS) ===== */
 const ASER_FR_NIV=['Débutant','Lettre','Mot','Paragraphe','Histoire','Compréhension'];
 const ASER_MA_NIV=['Débutant','1 chiffre','2 chiffres','Soustraction','Division'];
 const aserClasseKey=()=>'cap6:aserClasse';
@@ -9199,7 +9199,7 @@ function aserClasseLoad(){
 }
 function aserClasseSave(d){try{LS.set(aserClasseKey(),d)}catch(e){}}
 function openAserClasse(){
- const ov=gameOverlay('aserClasseOv','📊 Fiche de résultats ASER — Classe','Enregistrez les niveaux ASER de vos élèves (lecture et maths), obtenez les totaux par groupe et imprimez la fiche PDF officielle.');
+ const ov=gameOverlay('aserClasseOv','📊 Fiche de résultats ASER — Classe','Enregistrez les niveaux ASER de vos élèves (lecture et maths), obtenez les totaux par groupe et imprimez la fiche PDF.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#aserClasseOv .tblw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#aserClasseOv table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:460px}#aserClasseOv th,#aserClasseOv td{border:1px solid var(--line,#D9E3D6);padding:6px 8px;text-align:left}#aserClasseOv th{background:var(--surface-2,#EAF1E8);font-weight:800}#aserClasseOv input,#aserClasseOv select{font:inherit;padding:7px 9px;border:1.5px solid var(--line,#D9E3D6);border-radius:10px;background:#FFF;color:#13251B;max-width:100%}</style>');
  let data=aserClasseLoad();
@@ -13414,7 +13414,7 @@ function buildDaily(ds){const cl=curClasse();const R=makeRng(hashStr(ds+'|'+pren
   const curL=classLessonsToDate(cl,ds),pv=prevClasse(cl),prevL=pv?classLessons(pv):[];
   const byM=list=>['maths','fr','sci','hg','edhc'].map(m=>list.filter(l=>l.m===m)).filter(g=>g.length);
   const recent=recentQKeys(ds,7);const addN=(l)=>{for(let k=0;k<5;k++){const n0=qs.length;addQ(qs,l,R);if(qs.length===n0)return;if(!recent.has(qKey(qs[qs.length-1].p))||k===4)return;qs.pop()}};
-  if(ds===today()){try{const due=srDue();let nr=0;for(const e of due){if(nr>=2)break;const q=srQuestion(e,R);if(q&&q.type==='qcm'&&!qs.some(x=>x.p===q.p)){qs.push(q);nr++}}}catch(e){}}
+  if(ds===today()){try{const due=srDue();let nr=0;for(const e of due){if(nr>=2)break;const q=srQuestion(e,R);if(q&&q.type==='qcm'&&!qs.some(x=>x.p===q.p)){q.sr=1;qs.push(q);nr++}}}catch(e){}}
   byM(curL).forEach(g=>addN(R.pick(g)));
   let guard=0;
   while(qs.length<(prevL.length?6:8)&&guard++<40&&curL.length)addN(R.pick(curL));
@@ -14207,7 +14207,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
   r.newB.forEach(b=>gains.append(row(h('div',{class:'ico',style:'flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--surface)'},ICONS[b.ic]?ico(b.ic,true):'🏅'),`Badge : ${b.nom}`,b.desc)));
   wrap.append(gains)}
  if(d.lecon==='CEPEX'||d.lecon==='CEPEB_FULL'){const b=cepeBreakdown(d.reponses);wrap.append(h('section',{class:'card'},h('h3',null,'Notes par matière'),h('div',{class:'list'},b.map(x=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,x.mat,h('span',{class:'small muted'},` · ${x.n} question${x.n>1?'s':''}`)),h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},x.n<5?`${nf(x.s)} juste${x.s>1?'s':''} sur ${x.n}`:`${nf(x.note)} / 20`)),h('div',{class:'bar'+(x.note<10?' orange':'')},h('i',{style:`width:${x.note*5}%`}))))),h('p',{class:'small muted'},'Au CEPE, il faut au moins 10/20 de moyenne (85/170 points). Travaille en priorité la matière la plus faible.')))}
- if(wrong.length)wrap.append(h('details',{class:'card lesson',open:true},h('summary',null,h('span',null,(()=>{const nh=wrong.filter(essai2).length,n0=wrong.length-nh;return `📝 La correction (${n0} erreur${n0>1?'s':''}${nh?` et ${nh} réponse${nh>1?'s':''} trouvée${nh>1?'s':''} au 2e essai`:''})`})())),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},shortLesson((LBY[x.l]||{}).t)),x.u&&String(x.q).includes(x.u)?h('span',{html:nbspFr(esc(x.q).replace(esc(x.u),'<u>'+esc(x.u)+'</u>'))}):h('span',null,nbspFr(String(x.q).replace(/\s*Images?\s*:[^—\n]*—\s*Wikimedia Commons\.?/g,''))+(String(x.q).length>=170?'…':'')),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
+ if(wrong.length)wrap.append(h('details',{class:'card lesson',open:true},h('summary',null,h('span',null,(()=>{const nh=wrong.filter(essai2).length,n0=wrong.length-nh;return `📝 La correction (${n0} erreur${n0>1?'s':''}${nh?` et ${nh} réponse${nh>1?'s':''} trouvée${nh>1?'s':''} au 2e essai`:''})`})())),h('div',{class:'list',style:'margin-top:8px'},wrong.map(x=>h('div',{class:'li'},h('span',{class:'small muted'},(()=>{try{return qNotion({p:x.q,m:x.m,l:x.l,type:'qcm'}).t||shortLesson((LBY[x.l]||{}).t)}catch(e){return shortLesson((LBY[x.l]||{}).t)}})()),x.u&&String(x.q).includes(x.u)?h('span',{html:nbspFr(esc(x.q).replace(esc(x.u),'<u>'+esc(x.u)+'</u>'))}):h('span',null,nbspFr(String(x.q).replace(/\s*Images?\s*:[^—\n]*—\s*Wikimedia Commons\.?/g,''))+(String(x.q).length>=170?'…':'')),x.r?h('span',{class:'small muted'},x.r1?'Ta 1re réponse : ':'Ta réponse : ',x.r):null,h('span',{class:'small'},h('b',null,'Bonne réponse : '),x.c),x.exp?h('span',{class:'small muted'},x.exp):null)))));
  {const scCard=resultShareCard(r);if(scCard)wrap.append(scCard)}
  wrap.append(h('div',{class:'row'},h('button',{class:'btn ghost',onclick:()=>{S.result=null;go('progres')}},'Voir ma progression')));return wrap}
 
@@ -15590,6 +15590,36 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
 /* étoiles : rien pour la réponse que le labo vient de montrer (voir aussi gameSave) */
 /* examen : les questions non traitées apparaissent dans le résultat */
 {const _vrN=viewResult;viewResult=function(){const w=_vrN.apply(this,arguments);try{const r=S.result,d=r&&r.doc;if(d&&/^(CEPE|ANNALE_|SUJET)/.test(d.lecon||'')&&Array.isArray(d.reponses)){const nq=(S._lastNQ||0)-d.reponses.filter(x=>!x.x).length;if(nq>0){const c=w.querySelector('section.card.center');if(c)c.append(h('p',{class:'fb bad',style:'margin-top:8px'},`${nq} question${nq>1?'s':''} non traitée${nq>1?'s':''} : le temps était écoulé. Elle${nq>1?'s comptent':' compte'} zéro.`))}}}catch(e){}return w}}
+
+/* v199 · restes de la critique 28 */
+/* étoiles de jeux encore disponibles aujourd'hui (même règle que le plafond) */
+function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
+/* questions ratées la veille : un repère 🔁 ; images : crédit replié */
+{const _vqR=viewQuiz;viewQuiz=function(){const w=_vqR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];
+ if(q&&q.sr&&!w.querySelector('.q-sr')){const qt=w.querySelector('.qtext');if(qt)qt.before(h('p',{class:'q-sr small',style:'margin:0 0 4px;font-weight:700;color:var(--sky-ink,var(--ink))'},'🔁 ',gForm('Tu t’étais trompé','Tu t’étais trompée','Tu t’étais trompé·e'),' sur cette question : on la revoit.'))}
+ w.querySelectorAll('figcaption div').forEach(d=>{if(/CC[ -]BY|CC0|domaine public|Wikimedia|^Image\s*:/i.test(d.textContent)){const det=h('details',{style:'font-size:.72rem;color:var(--muted);margin-top:2px'},h('summary',{style:'cursor:pointer;display:inline-block;min-height:24px'},'ⓘ Crédit de l’image'),h('div',null,d.textContent));d.replaceWith(det)}});
+}catch(e){}return w}}
+/* séance du jour : pas deux questions de la même leçon à la suite (questions simples seulement) */
+{const _bdS=buildDaily;buildDaily=function(ds){const out=_bdS.apply(this,arguments);try{const qs=out&&out.qs;if(Array.isArray(qs)){const simple=q=>q&&['qcm','num','frac','conj'].includes(q.type)&&!q.sr;
+ const bad=(a,b)=>a&&b&&simple(a)&&simple(b)&&a.l&&a.l===b.l;const sw=(a,b)=>{const t=qs[a];qs[a]=qs[b];qs[b]=t};
+ for(let i=1;i<qs.length;i++){if(!bad(qs[i-1],qs[i]))continue;for(let j=i+1;j<qs.length;j++){if(!simple(qs[j]))continue;sw(i,j);if(!bad(qs[i-1],qs[i])&&!bad(qs[i],qs[i+1])&&!bad(qs[j-1],qs[j])&&!bad(qs[j],qs[j+1]))break;sw(i,j)}}}}catch(e){}return out}}
+/* CEPE blanc · exercice 3 : quatre situations au lieu d'une */
+{const _cpP=cepePerim;cepePerim=function(R){const k=R.int(0,3);if(k===0)return _cpP(R);let P;
+ if(k===1){const L=R.int(30,80),l=R.int(15,L-5),pm=R.pick([250,300,400,500]);P={t:'Le champ de M. Kouamé',x:`M. Kouamé veut clôturer son champ rectangulaire de ${L} m de long et ${l} m de large. Le grillage coûte ${pm} F le mètre.`,steps:[
+  st_('Calcule le périmètre du champ.',2*(L+l),'Périmètre du rectangle = (longueur + largeur) × 2.',`(${L} + ${l}) × 2 = ${2*(L+l)} m.`,'m'),
+  st_('Calcule le prix du grillage.',2*(L+l)*pm,'Prix = longueur de grillage × prix d’un mètre.',`${2*(L+l)} × ${pm} = ${nf(2*(L+l)*pm)} F.`,'F'),
+  st_('Calcule l’aire du champ.',L*l,'Aire du rectangle = longueur × largeur.',`${L} × ${l} = ${L*l} m².`,'m²')],rep:`${2*(L+l)} m de grillage, ${nf(2*(L+l)*pm)} F, ${L*l} m².`}}
+ else if(k===2){const L=R.int(12,30),l=R.int(6,L-3),porte=R.pick([1,2,3]);P={t:'Le jardin de l’école',x:`Le jardin scolaire est un rectangle de ${L} m sur ${l} m. On l’entoure d’un grillage en laissant une entrée de ${porte} m.`,steps:[
+  st_('Calcule le périmètre du jardin.',2*(L+l),'Périmètre du rectangle = (longueur + largeur) × 2.',`(${L} + ${l}) × 2 = ${2*(L+l)} m.`,'m'),
+  st_('Quelle longueur de grillage faut-il ?',2*(L+l)-porte,'On enlève la largeur de l’entrée au périmètre.',`${2*(L+l)} − ${porte} = ${2*(L+l)-porte} m.`,'m'),
+  st_('Calcule l’aire du jardin.',L*l,'Aire du rectangle = longueur × largeur.',`${L} × ${l} = ${L*l} m².`,'m²')],rep:`${2*(L+l)} m de tour, ${2*(L+l)-porte} m de grillage, ${L*l} m².`}}
+ else{const c=R.int(20,60),n=R.int(3,8);P={t:'La cour carrée',x:`La cour de l’école est un carré de ${c} m de côté. Pendant le sport, Awa fait ${n} fois le tour de la cour en courant.`,steps:[
+  st_('Calcule le périmètre de la cour.',4*c,'Périmètre du carré = côté × 4.',`${c} × 4 = ${4*c} m.`,'m'),
+  st_('Quelle distance Awa parcourt-elle ?',4*c*n,'Distance = périmètre × nombre de tours.',`${4*c} × ${n} = ${nf(4*c*n)} m.`,'m'),
+  st_('Calcule l’aire de la cour.',c*c,'Aire du carré = côté × côté.',`${c} × ${c} = ${nf(c*c)} m².`,'m²')],rep:`${4*c} m de tour, ${nf(4*c*n)} m parcourus, ${nf(c*c)} m².`}}
+ return{p:'Exercice 3 · '+esc(P.t),type:'probleme',pb:P,l:'AP',m:'maths',at:P.rep,e:''}}}
+/* espace enseignant : boutons de 44 px ; impressions regroupées dans « Évaluer » */
+{const _vmB=viewMaitre;viewMaitre=function(){const w=_vmB.apply(this,arguments);try{w.classList.add('mview');if((S.mTab||'classe')==='evaluer'){const bs=[...w.querySelectorAll('button')].filter(b=>/PDF|Imprimer/i.test(b.textContent));if(bs.length>=4){const first=bs[0];const box=h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'});const det=h('details',{class:'fold',style:'margin:8px 0'},h('summary',{style:'cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center'},`🖨️ Fiches à imprimer (${bs.length})`),box);first.before(det);bs.forEach(b=>box.append(b))}}}catch(e){}return w}}
 
 boot();window.__capBooted=1;
 })();
