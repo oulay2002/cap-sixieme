@@ -1904,7 +1904,7 @@ function redacGenreCheck(genre,raw){
  if(genre==='lettre personnelle'){const ok=/(cher|chère|bonjour|salut)/i.test(raw)&&/(bientôt|embrasse|bisous|nouvelles|vacances|ton |ta |amical)/i.test(raw);return{ok,label:ok?'Formules de lettre présentes':'Ajoute formule d’appel et de fin'}}
  if(genre==='lettre administrative'||genre==='demande d’emploi'){const ok=/(objet|monsieur|madame)/i.test(raw)&&/(veuillez|agréer|respect|salutations|honneur|sollicite)/i.test(raw);return{ok,label:ok?'En-tête et politesse présents':'Ajoute Objet, Monsieur/Madame et politesse'}}
  if(genre==='portrait d’une personne en action'){const ok=/(grand|grande|petit|petite|souriant|yeux|mains|pagne|visage|habile|beau|belle|doux|douce)/i.test(raw)&&/(aime|admire|prépare|lance|coupe|remue|travaille|regarde|bonheur|fier|fière)/i.test(raw);return{ok,label:ok?'Portrait et actions visibles':'Ajoute des adjectifs et verbes d’action'}}
- if(genre==='texte d’information'){const ok=(/(abidjan|école|match|fête|voyage|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d+)/i.test(raw));return{ok,label:ok?'Informations précises':'Précise qui, quoi, où, quand'}}
+ if(genre==='texte d’information'){const ok=rdInfoOk(raw);return{ok,label:ok?'Informations précises':'Précise qui, quoi, où, quand'}}
  if(genre==='texte d’explication'){const ok=/(parce que|car|en effet|c’est pourquoi|c'est pourquoi|donc|ainsi|grâce à)/i.test(raw);return{ok,label:ok?'Mots pour expliquer présents':'Ajoute parce que, car ou en effet'}}
  if(genre==='texte de recommandations'){const ok=/(il faut|il ne faut pas|pensez à|évitez|n’oubliez pas|n'oubliez pas|conseil|doit|devez|respectez)/i.test(raw);return{ok,label:ok?'Conseils formulés':'Utilise « Il faut… » ou l’impératif'}}
  return{ok:true,label:'Genre adapté'};
@@ -1919,7 +1919,7 @@ function redacInspect(su,raw){
  const sc=sents.length;
  const norm=txt.toLowerCase().replace(/[’']/g,"'");
  const allConns=RD_CONNECTORS.flatMap(g=>g[1]).concat(['soudain','mais','cependant','alors','donc','pour conclure','de plus']);
- const connsFound=[...new Set(allConns.map(c=>c.toLowerCase().replace(/[,’']/g,m=>m==="'"||m==='’'?"'":'').trim()).filter(c=>c&&norm.includes(c)))];
+ const connsFound=[...new Set(allConns.map(c=>c.toLowerCase().replace(/[,’']/g,m=>m==="'"||m==='’'?"'":'').trim()).filter(c=>c&&rdHasConn(norm,c)))];
  const genreChk=redacGenreCheck(su.genre,txt);
  return{txt,wc,pc,sc,paras,sents,connsFound,genreChk};
 }
@@ -1952,11 +1952,12 @@ function redacEvalLocal(su,text,planData){
  let nOrth=0;const n0=erreurs.length;{const low=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const W=low.split(/[^a-zàâçéèêëîïôûùüÿœ']+/).filter(Boolean);
   const ACC={maitre:'maître',maitresse:'maîtresse',eleve:'élève',eleves:'élèves',lecon:'leçon',lecons:'leçons',ecole:'école',ecrit:'écrit',ecrire:'écrire',etait:'était',etaient:'étaient',etre:'être',tres:'très',apres:'après',deja:'déjà',premiere:'première',pere:'père',mere:'mère',frere:'frère',foret:'forêt',fete:'fête',tete:'tête',meme:'même',gateau:'gâteau',college:'collège',reve:'rêve',ca:'ça',voila:'voilà',deuxieme:'deuxième',derniere:'dernière',fidele:'fidèle',epaule:'épaule',ecouter:'écouter',etude:'étude',etoile:'étoile',televiseur:'téléviseur',journee:'journée',annee:'année',genereux:'généreux',genereuse:'généreuse',interessant:'intéressant',preferer:'préférer',prefere:'préféré',preferee:'préférée'};
   const ELI={sapelle:"s’appelle",sappelle:"s’appelle",laime:"l’aime",jai:"j’ai",jaime:"j’aime",cest:"c’est",cetait:"c’était",lecole:"l’école",leleve:"l’élève",lami:"l’ami",lamie:"l’amie",quil:"qu’il",quils:"qu’ils",jetais:"j’étais",daller:"d’aller",lhomme:"l’homme",leau:"l’eau",larbre:"l’arbre",lenfant:"l’enfant",nest:"n’est",jirai:"j’irai",dabord:"d’abord"};
-  const seen=new Set();W.forEach(w=>{const k=w.replace(/'/g,'');const fix=ACC[k]||(w.includes("'")?null:ELI[k]);if(fix&&!seen.has(k)){seen.add(k);nOrth++;if(erreurs.length<6)erreurs.push({extrait:w,conseil:`On écrit « ${fix} ».`})}});
+  const seen=new Set();W.forEach(w=>{const k=w.replace(/'/g,'');const fix=ACC[k]||(w.includes("'")?null:ELI[k]);if(fix&&!seen.has(k)){seen.add(k);nOrth++;erreurs.push({k:2,extrait:w,conseil:`On écrit « ${fix} ».`})}});
   const plu=[...low.matchAll(/\b(des|mes|tes|ses|nos|vos|ces|leurs|plusieurs)\s+([a-zàâçéèêëîïôûùüÿœ]{3,})\b/g)].filter(m=>!/[sxz]$/.test(m[2])&&!/^(beaucoup|tous|toutes|trop|autres|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|cent|mille)$/.test(m[2]));
-  plu.forEach(m=>{nOrth++;if(erreurs.length<6)erreurs.push({extrait:m[0],conseil:`Après « ${m[1]} », le nom est au pluriel : ajoute un s (ou un x).`})});}
- {const low2=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const G2=[[/\bje\s+(veut|peut|fait|voit|dit|prend|met|sait|doit|vient|part)\b/g,'Avec « je », le verbe ne finit pas par -t (je veux, je peux, je fais).'],[/\bje\s+[aeéèêiouy]/g,'Devant une voyelle, « je » devient « j’ » (j’aime, j’ai).'],[/\b(ai|as|avons|avez|ont)\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|hiver)[a-zéèêàâîôû]{2,}er\b/g,'Après « avoir », le verbe s’écrit -é (nous avons visité), pas -er.']];G2.forEach(([re,cons])=>{const m=low2.match(re);if(m){nOrth+=m.length;if(erreurs.length<6)erreurs.push({extrait:m[0].trim(),conseil:cons})}});if(minApresPt&&minApresPt.length>1)nOrth+=minApresPt.length-1}
+  plu.forEach(m=>{nOrth++;erreurs.push({k:1,extrait:m[0],conseil:`Après « ${m[1]} », le nom est au pluriel : ajoute un s (ou un x).`})});}
+ {const low2=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const G2=[[/\bje\s+(veut|peut|fait|voit|dit|prend|met|sait|doit|vient|part)\b/g,'Avec « je », le verbe ne finit pas par -t (je veux, je peux, je fais).'],[/\bje\s+[aeéèêiouy]/g,'Devant une voyelle, « je » devient « j’ » (j’aime, j’ai).'],[/\b(ai|as|avons|avez|ont)\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|hiver)[a-zéèêàâîôû]{2,}er\b/g,'Après « avoir », le verbe s’écrit -é (nous avons visité), pas -er.'],[/\b(suis|es|est|sommes|êtes|sont|étais|était|étions|étiez|étaient)\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|amer|hiver)[a-zéèêàâîôû]{2,}er\b/g,'Après « être », le verbe s’écrit -é (je suis allé, elle est arrivée), pas -er.']];G2.forEach(([re,cons])=>{const m=low2.match(re);if(m){nOrth+=m.length;erreurs.push({k:0,extrait:m[0].trim(),conseil:cons})}});if(minApresPt&&minApresPt.length>1)nOrth+=minApresPt.length-1}
  const nErr=n0+nOrth;
+ {const pon=erreurs.filter(e=>e.k==null),oth=erreurs.filter(e=>e.k!=null).sort((a,b)=>a.k-b.k);const pg=pon.length>1?[{extrait:pon[0].extrait,conseil:'Ponctuation : '+pon.map(e=>e.conseil.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())).join(' ; ')+'.'}]:pon;const all=oth.slice(0,6-pg.length).concat(pg);const r=oth.length+pg.length-all.length;erreurs.length=0;all.forEach(e=>erreurs.push({extrait:e.extrait,conseil:e.conseil}));if(r>0){erreurs.push({extrait:'…',conseil:`+ ${r} autre${r>1?'s':''} point${r>1?'s':''} à revoir en relisant ton texte.`})}}
  const lPt=nErr<=0?3:nErr<=2?2:nErr<=5?1:0;
  let note=Math.max(0,Math.min(10,sPt+oPt+vPt+lPt));
  const FW=/^(le|la|les|un|une|des|du|de|d|l|il|elle|ils|elles|je|j|tu|nous|vous|on|est|sont|a|ont|et|mais|dans|sur|avec|pour|qui|que|qu|ce|c|se|s|sa|son|ses|mon|ma|mes|ne|pas|au|aux|en|y|me|m|te|t|lui|leur|très|plus|était|avait|va|fait)$/;
@@ -1979,7 +1980,7 @@ function redacEvalLocal(su,text,planData){
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
  const enc=nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, ton texte ne répond pas encore au sujet : relis la consigne et fais un 2e essai.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
- return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,6),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
+ return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
@@ -2104,7 +2105,7 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
    h('button',{class:'btn',disabled:S.redacBusy||null,onclick:()=>submitRedac(su,key,ta.value)},S.redacBusy?'Correction en cours…':'Corriger et noter /10'))));
  return wrap}
 async function submitRedac(su,key,text){text=String(text).trim();S.redacErr='';if(text.split(/\s+/).length<60){S.redacErr='Ta rédaction est trop courte : écris au moins 60 mots (étape 2).';render();return}if(text.length>3500)text=text.slice(0,3500);
- const doc=S.redacs.find(r=>r.id===key);const vers=((doc&&doc.versions)||[]).slice();let retour=null,note=null;S.redacBusy=true;render();
+ const doc=S.redacs.find(r=>r.id===key);const vers=((doc&&doc.versions)||[]).slice();if(vers.length&&String(vers[vers.length-1].texte||'').trim()===text){S.redacErr='Tu n’as rien changé : corrige d’abord un des points de la correction, puis renvoie ton texte.';render();return}let retour=null,note=null;S.redacBusy=true;render();
  if(S.sample){const prompt=`Tu es un maître de CM2 en Côte d'Ivoire. Tu corriges la rédaction ${deN(prenom())}, élève qui prépare le CEPE.
 Sujet : « ${su.texte} »
 Type de texte attendu : ${su.genre}.
@@ -5058,7 +5059,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Trouve l’erreur cachée dans chaque dossier.',openDetectiveZeze,'Enquête'),
   coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
   coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec de vrais billets en FCFA.',openMarcheZeze,'La monnaie'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot Mystère en Bois','Devine le mot caché, lettre par lettre.',openMotMystereZeze,'Mots'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Devine le mot caché, lettre par lettre.',openMotMystereZeze,'Mots'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Joue avec les syllabes et les mots.',openJeuxLecturePnapas,'Lecture'),
   coverCard('./worlds/plage.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Ton record : ${vfBest} points`:(['CE1','CE2'].includes(curClasse())?'Vrai ou faux ? Réponds vite pendant 90 secondes.':'Vrai ou faux ? Réponds vite pendant 1 minute.'),openVraiFaux,'Chrono'),
   coverCard('./worlds/drapeau.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
@@ -8332,8 +8333,8 @@ function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
     return;
    }
    const fCards={
-    para:{t:'Étape 1 — Paragraphe (commencer ici · protocole officiel DPFC)',
-     body:'« Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade. »\n\n(Critère officiel p. 27 : lit avec fluidité en commettant moins de 3 erreurs · S’asseoir à côté de l’élève, ne pas pénaliser les interférences linguistiques)',
+    para:{t:'Étape 1 — Paragraphe (commencer ici)',
+     body:'« Ali aime se laver les mains. Ses mains sont toujours propres. Il tombe rarement malade. »\n\n(Critère : lit avec fluidité en commettant moins de 3 erreurs · S’asseoir à côté de l’élève, ne pas pénaliser les interférences linguistiques)',
      yes:()=>goStep('hist'),no:()=>goStep('mots'),yesLab:'✅ Lit avec fluidité (< 3 err.) → Histoire',noLab:'❌ Saccadé ou ≥ 3 err. → Mots'},
     hist:{t:'Étape 2 — Histoire (niveau supérieur)',
      body:'« Dans la forêt, habite une famille de singes. Un jour, le plus petit descend de son arbre. En quelques sauts, il est près de la rivière. Il glisse et plouf, il tombe dans l’eau. Le crocodile veut le manger.\n— Je suis petit et maigre, dit le singe. Il vous faut un buffle bien gras.\n— Où est ce buffle bien gras ? demande le crocodile.\n— Tout près d’ici, je vais le chercher, répond le singe.\nPuis, le petit singe se sauve. »',
@@ -8376,7 +8377,7 @@ function aserCard(){
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'🩺 Test de niveau : lecture et calcul'),
    h('span',{class:'pill info'},tag)),
-  h('p',{class:'small muted'},'Évaluez en 3 minutes le niveau réel en Lecture et en Mathématiques selon le protocole officiel PNAPAS (MENAET 2026-2027) et imprimez la fiche ASER de toute votre classe.'),
+  h('p',{class:'small muted'},'Évaluez en 3 minutes le niveau réel en Lecture et en Mathématiques avec un test inspiré des protocoles ASER et PNAPAS, et imprimez la fiche ASER de toute votre classe.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openAserTest('fr')}},'📖 Test ASER Lecture'),
    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');openAserTest('maths')}},'🔢 Test ASER Maths'),
@@ -8771,7 +8772,7 @@ function pnapasAteliersCard(){
  const cards=[
   atCard('./images_maths/m_pieces.jpg','🧱 Base 10 & Numération','Cubes 1000, plaques 100, barres 10 & unités',openBase10Lab,'Labo'),
   atCard('./images_conv/cv_horloge.jpg','🕐 Horloge & La Monnaie','Lire l’heure matin/soir & vrais billets/pièces FCFA',openHorlogeFcfa,'Pratique'),
-  atCard('./images_geo/g_instruments.jpg','📐 Quadrillage & Droites','Nœuds (E ; 4), parallèles, perpendiculaires',openQuadrillageGeo,'Géo'),
+  atCard('./images_geo/g_instruments.jpg','📐 Quadrillage et droites','Nœuds (E ; 4), parallèles, perpendiculaires',openQuadrillageGeo,'Géo'),
   atCard('./images_fr/f_classe.jpg','🧮 Opérations posées','Addition, soustraction, multiplication & division',openOperationsPosees,'Calcul'),
   atCard('./croquis/jeux/mot_mystere.jpg','✨ Lecture Karaoké','Surlignage mot par mot avec voix douce',openLectureKaraoke,'Voix'),
   atCard('./images_fr/f_biblio.jpg','📝 Dictée parlante','Dictée vocale + correction automatique mot par mot',openDicteeParlante,'Ortho')
@@ -8881,7 +8882,7 @@ function openBase10Lab(){
  draw();
 }
 
-/* ===== v85-2 / v90 : Jeux officiels PNAPAS Lecture : Jeu du Panier, Bingo & Chaîne des mots (DPFC p. 42–47) ===== */
+/* ===== v85-2 / v90 : Jeux officiels PNAPAS Lecture : Jeu du panier, bingo et chaîne des mots (DPFC p. 42–47) ===== */
 function openJeuxLecturePnapas(){
  const ov=gameOverlay('jeuxLectOv','🧺 Jeux de mots : panier, bingo, chaîne','Trois jeux pour lire avec Zézé : le panier des mots, le bingo et la chaîne des mots.');
  const body=ov.querySelector('.gbody');
@@ -8971,7 +8972,7 @@ function openJeuxLecturePnapas(){
 
 /* ===== v85-3 : Atelier « Quadrillage (4 ; E) & Droites (Parallèles / Perpendiculaires / Segment) » ===== */
 function openQuadrillageGeo(){
- const ov=gameOverlay('quadGeoOv','📐 Quadrillage & Droites','Place des nœuds sur le quadrillage et reconnais droites parallèles, perpendiculaires, segments et figures !');
+ const ov=gameOverlay('quadGeoOv','📐 Quadrillage et droites','Place des nœuds sur le quadrillage et reconnais droites parallèles, perpendiculaires, segments et figures !');
  const body=ov.querySelector('.gbody');
  let tab='grid',gScore=0,gDone=0,dScore=0,dDone=0;
  const COLS=[1,2,3,4,5,6],ROWS=['A','B','C','D','E','F'];
@@ -9196,7 +9197,7 @@ function openDiagrammeBarres(){
  draw();
 }
 
-/* ===== v84-2 : Atelier « Horloge interactive & Monnaie FCFA » (CE1–CM2) ===== */
+/* ===== v84-2 : Atelier « Horloge et monnaie » (CE1–CM2) ===== */
 function openHorlogeFcfa(){
  const ov=gameOverlay('horlogeFcfaOv','🕐 Horloge interactive & La Monnaie (FCFA)','Apprends à lire l’heure du matin et de l’après-midi et à payer ou rendre la monnaie avec les billets et pièces FCFA !');
  const body=ov.querySelector('.gbody');
@@ -9569,7 +9570,7 @@ function openAserEvolution(){
 function openOperationsPosees(){
  const ov=gameOverlay('opsPoseesOv','🧮 Opérations posées pas à pas','Pose tes opérations en colonnes (avec retenues !) et vérifie ton calcul colonne par colonne.');
  const body=ov.querySelector('.gbody');
- body.insertAdjacentHTML('beforebegin','<style>#opsPoseesOv .opgrid{display:inline-grid;gap:6px;align-items:center;justify-items:center;padding:14px 18px;border-radius:14px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:1.35rem;font-weight:800}#opsPoseesOv .opcell{width:40px;height:40px;display:grid;place-items:center}#opsPoseesOv input.opd{width:40px;height:42px;text-align:center;font:800 1.25rem ui-monospace,Consolas,monospace;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)}#opsPoseesOv input.opret{width:30px;height:28px;text-align:center;font:700 .88rem ui-monospace,Consolas,monospace;border:1.5px dashed var(--orange);border-radius:8px;background:var(--surface,#FFF);color:var(--orange)}#opsPoseesOv input.ok{border-color:#15803D;background:#DCFCE7;color:#14532D}#opsPoseesOv input.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>');
+ body.insertAdjacentHTML('beforebegin','<style>#opsPoseesOv .opret{min-width:44px;min-height:44px} #opsPoseesOv .opgrid{display:inline-grid;gap:6px;align-items:center;justify-items:center;padding:14px 18px;border-radius:14px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:1.35rem;font-weight:800}#opsPoseesOv .opcell{width:40px;height:40px;display:grid;place-items:center}#opsPoseesOv input.opd{width:40px;height:42px;text-align:center;font:800 1.25rem ui-monospace,Consolas,monospace;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)}#opsPoseesOv input.opret{width:30px;height:28px;text-align:center;font:700 .88rem ui-monospace,Consolas,monospace;border:1.5px dashed var(--orange);border-radius:8px;background:var(--surface,#FFF);color:var(--orange)}#opsPoseesOv input.ok{border-color:#15803D;background:#DCFCE7;color:#14532D}#opsPoseesOv input.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>');
  const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  let mode='add',a=0,b=0,score=0,done=0;
  const newProb=()=>{
@@ -9586,7 +9587,7 @@ function openOperationsPosees(){
    h('div',{style:'display:flex;align-items:center;gap:10px'},
     zgZeze(50,'happy'),
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
-     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🧮 LABO OPÉRATIONS POSÉES'),
+     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🧮 Labo des opérations posées'),
      h('div',{style:'font-size:.96rem;font-weight:900'},mLab))),
    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${score}/${done}`));
   const tabs=h('div',{class:'zg-hud'},
@@ -9686,7 +9687,7 @@ function openOperationsPosees(){
 
 /* ===== C. Mode « Lecture Karaoké » (surlignage mot par mot) ===== */
 function openLectureKaraoke(){
- const ov=gameOverlay('karaokeOv','✨ Lecture Karaoké (Mot par mot)','Écoute le texte lu doucement : chaque mot s’illumine au fur et à mesure ! Touche un mot pour l’écouter seul.');
+ const ov=gameOverlay('karaokeOv','✨ Lecture karaoké mot à mot','Écoute le texte lu doucement : chaque mot s’illumine au fur et à mesure ! Touche un mot pour l’écouter seul.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#karaokeOv .kw{display:inline-block;padding:2px 5px;margin:2px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}#karaokeOv .kw:hover{background:rgba(255,138,61,.2)}#karaokeOv .kw.hi{background:#FF8A3D;color:#FFF;font-weight:800;transform:scale(1.06)}</style>');
  const texts=[
@@ -9952,7 +9953,7 @@ function openFichePrepPnapas(lessonId, ecole){
   </div>
   <div style="max-width:840px;margin:0 auto">
    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px;gap:12px;flex-wrap:wrap">
-    <div><div style="font-size:11px;font-weight:700">RÉPUBLIQUE DE CÔTE D’IVOIRE · MENAET / DPFC ${isPnapas?'· RÉFORME PNAPAS':''}</div><h2 style="margin:3px 0;font-size:17px">FICHE PÉDAGOGIQUE DE PRÉPARATION DE LEÇON</h2></div>
+    <div><div style="font-size:11px;font-weight:700">Modèle à adapter par l’enseignant${isPnapas?' · inspiré de la réforme PNAPAS':''}</div><h2 style="margin:3px 0;font-size:17px">FICHE PÉDAGOGIQUE DE PRÉPARATION DE LEÇON</h2></div>
     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(ecole||'........................')}</div><div><b>Classe :</b> ${cl} · <b>Date :</b> ${new Date().toLocaleDateString('fr-FR')}</div><div><b>Durée :</b> 40 min · <b>Discipline :</b> ${disc}</div></div>
    </div>
    <p style="font-size:13px;margin:6px 0"><b>TITRE DE LA LEÇON :</b> ${escH(l.t)}</p>
@@ -10593,7 +10594,7 @@ function schemaGen(R){const pn=prenom();const T=[
  ()=>{const n=R.int(3,8),k=R.int(6,25);return{x:`On partage ${n*k} bonbons, de façon égale, entre ${n} enfants. Combien de bonbons chaque enfant reçoit-il ?`,op:'÷',a:n*k,b:n,ans:k,u:'bonbons',mode:'parts',rep:r=>`Chaque enfant reçoit ${r} bonbons.`}},
  ()=>{const g=30,k=R.int(4,12);return{x:`On range ${g*k} œufs dans des plateaux de ${g} œufs. Combien de plateaux remplit-on ?`,op:'÷',a:g*k,b:g,ans:k,u:'plateaux',mode:'mesure',rep:r=>`On remplit ${r} plateaux.`}}];
  return R.pick(T)()}
-function openSchema(){const R=newRng();const ov=gameOverlay('schemaView','📊 Schémas en barres · 1 · Choisir l’opération','Avant de calculer, on « voit » le problème avec un schéma en barres. Le « ? » montre ce qu’on cherche.');const body=ov.querySelector('.gbody');
+function openSchema(){const R=newRng();const ov=gameOverlay('schemaView','📊 Schémas en barres : choisir l’opération','Avant de calculer, on « voit » le problème avec un schéma en barres. Le « ? » montre ce qu’on cherche.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#schemaView .sit{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;font-size:1.08rem;margin:8px 0}#schemaView .opts{display:grid;gap:8px}#schemaView .opts button{background:var(--surface,#fff);border:2px solid var(--line,#ddd);border-radius:12px;padding:6px}#schemaView .opts button.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#schemaView .opts button.ko{border-color:var(--bad,#C9413C);opacity:.6}#schemaView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#schemaView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#schemaView input.n{font-size:1.15rem;padding:10px;border-radius:10px;border:2px solid var(--line,#ddd);width:150px}</style>');
  const N=6;let k=0;const reps=[];const t0=Date.now();const seenTxt=new Set();
  const next=()=>{if(k>=N){const ok=reps.filter(r=>r.ok===1).length;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},'Bravo ! 🎉'),h('p',null,`${ok} problème${ok>1?'s':''} sur ${N} réussi${ok>1?'s':''} du premier coup.`),h('div',{class:'meth'},h('b',null,'À retenir : '),'je réunis → addition ; je cherche une part qui manque → soustraction ; des parts égales, je cherche le tout → multiplication ; je partage ou je cherche combien de fois → division.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openSchema},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('SCHEMA',reps,Math.round((Date.now()-t0)/1000),2);return}
@@ -11608,8 +11609,8 @@ function openAiresM(){const R=newRng();const types=['para','tri','disque',...R.s
 const ATELIERS=[
  ['maths','POSEE','✏️','Opérations posées','Poser +, −, ×, ÷ en colonnes, avec les retenues.',()=>openPosee('mix')],
  ['maths','MALIN','🧮','Calcule malin','Les astuces du calcul réfléchi.',()=>openMalin()],
- ['maths','SCHEMA','📊','Schémas en barres · 1 · Choisir l’opération','Je dessine le problème pour savoir s’il faut additionner, soustraire, multiplier ou partager.',()=>openSchema()],
- ['maths','DIAG_BARRES','📊','Schémas en barres · 2 · Les 8 types de problèmes','8 types de problèmes avec schémas et pièges de vocabulaire.',()=>openDiagrammeBarres()],
+ ['maths','SCHEMA','📊','Schémas en barres : choisir l’opération','Je dessine le problème pour savoir s’il faut additionner, soustraire, multiplier ou partager.',()=>openSchema()],
+ ['maths','DIAG_BARRES','📊','Schémas en barres : les 8 types de problèmes','8 types de problèmes avec schémas et pièges de vocabulaire.',()=>openDiagrammeBarres()],
  ['maths','BARRES_CEPE','🧱','Schémas en barres · 3 · Problèmes du CEPE','Problèmes difficiles (partages, fractions, périmètre, %) en manipulant les barres.',()=>openBarresCepe()],
  ['maths','INVENTE','✍️','Invente ton problème','Écrire et résoudre son propre problème.',()=>openInvente()],
  ['maths','FRACTIONS','🍕','Les fractions','Colorier, lire, comparer, fractions égales.',()=>openFractions()],
@@ -11625,15 +11626,15 @@ const ATELIERS=[
  ['maths','CALCULINE','⚡','La Calculine (3 min)','Bande numérique, calcul rapide et calcul mental.',()=>openCalculine()],
  ['maths','GRAPHIQUE','📈','Lire un graphique','Diagrammes, courbes et tableaux.',()=>openGraphique()],
  ['fr','FLASHCARDS','🃏','Cartes à retourner','Formules, règles, sciences, géo : lis, retourne la carte, vérifie.',()=>openFlashcards()],
- ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute (Micro)','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
+ ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute au micro','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
  ['fr','PNAPAS_LECT','🔤','Syllabes et phrases','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
- ['fr','KARAOKE','✨','Lecture Karaoké (Mot par mot)','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
+ ['fr','KARAOKE','✨','Lecture karaoké mot à mot','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
  ['maths','OPS_POSEES','🧮','Opérations posées pas à pas','Pose additions, soustractions, multiplications et divisions en colonnes.',()=>openOperationsPosees()],
- ['maths','HORLOGE_FCFA','🕐','Horloge interactive & Monnaie FCFA','Lire l’heure (matin/soir) et payer/rendre la monnaie en FCFA.',()=>openHorlogeFcfa()],
- ['maths','SAUTER_PNAPAS','🎮','Sauter sur les nombres & syllabes','Saute sur la bonne case de la grille avec Zézé.',()=>openSauterCases()],
- ['maths','BASE10_LAB','🧱','Matériel Base 10 & Numération','Manipule cubes (1 000), plaques (100), barres (10) et unités.',()=>openBase10Lab()],
- ['maths','QUAD_GEO','📐','Quadrillage & Droites','Place des nœuds sur quadrillage et reconnais parallèles/perpendiculaires.',()=>openQuadrillageGeo()],
- ['fr','JEUX_LECT_PNAPAS','🧺','Jeu du Panier, Bingo & Chaîne','Les 3 jeux officiels de remédiation Lecture.',()=>openJeuxLecturePnapas()],
+ ['maths','HORLOGE_FCFA','🕐','Horloge et monnaie','Lire l’heure (matin/soir) et payer/rendre la monnaie en FCFA.',()=>openHorlogeFcfa()],
+ ['maths','SAUTER_PNAPAS','🎮','Sauter sur les nombres et les syllabes','Saute sur la bonne case de la grille avec Zézé.',()=>openSauterCases()],
+ ['maths','BASE10_LAB','🧱','Matériel base 10 et numération','Manipule cubes (1 000), plaques (100), barres (10) et unités.',()=>openBase10Lab()],
+ ['maths','QUAD_GEO','📐','Quadrillage et droites','Place des nœuds sur quadrillage et reconnais parallèles/perpendiculaires.',()=>openQuadrillageGeo()],
+ ['fr','JEUX_LECT_PNAPAS','🧺','Jeu du panier, bingo et chaîne','Les 3 jeux officiels de remédiation Lecture.',()=>openJeuxLecturePnapas()],
  ['fr','DICTEE_VOC','📝','Dictée parlante','Écoute phrase par phrase et corrige tes fautes mot par mot.',()=>openDicteeParlante()],
  ['fr','REDAC_CEPE','✍️','Rédaction CEPE guidée','Plan en 3 étapes, connecteurs, relecture et note /10.',openRedacAtelier],
  ['fr','TABLEAU_CONJ','📋','Tableau de conjugaison','Les 6 personnes d’un verbe.',openTabConj],
@@ -12192,7 +12193,7 @@ function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitati
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},ok,h('button',{class:'cl',onclick:list},'Autre poésie')))};
  const P0=pid?rcAll().find(x=>x.id===pid):null;if(P0)learn(P0);else list()}
 
-/* ===== Premiers secours & santé : les bons gestes (déc. 2026) ===== */
+/* ===== Premiers secours et santé : les bons gestes (déc. 2026) ===== */
 const SECOURS=[
  {t:'Une brûlure',ico:'🔥',sit:'En aidant à la cuisine, ta petite sœur renverse de l’eau très chaude sur sa main.',steps:['L’éloigner du feu et de la marmite','Passer la brûlure sous l’eau fraîche du robinet pendant 15 minutes','Prévenir un adulte','Aller au centre de santé si la brûlure est grande ou fait des cloques'],bad:'Mettre de l’huile, du beurre ou du dentifrice sur la brûlure',bad2:'Percer les cloques pour faire sortir l’eau',ok2:['Refroidir la brûlure avec de l’eau fraîche','Prévenir un adulte'],e:'L’huile, le beurre ou le dentifrice gardent la chaleur et salissent la plaie. Seule l’eau fraîche soulage et protège.'},
  {t:'Un saignement de nez',ico:'👃',sit:'Pendant la récréation, ton camarade saigne du nez.',steps:['Le faire asseoir au calme','Lui pencher la tête en avant','Lui faire moucher doucement le nez','Serrer le bas du nez avec deux doigts pendant 10 minutes'],bad:'Lui pencher la tête en arrière',bad2:'Le faire allonger sur le dos',ok2:['Pencher la tête en avant','Serrer le bas du nez'],e:'Tête en arrière, le sang coule dans la gorge : il peut avaler du sang et vomir. On penche la tête en avant.'},
@@ -12205,9 +12206,9 @@ const SECOURS=[
 ];
 const SECOURS_NUM=[['🚑 SAMU','185'],['🚒 Sapeurs-pompiers','180'],['👮 Police secours','170']];
 function secoursNumBox(){return h('div',{class:'meth',style:'display:flex;gap:12px;flex-wrap:wrap;align-items:center'},h('b',null,'Numéros d’urgence en Côte d’Ivoire :'),...SECOURS_NUM.map(([l,n])=>h('span',null,`${l} : `,h('b',{style:'font-size:1.1rem'},n))))}
-function secoursCard(){const st=atStats('SECOURS');return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'⛑️ Premiers secours & santé'),h('p',{class:'small muted'},st.n?`${st.n} séance${st.n>1?'s':''} · meilleur : ${Math.round(st.best*100)} %`:'Brûlure, coupure, paludisme, serpent, noyade… les bons gestes et les numéros d’urgence.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openSecours()}},'S’entraîner')))}
+function secoursCard(){const st=atStats('SECOURS');return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'⛑️ Premiers secours et santé'),h('p',{class:'small muted'},st.n?`${st.n} séance${st.n>1?'s':''} · meilleur : ${Math.round(st.best*100)} %`:'Brûlure, coupure, paludisme, serpent, noyade… les bons gestes et les numéros d’urgence.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openSecours()}},'S’entraîner')))}
 function openSecours(){const R=newRng();const sc=R.shuffle(SECOURS.slice()).slice(0,4);const plan=[];sc.forEach(s=>{plan.push([s,'ordre']);plan.push([s,R.f()<.5?'pas':'oui'])});
- atelierRun('secoursView','⛑️ Premiers secours & santé','D’abord ta sécurité, ensuite tu préviens un adulte, puis les bons gestes. Ces gestes ne remplacent pas un soignant.',8,'SECOURS',3,(k,A)=>{const [s,t]=plan[k];const head=h('div',{class:'sit'},h('b',null,`${s.ico} ${s.t} : `),s.sit);const pre=k===0?[secoursNumBox()]:[];
+ atelierRun('secoursView','⛑️ Premiers secours et santé','D’abord ta sécurité, ensuite tu préviens un adulte, puis les bons gestes. Ces gestes ne remplacent pas un soignant.',8,'SECOURS',3,(k,A)=>{const [s,t]=plan[k];const head=h('div',{class:'sit'},h('b',null,`${s.ico} ${s.t} : `),s.sit);const pre=k===0?[secoursNumBox()]:[];
   if(t==='ordre'){const order=R.shuffle(s.steps.slice());const got=[];let errs=0;const fb=h('div');const done=h('ol',{style:'margin:6px 0 6px 20px;line-height:1.6'});const box=h('div',{class:'ch'});
    const draw=()=>{box.replaceChildren(...order.filter(x=>!got.includes(x)).map(x=>{const b=h('button',{type:'button',style:'text-align:left'},x);b.onclick=()=>{if(x===s.steps[got.length]){got.push(x);playSfx('tap');done.append(h('li',null,x));fb.replaceChildren();if(got.length===s.steps.length){box.remove();playSfx('good');A.win(`${s.t} : l’ordre des gestes`,'Les gestes dans le bon ordre : '+s.steps.join(' → ')+'.','SECOURS','edhc')(errs,fb)}else draw()}else{errs++;b.classList.add('ko');playSfx('ko');setTimeout(()=>b.classList.remove('ko'),600);fb.replaceChildren(h('div',{class:'tip'},got.length===0?'Que faut-il faire en tout premier ? Pense d’abord à la sécurité et à éloigner le danger.':'Pas encore. Quel geste vient juste après ?'))}};return b}))};draw();
    return[...pre,head,h('p',null,'Touche les gestes dans le bon ordre :'),done,box,fb]}
@@ -12216,7 +12217,7 @@ function openSecours(){const R=newRng();const sc=R.shuffle(SECOURS.slice()).slic
   return[...pre,head,h('p',null,h('b',null,isPas?'Quel geste ne faut-il surtout PAS faire ?':'Quel est le bon geste ?')),box,fb]},
   h('div',null,h('b',null,'À retenir : '),'1. je me protège et j’éloigne le danger ; 2. je préviens un adulte ; 3. je fais les bons gestes ; 4. on appelle les secours si c’est grave.',secoursNumBox()),openSecours)}
 
-ATELIERS.push(['maths','LETTRES','🔤','Nombres en lettres','Cent, vingt, mille et les traits d’union, avec des étiquettes.',()=>openLettres()],['fr','RECIT','📜','Ma récitation','Apprendre une poésie par cœur, les mots s’effacent peu à peu.',()=>openRecitation()],['sci','SECOURS','⛑️','Premiers secours & santé','Les bons gestes et les numéros d’urgence.',()=>openSecours()]);
+ATELIERS.push(['maths','LETTRES','🔤','Nombres en lettres','Cent, vingt, mille et les traits d’union, avec des étiquettes.',()=>openLettres()],['fr','RECIT','📜','Ma récitation','Apprendre une poésie par cœur, les mots s’effacent peu à peu.',()=>openRecitation()],['sci','SECOURS','⛑️','Premiers secours et santé','Les bons gestes et les numéros d’urgence.',()=>openSecours()]);
 
 
 /* ===== Outils communs v103 ===== */
@@ -12373,7 +12374,7 @@ function motsDuJourCard(){let a=null,b=null;try{a=motJourCard()}catch(e){}try{b=
  const t=b.querySelector('h3');if(t)t.replaceWith(h('h4',{style:'margin:0'},'📚 Le mot savant'));
  a.append(h('div',{style:'border-top:1.5px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px'},...[...b.childNodes]));return a}
 function badgeGrid(st){const one=b=>h('div',{class:'badge'+(b.t(st)?'':' locked')},h('div',{class:'ico'},ico(b.ic,true)),h('b',null,b.nom),h('span',null,b.desc));
- const got=BADGES.filter(b=>b.t(st)),todo=BADGES.filter(b=>!b.t(st)),nxt=todo.slice(0,2),rest=todo.slice(2);const out=[];
+ const got=badgeList().filter(b=>b.t(st)),todo=badgeList().filter(b=>!b.t(st)),nxt=todo.slice(0,2),rest=todo.slice(2);const out=[];
  out.push(got.length?h('div',{class:'badges'},got.map(one)):h('p',{class:'small muted',style:'margin:0'},'Ton premier badge t’attend : fais ta séance du jour !'));
  if(nxt.length)out.push(h('h4',{style:'margin:4px 0 0'},nxt.length>1?'🎯 Les prochains à gagner':'🎯 Le prochain à gagner'),h('div',{class:'badges'},nxt.map(one)));
  if(rest.length)out.push(h('details',{class:'lesson'},h('summary',null,`Voir les ${rest.length} autres badges`),h('div',{class:'badges',style:'margin-top:10px'},rest.map(one))));
@@ -12443,7 +12444,7 @@ function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''
   const nm=o.prenom?(', '+o.prenom):'';const cl=o.classe||'CM2';
   card.append(head(`C’est prêt${nm}\u202F! Voici comment ça marche.`),
    h('ul',{class:'onb-list'},
-    h('li',null,h('span',{'aria-hidden':'true'},'☀️'),h('span',null,h('b',null,'Chaque jour, une séance'),` de ${['CE1','CE2','CM1'].includes(cl)?'5 à 10':'10 à 15'} minutes sur les leçons de ${cl}.`)),
+    h('li',null,h('span',{'aria-hidden':'true'},'☀️'),h('span',null,h('b',null,'Chaque jour, une séance'),` de ${['CE1','CE2','CM1'].includes(cl)?'5 à 10':'15 à 20'} minutes sur les leçons de ${cl}.`)),
     h('li',null,h('span',{'aria-hidden':'true'},'⭐'),h('span',null,h('b',null,'Tu gagnes des étoiles'),' et Zézé grandit avec toi.')),
     h('li',null,h('span',{'aria-hidden':'true'},'🎮'),h('span',null,h('b',null,'Tu peux jouer et t’entraîner'),' quand tu veux, même sans internet.'))),
    h('div',{class:'onb-cta'},
@@ -12513,8 +12514,8 @@ const Store={mode:'local',db:null,subs:{},
  _emit(c){const m=this._m(c);(this.subs[c]||[]).forEach(cb=>cb(Object.keys(m).map(id=>Object.assign({id},m[id]))))},
  watch(c,cb,onErr){if(this.mode==='db'){return this.db.collection(c).onSnapshot(s=>cb(s.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>onErr&&onErr(e))}
   (this.subs[c]=this.subs[c]||[]).push(cb);const m=this._m(c);setTimeout(()=>cb(Object.keys(m).map(id=>Object.assign({id},m[id]))),0)},
- async put(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).set(data);const m=this._m(c);m[id]=data;if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=data;if(!LS.set('cap6:'+c,m2))storageFull()}this._emit(c)},
- async patch(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).update(data);const m=this._m(c);m[id]=Object.assign({},m[id],data);if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=Object.assign({},m2[id],data);if(!LS.set('cap6:'+c,m2))storageFull()}this._emit(c)}};
+ async put(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).set(data);const m=this._m(c);m[id]=data;if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=data;if(!LS.set('cap6:'+c,m2)){storageFull();this._emit(c);return false}}this._emit(c);return true},
+ async patch(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).update(data);const m=this._m(c);m[id]=Object.assign({},m[id],data);if(!LS.set('cap6:'+c,m)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=Object.assign({},m2[id],data);if(!LS.set('cap6:'+c,m2)){storageFull();this._emit(c);return false}}this._emit(c);return true}};
 
 const KID=(()=>{try{return localStorage.getItem('cap6:enfant')||''}catch(e){return ''}})();
 const kidKey=k=>KID?k+'@'+KID:k;
@@ -12583,11 +12584,11 @@ const BADGES=[
  {id:'grammaire',nom:'As de la grammaire',desc:'30 bonnes réponses en grammaire',ic:'search',t:s=>s.gramOK>=30},
  {id:'vocabulaire',nom:'Dictionnaire vivant',desc:'30 bonnes réponses en vocabulaire',ic:'book',t:s=>s.vocOK>=30},
  {id:'ecrivain',nom:'Jeune écrivain',desc:'3 rédactions rendues',ic:'book',t:s=>s.redacN>=3},
- {id:'cepe',nom:'Prêt pour le CEPE',desc:'16/20 ou plus à un mini-CEPE de maths',ic:'medal',t:s=>s.cepe16},
- {id:'cepefr',nom:'Plume du CEPE',desc:'16/20 ou plus à un mini-CEPE de français',ic:'medal',t:s=>s.cepeF16},
- {id:'cepeev',nom:'Savant du CEPE',desc:'16/20 ou plus à un mini-CEPE d’éveil',ic:'medal',t:s=>s.cepeE16},
- {id:'cepeedhc',nom:'Citoyen modèle',desc:'16/20 ou plus à un mini-CEPE d’EDHC',ic:'heart',t:s=>s.cepeC16},
- {id:'cepecomplet',nom:'Mention au CEPE blanc',desc:'14/20 ou plus au mini-CEPE complet',ic:'medal',t:s=>s.cepeX14},
+ {id:'cepe',cm:1,nom:'Prêt pour le CEPE',desc:'16/20 ou plus à un mini-CEPE de maths',ic:'medal',t:s=>s.cepe16},
+ {id:'cepefr',cm:1,nom:'Plume du CEPE',desc:'16/20 ou plus à un mini-CEPE de français',ic:'medal',t:s=>s.cepeF16},
+ {id:'cepeev',cm:1,nom:'Savant du CEPE',desc:'16/20 ou plus à un mini-CEPE d’éveil',ic:'medal',t:s=>s.cepeE16},
+ {id:'cepeedhc',cm:1,nom:'Citoyen modèle',desc:'16/20 ou plus à un mini-CEPE d’EDHC',ic:'heart',t:s=>s.cepeC16},
+ {id:'cepecomplet',cm:1,nom:'Mention au CEPE blanc',desc:'14/20 ou plus au mini-CEPE complet',ic:'medal',t:s=>s.cepeX14},
  {id:'citoyen',nom:'Bon citoyen',desc:'20 bonnes réponses en EDHC',ic:'heart',t:s=>s.ok.edhc>=20},
  ...(window.claude?[{id:'detective',nom:'Détective',desc:'Utiliser l’aide photo',ic:'camera',t:s=>s.aides>=1},
  {id:'compris',nom:'J’ai compris !',desc:'5 exercices compris avec l’aide photo',ic:'check',t:s=>s.aidesResolues>=5}]:[]),
@@ -13371,7 +13372,7 @@ async function finishQuiz(){const Q=S.quiz;const score=Q.res.filter(r=>!r.x).red
  else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:Math.round(score*(Q.lecon==='DEFI'?25:5)),reponses:Q.res,ts:Date.now()};
   const after=stats(S.jours,S.entr.concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));S.result={doc,after,newB,mode:'entr'}}
  S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.preview?null:(Q.devoir||null);S.result.preview=!!Q.preview;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
-async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{await Store.put(r.col,r.id,r.doc);r.saved=true;if(r.mode==='jour')LS.del('cap6:draft:'+r.doc.date);if(/^(CEPE|ANNALE_)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
+async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del('cap6:draft:'+r.doc.date);if(/^(CEPE|ANNALE_)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(p*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:p>=.8?'var(--good)':'var(--orange)','stroke-width':14,'stroke-linecap':'round','stroke-dasharray':`${C*p} ${C}`,transform:'rotate(-90 75 75)'}),
@@ -13447,7 +13448,104 @@ function webVoiceScore(v){let sc=0;const n=String(v.name||''),lg=String(v.lang||
  if(v.localService)sc+=4;
  try{if(navigator.onLine===false&&!v.localService)sc-=300}catch(e){}
  return sc}
-function cleanForTTS(t){return String(t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ').replace(/_{2,}/g,' ... ').replace(/\s*·\s*/g,', ').replace(/\s*→\s*/g,', ').replace(/(^|[^\d\/])(\d+)\s?\/\s?(\d+)(?![\d\/])/g,'$1$2 sur $3').replace(/\s*×\s*/g,' fois ').replace(/\s*÷\s*/g,' divisé par ').replace(/\s*=\s*/g,' égale ').replace(/(\d)\s*\+\s*(\d)/g,'$1 plus $2').replace(/(\d)\s*[−-]\s*(\d)/g,'$1 moins $2').replace(/\s*<\s*/g,' inférieur à ').replace(/\s*>\s*/g,' supérieur à ').replace(/(\d)\s*%/g,'$1 pour cent').replace(/\bcm²\b/gi,'centimètres carrés').replace(/\bm²\b/gi,'mètres carrés').replace(/\bkm²\b/gi,'kilomètres carrés').replace(/\s+/g,' ').trim()}
+function fracToFrench(aStr,bStr){
+ const a=parseInt(aStr,10),b=parseInt(bStr,10);
+ if(!isFinite(a)||!isFinite(b)||b<=0)return aStr+' sur '+bStr;
+ const p=a>1,n=a===1?'un':String(a);
+ const M={2:p?'demis':'demi',3:'tiers',4:p?'quarts':'quart',5:p?'cinquièmes':'cinquième',6:p?'sixièmes':'sixième',7:p?'septièmes':'septième',8:p?'huitièmes':'huitième',9:p?'neuvièmes':'neuvième',10:p?'dixièmes':'dixième',12:p?'douzièmes':'douzième',15:p?'quinzièmes':'quinzième',16:p?'seizièmes':'seizième',20:p?'vingtièmes':'vingtième',25:p?'vingt-cinquièmes':'vingt-cinquième',50:p?'cinquantièmes':'cinquantième',100:p?'centièmes':'centième',1000:p?'millièmes':'millième'};
+ return M[b]?n+' '+M[b]:a+' sur '+b;
+}
+function romanToInt(r){const v={I:1,V:5,X:10};let s=0;for(let i=0;i<r.length;i++){const c=v[r[i]]||0,nx=v[r[i+1]]||0;s+=c<nx?-c:c}return s}
+function cleanForTTS(t){
+ const sg=n=>parseFloat(String(n).replace(',','.'))<=1;
+ const u=(n,s,p)=>n+' '+(sg(n)?s:p);
+ let s=String(t||'')
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' ')
+  .replace(/[\u00A0\u202F]/g,' ')
+  .replace(/_{2,}/g,' , ... , ')
+  .replace(/\s*·\s*/g,', ')
+  .replace(/\s*→\s*/g,', ')
+  .replace(/\bn°\s*(\d+)/gi,'numéro $1')
+  .replace(/\bex\.\s*:/gi,'par exemple :')
+  .replace(/\b(X{0,2}(?:IX|IV|V?I{0,3}))e\s+siècle/g,(_,r)=>{const n=romanToInt(r);return n?n+'e siècle':_});
+ /* Regrouper les milliers (ex : 2 340 -> 2340) pour que la voix dise "deux mille trois cent quarante" */
+ s=s.replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2').replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2');
+ /* Vitesses & monnaies avant les fractions/unités simples */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*km\/h\b/gi,(_,n)=>u(n,'kilomètre par heure','kilomètres par heure'))
+  .replace(/(\d+(?:,\d+)?)\s*m\/s\b/gi,(_,n)=>u(n,'mètre par seconde','mètres par seconde'))
+  .replace(/(\d+(?:,\d+)?)\s*(?:F\s*CFA|FCFA)\b/g,(_,n)=>u(n,'franc CFA','francs CFA'))
+  .replace(/\b(?:F\s*CFA|FCFA)\b/g,'francs CFA')
+  .replace(/(\d+(?:,\d+)?)\s*F(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'franc','francs'));
+ /* Fractions mathématiques (sans casser les notes comme "note : 15/20" ni les dates "14/07/2026") */
+ s=s.replace(/(^|[^\d\/])(\d+)\s*\/\s*(\d+)(?![\d\/])/g,(m,pre,a,b,off,full)=>{
+  const before=full.slice(Math.max(0,off-28),off).toLowerCase();
+  const isScore=/(note|score|résultat|question|étape|morceau|essai|faute|point|moyenne|record|\/)\s*:?\s*$/.test(before)||(b==='20'&&parseInt(a,10)>10);
+  return pre+(isScore?(a+' sur '+b):fracToFrench(a,b));
+ });
+ /* Horaires & durées */
+ s=s
+  .replace(/(\d+)\s*h\s*(\d{2})\b/g,(_,h,mn)=>u(h,'heure','heures')+(mn==='00'?'':' '+parseInt(mn,10)))
+  .replace(/(\d+(?:,\d+)?)\s*h(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'heure','heures'))
+  .replace(/(\d+(?:,\d+)?)\s*min\b/g,(_,n)=>u(n,'minute','minutes'))
+  .replace(/(\d+(?:,\d+)?)\s*s(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'seconde','secondes'));
+ /* Surfaces & volumes (avant les longueurs) */
+ s=s
+  .replace(/\bkm²/gi,'kilomètres carrés').replace(/\bhm²/gi,'hectomètres carrés').replace(/\bdam²/gi,'décamètres carrés')
+  .replace(/\bdm²/gi,'décimètres carrés').replace(/\bcm²/gi,'centimètres carrés').replace(/\bmm²/gi,'millimètres carrés')
+  .replace(/\bm²/gi,'mètres carrés')
+  .replace(/\bdm³/gi,'décimètres cubes').replace(/\bcm³/gi,'centimètres cubes').replace(/\bm³/gi,'mètres cubes')
+  .replace(/(\d+(?:,\d+)?)\s*ha\b/g,(_,n)=>u(n,'hectare','hectares'));
+ /* Longueurs, masses, capacités */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*km\b/g,(_,n)=>u(n,'kilomètre','kilomètres'))
+  .replace(/(\d+(?:,\d+)?)\s*hm\b/g,(_,n)=>u(n,'hectomètre','hectomètres'))
+  .replace(/(\d+(?:,\d+)?)\s*dam\b/g,(_,n)=>u(n,'décamètre','décamètres'))
+  .replace(/(\d+(?:,\d+)?)\s*dm\b/g,(_,n)=>u(n,'décimètre','décimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*cm\b/g,(_,n)=>u(n,'centimètre','centimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*mm\b/g,(_,n)=>u(n,'millimètre','millimètres'))
+  .replace(/(\d+(?:,\d+)?)\s*m(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'mètre','mètres'))
+  .replace(/(\d+(?:,\d+)?)\s*kg\b/g,(_,n)=>u(n,'kilogramme','kilogrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*hg\b/g,(_,n)=>u(n,'hectogramme','hectogrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*dag\b/g,(_,n)=>u(n,'décagramme','décagrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*dg\b/g,(_,n)=>u(n,'décigramme','décigrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*cg\b/g,(_,n)=>u(n,'centigramme','centigrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*mg\b/g,(_,n)=>u(n,'milligramme','milligrammes'))
+  .replace(/(\d+(?:,\d+)?)\s*g(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'gramme','grammes'))
+  .replace(/(\d+(?:,\d+)?)\s*q(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'quintal','quintaux'))
+  .replace(/(\d+(?:,\d+)?)\s*t(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'tonne','tonnes'))
+  .replace(/(\d+(?:,\d+)?)\s*hL\b/g,(_,n)=>u(n,'hectolitre','hectolitres'))
+  .replace(/(\d+(?:,\d+)?)\s*daL\b/g,(_,n)=>u(n,'décalitre','décalitres'))
+  .replace(/(\d+(?:,\d+)?)\s*dL\b/g,(_,n)=>u(n,'décilitre','décilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*cL\b/g,(_,n)=>u(n,'centilitre','centilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*mL\b/g,(_,n)=>u(n,'millilitre','millilitres'))
+  .replace(/(\d+(?:,\d+)?)\s*L(?=\s|$|[.,;:!?)»])/g,(_,n)=>u(n,'litre','litres'))
+  /* Unités après un blanc (ex : "= ___ cL", "= ___ g", "= ___ F") ou "en cm / en kg" */
+  .replace(/(,\s*\.\.\.\s*,\s*)(km\/h|m\/s|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|q|t|hL|daL|dL|cL|mL|L|ha|min|h|s|F)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',m:'mètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',g:'grammes',q:'quintaux',t:'tonnes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',L:'litres',ha:'hectares',min:'minutes',h:'heures',s:'secondes',F:'francs' }[un]||un))
+  .replace(/\b(en\s+)(km\/h|m\/s|km|hm|dam|dm|cm|mm|kg|hg|dag|dg|cg|mg|hL|daL|dL|cL|mL|ha|min)(?=\s|$|[.,;:!?)»])/g,(_,pre,un)=>pre+({ 'km/h':'kilomètres par heure','m/s':'mètres par seconde',km:'kilomètres',hm:'hectomètres',dam:'décamètres',dm:'décimètres',cm:'centimètres',mm:'millimètres',kg:'kilogrammes',hg:'hectogrammes',dag:'décagrammes',dg:'décigrammes',cg:'centigrammes',mg:'milligrammes',hL:'hectolitres',daL:'décalitres',dL:'décilitres',cL:'centilitres',mL:'millilitres',ha:'hectares',min:'minutes' }[un]||un));
+ /* Températures, angles, pourcentages & symboles mathématiques */
+ s=s
+  .replace(/(\d+(?:,\d+)?)\s*°C\b/g,(_,n)=>u(n,'degré Celsius','degrés Celsius'))
+  .replace(/(\d+(?:,\d+)?)\s*°/g,(_,n)=>u(n,'degré','degrés'))
+  .replace(/(\d+(?:,\d+)?)\s*%/g,'$1 pour cent')
+  .replace(/π/g,' pi ')
+  .replace(/\s*×\s*/g,' fois ')
+  .replace(/\s*÷\s*/g,' divisé par ')
+  .replace(/\s*≤\s*/g,' inférieur ou égal à ')
+  .replace(/\s*≥\s*/g,' supérieur ou égal à ')
+  .replace(/\s*≠\s*/g,' différent de ')
+  .replace(/\s*≈\s*/g,' environ égale à ')
+  .replace(/\s*=\s*/g,' égale ')
+  .replace(/\s*<\s*/g,' inférieur à ')
+  .replace(/\s*>\s*/g,' supérieur à ')
+  .replace(/(\d)\s*\+\s*(\d)/g,'$1 plus $2')
+  .replace(/\s+\+\s+/g,' plus ')
+  .replace(/(\d)\s*[−-]\s*(\d)/g,'$1 moins $2')
+  .replace(/(demis?|tiers|quarts?|ièmes?)\s*[−-]\s*/g,'$1 moins ')
+  .replace(/\s+−\s+/g,' moins ')
+  .replace(/²/g,' au carré').replace(/³/g,' au cube');
+ return s.replace(/\s+/g,' ').trim();
+}
 function dictAudioUrl(q){try{if(!q||!q.text)return'';for(const [lid,arr] of Object.entries(DICT)){const idx=arr.indexOf(q.text);if(idx>=0)return `./audio/dict/${lid}_${idx}.mp3`}}catch(e){}return''}
 function stopDictAudio(){try{if(S._dictAud){S._dictAud.pause();S._dictAud.currentTime=0}}catch(e){}try{if(S.tts)S.tts.stop().catch(()=>{})}catch(e){}}
 async function playDictAudio(url,rate,fallbackText){
@@ -13683,7 +13781,7 @@ function scoreChart(days){const W=360,H=190,pl=46,pb=26,pt=12;const end=pYmd(tod
  [0,.5,1].forEach(g=>{const y=pt+(H-pt-pb)*(1-g);svg.append(sv('line',{x1:pl,x2:W-4,y1:y,y2:y,stroke:'var(--line)','stroke-width':1}),sv('text',{x:pl-6,y:y+4,'text-anchor':'end'},`${g*100} %`))});
  pts.forEach((p,i)=>{const x=pl+i*bw+bw*.18,w=bw*.64;if(p.v!=null){const hh=Math.max(3,(H-pt-pb)*p.v);svg.append(sv('rect',{x,y:H-pb-hh,width:w,height:hh,rx:4,fill:p.v>=.8?'var(--good)':p.v>=.5?'#7FC79F':'var(--warn)'},sv('title',{},`${shortDate(p.k)} : ${Math.round(p.v*100)} %`)))}
   else svg.append(sv('rect',{x,y:H-pb-3,width:w,height:3,rx:1.5,fill:'var(--line)'}));
-  if(i%Math.ceil(days/7)===0||i===days-1)svg.append(sv('text',{x:x+w/2,y:H-8,'text-anchor':'middle'},pYmd(p.k).getDate()))});return svg}
+  if(i===0||i===Math.floor((days-1)/2)||i===days-1)svg.append(sv('text',{x:x+w/2,y:H-8,'text-anchor':'middle'},pYmd(p.k).getDate()))});return svg}
 function masteryList(st,list){const rows=list.filter(l=>st.by[l.id]).map(l=>{const a=acc(st.by[l.id]);const cls=a>=.8?'good':a>=.6?'warn':'bad';
  const TT=CT[l.id]||shortLesson(l.t),nn=st.by[l.id].n;if(nn<3)return h('div',{class:'mastery'},h('span',null,TT),h('span',{class:'small muted'},'Encore trop tôt pour juger'),h('span',{class:'pill num',style:'background:var(--surface-2);color:var(--muted)'},`${nn} vue${nn>1?'s':''}`));return h('div',{class:'mastery'},h('span',null,TT),h('div',{class:'bar'+(a<.6?' orange':'')},h('i',{style:`width:${Math.round(a*100)}%`})),h('span',{class:'pill '+cls+' num'},Math.round(a*100)+' %'))});
  return rows.length?rows:[h('p',{class:'muted small'},'Pas encore de réponses dans cette matière.')]}
@@ -13708,8 +13806,8 @@ function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(st
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
   h('div',{class:'stades'},STADES.map(s=>h('div',{class:'stade'+(st.best>=s.j?'':' locked')+(cs&&cs.id===s.id?' current':'')+(STADES.find(x=>st.best<x.j)===s?' next':'')},h('div',{class:'medal '+s.id},s.j),h('b',null,s.nom),h('span',{class:'small muted'},`${s.j} jours de suite`)))),
   h('p',{class:'small muted'},'Fais ta séance chaque jour d’école : le week-end et les vacances ne cassent jamais ta série, et un stade gagné reste à toi.')));
- const got=BADGES.filter(b=>b.t(st)).length;
- wrap.append(h('section',{class:'card','data-k':'badges'},h('div',{class:'row',style:'justify-content:space-between'},h('h2',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${BADGES.length}`)),
+ const got=badgeList().filter(b=>b.t(st)).length;
+ wrap.append(h('section',{class:'card','data-k':'badges'},h('div',{class:'row',style:'justify-content:space-between'},h('h2',null,'Badges'),h('span',{class:'pill info num'},`${got} / ${badgeList().length}`)),
   ...badgeGrid(st)));return wrap}
 
 /* ----- Vue : Aide photo (tuteur pas à pas) ----- */
@@ -14210,7 +14308,7 @@ const M_TABS=[['classe','Ma classe','chart'],['evaluer','Évaluer','search'],['f
  t.replaceChildren(...M_TABS.map(([id,lab,ic])=>h('button',{class:'tab','aria-current':cur===id&&S.maitreOk?'page':null,onclick:()=>{S.mTab=id;render();window.scrollTo(0,0)}},h('span',{class:'tab-ic'},ico(ic)),h('span',null,lab))),out)}}
 {const _rtpM=renderTop;renderTop=function(){const r=_rtpM.apply(this,arguments);try{if(S.route==='maitre'){const c=mCfg();$('#hello').textContent=`Espace enseignant${c.classe?' · '+c.classe:''}`}}catch(e){}return r}}
 function mPinView(wrap){const err=h('p',{class:'small',style:'color:var(--bad-ink);min-height:1.4em'});const boxes=[0,1,2,3].map(i=>h('input',{inputmode:'numeric',maxlength:1,type:'password','aria-label':'Chiffre '+(i+1)}));
- const check=async()=>{const v=boxes.map(b=>b.value).join('');if(v.length<4)return;const c=mCfg();if(await sha((c.salt||'')+v)===c.pin){S.maitreOk=true;render()}else{err.textContent='Code incorrect.';boxes.forEach(b=>b.value='');boxes[0].focus()}};
+ const check=async()=>{const v=boxes.map(b=>b.value).join('');if(v.length<4)return;if(S.mPinLock&&Date.now()<S.mPinLock){err.textContent='Trois essais ratés : patientez une minute.';boxes.forEach(b=>b.value='');return}const c=mCfg();if(await sha((c.salt||'')+v)===c.pin){S.maitreOk=true;S.mPinFail=0;render()}else{S.mPinFail=(S.mPinFail||0)+1;if(S.mPinFail>=3){S.mPinFail=0;S.mPinLock=Date.now()+60000;err.textContent='Trois essais ratés : patientez une minute.'}else err.textContent='Code incorrect.';boxes.forEach(b=>b.value='');boxes[0].focus()}};
  boxes.forEach((b,i)=>{b.oninput=()=>{b.value=b.value.replace(/\D/g,'').slice(-1);if(b.value&&i<3)boxes[i+1].focus();check()};b.onkeydown=e=>{if(e.key==='Backspace'&&!b.value&&i>0)boxes[i-1].focus()}});
  wrap.append(h('section',{class:'card center'},h('h2',null,'👩‍🏫 Espace enseignant'),h('p',{class:'muted'},'Entrez votre code enseignant à 4 chiffres.'),h('div',{class:'pin'},boxes),err,
   h('details',{class:'small',style:'text-align:left;margin-top:6px'},h('summary',{style:'cursor:pointer;font-weight:700'},'Code oublié ?'),h('p',{style:'margin:6px 0'},'Vous pouvez créer un nouveau code. Vos fiches, devoirs et suivis d’élèves sont conservés.'),h('button',{class:'btn ghost small',onclick:()=>{S.mReset=true;S.adultOk=false;render()}},'Créer un nouveau code'))));
@@ -14351,7 +14449,7 @@ function ceNumQ(cl,R){const n=(a,b)=>R.int(a,b);let a,b,op;
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'){const f=t.closest('figure');(f||t).style.display='none'}},true);
 // F14 · espaces insécables dans les choix et les retours
 {const fix=root=>{try{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&!/^(TEXTAREA|SCRIPT|STYLE|INPUT)$/.test(n.parentElement.tagName)&&/ [?!:;»]|« /.test(n.data)?1:3});const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{n.data=nbTxt(n.data)})}catch(e){}};
- const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===1)fix(n)}});try{mo.observe(document.getElementById('view')||document.body,{childList:true,subtree:true})}catch(e){}}
+ const mo=new MutationObserver(ms=>{const okT=n=>n.parentElement&&!/^(TEXTAREA|SCRIPT|STYLE|INPUT)$/.test(n.parentElement.tagName)&&/ [?!:;»]|« /.test(n.data);for(const m of ms){if(m.type==='characterData'){if(okT(m.target))m.target.data=nbTxt(m.target.data);continue}for(const n of m.addedNodes){if(n.nodeType===1)fix(n);else if(n.nodeType===3&&okT(n))n.data=nbTxt(n.data)}}});try{mo.observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}}
 // F10 · Badges en CE : l'essentiel d'abord, le reste replié
 {const _vb=viewBadges;viewBadges=function(){const w=_vb.apply(this,arguments);try{if(['CE1','CE2'].includes(curClasse())&&w&&w.children){const kids=[...w.children].filter(c=>c.tagName!=='H1');const rest=kids.slice(2);if(rest.length>1){const d=h('details',{class:'card',open:(S.fold&&S.fold.moncoin)||S.fold&&S.fold.plusreco||(recoDoc().list.length>0)||null},h('summary',{style:'cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center'},`🎁 Plus de récompenses (${rest.length})`));d.addEventListener('toggle',()=>{S.fold=S.fold||{};S.fold.plusreco=d.open});rest.forEach(c=>d.append(c));w.append(d)}}}catch(e){}return w}}
 // F15 · le résultat est lu par Zézé en CE
@@ -14403,7 +14501,7 @@ const Q_NOTIONS={maths:[
  [/orthograph|correctement écrit|bien écrit|homophone/,'L’orthographe'],
  [/\btexte\b|histoire|récit|personnage/,'Comprendre un texte']]};
 function qNotion(q){if(q.type==='conj')return{t:'La conjugaison',det:true};const t=stripHtml(String(q.p||'')).toLowerCase();const R=Q_NOTIONS[q.m]||[];for(const [re,lab] of R)if(re.test(t))return{t:lab,det:true};const L=LBY[q.l];return{t:L?(CT[L.id]||shortLesson(L.t)):(SUBJ[q.m]||''),det:false}}
-{const _vqN=viewQuiz;viewQuiz=function(){const w=_vqN.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];if(q&&!Q.examMode&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&!['dictee','lecture','mental','probleme','trace'].includes(q.type)){const qt=w.querySelector('.qtext');if(qt&&!w.querySelector('.q-notion')){const n=qNotion(q);if(n.t){const subj=w.querySelector('.subj');if(!n.det&&subj&&subj.childNodes[1])subj.childNodes[1].nodeValue=SUBJ[q.m]||'';qt.before(h('p',{class:'q-notion'},'🎯 Notion : ',h('b',null,n.t)))}}}}catch(e){}return w}}
+{const _vqN=viewQuiz;viewQuiz=function(){const w=_vqN.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];if(q&&!Q.examMode&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&!['dictee','lecture','mental','probleme','trace'].includes(q.type)){const qt=w.querySelector('.qtext');if(qt&&!w.querySelector('.q-notion')){const n=qNotion(q);if(n.t){const subj=w.querySelector('.subj');if(subj&&subj.childNodes[1])subj.childNodes[1].nodeValue=SUBJ[q.m]||'';qt.before(h('p',{class:'q-notion'},'🎯 Notion : ',h('b',null,n.t)))}}}}catch(e){}return w}}
 /* v183 · « Choisir une leçon » en CE : une matière, puis ses leçons en grosses lignes */
 {const st=document.createElement('style');st.textContent='.q-notion{margin:6px 0 0;font-size:.88rem;color:var(--muted)}.q-notion b{color:var(--ink)}.ce-subj{display:flex;flex-wrap:wrap;gap:6px}.ce-lessons{display:grid;gap:8px}.ce-les{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ce-les:hover{border-color:var(--good)}.ce-les:focus-visible{outline:3px solid var(--orange);outline-offset:2px}.ce-les-t{font-weight:800}.ce-les-s{color:var(--muted);white-space:nowrap;font-size:.82rem}.ce-les-s.ok{color:var(--good)}';document.head.append(st)}
 {const _pc=practiceCard;practiceCard=function(){const cl=curClasse();if(!['CE1','CE2'].includes(cl))return _pc.apply(this,arguments);
@@ -14623,6 +14721,43 @@ function progChartCE(){const weeks=progWeeks();const G=[['Mathématiques','Maths
 try{const _ct=LBY.CALC&&LBY.CALC.t;if(_ct)Object.defineProperty(LBY.CALC,'t',{configurable:true,enumerable:true,get(){try{const c=curClasse();return ['CE1','CE2','CM1'].includes(c)?c+' · '+_ct:_ct}catch(e){return _ct}}})}catch(e){}
 /* cibles tactiles : boutons « pastille » (messages rapides du parent…) à 44 px */
 try{document.head.appendChild(h('style',null,'button.chip,.presets button{min-height:44px}'))}catch(e){}
+
+/* v197 · critique 27 */
+/* connecteurs : mot entier seulement (depuis ≠ puis, cartable ≠ car, maison ≠ mais) */
+function rdHasConn(norm,c){const e=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(^|[^a-zà-ÿœç])'+e+'(?=[^a-zà-ÿœç]|$)').test(norm)}
+/* texte d'information : au moins deux indices parmi lieu, moment, nombre, nom propre */
+function rdInfoOk(raw){const t=String(raw||'');const low=t.toLowerCase();let n=0;
+ if(/\b(à|au|aux|dans|devant|derrière|près de|chez|sur la place|au bord)\s+[a-zà-ÿ]/i.test(t)||/(abidjan|bouaké|yamoussoukro|daloa|korhogo|san-pédro|man|village|ville|quartier|marché|stade|cour)/.test(low))n++;
+ if(/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|hier|aujourd|demain|matin|soir|heure|\bh\d|\d+\s*h\b)/.test(low))n++;
+ if(/\d/.test(t)||/\b(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|cent|mille)\b/.test(low))n++;
+ const caps=(t.match(/[^.!?\n«—]\s+[A-ZÀ-Ö][a-zà-ÿ]{2,}/g)||[]);if(caps.length)n++;
+ return n>=2}
+/* badges CEPE seulement en CM1 et CM2 */
+function badgeList(){try{return ['CE1','CE2'].includes(curClasse())?BADGES.filter(b=>!b.cm):BADGES}catch(e){return BADGES}}
+/* mémoire pleine : l'écran de résultat ne fête pas des gains non gardés */
+{const _vrF=viewResult;viewResult=function(){const w=_vrF.apply(this,arguments);try{const r=S.result;if(r&&r.full){
+ w.querySelectorAll('.chip.flame').forEach(c=>{const p=c.closest('p');(p||c).remove()});
+ [...w.querySelectorAll('section.card.pop')].forEach(c=>{if(/Gagné aujourd/.test(c.textContent))c.remove()});
+ const num=w.querySelector('section.card.center p.num');if(num&&num.lastChild&&num.lastChild.nodeType===3)num.lastChild.nodeValue=num.lastChild.nodeValue.replace(/\+\d+ ⭐ · /,'');
+ const fb=w.querySelector('section.card.center .fb.bad p');if(fb)fb.textContent='La mémoire du téléphone est pleine : tes étoiles et ta série n’ont pas pu être gardées. Montre cet écran à un adulte.';
+}}catch(e){}return w}}
+/* la porte adulte remplacée en v184 avait perdu « Espace enseignant » et le vrai « ← Retour » */
+{const _agN=adultGate;adultGate=function(wrap){const r=_agN.apply(this,arguments);try{if(S.route==='maitre'&&!mCfg().pin){const bt=[...wrap.querySelectorAll('button')].find(b=>/Retour/.test(b.textContent));const back=()=>{try{LS.del('cap6:mode')}catch(e){}go('aujourdhui')};if(bt){bt.textContent='← Retour';bt.onclick=back}}else{const e=mEntry();if(e)wrap.append(e)}}catch(e){}return r}}
+/* calendrier de Progrès : mois en haut, week-end et vacances en « repos », aujourd'hui dans la légende */
+heatmap=function(){const st=stats();const map={};S.jours.filter(j=>j.fini).forEach(j=>map[j.date]=j.score/j.total);const end=pYmd(today());const start=new Date(end);start.setDate(start.getDate()-63-((end.getDay()+6)%7));
+ const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+ const cells=[],heads=[];let col=0,lastM=-1;
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const k=ymd(d);const v=map[k];const dow=(d.getDay()+6)%7;
+  if(dow===0){const m=d.getMonth();heads.push(h('span',{style:`grid-column:${col+1};grid-row:1;white-space:nowrap;overflow:visible`},m!==lastM?(col===0?d.getDate()+' '+MO[m]:MO[m]):''));lastM=m;col++}
+  let rest=dow>=5;try{if(!rest&&typeof isVacDay==='function')rest=!!isVacDay(k)}catch(e){}
+  cells.push(h('i',{class:(v==null?(rest?'rest':''):v>=.8?'l3':v>=.5?'l2':'l1')+(k===today()?' today':''),title:`${longDate(k)}${v!=null?' : '+Math.round(v*100)+' %':rest?' : repos':' : pas de séance'}`}))}
+ const nb=Object.keys(map).filter(k=>k>=ymd(start)).length;
+ return h('div',null,h('div',{style:'display:grid;grid-template-columns:auto 1fr;gap:6px;max-width:440px'},
+  h('span',{'aria-hidden':'true'}),
+  h('div',{'aria-hidden':'true',style:`display:grid;grid-template-columns:repeat(${col},1fr);gap:4px;max-width:420px;font-size:.72rem;color:var(--muted);line-height:1.2;font-weight:700`},heads),
+  h('div',{'aria-hidden':'true',style:'display:grid;grid-template-rows:repeat(7,1fr);gap:4px;font-size:.72rem;color:var(--muted);line-height:1'},['L','M','M','J','V','S','D'].map(d=>h('span',{style:'display:flex;align-items:center'},d))),
+  h('div',{class:'heat',role:'img','aria-label':`Calendrier des 10 dernières semaines : ${nb} séance${nb>1?'s faites':' faite'}`},cells)),
+  h('div',{class:'legend',style:'margin-top:8px'},h('span',null,h('i',{style:'background:var(--surface-2)'}),'aucune'),h('span',null,h('i',{class:'rest-key'}),'repos'),h('span',null,h('i',{style:'background:var(--warn)'}),'< 50 %'),h('span',null,h('i',{style:'background:#7FC79F'}),'50–79 %'),h('span',null,h('i',{style:'background:var(--good)'}),'≥ 80 %'),h('span',null,h('i',{style:'background:var(--surface-2);outline:2px solid var(--sky);outline-offset:1px'}),'aujourd’hui'),h('span',null,`${st.sessions} séance${st.sessions>1?'s':''} au total`)))};
 
 boot();window.__capBooted=1;
 })();
