@@ -1,9 +1,9 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v187';
+const CACHE_NAME = 'cap6-offline-v188';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
-const STATIC_CACHE = 'cap6-static-v1';
+const STATIC_CACHE = 'cap6-static-v2';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
