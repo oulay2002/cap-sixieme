@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cap Sixième — Suite de tests automatisés anti-régression (Smoke Tests)
+ * Cap Sixième — Contrôle complet du code & tests anti-régression (12 vérifications)
  * Usage : node scripts/test_smoke.js
  */
 const fs = require("fs");
@@ -26,24 +26,39 @@ const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(scriptMatch, "Bloc <script> introuvable");
 const js = scriptMatch[1];
 
-test("Syntaxe JS & SW", () => {
+test("1. Syntaxe JS & SW", () => {
   new Function(js);
   new Function(sw);
 });
 
-test("Aucun confirm() natif", () => {
-  const n = (js.match(/\bconfirm\s*\(/g) || []).length;
-  assert.strictEqual(n, 0, `${n} appel(s) confirm() natif restant(s)`);
+test("2. Aucun confirm() ni alert() natif", () => {
+  const c = (js.match(/\bconfirm\s*\(/g) || []).length;
+  const a = (js.match(/\balert\s*\(/g) || []).length;
+  assert.strictEqual(c, 0, `${c} appel(s) confirm() natif`);
+  assert.strictEqual(a, 0, `${a} appel(s) alert() natif`);
 });
 
-test("Parité sujets CEPE (20 Maths & 20 Français)", () => {
-  const sm = (js.match(/\{id:'SM\d+'/g) || []).length;
-  const sf = (js.match(/\{id:'SF\d+'/g) || []).length;
-  assert(sm >= 20, `SUJETS_MATHS insuffisant (${sm})`);
-  assert(sf >= 20, `SUJETS_FR insuffisant (${sf})`);
+test("3. Aucune fonction globale dupliquée", () => {
+  const counts = {};
+  for (const m of js.matchAll(/(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
+    counts[m[1]] = (counts[m[1]] || 0) + 1;
+  }
+  const dups = Object.entries(counts).filter(([, n]) => n > 1);
+  assert.strictEqual(dups.length, 0, `Fonctions dupliquées : ${dups.map((d) => d[0]).join(", ")}`);
 });
 
-test("Intégrité QCM (0 doublon, 0 choix vide)", () => {
+test("4. Parité & richesse pédagogique (20 Maths, 20 Français, 8 poèmes, 8 CE, 30 flashcards)", () => {
+  assert((js.match(/\{id:'SM\d+'/g) || []).length >= 20, "SUJETS_MATHS < 20");
+  assert((js.match(/\{id:'SF\d+'/g) || []).length >= 20, "SUJETS_FR < 20");
+  const pm = js.match(/const POEMES=(\[[\s\S]*?\n\]);/);
+  assert(pm && Function("return " + pm[1])().length >= 8, "POEMES < 8");
+  const ce = js.match(/const LECT_CE=(\[[\s\S]*?\]);/);
+  assert(ce && Function("return " + ce[1])().length >= 8, "LECT_CE < 8");
+  const fc = js.match(/const FLASHCARDS_BANK=(\[[\s\S]*?\n\]);/);
+  assert(fc && Function("return " + fc[1])().length >= 30, "FLASHCARDS_BANK < 30");
+});
+
+test("5. Intégrité QCM (0 doublon, 0 choix vide)", () => {
   const re = /\[\s*'([^']{6,220})'\s*,\s*\[\s*'([^']*)'\s*,\s*'([^']*)'(?:\s*,\s*'([^']*)')?(?:\s*,\s*'([^']*)')?\s*\]/g;
   let m, count = 0;
   while ((m = re.exec(js)) !== null) {
@@ -57,7 +72,7 @@ test("Intégrité QCM (0 doublon, 0 choix vide)", () => {
   assert(count > 1500, `Trop peu de QCM scannés (${count})`);
 });
 
-test("Diction TTS mathématique (cleanForTTS & fracToFrench)", () => {
+test("6. Diction TTS mathématique (cleanForTTS & fracToFrench)", () => {
   const m = js.match(/function fracToFrench[\s\S]*?\n\}\r?\nfunction dictAudioUrl/);
   assert(m, "cleanForTTS introuvable");
   const cleanForTTS = new Function(m[0].replace(/function dictAudioUrl$/, "") + "; return cleanForTTS;")();
@@ -66,9 +81,12 @@ test("Diction TTS mathématique (cleanForTTS & fracToFrench)", () => {
   assert(cleanForTTS("1 500 FCFA").includes("1500 francs CFA"), "FCFA mal lus");
   assert(cleanForTTS("2,5 L = ___ cL").includes("centilitres"), "Unités après blanc mal lues");
   assert(cleanForTTS("note 15/20").includes("15 sur 20"), "Notes mal lues");
+  assert(cleanForTTS("8 h 30").includes("8 heures 30"), "Horaires mal lus");
+  assert(cleanForTTS("60 km/h").includes("kilomètres par heure"), "Vitesses mal lues");
+  assert(cleanForTTS("XIXe siècle").includes("19e siècle"), "Siècles romains mal lus");
 });
 
-test("Présence des 115 MP3 ivoiriens", () => {
+test("7. Présence des 115 MP3 ivoiriens", () => {
   const dirs = [
     ["audio/zeze", 12],
     ["audio/dict", 36],
@@ -85,19 +103,47 @@ test("Présence des 115 MP3 ivoiriens", () => {
   }
 });
 
-test("Cohérence Service Worker (0 média manquant)", () => {
+test("8. Cohérence Service Worker (version, 0 média manquant, 0 doublon)", () => {
+  const vm = sw.match(/const CACHE_NAME\s*=\s*['"]cap6-offline-v(\d+)['"]/);
+  assert(vm, "CACHE_NAME introuvable");
+  assert(sw.includes(`app.js?v=${vm[1]}`), `app.js?v=${vm[1]} désynchronisé dans sw.js`);
   const imgBlock = sw.match(/const IMAGE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
   assert(imgBlock, "IMAGE_ASSETS introuvable");
-  for (const m of imgBlock[1].matchAll(/["'](\.\/[^"']+)["']/g)) {
-    const rel = m[1].replace(/^\.\//, "");
+  const urls = [...imgBlock[1].matchAll(/["'](\.\/[^"']+)["']/g)].map((m) => m[1]);
+  assert.strictEqual(new Set(urls).size, urls.length, "Doublon dans IMAGE_ASSETS");
+  for (const u of urls) {
+    const rel = u.replace(/^\.\//, "");
     assert(fs.existsSync(path.join(ROOT, rel)), `Média manquant : ${rel}`);
   }
 });
 
-test("Présence des nouvelles fonctions UI (Ardoise, Bilan PDF, uiConfirm)", () => {
-  assert(js.includes("function scratchPadBox("), "scratchPadBox manquant");
-  assert(js.includes("function openParentPrintReport("), "openParentPrintReport manquant");
-  assert(js.includes("function uiConfirm("), "uiConfirm manquant");
+test("9. Manifeste PWA, TWA & privacy.html", () => {
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
+  assert(mf.icons && mf.icons.length >= 4, "Icônes manifest insuffisantes");
+  for (const ic of mf.icons) {
+    assert(fs.existsSync(path.join(ROOT, ic.src.replace(/^\.\//, ""))), `Icône manquante : ${ic.src}`);
+  }
+  const twa = JSON.parse(fs.readFileSync(path.join(ROOT, "twa-manifest.json"), "utf8"));
+  assert.strictEqual(twa.packageId, "ci.capsixieme.app");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("icons/icon.svg"), "Favicon manquant dans privacy.html");
 });
 
-console.log(`SMOKE TESTS OK — ${passed}/${passed} vérifications réussies.`);
+test("10. Fonctions UI v214–v223 présentes", () => {
+  for (const fn of ["uiConfirm", "scratchPadBox", "openParentPrintReport", "openDefiChrono3", "openFlashcards3D", "openDiplomeModal", "toggleTheme", "toggleComfort"]) {
+    assert(js.includes(`function ${fn}(`), `Fonction manquante : ${fn}`);
+  }
+});
+
+test("11. Sécurité : aucun secret / clé API dans le code public", () => {
+  for (const pat of [/sk_[a-zA-Z0-9]{15,}/, /AIza[0-9A-Za-z\-_]{30,}/, /xi-api-key/i]) {
+    assert(!pat.test(html), `Motif sensible détecté : ${pat.source}`);
+  }
+});
+
+test("12. Aucun résidu NaN / undefined dans les banques récentes", () => {
+  const fc = js.match(/const FLASHCARDS_BANK=(\[[\s\S]*?\n\]);/);
+  assert(!/\bundefined\b|\bNaN\b/.test(fc[1]), "undefined/NaN dans FLASHCARDS_BANK");
+});
+
+console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
