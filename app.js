@@ -3832,6 +3832,9 @@ function uiConfirm(msg,okLab,cancelLab){
   setTimeout(()=>bYes.focus(),20);
  });
 }
+function isComfortOn(){return !!LS.get('cap6:comfort')}
+function applyComfort(){const on=isComfortOn();if(on)document.documentElement.dataset.comfort='1';else delete document.documentElement.dataset.comfort;const bc=$('#btnComfort');if(bc){bc.setAttribute('aria-pressed',on?'true':'false');bc.title=on?'Désactiver le mode confort de lecture':'Activer le mode confort de lecture (dyslexie)'}}
+function toggleComfort(){const nxt=!isComfortOn();LS.set('cap6:comfort',nxt?1:0);applyComfort();playSfx('tap');toast(nxt?'Mode confort de lecture activé (Aa)':'Mode lecture standard')}
 function toggleMute(){const nxt=!isMuted();LS.set('cap6:mute',nxt?1:0);if(nxt){try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{if(S._recAud){S._recAud.pause();S._recAud.currentTime=0}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{stopDictAudio()}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}renderTop();if(!nxt)playSfx('combo');toast(nxt?'Sons des jeux coupés':'Sons des jeux activés !')}
 function burstConfetti(n){try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const old=document.getElementById('fxConfetti');if(old)old.remove();
@@ -12807,6 +12810,7 @@ function revCountNow(){try{return Math.min(8,srDue().length)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
  const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
+ const bc=$('#btnComfort');if(bc){bc.onclick=toggleComfort;applyComfort()}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));$('#chipStreak').style.display=st.cur?'':'none';
  $('#chipLevel').replaceChildren(ico('star',true),h('span',{class:'num'},`Niv. ${st.lvl}`))}
 function backNeed(){return !!document.querySelector('.gameOv')||!!S.quiz||!!S.result||S.route!=='aujourdhui'||S.todayTab!=='jour'}
@@ -13451,7 +13455,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    (!Q.examMode&&(Q.combo||0)>=2)?h('span',{class:'combo-pill'},`🔥 Série ×${Q.combo}`):null),
   h('button',{class:'btn ghost small',onclick:()=>pauseQuiz()},Q.mode==='jour'||isExamDraft(Q)?'Pause':'Arrêter')));
  wrap.append(h('div',{class:'segs',role:'img','aria-label':`Question ${Q.i+1} sur ${Q.qs.length}`},Q.qs.map((_,k)=>h('i',{class:'seg '+(k<Q.res.length?(Q.examMode?'ok':Q.res[k].ok===1?'ok':Q.res[k].ok>0?'half':'ko'):k===Q.i?'cur':'')}))));
- const card=h('section',{class:'card'});if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}
+ const card=h('section',{class:'card'});if(q.m)card.dataset.subj=q.m;if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}
  const headRow=h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
   h('span',{class:'subj m-'+q.m,title:L?L.t:null,'aria-label':`${SUBJ[q.m]} : ${L?L.t:''}`},h('i'),`${SUBJ[q.m]} · ${L?shortLesson(L.t):''}`));
  let voicePanel=null;
@@ -13488,7 +13492,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
  function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
   const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.9)},'🔊'):null),h('p',null,ht)));fbShow(fb);
   try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())zezeThenSay('coach_retry',stripHtml(String(ht)),0.9)}catch(e){}}
- if(q.type==='qcm'){const box=h('div',{class:'choices'});q.ch.forEach(c=>{const b=h('button',{class:'choice',disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
+ if(q.type==='qcm'){const box=h('div',{class:'choices'});const LETS='ABCDE';q.ch.forEach((c,ci)=>{const b=h('button',{class:'choice','data-let':LETS[ci]||String(ci+1),disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?((q.ch||[]).length<=3?0.25:0.5):1,c)}
     else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&(q.ch||[]).length>2)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
  else{const inp=h('input',{id:'ans',type:'text',inputmode:(q.type==='frac'||q.type==='conj')?'text':'decimal',autocapitalize:'off',spellcheck:'false',autocomplete:'off',placeholder:q.type==='conj'?'écris la forme du verbe':q.type==='frac'?'ex : 5/8':'ta réponse','aria-label':'Ta réponse'});
