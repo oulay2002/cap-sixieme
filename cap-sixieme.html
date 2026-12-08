@@ -13460,9 +13460,92 @@ function foldBox(id,title,sub,fns){S.fold=S.fold||{};const body=h('div',{class:'
  if(!body.children.length)return document.createComment('vide');
  const d=h('details',{class:'fold',open:S.fold[id]||null},h('summary',null,h('span',null,title,sub?h('span',{class:'fold-sub'},sub):null)),body);
  d.addEventListener('toggle',()=>{S.fold[id]=d.open});return d}
+const FLASHCARDS_BANK=[
+ {m:'maths',ce:1,q:'Périmètre du carré ?',a:'Périmètre = côté × 4. (Ex : côté 5 cm → 5 × 4 = 20 cm)'},
+ {m:'maths',ce:1,q:'Périmètre du rectangle ?',a:'Périmètre = (Longueur + largeur) × 2.'},
+ {m:'maths',ce:0,q:'Aire du rectangle ?',a:'Aire = Longueur × largeur (en cm², m²…).'},
+ {m:'maths',ce:0,q:'Aire du carré ?',a:'Aire = côté × côté.'},
+ {m:'maths',ce:0,q:'Aire du triangle ?',a:'Aire = (base × hauteur) ÷ 2.'},
+ {m:'maths',ce:1,q:'Combien de mètres dans 1 km ?',a:'1 km = 1 000 m.'},
+ {m:'maths',ce:1,q:'Combien de minutes dans 1 heure ?',a:'1 h = 60 min (et 1 min = 60 s).'},
+ {m:'maths',ce:1,q:'Combien de grammes dans 1 kg ?',a:'1 kg = 1 000 g (et 1 t = 1 000 kg).'},
+ {m:'maths',ce:0,q:'Combien de m² dans 1 hectare (ha) ?',a:'1 ha = 10 000 m² = 100 ares.'},
+ {m:'maths',ce:0,q:'Fractions décimales clés : 1/2, 1/4, 3/4 ?',a:'1/2 = 0,5 · 1/4 = 0,25 · 3/4 = 0,75.'},
+ {m:'maths',ce:0,q:'Formule de la vitesse moyenne ?',a:'Vitesse = Distance ÷ Temps (en km/h).'},
+ {m:'fr',ce:1,q:'Quand écrire « a » ou « à » ?',a:'« a » = verbe avoir (on peut dire « avait »). « à » = préposition.'},
+ {m:'fr',ce:1,q:'Quand écrire « et » ou « est » ?',a:'« est » = verbe être (on peut dire « était »). « et » = conjonction (et puis).'},
+ {m:'fr',ce:1,q:'Quand écrire « son » ou « sont » ?',a:'« sont » = verbe être (on peut dire « étaient »). « son » = déterminant possessif.'},
+ {m:'fr',ce:1,q:'Accord de l’adjectif qualificatif ?',a:'L’adjectif s’accorde toujours en genre (masc./fém.) et en nombre (sing./plur.) avec le nom.'},
+ {m:'fr',ce:0,q:'Comment trouver le COD ?',a:'On pose la question « qui ? » ou « quoi ? » juste après le verbe.'},
+ {m:'fr',ce:0,q:'Accord du participe passé avec « être » ?',a:'Avec l’auxiliaire « être », le participe passé s’accorde toujours avec le sujet.'},
+ {m:'fr',ce:0,q:'Terminaisons de l’imparfait ?',a:'-ais, -ais, -ait, -ions, -iez, -aient (pour tous les verbes !).'},
+ {m:'fr',ce:0,q:'Pluriel des noms en -ou qui prennent un x ?',a:'7 exceptions : bijou, caillou, chou, genou, hibou, joujou, pou.'},
+ {m:'sci',ce:1,q:'Quel moustique transmet le paludisme ?',a:'L’anophèle femelle, qui pique surtout la nuit. Protection : moustiquaire imprégnée.'},
+ {m:'sci',ce:1,q:'Les 3 états de l’eau ?',a:'Solide (glace), liquide (eau) et gazeux (vapeur d’eau).'},
+ {m:'sci',ce:0,q:'Rôle des globules rouges et blancs ?',a:'Globules rouges : transportent l’oxygène. Globules blancs : défendent le corps contre les microbes.'},
+ {m:'sci',ce:0,q:'Qu’est-ce qu’un circuit électrique fermé ?',a:'Un circuit sans coupure (interrupteur fermé) où le courant circule et allume la lampe.'},
+ {m:'hg',ce:1,q:'Quelle est la capitale politique de la Côte d’Ivoire ?',a:'Yamoussoukro (et Abidjan est la capitale économique).'},
+ {m:'hg',ce:1,q:'Les 3 couleurs du drapeau ivoirien ?',a:'Orange (savane/richesse), Blanc (paix), Vert (forêt/espoir).'},
+ {m:'hg',ce:0,q:'Date de l’indépendance de la Côte d’Ivoire ?',a:'Le 7 août 1960 (premier président : Félix Houphouët-Boigny).'},
+ {m:'hg',ce:0,q:'Les 4 grands fleuves de Côte d’Ivoire ?',a:'Cavally, Sassandra, Bandama et Comoé.'},
+ {m:'hg',ce:0,q:'Point culminant de la Côte d’Ivoire ?',a:'Le Mont Nimba (1 752 m), à l’ouest du pays.'},
+ {m:'edhc',ce:1,q:'Numéros d’urgence en Côte d’Ivoire ?',a:'SAMU : 185 · Sapeurs-pompiers : 180 · Police secours : 170.'},
+ {m:'edhc',ce:0,q:'Qu’est-ce que l’impôt ?',a:'Une contribution obligatoire payée par les citoyens pour financer écoles, hôpitaux et routes.'}
+];
+function flashcardsCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧠 Cartes Mémoire (Flashcards)'),h('p',{class:'small muted'},'Retourne les cartes recto-verso pour retenir les formules, règles et dates clés de ta classe.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openFlashcards()}},'Réviser')))}
+function openFlashcards(){
+ const isCe=['CE1','CE2'].includes(curClasse());
+ const ov=gameOverlay('flashView',`🧠 Cartes Mémoire — ${curClasse()}`,'Lis la question, cherche la réponse dans ta tête, puis touche la carte pour la retourner !');
+ const body=ov.querySelector('.gbody');
+ body.insertAdjacentHTML('beforebegin','<style>#flashView .fc-scene{perspective:950px;margin:12px 0}#flashView .fc-card{position:relative;min-height:190px;width:100%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.22,1,.36,1);cursor:pointer}#flashView .fc-card.flip{transform:rotateY(180deg)}#flashView .fc-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;border:2px solid var(--line);box-shadow:0 8px 24px rgba(15,23,42,.08)}#flashView .fc-front{background:var(--surface,#fff);color:var(--ink)}#flashView .fc-back{background:var(--good-soft,#DDF3E6);color:var(--ink);border-color:var(--good,#1A9356);transform:rotateY(180deg)}@media (prefers-reduced-motion:reduce){#flashView .fc-card{transition:none}}</style>');
+ let mat='all',deck=[],idx=0,flipped=false,known=0,total=0;
+ const buildDeck=()=>{
+  const base=FLASHCARDS_BANK.filter(c=>(!isCe||c.ce)&&(mat==='all'||c.m===mat));
+  deck=newRng().shuffle(base.slice());idx=0;flipped=false;known=0;total=deck.length;
+ };
+ buildDeck();
+ const draw=()=>{
+  const filters=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+   ...[['all','Toutes'],['maths','Maths'],['fr','Français'],['sci','Sciences'],['hg','H-Géo'],['edhc','EDHC']].map(([id,lb])=>
+    h('button',{type:'button',class:'btn small '+(mat===id?'orange':'ghost'),onclick:()=>{mat=id;buildDeck();draw()}},lb)));
+  if(!deck.length){
+   playSfx('win');burstConfetti(75);zezeSpeak('Bravo, paquet maîtrisé !','coach_ok');
+   try{gameSave('FLASHCARDS',[{l:'FLASH',m:'maths',ok:1,q:`Cartes mémoire (${mat})`,r:`${known}/${total}`,c:'Maîtrisé'}],40,Math.max(5,total))}catch(e){}
+   body.replaceChildren(filters,h('div',{class:'center',style:'padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:10px'},
+    h('div',{style:'font-size:2.4rem'},'🏆'),
+    h('h3',{style:'margin:0'},`Bravo ! Les ${total} cartes sont maîtrisées !`),
+    h('p',{class:'small muted'},`+${Math.max(5,total)} ⭐ gagnées !`),
+    h('button',{type:'button',class:'go',onclick:()=>{buildDeck();draw()}},'🔁 Recommencer ce paquet')));
+   return;
+  }
+  const cur=deck[0];
+  const cardEl=h('div',{class:'fc-card'+(flipped?' flip':''),role:'button',tabindex:'0','aria-label':'Retourner la carte',onclick:()=>{flipped=!flipped;playSfx('tap');draw()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipped=!flipped;playSfx('tap');draw()}}},
+   h('div',{class:'fc-face fc-front'},
+    h('span',{class:'subj m-'+cur.m},h('i'),SUBJ[cur.m]||cur.m),
+    h('p',{style:'font:800 1.2rem/1.35 var(--f-display);margin:0'},cur.q),
+    h('span',{class:'small muted'},'👆 Touche la carte pour voir la réponse')),
+   h('div',{class:'fc-face fc-back'},
+    h('span',{class:'pill good'},'✅ Réponse'),
+    h('p',{style:'font:700 1.08rem/1.45 var(--f-body);margin:0'},cur.a)));
+  const pct=total?Math.round(known/total*100):0;
+  body.replaceChildren(
+   filters,
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-top:8px'},
+    h('span',{class:'small muted'},`Maîtrisées : ${known} / ${total} (${deck.length} restante${deck.length>1?'s':''})`),
+    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say(flipped?cur.a:cur.q,0.9)},'🔊 Écouter'):null),
+   h('div',{class:'bar',style:'margin:4px 0 8px'},h('i',{style:`width:${pct}%`})),
+   h('div',{class:'fc-scene'},cardEl),
+   h('div',{class:'row',style:'justify-content:center;gap:10px;flex-wrap:wrap'},
+    !flipped
+     ?h('button',{type:'button',class:'btn orange',onclick:()=>{flipped=true;playSfx('tap');draw()}},'🔄 Retourner la carte')
+     :[h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('ko');deck.push(deck.shift());flipped=false;draw()}},'🔁 À revoir'),
+       h('button',{type:'button',class:'btn',onclick:()=>{playSfx('ok',2);deck.shift();known++;flipped=false;draw()}},'✅ Je sais !')]));
+ };
+ draw();
+}
 function trainSecs(){return [
  ['lecon','📖','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[practiceCard,ateliersMaybe,fichesCard]],
- ['ateliers','🧪','Ateliers','Tables, boussole, planètes, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
+ ['ateliers','🧪','Ateliers','Flashcards, tables, boussole, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[flashcardsCard,ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
  ['ecrire','✍️','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,ecritureCard]]]}
 function trainHub(SECS){return h('section',{class:'card',style:'padding:14px 16px;gap:10px'},h('h2',{style:'margin:0;font-size:1.2rem'},'Que veux-tu travailler ?'),
  h('div',{class:'kid-grid'},SECS.map(([id,em,tit,sub,stVar])=>h('button',{class:'kid-tile',style:stVar,onclick:()=>{playSfx('tap');S.trainSec=id;render();window.scrollTo(0,0)}},
@@ -14928,7 +15011,22 @@ function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&
 function tile(v,l){return h('div',{class:'tile'},h('b',null,String(v)),h('span',null,l))}
 
 /* ----- Vue : Badges ----- */
-function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(Math.max(st.cur,st.best));const wrap=h('div',{class:'wrap'},h('h1',null,'Mes stades et badges'));
+function openDiplomeModal(){
+ const st=stats(),p=S.profil||{prenom:'Jeune génie'},cs=stadeOf(st.best),got=badgeList().filter(b=>b.t(st)).length;
+ const old=document.getElementById('diplomePrintOv');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='diplomePrintOv';
+ ov.style.cssText='position:fixed;inset:0;z-index:20000;background:#F1F5F9;color:#13251B;overflow:auto;padding:20px';
+ ov.innerHTML=`<style>@media print{body>*:not(#diplomePrintOv){display:none!important}#diplomePrintOv{position:static!important;padding:0!important;background:#fff!important}#diplomePrintOv .no-print{display:none!important}}#diplomePrintOv .dip{max-width:780px;margin:0 auto;background:#FFFDF7;border:8px double #D9A714;border-radius:20px;padding:28px 30px;text-align:center;box-shadow:0 16px 40px rgba(15,23,42,.15);font-family:var(--f-body,system-ui,sans-serif)}#diplomePrintOv .ci-bar{height:10px;border-radius:999px;background:linear-gradient(90deg,#F77F00 0 33.3%,#FFFFFF 33.3% 66.6%,#009E60 66.6% 100%);border:1px solid #E2E8F0;margin-bottom:18px}#diplomePrintOv .dip h1{font-family:var(--f-display,sans-serif);color:#0D7A4D;font-size:2rem;margin:4px 0}#diplomePrintOv .dip .kid{font-family:var(--f-display,sans-serif);color:#E8800F;font-size:2.1rem;font-weight:800;margin:10px 0}#diplomePrintOv .dip-stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:16px 0}#diplomePrintOv .dip-st{background:#F4F7F2;border:1.5px solid #D9E3D6;border-radius:12px;padding:8px 14px;min-width:110px}#diplomePrintOv .dip-st b{display:block;font-size:1.2rem;color:#0D7A4D}#diplomePrintOv .sigs{display:flex;justify-content:space-around;gap:20px;margin-top:26px;padding-top:14px;border-top:1.5px dashed #D9E3D6;flex-wrap:wrap}</style>`+
+  `<div class="no-print" style="max-width:780px;margin:0 auto 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button type="button" class="btn orange" id="dpGo">🖨️ Imprimer / Enregistrer en PDF</button><button type="button" class="btn ghost" id="dpCl">Fermer</button></div>`+
+  `<div class="dip"><div class="ci-bar"></div><div style="font-size:2.6rem;line-height:1">🏆 🐘 🏅</div><p style="letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#56685C;font-size:.82rem;margin:8px 0 0">Cap Sixième · Côte d’Ivoire</p><h1>Diplôme d’Honneur et de Persévérance</h1><p style="margin:6px 0;color:#475569">Décerné avec fierté à</p><div class="kid">${esc(p.prenom)}</div><p style="margin:0 0 12px;font-weight:700">Élève de ${esc(curClasse())} · Niveau ${st.lvl} (${esc(rankTitle(st.lvl))})</p>`+
+  `<div class="dip-stats"><div class="dip-st"><b>${st.xp} ⭐</b><span>Étoiles gagnées</span></div><div class="dip-st"><b>${st.sessions}</b><span>Séances réussies</span></div><div class="dip-st"><b>${got}</b><span>Badges obtenus</span></div><div class="dip-st"><b>${esc(cs?cs.nom:'En route !')}</b><span>Stade atteint</span></div></div>`+
+  `<p style="margin:10px auto;max-width:540px;color:#334155">Pour sa régularité, son courage et ses beaux progrès dans toutes les matières. Cap sur la réussite !</p>`+
+  `<div class="sigs"><div><b>Zézé 🐘</b><br><span style="font-size:.82rem;color:#64748B">Ton compagnon Cap Sixième</span></div><div><b>${esc(longDate(today()))}</b><br><span style="font-size:.82rem;color:#64748B">Fait avec fierté</span></div><div><b>${esc(p.de||'Les parents / Le maître')}</b><br><span style="font-size:.82rem;color:#64748B">Signature & félicitations</span></div></div></div>`;
+ document.body.appendChild(ov);
+ ov.querySelector('#dpGo').onclick=()=>window.print();
+ ov.querySelector('#dpCl').onclick=()=>ov.remove();
+}
+function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(Math.max(st.cur,st.best));const wrap=h('div',{class:'wrap'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'},h('h1',null,'Mes stades et badges'),h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openDiplomeModal()}},'🏆 Mon diplôme PDF')));
  wrap.append(h('section',{class:'card','data-k':'stades'},h('h2',null,cs?`Ton stade : ${cs.nom}`:'Ton premier stade t’attend'),
   h('p',{class:'muted'},nx?`Série actuelle : ${st.cur} jour${st.cur>1?'s':''} d’affilée. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour atteindre le stade ${nx.nom}.`:'Tu as atteint le stade Légende. Incroyable !'),
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
