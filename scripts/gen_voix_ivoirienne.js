@@ -75,6 +75,17 @@ function extractDicteeJeuClips() {
   return out;
 }
 
+function extractLectCeClips() {
+  const html = fs.readFileSync(HTML_PATH, "utf8");
+  const m = html.match(/const LECT_CE=(\[[\s\S]*?\]);/);
+  if (!m) throw new Error("Bloc LECT_CE introuvable dans cap-sixieme.html");
+  const arr = Function("return " + m[1])();
+  return arr.map((item, idx) => [
+    `audio/lect_ce/${idx}.mp3`,
+    `${item.t}.\n\n${item.x}`,
+  ]);
+}
+
 function extractRecitClips() {
   const html = fs.readFileSync(HTML_PATH, "utf8");
   const m = html.match(/const POEMES=(\[[\s\S]*?\n\]);/);
@@ -127,12 +138,14 @@ async function main() {
   const dictClips = extractDictClips();
   const jeuClips = extractDicteeJeuClips();
   const recitClips = extractRecitClips();
+  const lectCeClips = extractLectCeClips();
   let jobs = [];
   if (onlyArg === "zeze") jobs = ZEZE_CLIPS.map((c) => [...c, "zeze"]);
   else if (onlyArg === "dict") jobs = dictClips.map((c) => [...c, "dict"]);
   else if (onlyArg === "dictee_jeu") jobs = jeuClips.map((c) => [...c, "dict"]);
   else if (onlyArg === "recit") jobs = recitClips.map((c) => [...c, "recit"]);
-  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"]), ...recitClips.map((c) => [...c, "recit"])];
+  else if (onlyArg === "lect_ce") jobs = lectCeClips.map((c) => [...c, "recit"]);
+  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"]), ...recitClips.map((c) => [...c, "recit"]), ...lectCeClips.map((c) => [...c, "recit"])];
 
   const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
   const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);
