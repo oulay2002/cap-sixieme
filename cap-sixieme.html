@@ -2185,14 +2185,15 @@ function pbQ(R){const P=R.pick(PBG)(R);return{p:'Problème : '+esc(P.t),type:'pr
 function renderProbleme(Q,q,card){const P=q.pb,k='pb'+Q.i;const S2=Q[k]=Q[k]||{i:0,tries:0,res:[],ans:[]};const done=Q.res.length>Q.i;
  card.append(h('span',{class:'subj m-maths'},h('i'),'Résolution de problème'),h('h3',null,P.t));{const pp=q.pic||P.pic||hgPicFor({type:'num',m:'maths',p:esc(P.t+' '+P.x),at:'',ch:[]});if(pp)card.append(h('div',{class:'hgpic',html:pp}))}card.append(h('div',{class:'note',style:'background:var(--sky-soft)'},h('p',{style:'font-size:1.1rem'},P.x)),
   h('details',{class:'lesson'},h('summary',null,'Rappel de la méthode'),h('ul',null,PBL.cours.map(c=>h('li',null,c)))));
- const list=h('div',{class:'list'});P.steps.forEach((s,j)=>{if(j<S2.i||done){const ok=S2.res[j];list.append(h('div',{class:'li'},h('div',{class:'row'},h('span',null,`Étape ${j+1} : ${s.p}`),h('span',{class:'pill '+(ok===1?'good':ok>0?'warn':'bad')},ok===1?'juste':ok>0?'2e essai':'à revoir')),h('span',{class:'small'},h('b',null,'Réponse : '),s.at,' · ',s.e)))}});card.append(list);
+ const list=h('div',{class:'list'});P.steps.forEach((s,j)=>{if(Q.examMode&&(j<S2.i||done)){list.append(h('div',{class:'li'},h('span',null,`Étape ${j+1} : ${s.p}`),h('span',{class:'small'},h('b',null,'Ta réponse : '),S2.ans[j]||'—')));return}if(j<S2.i||done){const ok=S2.res[j];list.append(h('div',{class:'li'},h('div',{class:'row'},h('span',null,`Étape ${j+1} : ${s.p}`),h('span',{class:'pill '+(ok===1?'good':ok>0?'warn':'bad')},ok===1?'juste':ok>0?'2e essai':'à revoir')),h('span',{class:'small'},h('b',null,'Réponse : '),s.at,' · ',s.e)))}});card.append(list);
+ if(done&&Q.examMode){card.append(h('div',{class:'fb hint'},h('strong',null,'Problème terminé.'),h('p',null,'La correction sera sur ta copie, à la fin de l’épreuve.')),h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat'));return}
  if(done){const good=S2.res.filter(x=>x===1).length;if(good<P.steps.length&&!S2.nr){S2.nr=1;try{pbNRAdd(P);saveDraft()}catch(e){}}card.append(h('div',{class:'fb good'},h('strong',null,'Phrase-réponse'),h('p',null,P.rep)),h('p',{class:'small muted'},`${good} étape${good>1?'s':''} sur ${P.steps.length} réussie${good>1?'s':''} du premier coup.`),good<P.steps.length?tutorBtn(P):null,h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat'));return}
  const s=P.steps[S2.i];const fb=h('div');const box=h('div',{class:'card soft'},h('span',{class:'eyebrow'},`Étape ${S2.i+1} sur ${P.steps.length}`),h('p',{class:'qtext'},nbspFr(s.p)));
  const end=(ok,given)=>{S2.res.push(ok);S2.ans.push(String(given).slice(0,20));S2.i++;S2.tries=0;S2.elim=[];
-  if(S2.i>=P.steps.length){const sc=Math.round(S2.res.reduce((a,b)=>a+b,0)/P.steps.length*100)/100;Q.res.push({l:'PB',m:'maths',pb:1,ok:sc,q:('Problème : '+P.t+' — '+P.x).slice(0,170),r:`${S2.res.filter(x=>x===1).length}/${P.steps.length} étapes justes`,c:P.rep.slice(0,170)});Q.locked=true}
-  saveDraft();const msg=h('div',{class:'fb '+(ok>0?'good':'bad')},h('strong',null,ok===1?'Juste !':ok>0?'Bien rattrapé !':'Pas cette fois.'),ok<1?h('p',null,h('b',null,'Réponse : '),s.at):null,h('p',null,s.e));
+  if(S2.i>=P.steps.length){const sc=Math.round(S2.res.reduce((a,b)=>a+b,0)/P.steps.length*100)/100;Q.res.push({l:'PB',m:'maths',pb:1,pts:q.pts!=null?q.pts:undefined,ok:sc,q:('Problème : '+P.t+' — '+P.x).slice(0,170),r:`${S2.res.filter(x=>x===1).length}/${P.steps.length} étapes justes`,c:P.rep.slice(0,170)});Q.locked=true}
+  saveDraft();if(Q.examMode){playSfx('tap');render();return}const msg=h('div',{class:'fb '+(ok>0?'good':'bad')},h('strong',null,ok===1?'Juste !':ok>0?'Bien rattrapé !':'Pas cette fois.'),ok<1?h('p',null,h('b',null,'Réponse : '),s.at):null,h('p',null,s.e));
   fb.replaceChildren(msg,h('div',{style:'margin-top:10px'},h('button',{class:'btn',id:'nextBtn',onclick:()=>render()},S2.i>=P.steps.length?'Voir la phrase-réponse':'Étape suivante')));setTimeout(()=>{const b=$('#nextBtn');b&&b.focus()},40)};
- const wrong=(given,btn)=>{if(/^(CEPE|ANNALE_)/.test(Q.lecon||'')){box.querySelectorAll('button.choice').forEach(x=>x.disabled=true);if(btn)btn.classList.add('wrong');const pi=document.getElementById('pbIn');if(pi)pi.disabled=true;end(0,given);return}S2.tries=1;if(btn){btn.classList.add('wrong');btn.disabled=true;(S2.elim=S2.elim||[]).push(given)}saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Réessaie.'),h('p',null,s.h)))};
+ const wrong=(given,btn)=>{if(Q.examMode||/^(CEPE|ANNALE_)/.test(Q.lecon||'')){box.querySelectorAll('button.choice').forEach(x=>x.disabled=true);if(btn)btn.classList.add('wrong');const pi=document.getElementById('pbIn');if(pi)pi.disabled=true;end(0,given);return}S2.tries=1;if(btn){btn.classList.add('wrong');btn.disabled=true;(S2.elim=S2.elim||[]).push(given)}saveDraft();fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Pas encore ! Réessaie.'),h('p',null,s.h)))};
  if(s.type==='qcm'){const ch=s.chs||(s.chs=makeRng(hashStr(s.p)).shuffle(s.ch.slice()));const g=h('div',{class:'choices'});ch.forEach(c=>{const b=h('button',{class:'choice',disabled:(S2.elim||[]).includes(c)||null},c);
    b.onclick=()=>{if(c===s.a){b.classList.add('right');g.querySelectorAll('button').forEach(x=>x.disabled=true);end(S2.tries?0.5:1,c)}else if(!S2.tries)wrong(c,b);else{b.classList.add('wrong');g.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===s.a)x.classList.add('right')});end(0,c)}};g.append(b)});box.append(g)}
  else{const inp=h('input',{id:'pbIn',type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Ta réponse'});const go1=()=>{const v=inp.value.trim();if(!v||inp.disabled)return;if(isNaN(parseAns(v))){fb.replaceChildren(h('div',{class:'fb hint'},h('p',null,'Écris seulement un nombre.')));return}
@@ -4747,7 +4748,7 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
    return b}));
   stage.replaceChildren(h('span',{class:'subj m-'+q.m},h('i'),SUBJ[q.m]),h('p',{class:'qtext',style:'margin:8px 0 10px',html:q.p}),ch)};
  body.replaceChildren(scene,h('div',{class:'zg-hud'},clkEl,cmbEl,ptsEl),stage);
- tick=setInterval(async()=>{if(done)return;timeLeft--;clkEl.textContent=`⏱️ ${Math.max(0,timeLeft)} s`;
+ tick=setInterval(async()=>{if(done||window.__gRead)return;timeLeft--;clkEl.textContent=`⏱️ ${Math.max(0,timeLeft)} s`;
   if(timeLeft<=0){done=true;clearInterval(tick);
    let best=0;try{best=+(localStorage.getItem(kidKey('cap6:blitzBest'))||0)}catch(e){}
    const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:blitzBest'),String(pts))}catch(e){}
@@ -5228,7 +5229,7 @@ function openVraiFaux(){
    h('div',{class:'row',style:'gap:12px'},bV,bF),
    fb));
  next();
- iv=setInterval(()=>{left--;tPill.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
+ iv=setInterval(()=>{if(window.__gRead)return;left--;tPill.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
 }
 /* ===== v86 : 3 Jeux Signature Zézé ultra-addictifs (CE1–CM2) : Zézé Dash, Détective Zézé & Arène des Boss ===== */
 function zezePickQ(subjFilter){
@@ -5376,7 +5377,7 @@ function openDetectiveZeze(){
   stopT();if(closed)return;sec=DT;
   tm=setInterval(()=>{
    if(closed){stopT();return}
-   sec--;
+   if(window.__gRead)return;sec--;
    const el=document.getElementById('detSec'),bar=document.getElementById('detBar');
    if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;
    if(bar){bar.style.width=`${Math.max(0,sec/DT*100)}%`;bar.style.background=sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}
@@ -6624,36 +6625,36 @@ SUJETS_MATHS.push(
    st_('Trouve le nombre de livres du troisième (1 part).',p3,'Total des livres ÷ nombre de parts.','180 ÷ 6 = 30 livres.','livres'),
    st_('Calcule le nombre de livres du deuxième (le double du 3e).',p2,'Part du 3e × 2.','30 × 2 = 60 livres.','livres'),
    st_('Calcule le nombre de livres du premier (le triple du 3e).',p1,'Part du 3e × 3.','30 × 3 = 90 livres (vérification : 30 + 60 + 90 = 180).','livres')],rep:'3e : 30 livres · 2e : 60 livres · 1er : 90 livres.'}}},
- {id:'SM20',t:'Sujet 20 · Grand Examen CM2 — Semestre 2 (20 pts)',
+ {id:'SM20',t:'Sujet 20 · Grand Examen CM2 de fin d’année (20 pts)',
   customQs:(R)=>{
    const mkQcm=(l,p,good,bad,e,h,pic)=>{const q=Object.assign(qcm(p,good,bad,e,h),{l,m:'maths',at:good});q.ch=R.shuffle(q.ch);if(pic)q.pic=pic;return q};
    const mkNum=(l,p,a,h,e,u,pic)=>{const q=Object.assign(num(p,a,h,e,u),{l,m:'maths'});if(pic)q.pic=pic;return q};
-   const svgRect12x7=`<svg viewBox="0 0 280 155" width="260" height="144" role="img" aria-label="Rectangle de 12 cm sur 7 cm avec 4 angles droits" style="max-width:100%;height:auto;display:block;margin:4px auto"><rect x="36" y="20" width="180" height="105" fill="#EEF2FF" stroke="#1E293B" stroke-width="2.2"/><path d="M36 32h12v-12 M204 20v12h12 M36 113h12v12 M204 125v-12h12" fill="none" stroke="#1E293B" stroke-width="1.6"/><text x="126" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">12 cm</text><text x="224" y="77" font-size="14" font-weight="700" fill="#1E293B">7 cm</text></svg>`;
-   const svgTriangles=`<svg viewBox="0 0 360 128" width="350" height="124" role="img" aria-label="Trois triangles codés : Figure A isocèle, Figure B rectangle, Figure C équilatéral" style="max-width:100%;height:auto;display:block;margin:4px auto"><polygon points="52,16 22,94 82,94" fill="#EEF2FF" stroke="#1E293B" stroke-width="2"/><line x1="33" y1="53" x2="41" y2="57" stroke="#1E293B" stroke-width="2"/><line x1="63" y1="57" x2="71" y2="53" stroke="#1E293B" stroke-width="2"/><text x="52" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">Figure A</text><polygon points="122,28 122,94 226,94" fill="#EEF2FF" stroke="#1E293B" stroke-width="2"/><path d="M122 82h12v12" fill="none" stroke="#1E293B" stroke-width="1.8"/><text x="174" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">Figure B</text><polygon points="300,20 256,94 344,94" fill="#EEF2FF" stroke="#1E293B" stroke-width="2"/><line x1="274" y1="54" x2="282" y2="59" stroke="#1E293B" stroke-width="2"/><line x1="318" y1="59" x2="326" y2="54" stroke="#1E293B" stroke-width="2"/><line x1="300" y1="89" x2="300" y2="99" stroke="#1E293B" stroke-width="2"/><text x="300" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">Figure C</text></svg>`;
-   const svgDroites=`<svg viewBox="0 0 340 150" width="330" height="145" role="img" aria-label="Droites d1 et d2 parallèles, droite d3 perpendiculaire à d1 et d2, droite d4 sécante oblique" style="max-width:100%;height:auto;display:block;margin:4px auto"><line x1="28" y1="68" x2="296" y2="34" stroke="#1E293B" stroke-width="2.2"/><text x="302" y="38" font-size="13" font-weight="700" fill="#1E293B">(d1)</text><line x1="34" y1="122" x2="302" y2="88" stroke="#1E293B" stroke-width="2.2"/><text x="308" y="92" font-size="13" font-weight="700" fill="#1E293B">(d2)</text><line x1="94" y1="28" x2="108" y2="140" stroke="#1E293B" stroke-width="2.2"/><text x="98" y="24" font-size="13" font-weight="700" fill="#1E293B">(d3)</text><path d="M98 59l9-1 1 9 M105 113l9-1 1 9" fill="none" stroke="#1E293B" stroke-width="1.6"/><line x1="244" y1="16" x2="192" y2="132" stroke="#1E293B" stroke-width="2.2"/><text x="249" y="21" font-size="13" font-weight="700" fill="#1E293B">(d4)</text></svg>`;
+   const svgRect12x7=`<svg viewBox="0 0 280 155" width="260" height="144" role="img" aria-label="Rectangle de 12 cm sur 7 cm avec 4 angles droits" style="max-width:100%;height:auto;display:block;margin:4px auto;color:var(--ink,#1E293B);font-family:inherit"><rect x="36" y="20" width="180" height="105" style="fill:var(--sky-soft,#EEF2FF)" stroke="currentColor" stroke-width="2.2"/><path d="M36 32h12v-12 M204 20v12h12 M36 113h12v12 M204 125v-12h12" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="126" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">12 cm</text><text x="224" y="77" font-size="14" font-weight="700" fill="currentColor">7 cm</text></svg>`;
+   const svgTriangles=`<svg viewBox="0 0 360 128" width="350" height="124" role="img" aria-label="Trois triangles codés : Figure A isocèle, Figure B rectangle, Figure C équilatéral" style="max-width:100%;height:auto;display:block;margin:4px auto;color:var(--ink,#1E293B);font-family:inherit"><polygon points="52,16 22,94 82,94" style="fill:var(--sky-soft,#EEF2FF)" stroke="currentColor" stroke-width="2"/><line x1="33" y1="53" x2="41" y2="57" stroke="currentColor" stroke-width="2"/><line x1="63" y1="57" x2="71" y2="53" stroke="currentColor" stroke-width="2"/><text x="52" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Figure A</text><polygon points="122,28 122,94 226,94" style="fill:var(--sky-soft,#EEF2FF)" stroke="currentColor" stroke-width="2"/><path d="M122 82h12v12" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="174" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Figure B</text><polygon points="300,20 256,94 344,94" style="fill:var(--sky-soft,#EEF2FF)" stroke="currentColor" stroke-width="2"/><line x1="274" y1="54" x2="282" y2="59" stroke="currentColor" stroke-width="2"/><line x1="318" y1="59" x2="326" y2="54" stroke="currentColor" stroke-width="2"/><line x1="300" y1="89" x2="300" y2="99" stroke="currentColor" stroke-width="2"/><text x="300" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Figure C</text></svg>`;
+   const svgDroites=`<svg viewBox="0 0 340 150" width="330" height="145" role="img" aria-label="Droites d1 et d2 parallèles, droite d3 perpendiculaire à d1 et d2, droite d4 sécante oblique" style="max-width:100%;height:auto;display:block;margin:4px auto;color:var(--ink,#1E293B);font-family:inherit"><line x1="28" y1="68" x2="296" y2="34" stroke="currentColor" stroke-width="2.2"/><text x="302" y="38" font-size="13" font-weight="700" fill="currentColor">(d1)</text><line x1="34" y1="122" x2="302" y2="88" stroke="currentColor" stroke-width="2.2"/><text x="308" y="92" font-size="13" font-weight="700" fill="currentColor">(d2)</text><line x1="94" y1="28" x2="108" y2="140" stroke="currentColor" stroke-width="2.2"/><text x="98" y="24" font-size="13" font-weight="700" fill="currentColor">(d3)</text><path d="M107 58l1 9l-9 1 M114 112l1 9l-9 1" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="244" y1="16" x2="192" y2="132" stroke="currentColor" stroke-width="2.2"/><text x="249" y="21" font-size="13" font-weight="700" fill="currentColor">(d4)</text></svg>`;
    return [
     /* EXERCICE 1 : NUMÉRATION (3 pts) */
-    mkNum('NUM','Exercice 1 · Numération (1/4) — Écris en chiffres : « quatre millions deux cent trente mille quinze ».',4230015,'Sépare les classes : 4 millions · 230 mille · 015 unités.','4 230 015 (on écrit 0 aux centaines).'),
-    mkQcm('NUM','Exercice 1 · Numération (2/4) — Quelle est la bonne décomposition de 5 438 216 ?',
-     '5 000 000 + 400 000 + 30 000 + 8 000 + 200 + 10 + 6',
-     ['5 000 000 + 40 000 + 30 000 + 8 000 + 200 + 10 + 6','5 000 000 + 400 000 + 3 000 + 800 + 200 + 10 + 6'],
+    mkNum('NUM','Exercice 1 · Numération (1/4) — Écris en chiffres : « quatre millions deux cent trente mille quinze ».',4230015,'Sépare les classes : 4 millions · 230 mille · 015 unités.','4 230 015 (on écrit 0 aux centaines).'),
+    mkQcm('NUM','Exercice 1 · Numération (2/4) — Quelle est la bonne décomposition de 5 438 216 ?',
+     '5 000 000 + 400 000 + 30 000 + 8 000 + 200 + 10 + 6',
+     ['5 000 000 + 40 000 + 30 000 + 8 000 + 200 + 10 + 6','5 000 000 + 400 000 + 3 000 + 800 + 200 + 10 + 6'],
      '5 millions + 4 centaines de mille + 3 dizaines de mille + 8 milliers + 2 centaines + 1 dizaine + 6 unités.',
      'Vérifie la valeur de chaque chiffre selon sa position.'),
-    mkQcm('NUM','Exercice 1 · Numération (3/4) — Range ces nombres dans l’ordre croissant : 45 678 · 54 876 · 45 876 · 54 678.',
-     '45 678 < 45 876 < 54 678 < 54 876',
-     ['45 876 < 45 678 < 54 678 < 54 876','54 876 < 54 678 < 45 876 < 45 678'],
-     'Ordre croissant = du plus petit au plus grand : 45 678 < 45 876 < 54 678 < 54 876.',
+    mkQcm('NUM','Exercice 1 · Numération (3/4) — Range ces nombres dans l’ordre croissant : 45 678 · 54 876 · 45 876 · 54 678.',
+     '45 678 < 45 876 < 54 678 < 54 876',
+     ['45 876 < 45 678 < 54 678 < 54 876','54 876 < 54 678 < 45 876 < 45 678'],
+     'Ordre croissant = du plus petit au plus grand : 45 678 < 45 876 < 54 678 < 54 876.',
      'Compare d’abord les milliers (45 mille avant 54 mille), puis les centaines (600 avant 800).'),
-    mkQcm('NUM','Exercice 1 · Numération (4/4) — Encadre 78 456 entre deux milliers consécutifs.',
-     '78 000 < 78 456 < 79 000',
-     ['78 400 < 78 456 < 78 500','70 000 < 78 456 < 80 000'],
-     'Entre deux milliers consécutifs : 78 000 et 79 000.',
-     'Cherche le millier juste en dessous et le millier juste au-dessus de 78 456.'),
+    mkQcm('NUM','Exercice 1 · Numération (4/4) — Encadre 78 456 entre deux milliers consécutifs.',
+     '78 000 < 78 456 < 79 000',
+     ['78 400 < 78 456 < 78 500','70 000 < 78 456 < 80 000'],
+     'Entre deux milliers consécutifs : 78 000 et 79 000.',
+     'Cherche le millier juste en dessous et le millier juste au-dessus de 78 456.'),
     /* EXERCICE 2 : OPÉRATIONS (4 pts) */
-    mkNum('OP','Exercice 2 · Opérations (1/4) — Pose et effectue : 45 678 + 23 945',69623,'Aligne bien les unités, dizaines, centaines et milliers sans oublier les retenues.','45 678 + 23 945 = 69 623.'),
-    mkNum('OP','Exercice 2 · Opérations (2/4) — Pose et effectue : 80 000 − 37 856',42144,'Attention aux retenues successives sur les zéros.','80 000 − 37 856 = 42 144 (vérification : 42 144 + 37 856 = 80 000).'),
-    mkNum('OP','Exercice 2 · Opérations (3/4) — Pose et effectue : 456 × 28',12768,'Calcule 456 × 8 = 3 648, puis 456 × 20 = 9 120, et additionne.','456 × 28 = 3 648 + 9 120 = 12 768.'),
-    mkNum('OP','Exercice 2 · Opérations (4/4) — Pose et effectue : 8 736 ÷ 24',364,'En 87 combien de fois 24 ? 3 fois (72), il reste 15 ; abaisse 3…','8 736 ÷ 24 = 364 (reste 0).'),
+    mkNum('OP','Exercice 2 · Opérations (1/4) — Pose et effectue : 45 678 + 23 945',69623,'Aligne bien les unités, dizaines, centaines et milliers sans oublier les retenues.','45 678 + 23 945 = 69 623.'),
+    mkNum('OP','Exercice 2 · Opérations (2/4) — Pose et effectue : 80 000 − 37 856',42144,'Attention aux retenues successives sur les zéros.','80 000 − 37 856 = 42 144 (vérification : 42 144 + 37 856 = 80 000).'),
+    mkNum('OP','Exercice 2 · Opérations (3/4) — Pose et effectue : 456 × 28',12768,'Calcule 456 × 8 = 3 648, puis 456 × 20 = 9 120, et additionne.','456 × 28 = 3 648 + 9 120 = 12 768.'),
+    mkNum('OP','Exercice 2 · Opérations (4/4) — Pose et effectue : 8 736 ÷ 24',364,'En 87 combien de fois 24 ? 3 fois (72), il reste 15 ; abaisse 3…','8 736 ÷ 24 = 364 (reste 0).'),
     /* EXERCICE 3 : FRACTIONS ET DÉCIMAUX (3 pts) */
     {p:'Exercice 3 · Fractions et décimaux (1/4) — Écris sous forme décimale',type:'probleme',l:'FD',m:'maths',at:'0,3 · 0,25 · 1,75',e:'',
      pb:{t:'Fractions sous forme décimale',x:'Écris chacune de ces trois fractions sous forme de nombre décimal : 3/10, 25/100 et 7/4.',steps:[
@@ -6676,10 +6677,10 @@ SUJETS_MATHS.push(
      'En écrivant 2,5 = 2,50, on voit tout de suite : 2,05 < 2,15 < 2,50 < 2,55.',
      'Écris tous les nombres avec 2 chiffres après la virgule : 2,50 · 2,05 · 2,55 · 2,15.'),
     /* EXERCICE 4 : GRANDEURS ET MESURES (3 pts) */
-    mkNum('CONV','Exercice 4 · Grandeurs et mesures (1/5) — Convertis : 3,5 km = ___ m',3500,'1 km = 1 000 m.','3,5 × 1 000 = 3 500 m.','m'),
-    mkNum('CONV','Exercice 4 · Grandeurs et mesures (2/5) — Convertis : 4 500 g = ___ kg',4.5,'1 kg = 1 000 g (on divise par 1 000).','4 500 ÷ 1 000 = 4,5 kg.','kg'),
+    mkNum('CONV','Exercice 4 · Grandeurs et mesures (1/5) — Convertis : 3,5 km = ___ m',3500,'1 km = 1 000 m.','3,5 × 1 000 = 3 500 m.','m'),
+    mkNum('CONV','Exercice 4 · Grandeurs et mesures (2/5) — Convertis : 4 500 g = ___ kg',4.5,'1 kg = 1 000 g (on divise par 1 000).','4 500 ÷ 1 000 = 4,5 kg.','kg'),
     mkNum('CONV','Exercice 4 · Grandeurs et mesures (3/5) — Convertis : 2 h 30 min = ___ min',150,'1 h = 60 min : calcule 2 × 60 + 30.','2 × 60 + 30 = 150 min.','min'),
-    mkNum('CONV','Exercice 4 · Grandeurs et mesures (4/5) — Convertis : 4,25 L = ___ mL',4250,'1 L = 1 000 mL.','4,25 × 1 000 = 4 250 mL.','mL'),
+    mkNum('CONV','Exercice 4 · Grandeurs et mesures (4/5) — Convertis : 4,25 L = ___ mL',4250,'1 L = 1 000 mL.','4,25 × 1 000 = 4 250 mL.','mL'),
     {p:'Exercice 4 · Grandeurs et mesures (5/5) — Rectangle de 12 cm sur 7 cm',type:'probleme',l:'AP',m:'maths',at:'Périmètre : 38 cm · Aire : 84 cm²',e:'',pic:svgRect12x7,
      pb:{t:'Périmètre et aire du rectangle',x:'Un rectangle mesure 12 cm de longueur et 7 cm de largeur.',steps:[
       st_('Calcule le périmètre de ce rectangle.',38,'Périmètre = (longueur + largeur) × 2.','(12 + 7) × 2 = 19 × 2 = 38 cm.','cm'),
@@ -6705,10 +6706,10 @@ SUJETS_MATHS.push(
      pb:{t:'Problème 2 · Le jardin rectangulaire',x:'Un jardin rectangulaire mesure 25 m de longueur et 16 m de largeur.',steps:[
       st_('Calcule le périmètre du jardin.',82,'Périmètre = (longueur + largeur) × 2.','(25 + 16) × 2 = 41 × 2 = 82 m.','m'),
       st_('Calcule l’aire du jardin.',400,'Aire = longueur × largeur.','25 × 16 = 400 m².','m²')],rep:'Périmètre : 82 m · Aire : 400 m².'}},
-    {p:'Exercice 6 · Problème 3 — Les billets en famille',type:'probleme',l:'PB',m:'maths',at:'La famille paie 6 750 F au total.',e:'',
-     pb:{t:'Problème 3 · Les billets en famille',x:'Une famille achète 3 billets à 1 850 F chacun et un billet à 1 200 F.',steps:[
-      st_('Combien coûtent les 3 billets à 1 850 F ?',5550,'Nombre de billets × prix d’un billet.','3 × 1 850 = 5 550 F.','F'),
-      st_('Combien la famille paie-t-elle au total ?',6750,'Prix des 3 billets + prix du 4e billet.','5 550 + 1 200 = 6 750 F.','F')],rep:'La famille paie 6 750 F au total.'}}
+    {p:'Exercice 6 · Problème 3 — Les billets en famille',type:'probleme',l:'PB',m:'maths',at:'La famille paie 6 750 F au total.',e:'',
+     pb:{t:'Problème 3 · Les billets en famille',x:'Une famille achète 3 billets à 1 850 F chacun et un billet à 1 200 F.',steps:[
+      st_('Combien coûtent les 3 billets à 1 850 F ?',5550,'Nombre de billets × prix d’un billet.','3 × 1 850 = 5 550 F.','F'),
+      st_('Combien la famille paie-t-elle au total ?',6750,'Prix des 3 billets + prix du 4e billet.','5 550 + 1 200 = 6 750 F.','F')],rep:'La famille paie 6 750 F au total.'}}
    ];
   }});
 function sujetMathsQs(A,R){if(typeof A.customQs==='function')return A.customQs(R);const qs=[mentalQ(R)];
@@ -6719,7 +6720,7 @@ function sujetMathsQs(A,R){if(typeof A.customQs==='function')return A.customQs(R
  return qs}
 function startSujetMaths(id){const A=SUJETS_MATHS.find(a=>a.id===id);if(!A)return;const qs=sujetMathsQs(A,newRng());
  launchQuiz('SUJETMATHS_'+id,qs);if(S.quiz){S.quiz.deadline=Date.now()+60*60000;S.quiz.cbTitle='Maths · '+A.t;S.quiz.examMode=cbExamMode();saveDraft();render()}}
-function sujetsMathsCard(){return h('section',{class:'card'},h('h3',null,'Sujets de maths type CEPE'),h('p',{class:'small muted'},'Comme à la composition : calcul mental, exercice 1 (pose et effectue 4 opérations), exercice 2 (conversions), exercice 3 (géométrie), exercice 4 (problème). 1 h.'),
+function sujetsMathsCard(){return h('section',{class:'card'},h('h3',null,'Sujets de maths type CEPE'),h('p',{class:'small muted'},'Comme à la composition : calcul mental, opérations à poser, conversions, géométrie et problèmes, en 1 h. Le Sujet 20 est un grand examen de fin d’année en 6 exercices, noté sur 20 avec son barème.'),
  h('div',{class:'list'},SUJETS_MATHS.map(A=>{const l=S.entr.filter(e=>e.lecon==='SUJETMATHS_'+A.id);const best=l.length?Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)):null;
   return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,A.t,best!=null?h('span',{class:'small muted'},` · meilleure note ${nf(best)}/20`):null),h('button',{class:'btn small '+(best!=null?'ghost':'orange'),onclick:()=>startSujetMaths(A.id)},best!=null?'Refaire':'Commencer'))})))}
 /* ===== Épreuve d’AEM type CEPE (modèle de composition : I. Histoire-Géographie, II. EDHC, III. Sciences et technologie) ===== */
@@ -14167,8 +14168,9 @@ function practiceCard(){
 function startDaily(){const ds=today();const dr=LS.get(kidKey('cap6:draft:'+ds));if(dr&&dr.qs){S.quiz=dr}else{const {qs}=buildDaily(ds);S.quiz={mode:'jour',date:ds,qs,i:0,tries:0,res:[],start:Date.now(),elim:[]}}render()}
 function startPractice(id){if(String(id||'').startsWith('CE1_'))return startPasserelle('CE1',null,id);if(String(id||'').startsWith('CE2_'))return startPasserelle('CE2',null,id);if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function isCepeQuiz(Q){return !!(Q&&!Q.preview&&/^(CEPE|ANNALE_)/.test(Q.lecon||''))}
-function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'+S.quiz.date),S.quiz);else if(isCepeQuiz(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
-function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isCepeQuiz(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isCepeQuiz(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
+function isExamDraft(Q){return isCepeQuiz(Q)||!!(Q&&!Q.preview&&/^SUJET/.test(Q.lecon||''))}
+function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'+S.quiz.date),S.quiz);else if(isExamDraft(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
+function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isExamDraft(Q)&&Q.res.length&&!confirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`)){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isExamDraft(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
 function zezeThenSay(clipId,afterText,rate){
@@ -14193,7 +14195,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   h('span',{class:'row',style:'gap:8px;align-items:center'},
    h('span',{class:'eyebrow'},Q.examMode?`Copie d’examen · ${Q.i+1}/${Q.qs.length}`:Q.mode==='jour'?`Séance du jour · question ${Q.i+1}/${Q.qs.length}`:/^(CEPE|ANNALE_)/.test(Q.lecon||'')?`Mini-CEPE · question ${Q.i+1}/${Q.qs.length}`:`${Q.lecon==='REVUE'?'Révision':/^DEVOIR_/.test(Q.lecon||'')?'Devoir du maître':'Entraînement'} · ${Q.i+1}/${Q.qs.length}`),
    (!Q.examMode&&(Q.combo||0)>=2)?h('span',{class:'combo-pill'},`🔥 Série ×${Q.combo}`):null),
-  h('button',{class:'btn ghost small',onclick:()=>pauseQuiz()},Q.mode==='jour'||isCepeQuiz(Q)?'Pause':'Arrêter')));
+  h('button',{class:'btn ghost small',onclick:()=>pauseQuiz()},Q.mode==='jour'||isExamDraft(Q)?'Pause':'Arrêter')));
  wrap.append(h('div',{class:'segs',role:'img','aria-label':`Question ${Q.i+1} sur ${Q.qs.length}`},Q.qs.map((_,k)=>h('i',{class:'seg '+(k<Q.res.length?(Q.examMode?'ok':Q.res[k].ok===1?'ok':Q.res[k].ok>0?'half':'ko'):k===Q.i?'cur':'')}))));
  const card=h('section',{class:'card'});if(q.type==='dictee'){renderDictee(Q,q,card);wrap.append(card);return wrap}if(q.type==='lecture'){renderLecture(Q,q,card);wrap.append(card);return wrap}if(q.type==='mental'){renderMental(Q,q,card);wrap.append(card);return wrap}if(q.type==='probleme'){renderProbleme(Q,q,card);wrap.append(card);return wrap}if(q.type==='trace'){renderTrace(Q,q,card);wrap.append(card);return wrap}
  const headRow=h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
@@ -14216,7 +14218,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
   if(!Q.examMode&&autoListenOn()&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.9),180)}}
  card.append(headRow);if(voicePanel)card.append(voicePanel);card.append(h('div',{class:'qtext',html:nbspFr(q.p)}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
  const fb=h('div',{'aria-live':'polite'});let locked=Q.locked||false;
- function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(String(q.p).replace(/<details class="ltext">[\s\S]*?<\/details>/,'')).slice(0,170),u:([...String(q.p).matchAll(/<u>(.*?)<\/u>/gi)].map(m=>stripHtml(m[1])).filter(Boolean)[0])||undefined,ch:q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5?q.ch.map(x=>stripHtml(String(x)).slice(0,90)):undefined,r:String(Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined,srk:q.srk||undefined,qd:(ok<1&&!q.pb&&!q.croq&&(q.type==='num'||(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5)))?{t:q.type,p:String(q.p).slice(0,700),a:q.a,ch:q.type==='qcm'?q.ch.map(x=>String(x).slice(0,160)):undefined,un:q.u||undefined,h:q.h?String(q.h).slice(0,200):undefined,m:q.m,pic:typeof q.pic==='string'&&q.pic.length<300?q.pic:undefined}:undefined});
+ function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(String(q.p).replace(/<details class="ltext">[\s\S]*?<\/details>/,'')).slice(0,170),u:([...String(q.p).matchAll(/<u>(.*?)<\/u>/gi)].map(m=>stripHtml(m[1])).filter(Boolean)[0])||undefined,ch:q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5?q.ch.map(x=>stripHtml(String(x)).slice(0,90)):undefined,r:String(Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined,pts:q.pts!=null?q.pts:undefined,srk:q.srk||undefined,qd:(ok<1&&!q.pb&&!q.croq&&(q.type==='num'||(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5)))?{t:q.type,p:String(q.p).slice(0,700),a:q.a,ch:q.type==='qcm'?q.ch.map(x=>String(x).slice(0,160)):undefined,un:q.u||undefined,h:q.h?String(q.h).slice(0,200):undefined,m:q.m,pic:typeof q.pic==='string'&&q.pic.length<300?q.pic:undefined}:undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
   if(ok>=1){Q.combo=(Q.combo||0)+1;playSfx('ok',Q.combo);if(Q.combo>=3&&Q.combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${Q.combo} !`)}else floatPop(Q.mode==='jour'?'+10 ⭐':'+5 ⭐')}
   else{Q.combo=0;if(ok>0)playSfx('ok',1);else playSfx('ko')}
@@ -14271,17 +14273,17 @@ function hintFor(q){{const th=typeHint(q);if(th)return th}const L=LBY[q.l];if(!L
  if(!best)return leaks(norm(shortLesson(L.t)))?'Relis la question mot à mot, puis élimine le choix qui ne va pas.':gen;
  best=best.replace(/[;,:]\s*$/,'').trim();const ws=best.split(/\s+/);if(ws.length>lim)best=ws.slice(0,lim).join(' ').replace(/[;,:(]$/,'')+'…';const o=(best.match(/\(/g)||[]).length,c=(best.match(/\)/g)||[]).length;if(o>c)best=best.replace(/…$/,'')+')';return 'Petit rappel : '+best}
 function nextQ(){const Q=S.quiz;try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}Q.i++;Q.tries=0;Q.elim=[];Q.firstWrong=null;Q.locked=false;if(Q.i>=Q.qs.length)return finishQuiz();saveDraft();render();window.scrollTo(0,0)}
-async function finishQuiz(){const Q=S.quiz;const _cw=isCepeQuiz(Q),_W=r=>_cw?(r.mental?2:r.pb?5:1):1,_WQ=q=>_cw?(q.type==='mental'?2:q.type==='probleme'?5:1):1;S._lastNQ=Q.qs.filter(q=>q.type!=='lecture').length;const score=Math.round(Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok*_W(r),0)*100)/100,total=Q.qs.filter(q=>q.type!=='lecture').reduce((s,q)=>s+_WQ(q),0),duree=Math.round((Date.now()-Q.start)/1000);
+async function finishQuiz(){const Q=S.quiz;const _cw=isCepeQuiz(Q),_W=r=>r.pts!=null?r.pts:_cw?(r.mental?2:r.pb?5:1):1,_WQ=q=>q.pts!=null?q.pts:_cw?(q.type==='mental'?2:q.type==='probleme'?5:1):1;S._lastNQ=Q.qs.filter(q=>q.type!=='lecture').length;const score=Math.round(Q.res.filter(r=>!r.x).reduce((s,r)=>s+r.ok*_W(r),0)*100)/100,total=Q.qs.filter(q=>q.type!=='lecture').reduce((s,q)=>s+_WQ(q),0),duree=Math.round((Date.now()-Q.start)/1000);
  const before=stats();let doc,col,id,newB=[],newStade=null;
  if(Q.mode==='jour'){col='jours';id=Q.date;doc={date:Q.date,fini:true,score,total,duree,heure:new Date().getHours(),reponses:Q.res,ts:Date.now()};
   const sim=S.jours.filter(j=>j.id!==id).concat([Object.assign({id},doc,{xp:0})]);const a0=stats(sim);
   doc.xp=Math.round(score*10)+20+(score===total?20:0)+Math.min(20,2*a0.cur);
   const after=stats(S.jours.filter(j=>j.id!==id).concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));
   const s0=stadeOf(before.best),s1=stadeOf(after.best);if(s1&&(!s0||s1.j>s0.j))newStade=s1;S.result={doc,after,newB,newStade,mode:'jour'}}
- else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:Math.round(score*(Q.lecon==='DEFI'?25:5)),reponses:Q.res,ts:Date.now()};
+ else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:xpEntr(Q.lecon,score,total,Math.round(score*(Q.lecon==='DEFI'?25:5))),reponses:Q.res,ts:Date.now()};
   const after=stats(S.jours,S.entr.concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));S.result={doc,after,newB,mode:'entr'}}
  S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.preview?null:(Q.devoir||null);S.result.preview=!!Q.preview;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
-async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del(kidKey('cap6:draft:'+r.doc.date));if(/^(CEPE|ANNALE_)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
+async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del(kidKey('cap6:draft:'+r.doc.date));if(/^(CEPE|ANNALE_|SUJET)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R;return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(p*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:p>=.8?'var(--good)':'var(--orange)','stroke-width':14,'stroke-linecap':'round','stroke-dasharray':`${C*p} ${C}`,transform:'rotate(-90 75 75)'}),
@@ -14290,7 +14292,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
  if(!r._fxDone){r._fxDone=true;setTimeout(()=>window.scrollTo(0,0),0);if(r.lvlUp){playSfx('levelup');burstConfetti(105);floatPop(`🚀 Niveau ${r.lvlUp} !`)}else if(p>=.7){playSfx('win');burstConfetti(p===1?95:70)}else playSfx('tap')}
  const isCepeAny=/^CEPE/.test(d.lecon||'')||/^(ANNALE_|SUJET)/.test(d.lecon||'');const note20=Math.round(p*40)/2;
  const msg=p===1?'Sans faute ! Tu es au top.':p>=.8?'Très bien, continue comme ça !':p>=.5?((S.jours||[]).filter(j=>j.fini).length>1?'C’est bien ! Chaque erreur revue te fait progresser.':'C’est un bon début !'):'On regarde ensemble ce qui coince.';
- wrap.append(h('section',{class:'card center'},h('span',{class:'eyebrow'},r.devoir?(r.devoir.t||`Devoir de classe ${curClasse()}`):isCepeAny?'Épreuve CEPE terminée':r.mode==='jour'?'Séance terminée':(r.doc&&r.doc.lecon==='REVUE')?'Révision terminée':'Entraînement terminé'),ring(p),h('h2',null,msg),
+ wrap.append(h('section',{class:'card center'},h('span',{class:'eyebrow'},r.devoir?(r.devoir.t||`Devoir de classe ${curClasse()}`):isCepeAny?(/^SUJET/.test((r.doc&&r.doc.lecon)||'')?'Sujet d’examen terminé':'Épreuve CEPE terminée'):r.mode==='jour'?'Séance terminée':(r.doc&&r.doc.lecon==='REVUE')?'Révision terminée':'Entraînement terminé'),ring(p),h('h2',null,msg),
   (isCepeAny||/^DEVOIR_/.test(d.lecon||''))?h('p',{style:'font:800 1.6rem var(--f-display);margin:0'},`Note : ${nf(note20)} / 20`,isCepeAny?h('span',{class:'pill '+(note20>=10?'good':'warn'),style:'margin-left:8px;font-size:.85rem;vertical-align:middle'},cepeMention(note20)):null):null,
   h('p',{class:'num'},(isCepeAny?'':(()=>{const r1=d.reponses.filter(x=>!x.x&&x.ok===1).length,r2=d.reponses.filter(x=>!x.x&&essai2(x)).length,rp=d.reponses.filter(x=>!x.x&&x.ok>0&&x.ok<1&&!essai2(x)).length;if(['CE1','CE2'].includes(curClasse()))return `${r1} bonne${r1>1?'s':''} réponse${r1>1?'s':''} sur ${d.total}${r2?` (et ${r2} au 2e essai)`:''} · `;return `${r1} du premier coup${r2?` · ${r2} au 2e essai`:''}${rp?` · ${rp} en partie juste${rp>1?'s':''}`:''} sur ${d.total} · `})())+`+${d.xp} ⭐ · ${Math.max(1,Math.round(d.duree/60))} min`),
   r.mode==='jour'?h('p',{class:'row',style:'justify-content:center'},h('span',{class:'chip flame'},ico('flame',true),h('span',null,`Série : ${r.after.cur} jour${r.after.cur>1?'s':''}`))):null,
@@ -15389,7 +15391,7 @@ const Q_NOTIONS={maths:[
  [/en chiffres|en lettres|chiffre des (unités|dizaines|centaines|milliers)|décompos|combien de (dizaines|centaines|milliers)/,'Écrire et décomposer les nombres'],
  [/ordre (dé)?croissant|\bordonne|\brange|\bcompar|le plus grand|le plus petit/,'Comparer et ranger les nombres'],
  [/\bsuite\b|nombre manquant|bonds? de/,'Les suites de nombres'],
- [/fraction|\d\s*\/\s*\d/,'Les fractions'],
+ [/fraction|(?<!\()\b\d+\s*\/\s*\d+\b(?!\))/,'Les fractions'],
  [/pourcentage|%/,'Les pourcentages'],
  [/périmètre/,'Le périmètre'],
  [/\baire\b|surface/,'L’aire'],
@@ -15991,6 +15993,157 @@ try{if(CT.CE2_M3==='Les fractions')CT.CE2_M3='Fractions et proportionnalité'}ca
 {const hideKid=()=>{try{const m=S.route==='maitre';const a=document.getElementById('chipStreak'),b=document.getElementById('chipLevel');if(m){if(a)a.style.display='none';if(b)b.style.display='none'}else if(b)b.style.display=''}catch(e){}};
  const _rtK=renderTop;renderTop=function(){const r=_rtK.apply(this,arguments);hideKid();return r};const _rK=render;render=function(){const r=_rK.apply(this,arguments);hideKid();return r}}
 
+/* v205 · critique 32 */
+function xpEntr(lecon,score,total,xp){try{if(!/^SUJET/.test(lecon||''))return xp;const prev=(S.entr||[]).filter(e=>e&&e.lecon===lecon&&e.total>0);if(!prev.length)return xp;const best=Math.max(...prev.map(e=>e.score/e.total));const gain=score/Math.max(1,total)-best;return gain>0?Math.round(xp*Math.min(1,gain/Math.max(.05,score/Math.max(1,total)))):0}catch(e){return xp}}
+{const _smq=sujetMathsQs;sujetMathsQs=function(A,R){const qs=_smq.apply(this,arguments);try{if(A&&A.id==='SM20'&&Array.isArray(qs)){const B={1:3,2:4,3:3,4:3,5:3,6:4};const ex=q=>{const m=String(q.p||(q.pb&&q.pb.t)||'').match(/Exercice\s+(\d)/);return m?+m[1]:0};const cnt={};qs.forEach(q=>{const e=ex(q);if(e)cnt[e]=(cnt[e]||0)+1});
+ qs.forEach(q=>{const e=ex(q);if(e&&B[e])q.pts=Math.round(B[e]/cnt[e]*1000)/1000})}}catch(e){}return qs}}
+try{const Y=new Date().getFullYear();for(const l of CE1_LESSONS.concat(CE2_LESSONS)){(l.q||[]).forEach(it=>{if(Array.isArray(it)&&/Nous sommes en 2026\. ___ sera 2027\./.test(it[0])){it[0]=`Complète : « Nous sommes en ${Y}. ___ sera ${Y+1}. »`;it[2]=`Après ${Y} vient ${Y+1} : c’est l’année prochaine.`}})}}catch(e){}
+function gameQText(ov){try{const g=ov.querySelector('.gbody')||ov;let best=null,bs=0;g.querySelectorAll('p,h3,h4,div,span').forEach(el=>{if(!el.offsetParent||el.closest('button'))return;if(el.querySelector('button,input,p,h3,h4,div'))return;const t=(el.innerText||'').trim();if(t.length<6||t.length>260)return;if(/^[⏱️🔥⭐]|^\d+\s*(pts|s)\b/.test(t))return;const cs=getComputedStyle(el);const sc=parseFloat(cs.fontSize)*(parseInt(cs.fontWeight)>=700?1.3:1)+Math.min(8,t.length/12);if(sc>bs){bs=sc;best=t}});return best}catch(e){return null}}
+{const _goR=gameOverlay;gameOverlay=function(){const ov=_goR.apply(this,arguments);try{if(S.tts){let busy=false;const b=h('button',{type:'button',class:'btn ghost small','aria-label':'Lire la question à voix haute (le chrono s’arrête)',style:'min-height:44px'},'🔊 Lire');
+  const read=async(t)=>{if(busy||!t)return;busy=true;window.__gRead=true;b.disabled=true;try{await Promise.race([say(t,0.85),new Promise(r=>setTimeout(r,20000))])}catch(e){}window.__gRead=false;b.disabled=false;busy=false};
+  b.onclick=()=>{const t=gameQText(ov);if(!t){toast('Rien à lire pour le moment.');return}read(t)};
+  const g=ov.querySelector('.gbody');if(g&&g.parentNode)g.parentNode.insertBefore(h('div',{style:'display:flex;justify-content:flex-end;margin:4px 0'},b),g);
+  if(['CE1','CE2'].includes(curClasse())&&autoListenOn()&&['blitzView','vfView','detectiveZezeOv'].includes(ov.id)&&g){let last='',tm=null;const mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!ov.isConnected){mo.disconnect();return}const t=gameQText(ov);if(t&&t!==last){last=t;read(t)}},350)});mo.observe(g,{childList:true,subtree:true,characterData:true});const _st=ov._stop;ov._stop=function(){try{mo.disconnect()}catch(e){}window.__gRead=false;return _st&&_st.apply(this,arguments)}}}}catch(e){}return ov}}
+
+/* v205 · CE1 et CE2 : générateurs de maths (les questions changent à chaque fois) */
+{const mkq=(R,p,a,w,e)=>{const ch=[a,...w].map(String);if(new Set(ch).size<ch.length)return null;return{p:esc(p),type:'qcm',a:String(a),at:String(a),ch:R.shuffle(ch),e}};
+ const GEN_CE=({
+CE1_M1:[
+ R=>{const s=(x,w)=>`${x} ${w}${x>1?'s':''}`,a=R.int(1,9),b=R.int(0,9),c=R.int(0,9),d=R.int(0,9),n=a*1000+b*100+c*10+d;
+  const w1=b!==c?a*1000+c*100+b*10+d:n+100,w2=b===0?a*100+c*10+d:(a<9?n+1000:n-1000);
+  return mkq(R,`En base 10 : ${s(a,'cube')}, ${s(b,'plaque')}, ${s(c,'barre')}, ${s(d,'unité')}. Quel nombre est-ce ?`,nf(n),[nf(w1),nf(w2)],`${nf(a*1000)} + ${b*100} + ${c*10} + ${d} = ${nf(n)}.`)},
+ R=>{const s=(x,w)=>`${x} ${w}${x>1?'s':''}`,n=R.int(1001,9999),m=Math.floor(n/1000),c=Math.floor(n/100)%10,d=Math.floor(n/10)%10,u=n%10;
+  const w1=d!==u?n-d*10-u+u*10+d:(c!==d?n-c*100-d*10+d*100+c*10:n+10);
+  return mkq(R,`Écris en chiffres : « ${nbFr(n)} ».`,nf(n),[nf(w1),nf(m<9?n+1000:n-1000)],`${s(m,'millier')} + ${s(c,'centaine')} + ${s(d,'dizaine')} + ${s(u,'unité')} = ${nf(n)}.`)},
+ R=>{const a=R.int(1,9),b=R.int(1,9),c=R.int(1,9);let d;do{d=R.int(1,9)}while(d===c);const n=a*1000+b*100+c*10+d;
+  return mkq(R,`Quelle décomposition correspond au nombre ${nf(n)} ?`,`${nf(a*1000)} + ${b*100} + ${c*10} + ${d}`,[`${a*100} + ${b*100} + ${c*10} + ${d}`,`${nf(a*1000)} + ${b*100} + ${d*10} + ${c}`],`Chaque chiffre vaut selon sa place : ${nf(n)} = ${nf(a*1000)} + ${b*100} + ${c*10} + ${d}.`)},
+ R=>{const a=R.int(1000,9999);let b;do{b=a+R.pick([1,10,100])*R.pick([-4,-3,-2,-1,1,2,3,4])}while(b<1000||b>9999);
+  const A=String(a),B=String(b),N=['milliers','centaines','dizaines','unités'];let i=0;while(A[i]===B[i])i++;const r=a>b?'>':'<';
+  return mkq(R,`Compare les deux nombres : ${nf(a)} ___ ${nf(b)}.`,`${nf(a)} ${r} ${nf(b)}`,[`${nf(a)} ${r==='>'?'<':'>'} ${nf(b)}`,`${nf(a)} = ${nf(b)}`],`On compare de gauche à droite. Aux ${N[i]} : ${A[i]} ${r} ${B[i]}, donc ${nf(a)} ${r} ${nf(b)}.`)},
+ R=>{const s=(x,w)=>`${x} ${w}${x>1?'s':''}`;let g;do{g=[R.int(1,9),R.int(0,9),R.int(0,9),R.int(0,9)]}while(new Set(g).size<4);
+  const n=+g.join(''),i=R.int(0,3),N=['milliers','centaines','dizaines','unités'],o=R.shuffle([0,1,2,3].filter(j=>j!==i));
+  return mkq(R,`Quel est le chiffre des ${N[i]} dans ${nf(n)} ?`,g[i],[g[o[0]],g[o[1]]],`${nf(n)} = ${s(g[0],'millier')}, ${s(g[1],'centaine')}, ${s(g[2],'dizaine')}, ${s(g[3],'unité')}.`)},
+ R=>{const n=R.int(1100,9999),w1=n-100*R.int(1,Math.min(9,Math.floor((n-1000)/100))),w2=R.int(901,999);
+  return mkq(R,'Quel est le plus grand nombre ?',nf(n),[nf(w1),nf(w2)],`${nf(n)} > ${nf(w1)} > ${w2} : on compare de gauche à droite.`)}],
+CE1_M2:[
+ R=>{const s=R.pick([3,4,5,10,25,50,100]),a=s<10?R.int(1,80):s===10?R.int(1,900):s===25?R.int(1,36)*25:s===50?R.int(1,30)*50:R.int(1,15)*100,dd=s<=10?1:s===100?50:10,q=R.int(1,3),L=[0,1,2,3,4].map(i=>a+i*s),ans=L[q];
+  return mkq(R,`Complète la suite de ${s} en ${s} : ${L.map((x,i)=>i===q?'[ ? ]':nf(x)).join(' · ')}.`,nf(ans),[nf(ans-dd),nf(ans+dd)],`La régularité est +${s} : ${nf(L[q-1])} + ${s} = ${nf(ans)}.`)},
+ R=>{const s=R.pick([3,4,5,10,25,50,100]),a=s<10?R.int(1,80):s===10?R.int(1,900):s===25?R.int(1,36)*25:s===50?R.int(1,30)*50:R.int(1,15)*100,dd=s<=10?1:s===100?50:10,L=[0,1,2,3,4].map(i=>a+i*s),ans=L[0];
+  return mkq(R,`Suite de ${s} en ${s} : [ ? ] · ${L.slice(1).map(nf).join(' · ')}. Quel nombre manque ?`,nf(ans),[ans-dd,ans+dd,ans+2*dd].filter(v=>v>0).slice(0,2).map(nf),`De droite à gauche, on enlève ${s} : ${nf(L[1])} − ${s} = ${nf(ans)}.`)},
+ R=>{const s=R.pick([3,4,5,10,25,50,100]),a=s<10?R.int(1,80):s===10?R.int(1,900):s===25?R.int(1,36)*25:s===50?R.int(1,30)*50:R.int(1,15)*100,dd=s<=10?1:s===100?50:10,L=[0,1,2,3,4].map(i=>a+i*s),ans=L[4];
+  return mkq(R,`Quel nombre vient ensuite ? ${L.slice(0,4).map(nf).join(' · ')} · [ ? ]`,nf(ans),[nf(ans-dd),nf(ans+dd)],`On ajoute toujours ${s} : ${nf(L[3])} + ${s} = ${nf(ans)}.`)},
+ R=>{const s=R.pick([3,4,5,10,25,50,100]),a=s<10?R.int(1,80):s===10?R.int(1,900):s===25?R.int(1,36)*25:s===50?R.int(1,30)*50:R.int(1,15)*100,L=[0,1,2,3].map(i=>a+i*s),o=R.shuffle([2,3,4,5,10,20,25,50,100].filter(x=>x!==s));
+  return mkq(R,`Quelle est la régularité de la suite ${L.map(nf).join(' · ')} ?`,`bonds de ${s}`,[`bonds de ${o[0]}`,`bonds de ${o[1]}`],`${nf(L[1])} − ${nf(L[0])} = ${s} : on avance de ${s} en ${s}.`)},
+ R=>{const s=R.pick([3,4,5,10,25,50,100]),a=s<10?R.int(1,80):s===10?R.int(1,900):s===25?R.int(1,36)*25:s===50?R.int(1,30)*50:R.int(1,15)*100,dd=s<=10?1:s===100?50:10,q=R.int(1,3),L=[4,3,2,1,0].map(i=>a+i*s),ans=L[q];
+  return mkq(R,`Complète la suite qui descend de ${s} en ${s} : ${L.map((x,i)=>i===q?'[ ? ]':nf(x)).join(' · ')}.`,nf(ans),[nf(ans-dd),nf(ans+dd)],`On enlève ${s} : ${nf(L[q-1])} − ${s} = ${nf(ans)}.`)}],
+CE1_M3:[
+ R=>{let a,b;do{a=R.int(15,600);b=R.int(15,999-a)}while(a%10+b%10<10);const ans=a+b;let nc=0,p=1,x=a,y=b;while(x||y){nc+=((x%10+y%10)%10)*p;x=Math.floor(x/10);y=Math.floor(y/10);p*=10}
+  const W=[nc,ans-10,ans+10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2),u=a%10+b%10;
+  return mkq(R,`Calcule avec retenue : ${a} + ${b} = ?`,nf(ans),W.map(nf),`Unités : ${a%10} + ${b%10} = ${u}, j’écris ${u%10} et je retiens 1. Résultat : ${nf(ans)}.`)},
+ R=>{let a,b;do{a=R.int(30,999);b=R.int(11,a-1)}while(a%10>=b%10);const ans=a-b;let dw=0,p=1,x=a,y=b;while(x||y){dw+=Math.abs(x%10-y%10)*p;x=Math.floor(x/10);y=Math.floor(y/10);p*=10}
+  const W=[dw,ans+10,ans-10,ans+1].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Calcule : ${a} − ${b} = ?`,nf(ans),W.map(nf),`On ne peut pas faire ${a%10} − ${b%10} : on casse une dizaine. ${a} − ${b} = ${ans}.`)},
+ R=>{const a=R.int(20,600),ans=R.int(10,999-a),t=a+ans,W=[t+a,ans+10,ans-10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Trouve le terme manquant : ${a} + [ ? ] = ${t}.`,nf(ans),W.map(nf),`Terme manquant = ${t} − ${a} = ${ans}.`)},
+ R=>{const b=R.int(10,500),d=R.int(10,999-b),ans=d+b,W=[Math.abs(d-b),ans+10,ans-10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Trouve le terme manquant : [ ? ] − ${b} = ${d}.`,nf(ans),W.map(nf),`Nombre de départ = ${d} + ${b} = ${ans}.`)},
+ R=>{const a=R.int(50,999),ans=R.int(10,a-10),d=a-ans,W=[a+d,ans+10,ans-10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Trouve le terme manquant : ${a} − [ ? ] = ${d}.`,nf(ans),W.map(nf),`On calcule ${a} − ${d} = ${ans}.`)}],
+CE1_M4:[
+ R=>{const a=R.int(2,5),b=R.int(2,10),ans=a*b,W=[a+b,a*(b+1),a*(b-1)].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Combien font ${a} × ${b} ?`,ans,W,`${a} × ${b} = ${Array(a).fill(b).join(' + ')} = ${ans}.`)},
+ R=>{const L=R.int(2,5),C=R.int(2,9),ans=L*C,W=[L+C,ans-L,ans+C].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Un quadrillage a ${L} lignes et ${C} colonnes. Combien de cases ?`,`${ans} cases`,W.map(v=>`${v} case${v>1?'s':''}`),`Nombre de cases = ${L} × ${C} = ${ans}.`)},
+ R=>{const k=R.int(2,5);let n;do{n=R.int(12,49)}while((n%10)*k<10||n*k>99);const t=Math.floor(n/10),u=n%10,r=Math.floor(u*k/10),ans=n*k,nc=t*k*10+(u*k)%10;
+  const W=[nc,ans-10,ans+10,ans-20].filter((v,i,A)=>v>0&&v<=99&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Calcule avec retenue : ${n} × ${k} = ?`,ans,W,`${k} × ${u} = ${u*k}, je retiens ${r} ; ${k} × ${t} = ${t*k}, plus ${r} = ${t*k+r}. Résultat : ${ans}.`)},
+ R=>{const P=R.pick([['Awa','Elle'],['Koffi','Il'],['Aya','Elle'],['Yao','Il'],['Mariam','Elle']]),d=R.int(2,5),q=R.int(2,10),n=d*q,W=[n-d,q+1,q-1].filter((v,i,A)=>v>0&&v!==q&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${P[0]} a ${n} mangues. ${P[1]} fait des tas de ${d}. Combien de tas ?`,`${q} tas`,W.map(v=>`${v} tas`),`${n} : ${d} = ${q}, car ${d} × ${q} = ${n}.`)},
+ R=>{const d=R.int(2,5),q=R.int(2,10),n=d*q,W=[n-d,q+1,q-1].filter((v,i,A)=>v>0&&v!==q&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Le maître partage ${n} cahiers entre ${d} équipes. Combien pour chaque équipe ?`,`${q} cahiers`,W.map(v=>`${v} cahier${v>1?'s':''}`),`Partage en ${d} parts égales : ${n} : ${d} = ${q}, car ${d} × ${q} = ${n}.`)},
+ R=>{const a=R.int(2,5),m=a*R.int(2,9),ans=m+a,W=[m+2*a,m+a+1,m+a-1].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Dans la table de ${a}, quel nombre vient juste après ${m} ?`,ans,W,`Dans la table de ${a}, on ajoute ${a} : ${m} + ${a} = ${ans}.`)}],
+CE1_M5:[
+ R=>{const T=R.int(30,99),p=R.int(10,T-10),ans=T-p,W=[T+p,p,ans+10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Un panier a ${T} fruits : ${p} bananes et des oranges. Combien d’oranges ?`,`${ans} oranges`,W.map(v=>`${nf(v)} oranges`),`Partie inconnue = total − partie connue : ${T} − ${p} = ${ans} oranges.`)},
+ R=>{const P=R.pick([['Awa','Elle','elle'],['Koffi','Il','il'],['Aya','Elle','elle'],['Yao','Il','il'],['Mariam','Elle','elle']]),A=R.int(30,99),B=R.int(5,A-5),ans=A-B,W=[A+B,ans+10,ans-10,B].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${P[0]} avait ${A} billes. Il lui en reste ${B}. Combien en a-t-${P[2]} perdu ?`,`${ans} billes`,W.map(v=>`${nf(v)} billes`),`Quantité perdue = départ − reste : ${A} − ${B} = ${ans} billes.`)},
+ R=>{const P=R.pick([['Awa','Elle'],['Koffi','Il'],['Aya','Elle'],['Yao','Il'],['Mariam','Elle']]),G=R.int(20,99),H=R.int(5,G-2),ans=G-H,W=[G+H,ans+1,ans-1,ans+10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${P[0]} veut ${G} images. ${P[1]} en a déjà ${H}. Combien lui en manque-t-il ?`,`${ans} image${ans>1?'s':''}`,W.map(v=>`${nf(v)} image${v>1?'s':''}`),`${H} + ? = ${G}, donc ${G} − ${H} = ${ans}.`)},
+ R=>{const V=R.int(15,99),S=R.int(10,99),ans=V+S,W=[Math.abs(V-S),ans-10,ans+10].filter((v,i,A)=>v>0&&v!==ans&&A.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Piège ! Un marchand vend ${V} sacs ; il lui en reste ${S}. Combien en avait-il ?`,`${ans} sacs`,W.map(v=>`${nf(v)} sac${v>1?'s':''}`),`Départ = vendu + reste = ${V} + ${S} = ${ans} sacs.`)},
+ R=>{const A=R.int(100,500),B=R.int(100,450),ans=A+B,W=[Math.abs(A-B),ans-10,ans+10,ans-100].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Un camion porte ${A} sacs blancs et ${B} sacs verts. Combien de sacs en tout ?`,`${ans} sacs`,W.map(v=>`${nf(v)} sac${v>1?'s':''}`),`Total = partie 1 + partie 2 : ${A} + ${B} = ${ans} sacs.`)},
+ R=>{const P=R.pick([['Awa','Elle'],['Koffi','Il'],['Aya','Elle'],['Yao','Il'],['Mariam','Elle']]),A=R.int(20,99),B=R.int(5,A-5),ans=A-B,W=[A+B,ans+10,ans-10,ans+1].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${P[0]} a ${A} bonbons. ${P[1]} en donne ${B}. Combien lui en reste-t-il ?`,`${ans} bonbons`,W.map(v=>`${nf(v)} bonbon${v>1?'s':''}`),`Reste = départ − retiré : ${A} − ${B} = ${ans} bonbons.`)}],
+CE1_M6:[
+ R=>{const N=R.shuffle(['Awa','Koffi','Aya','Yao','Mariam']),D=R.int(2,20),A=R.int(D+2,90),ans=A+D,W=[A-D,A,ans+10].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Piège ! ${N[0]} a ${A} billes, c’est ${D} de moins que ${N[1]}. Combien en a ${N[1]} ?`,`${ans} billes`,W.map(v=>`${v} billes`),`${N[1]} en a ${D} de plus : ${A} + ${D} = ${ans} billes.`)},
+ R=>{const N=R.shuffle(['Awa','Koffi','Aya','Yao','Mariam']),D=R.int(2,20),A=R.int(D+2,90),ans=A-D,W=[A+D,A,ans-10].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Piège ! ${N[0]} a ${A} mangues, c’est ${D} de plus que ${N[1]}. Combien en a ${N[1]} ?`,`${ans} mangue${ans>1?'s':''}`,W.map(v=>`${v} mangue${v>1?'s':''}`),`${N[1]} en a ${D} de moins : ${A} − ${D} = ${ans}.`)},
+ R=>{const N=R.shuffle(['Awa','Koffi','Aya','Yao','Mariam']),D=R.int(2,20),A=R.int(D+2,90),up=R.f()<.5,ans=up?A+D:A-D,W=[up?A-D:A+D,A,ans+10].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${N[0]} a ${A} bonbons. ${N[1]} en a ${D} de ${up?'plus':'moins'}. Combien en a ${N[1]} ?`,`${ans} bonbon${ans>1?'s':''}`,W.map(v=>`${v} bonbon${v>1?'s':''}`),`${D} de ${up?'plus':'moins'} : ${A} ${up?'+':'−'} ${D} = ${ans} bonbons.`)},
+ R=>{const big=R.f()<.4,N=big?10:R.int(2,5),K=big?R.pick([20,30,40,50,100,200,300,400,500]):R.int(2,10),ans=N*K,W=[N+K,ans-K,ans+K].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Une boutique a ${N} cartons de ${K} bonbons. Combien de bonbons en tout ?`,`${nf(ans)} bonbons`,W.map(v=>`${nf(v)} bonbon${v>1?'s':''}`),`Multiplication : ${N} × ${K} = ${nf(ans)} bonbons.`)},
+ R=>{const d=R.int(2,5),q=R.int(2,10),n=d*q,W=[n-d,n+d,q+1].filter((v,i,X)=>v>0&&v!==q&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Un planteur a ${n} manguiers en ${d} rangées égales. Combien par rangée ?`,`${q} manguiers`,W.map(v=>`${v} manguiers`),`Taille d’un groupe : ${n} : ${d} = ${q}, car ${d} × ${q} = ${n}.`)},
+ R=>{const K=R.pick([2,3,4,5,10,20]),q=R.int(2,K>=10?5:10),n=K*q,W=[n-K,n+K,q+1].filter((v,i,X)=>v>0&&v!==q&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Chaque pêcheur donne ${K} poissons à Maman. Elle en reçoit ${n}. Combien de pêcheurs ?`,`${q} pêcheurs`,W.map(v=>`${v} pêcheurs`),`Nombre de groupes : ${n} : ${K} = ${q}, car ${K} × ${q} = ${n}.`)}],
+CE1_M7:[
+ R=>{const so=R.pick(['cube','pavé droit']),k=R.int(0,2),T=[['faces',6],['sommets',8],['arêtes',12]];
+  return mkq(R,`Combien de ${T[k][0]} a un ${so} ?`,`${T[k][1]} ${T[k][0]}`,T.filter((x,i)=>i!==k).map(x=>`${x[1]} ${T[k][0]}`),`Le ${so} a 6 faces, 8 sommets et 12 arêtes.`)},
+ R=>{const C='ABCDEFGH',ci=R.int(0,7),L=C[ci],r=R.int(1,8),L2=C[ci<7?ci+1:ci-1];
+  return mkq(R,`Un point est sur la colonne ${L} et la ligne ${r}. Comment le noter ?`,`(${L} ; ${r})`,[`(${r} ; ${L})`,`(${L2} ; ${r})`],`D’abord la lettre de la colonne, puis le numéro de la ligne : (${L} ; ${r}).`)},
+ R=>{const C='ABCDEFGH',ci=R.int(0,7),L=C[ci],r=R.int(1,8),W=[ci+1,r+1,r-1,r+2,r-2].filter((v,i,X)=>v>0&&v<=8&&v!==r&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Sur quelle ligne se trouve le nœud (${L} ; ${r}) ?`,`la ligne ${r}`,W.map(v=>`la ligne ${v}`),`On écrit (colonne ; ligne) : ${L} est la colonne, ${r} est la ligne.`)},
+ R=>{const Q=[
+   ['Deux droites qui se coupent en formant un angle droit sont :','perpendiculaires',['parallèles','des segments'],'Elles se coupent en formant un angle droit, vérifié à l’équerre.'],
+   ['Deux droites qui ne se coupent jamais sont :','parallèles',['perpendiculaires','des segments'],'Elles gardent toujours le même écart : elles sont parallèles.'],
+   ['Une ligne droite limitée par deux points A et B s’appelle :','le segment [AB]',['la droite (AB)','un angle droit'],'Le segment [AB] a deux bouts, A et B ; la droite n’a pas de bout.'],
+   ['Quel instrument sert à tracer un angle droit ?','l’équerre',['le compas','la gomme'],'L’équerre sert à tracer et à vérifier les angles droits.'],
+   ['Avec quoi trace-t-on un carré sur une feuille blanche ?','la règle et l’équerre',['le compas seul','la règle seule'],'La règle trace et mesure les côtés ; l’équerre trace les angles droits.']],x=R.pick(Q);
+  return mkq(R,x[0],x[1],x[2],x[3])},
+ R=>{const so=R.pick(['cube','pavé droit']),ex=so==='cube'?'Le cube a 8 sommets (8 boules) et 12 arêtes égales (12 bâtonnets).':'Le pavé droit a 8 sommets et 12 arêtes : 3 groupes de 4 bâtonnets.';
+  if(so==='pavé droit'&&R.f()<.4)return mkq(R,'Comment sont rangés les 12 bâtonnets d’un pavé droit ?','3 groupes de 4',['tous de même longueur','4 groupes de 3'],ex);
+  const b=R.f()<.5;return mkq(R,`Pour le squelette d’un ${so}, combien faut-il de ${b?'boules':'bâtonnets'} ?`,b?'8 boules':'12 bâtonnets',b?['6 boules','12 boules']:['8 bâtonnets','6 bâtonnets'],ex)},
+ R=>{const Q=[
+   ['Combien d’angles droits a un rectangle ?','4 angles droits',['2 angles droits','aucun angle droit'],'Le rectangle a 4 angles droits, comme le carré.'],
+   ['Combien d’angles droits a un carré ?','4 angles droits',['2 angles droits','3 angles droits'],'Le carré a 4 angles droits et 4 côtés égaux.'],
+   ['Un carré a ses quatre côtés :','de même longueur',['de longueurs différentes','courbes'],'Le carré a 4 côtés de même longueur et 4 angles droits.'],
+   ['Dans un rectangle, les côtés opposés sont :','de même longueur',['tous différents','courbes'],'Le rectangle a 2 longueurs égales et 2 largeurs égales.'],
+   ['Combien de côtés a un rectangle ?','4 côtés',['3 côtés','6 côtés'],'Le rectangle a 4 côtés : 2 longueurs et 2 largeurs.']],x=R.pick(Q);
+  return mkq(R,x[0],x[1],x[2],x[3])}],
+CE1_M8:[
+ R=>{const T=R.pick([['m','dm',10],['m','cm',100],['dm','cm',10]]),a=R.int(2,9),f=T[2],W=f===10?[a*100,a]:[a*10,a*1000];
+  return mkq(R,`Convertis : ${a} ${T[0]} = ___ ${T[1]}.`,`${nf(a*f)} ${T[1]}`,W.map(v=>`${nf(v)} ${T[1]}`),`1 ${T[0]} = ${f} ${T[1]}, donc ${a} ${T[0]} = ${a} × ${f} = ${nf(a*f)} ${T[1]}.`)},
+ R=>{const m=R.int(1,9),cm=R.int(5,95),ans=m*100+cm;
+  return mkq(R,`Convertis : ${m} m ${cm} cm = ___ cm.`,`${nf(ans)} cm`,[`${nf(m*10+cm)} cm`,`${nf(m*1000+cm)} cm`],`${m} m = ${m*100} cm ; ${m*100} + ${cm} = ${nf(ans)} cm.`)},
+ R=>{const h=R.int(1,11),H=v=>`${v} heure${v>1?'s':''}`;
+  return mkq(R,`Petite aiguille sur ${h}, grande aiguille sur 12. Quelle heure le soir ?`,H(h+12),[H(h),H(h+10)],`Le soir, on ajoute 12 : ${h} + 12 = ${h+12} heures.`)},
+ R=>{if(R.f()<.5){const n=R.int(2,4);return mkq(R,`Combien de jours y a-t-il dans ${n} semaines ?`,`${n*7} jours`,[`${n*10} jours`,`${(n+1)*7} jours`],`1 semaine = 7 jours : ${n} × 7 = ${n*7} jours.`)}
+  const P=R.pick([['Awa','elle'],['Koffi','il'],['Aya','elle'],['Yao','il'],['Mariam','elle']]),h=R.int(7,14),d=R.int(2,4),ans=h+d;
+  return mkq(R,`${P[0]} part à ${h} heures et revient ${d} heures plus tard. À quelle heure ?`,`${ans} heures`,[`${h-d} heures`,`${ans+1} heures`],`${h} + ${d} = ${ans} : ${P[1]} revient à ${ans} heures.`)},
+ R=>{const P=R.pick([5,10,25,50,100,200]),q=R.int(2,5),T=P*q,W=[q+1,q-1,q*2].filter((v,i,X)=>v>0&&v!==q&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Combien de pièces de ${P} F faut-il pour faire ${nf(T)} F ?`,`${q} pièces`,W.map(v=>`${v} pièce${v>1?'s':''}`),`${q} × ${P} F = ${nf(T)} F.`)},
+ R=>{const B=R.pick([500,1000,2000]),k=R.int(2,4),p=R.pick([25,50,100,200]),ans=B+k*p;
+  return mkq(R,`Un billet de ${nf(B)} F et ${k} pièces de ${p} F : quelle somme ?`,`${nf(ans)} F`,[`${nf(B+p)} F`,`${nf(B+(k+1)*p)} F`],`${nf(B)} F + ${k} × ${p} F = ${nf(ans)} F.`)}],
+CE2_M3:[
+ R=>{const b=R.int(2,10),a=R.int(1,b-1);
+  return mkq(R,`Une bande a ${b} parts égales ; on en colorie ${a}. Quelle fraction est coloriée ?`,`${a}/${b}`,[`${b}/${a}`,`${a}/${b-a}`],`${a} part${a>1?'s':''} prise${a>1?'s':''} sur ${b} parts égales s’écrit ${a}/${b}.`)},
+ R=>{const a=R.int(1,8),b=R.int(a+1,10),top=R.f()<.5;
+  return mkq(R,`Dans la fraction ${a}/${b}, comment s’appelle le nombre ${top?a:b} ?`,top?'le numérateur':'le dénominateur',[top?'le dénominateur':'le numérateur','le quotient'],`En haut, ${a} est le numérateur ; en bas, ${b} est le dénominateur.`)},
+ R=>{const a=R.int(1,8),b=R.int(a+1,10);
+  return mkq(R,`Quelle fraction a ${a} pour numérateur et ${b} pour dénominateur ?`,`${a}/${b}`,[`${b}/${a}`,`${a}/${b+1}`],`Le numérateur se place en haut, le dénominateur en bas : ${a}/${b}.`)},
+ R=>{const k=R.int(2,9),x=R.shuffle([2,3,4,5,6,7,8,9,10]).slice(0,3),ans=x[2]*k,W=[x[1]*k+(x[2]-x[1]),x[2]*(k+1),ans+k].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`${x[0]} colliers ont ${x[0]*k} perles, ${x[1]} colliers ont ${x[1]*k} perles. Combien pour ${x[2]} colliers ?`,`${ans} perles`,W.map(v=>`${v} perles`),`L’opérateur est × ${k} (${x[0]} × ${k} = ${x[0]*k}), donc ${x[2]} × ${k} = ${ans}.`)},
+ R=>{const P=R.pick([100,150,200,250,500,1000]),n=R.int(2,9),ans=n*P,W=[(n+1)*P,(n-1)*P,n+P].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Un paquet de beignets coûte ${nf(P)} F. Combien coûtent ${n} paquets ?`,`${nf(ans)} F`,W.map(v=>`${nf(v)} F`),`${n} paquets coûtent ${n} × ${nf(P)} F = ${nf(ans)} F.`)},
+ R=>{const k=R.int(2,9),x=R.int(2,10),ans=x*k,W=[x+k,(x+1)*k,ans+1].filter((v,i,X)=>v>0&&v!==ans&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Tableau de proportionnalité « × ${k} » : quel nombre correspond à ${x} ?`,ans,W,`On multiplie par ${k} : ${x} × ${k} = ${ans}.`)},
+ R=>{const k=R.int(2,9),x=R.int(2,10),y=x*k,W=[y-k,y+k,x+1].filter((v,i,X)=>v>0&&v!==x&&X.indexOf(v)===i).slice(0,2);
+  return mkq(R,`Tableau de proportionnalité « × ${k} » : quel nombre donne ${y} ?`,x,W,`On divise par ${k} : ${y} : ${k} = ${x}, car ${x} × ${k} = ${y}.`)}]
+});
+ Object.keys(GEN_CE).forEach(id=>{const old=G[id];if(typeof old!=='function')return;G[id]=R=>{if(R.f()<.3)return old(R);for(let t=0;t<8;t++){let q=null;try{q=R.pick(GEN_CE[id])(R)}catch(e){}if(q)return q}return old(R)}})}
 boot();window.__capBooted=1;
 })();
 </script>

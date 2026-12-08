@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v204';
+const CACHE_NAME = 'cap6-offline-v205';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -7,7 +7,6 @@ const STATIC_CACHE = 'cap6-static-v3';
 const FONTS_CACHE = 'cap6-fonts-v1';
 
 const CORE_ASSETS = [
-  "./cap-sixieme.html",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -16,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=204"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=205"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -286,7 +285,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS.map((u) => new Request(u, { cache: 'reload' })));
-    await cacheBatch(cache, OPTIONAL_HTML, true);
+    await cacheBatch(cache, OPTIONAL_HTML.filter((u) => !u.includes('app.js')), true);
+    /* v205 · app.js?v=N vient d’être chargé par la page : on reprend la copie du cache HTTP au lieu de le retélécharger */
+    await cacheBatch(cache, OPTIONAL_HTML.filter((u) => u.includes('app.js')), false);
     /* v163 : seules les polices ; les images (environ 8 Mo) attendent l'accord de la famille (message CACHE_IMAGES) */
     await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/')));
     await self.skipWaiting();
@@ -409,6 +410,6 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) { if ('focus' in c) return c.focus(); }
-    if (self.clients.openWindow) return self.clients.openWindow('./cap-sixieme.html');
+    if (self.clients.openWindow) return self.clients.openWindow('./');
   })());
 });
