@@ -5102,8 +5102,8 @@ function openDefiChrono3(){markArcadePlay();playSfx('tap');
  const clkEl=h('span',{class:'pill warn num'},`⏱️ ${fmt(T0)}`);
  const scEl=h('span',{class:'pill good num'},'✅ 0');
  const cmbEl=h('span',{class:'combo-pill'},'🔥 ×0');
- const barFill=h('i',{style:'width:100%'});
- const barEl=h('div',{class:'bar',style:'margin:6px 0 10px'},barFill);
+ const barFill=h('i',{style:'display:block;height:100%;width:100%;background:var(--green,#0D7A4D);border-radius:999px;transition:width .9s linear,background-color .3s'});
+ const barEl=h('div',{style:'height:10px;border-radius:999px;background:var(--surface-2,#E2E8F0);overflow:hidden;margin:6px 0 10px'},barFill);
  const stage=h('div',{class:'zg-stage'});
  const scene=h('div',{class:'zg-scene',style:"height:122px;background-image:url('./worlds/savane.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
   h('div',{style:'display:flex;align-items:center;gap:10px'},
@@ -5151,7 +5151,7 @@ function openDefiChrono3(){markArcadePlay();playSfx('tap');
   timeLeft--;
   clkEl.textContent=`⏱️ ${fmt(Math.max(0,timeLeft))}`;
   barFill.style.width=`${Math.max(0,Math.min(100,timeLeft/T0*100))}%`;
-  barEl.className='bar'+(timeLeft<=15?' bad':timeLeft<=45?' orange':'');
+  barFill.style.background=timeLeft<=15?'var(--bad,#C9413C)':timeLeft<=45?'var(--orange,#E8800F)':'var(--green,#0D7A4D)';
   if(timeLeft<=0)finish();
  },1000);
  showQ();
@@ -13573,7 +13573,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    if(Q.examMode){inp.disabled=true;finishQ(isRight(q,v)?1:0,v);return}if(isRight(q,v)){inp.disabled=true;finishQ(Q.tries?0.5:1,v)}else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')){wrongFirst(v);inp.select()}else{inp.disabled=true;finishQ(0,v)}};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go1()}});
   card.append(h('div',{class:'answer'},inp,q.u?h('span',{class:'unit'},q.u):null,h('button',{class:'btn',onclick:go1,disabled:Q.locked||null},'Valider')));setTimeout(()=>inp.focus(),60)}
- card.append(fb);if(q.m==='maths'&&!Q.locked)card.append(scratchPadBox());wrap.append(card);if(Q.res.length>Q.i){Q.locked=true;card.querySelectorAll('button.choice,input').forEach(x=>x.disabled=true);showFb(Q.res[Q.i].ok);lockValider(card,1)}return wrap}
+ card.append(fb);wrap.append(card);if(Q.res.length>Q.i){Q.locked=true;card.querySelectorAll('button.choice,input').forEach(x=>x.disabled=true);showFb(Q.res[Q.i].ok);lockValider(card,1)}return wrap}
 const R_OK=()=>['Bravo !','Excellent !','Super, c’est juste !','Bien joué !','Parfait !'][Math.floor(Math.random()*5)];
 /* v143 · critique F21 : le « ? » ne reste plus seul en début de ligne */
 function nbspFr(x){const f=t=>t.replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u202F').replace(/ ([?!:;»])(?=\s|<|$|[.,])/g,'\u202F$1').replace(/« /g,'«\u202F');return String(x).split(/(<[^>]*>)/).map((g,i)=>i%2?g:f(g)).join("")}
