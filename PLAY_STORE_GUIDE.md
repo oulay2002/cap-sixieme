@@ -1,32 +1,58 @@
 # 📱 Publier Cap Sixième sur le Google Play Store (APK / AAB TWA)
 
-Cap Sixième est déjà configurée comme **PWA 100 % hors-ligne** conforme aux exigences Google Play (Trusted Web Activity / TWA).
+Cap Sixième (`v219`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
 
-## Option la plus simple (sans ligne de commande) : PWABuilder
-1. Ouvre **https://www.pwabuilder.com/** et colle l’URL :
+---
+
+## Étape 1 — Générer le fichier `.aab` (2 options)
+
+### Option A (recommandée, 2 minutes, sans SDK Android) : PWABuilder
+1. Ouvre **https://www.pwabuilder.com/** et colle l’URL :  
    `https://oulay2002.github.io/cap-sixieme/`
 2. Clique sur **Package for Stores → Android (Google Play)** :
-   - Package ID : `ci.capsixieme.app`
-   - Nom : `Cap Sixième`
-3. Télécharge le zip contenant le fichier **`.aab`** (pour Google Play Console) et le fichier **`assetlinks.json`**.
+   - **Package ID** : `ci.capsixieme.app`
+   - **Nom** : `Cap Sixième`
+   - **Version** : `2.1.9` (versionCode `219`)
+3. Télécharge le `.zip` : il contient **`app-release-bundle.aab`** (à téléverser sur Google Play Console), ta clé de signature **`signing.keystore`** (à garder précieusement !) et **`assetlinks.json`**.
 
-## Option développeur : Bubblewrap CLI
+### Option B (développeur local) : Bubblewrap CLI
+OpenJDK est déjà installé sur ce PC. Lance :
 ```powershell
-npm install -g @bubblewrap/cli
-bubblewrap build
+npx @bubblewrap/cli build
 ```
-Cela utilise directement le fichier [`twa-manifest.json`](./twa-manifest.json) déjà présent dans ce projet et produit `app-release-bundle.aab` + `app-release-signed.apk`.
+Cela lit directement [`twa-manifest.json`](./twa-manifest.json) et produit `app-release-bundle.aab` + `app-release-signed.apk`.
 
-## Supprimer la barre d’adresse Chrome (Digital Asset Links)
+---
 
-⚠️ Android cherche ce fichier **à la racine du domaine** :
+## Étape 2 — Fiche Google Play Console (textes prêts à copier)
+
+- **Titre de l’application** : `Cap Sixième — CE1 à CM2 & CEPE`
+- **Description courte (≤ 80 car.)** :  
+  `Révision primaire CE1–CM2 & CEPE (Côte d’Ivoire), 100 % hors-ligne avec Zézé !`
+- **Description complète** :  
+  > Cap Sixième accompagne les élèves du primaire (CE1, CE2, CM1, CM2 et préparation au CEPE / entrée en 6e) selon le programme officiel de Côte d’Ivoire — **100 % hors-ligne et sans publicité**.
+  >
+  > • **Toutes les matières** : Mathématiques, Français, Dictées audio, Lecture, Sciences, Histoire-Géographie et EDHC (139 leçons officielles).  
+  > • **Préparation CEPE complète** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés et fiches de révision.  
+  > • **Voix ivoirienne naturelle** : 115 audios HD hors-ligne (Zézé, dictées, récitations et lectures CE/CM2) + ardoise de brouillon tactile en Maths.  
+  > • **Jeux éducatifs** : Défi Chrono 3 min, Zézé Dash, Détective Zézé, Marché d’Adjamé (FCFA), Lecture Karaoké…  
+  > • **Espace Parent protégé par PIN** : suivi 14 jours, bilan imprimable PDF, mode confort de lecture (dyslexie) et mode Jour/Nuit.
+- **URL de la politique de confidentialité (obligatoire)** :  
+  `https://oulay2002.github.io/cap-sixieme/privacy.html`
+- **Formulaire « Sécurité des données »** :  
+  *L’application collecte-t-elle ou partage-t-elle des données utilisateur ?* → **Non** (tout est stocké localement sur l’appareil).
+- **Public cible** : Enfants & Familles (6–12 ans) — conforme au programme *Conçu pour les familles* (0 pub, 0 achat intégré, 0 collecte).
+
+---
+
+## Étape 3 — Supprimer la barre d’adresse Chrome (Digital Asset Links)
+
+⚠️ Android lit ce fichier **à la racine du domaine** :  
 `https://oulay2002.github.io/.well-known/assetlinks.json`
-et **pas** dans `https://oulay2002.github.io/cap-sixieme/.well-known/…`. Le fichier présent dans `dist/.well-known/` n’est donc jamais lu par Android.
 
-1. Dans **Google Play Console → Configuration → Intégrité de l’application → Signature d’application**, copie l’empreinte **SHA-256** (forme `AB:CD:…`). Si tu testes aussi un APK signé avec ta propre clé (`android.keystore`), ajoute aussi son empreinte (`keytool -list -v -keystore android.keystore -alias capsixieme`).
-2. Crée sur GitHub un dépôt nommé exactement **`oulay2002.github.io`** (c’est le site « racine » de ton compte), avec GitHub Pages activé sur sa branche principale.
-3. Dans ce dépôt, ajoute :
-   - un fichier vide **`.nojekyll`** (sinon le dossier `.well-known` n’est pas publié) ;
-   - le fichier **`.well-known/assetlinks.json`**, copié depuis ce projet, en remplaçant `REMPLACER_PAR_EMPREINTE_SHA256_GOOGLE_PLAY_SIGNING` par l’empreinte (plusieurs empreintes possibles, séparées par des virgules dans la liste).
-4. Vérifie : `https://oulay2002.github.io/.well-known/assetlinks.json` doit s’afficher, puis teste avec l’outil de Google : https://developers.google.com/digital-asset-links/tools/generator
-5. L’application installée depuis le Play Store s’ouvrira alors en plein écran, sans barre d’adresse. Les mises à jour de Cap Sixième sur GitHub Pages arrivent automatiquement, sans republier d’APK.
+1. Dans **Google Play Console → Configuration → Intégrité de l’application → Signature d’application**, copie l’empreinte **SHA-256**.
+2. Crée sur GitHub un dépôt nommé exactement **`oulay2002.github.io`** (GitHub Pages activé sur `main`).
+3. Ajoute à la racine de ce dépôt :
+   - un fichier vide **`.nojekyll`** ;
+   - **`.well-known/assetlinks.json`** (copié depuis ce projet en remplaçant `REMPLACER_PAR_EMPREINTE_SHA256_GOOGLE_PLAY_SIGNING` par ton empreinte SHA-256).
+4. Vérifie `https://oulay2002.github.io/.well-known/assetlinks.json` : l’app s’ouvrira en **plein écran natif** sans barre d’adresse, et toutes tes futures mises à jour GitHub Pages arriveront automatiquement sans republier d’APK !
