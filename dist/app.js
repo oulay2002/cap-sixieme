@@ -5089,7 +5089,75 @@ function openMotMystereZeze(){
  draw();
 }
 
-function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{blitzBest=+(localStorage.getItem(kidKey('cap6:blitzBest'))||0);conjBest=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0);vfBest=+(localStorage.getItem(kidKey('cap6:vfBest'))||0);dashBest=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0);detBest=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0);const bm=LS.get(kidKey('cap6:zezeBosses'));bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);dailyDone=!!localStorage.getItem(kidKey('cap6:zezeDailyDone:'+today()+':'+curClasse()))}catch(e){}
+function openDefiChrono3(){markArcadePlay();playSfx('tap');
+ const cl=curClasse(),T0=180,recKey=kidKey('cap6:chrono3Best:'+cl);
+ const prevBest=+(localStorage.getItem(recKey)||0);
+ const ov=gameOverlay('chrono3View',`⚡ Défi Chrono 3 min — ${cl}`,`Enchaîne un maximum de bonnes réponses de ${cl} en 3 minutes ! Chaque série de 5 bonnes réponses d’affilée offre +5 s bonus.`);
+ const body=ov.querySelector('.gbody');
+ const pool=arcadePool('ALL');const used=new Set();
+ let right=0,tot=0,combo=0,bestCombo=0,timeLeft=T0,tick=null,done=false;
+ const bySubj={};
+ ov._stop=()=>{if(tick){clearInterval(tick);tick=null}};
+ const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+ const clkEl=h('span',{class:'pill warn num'},`⏱️ ${fmt(T0)}`);
+ const scEl=h('span',{class:'pill good num'},'✅ 0');
+ const cmbEl=h('span',{class:'combo-pill'},'🔥 ×0');
+ const barFill=h('i',{style:'width:100%'});
+ const barEl=h('div',{class:'bar',style:'margin:6px 0 10px'},barFill);
+ const stage=h('div',{class:'zg-stage'});
+ const scene=h('div',{class:'zg-scene',style:"height:122px;background-image:url('./worlds/savane.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
+  h('div',{style:'display:flex;align-items:center;gap:10px'},
+   zgZeze(50,'happy'),
+   h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
+    h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},`⚡ DÉFI CHRONO 3 MIN · ${cl}`),
+    h('div',{style:'font-size:.96rem;font-weight:900'},prevBest?`Record à battre : ${prevBest} bonnes réponses`:'Toutes matières · +5 s tous les 5 combos !'))),
+  h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.45)'},'3 MIN'));
+ const finish=()=>{
+  if(done)return;done=true;ov._stop();
+  const isRec=right>prevBest;
+  if(isRec){try{localStorage.setItem(recKey,String(right))}catch(e){}}
+  const pct=tot?right/tot:0;
+  try{gameSave('CHRONO3',[{l:'CHRONO3',m:'maths',ok:pct,q:`Défi Chrono 3 min (${cl})`,r:`${right}/${tot}`,c:`Record ${Math.max(right,prevBest)}`}],T0-timeLeft,Math.max(5,right*2))}catch(e){}
+  if(isRec&&right>=5){playSfx('win');burstConfetti(95);zezeSpeak('Nouveau record !','coach_streak')}
+  else if(right>=5){playSfx('ok',2);zezeSpeak('Bravo !','coach_ok')}
+  else playSfx('tap');
+  const subRows=Object.entries(bySubj).map(([m,v])=>h('div',{class:'li row',style:'justify-content:space-between'},h('span',{class:'subj m-'+m},h('i'),SUBJ[m]||m),h('span',{class:'pill '+(v.ok/v.n>=.7?'good':'warn')+' num'},`${v.ok}/${v.n}`)));
+  stage.replaceChildren(
+   h('div',{class:'center',style:'display:flex;flex-direction:column;align-items:center;gap:10px'},
+    ring(pct),
+    h('h3',{style:'margin:0'},isRec&&right>0?`🏆 Nouveau record : ${right} bonnes réponses !`:`⚡ ${right} bonne${right>1?'s':''} réponse${right>1?'s':''} en 3 min !`),
+    h('p',{class:'small muted'},`Précision : ${Math.round(pct*100)} % (${right}/${tot}) · Meilleure série : 🔥 ${bestCombo} · +${Math.max(5,right*2)} ⭐`),
+    subRows.length?h('div',{class:'list',style:'width:100%;max-width:420px;margin-top:4px'},...subRows):null,
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px'},
+     h('button',{type:'button',class:'go',onclick:()=>{ov.remove();openDefiChrono3()}},'🔁 Rejouer 3 min'),
+     h('button',{type:'button',class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));
+ };
+ const LETS='ABCDE';
+ const showQ=()=>{if(done)return;const q=pool.next(used)||(used.clear(),pool.next(used));if(!q)return finish();
+  const ch=h('div',{class:'choices'},q.ch.map((c,ci)=>{const b=h('button',{type:'button',class:'choice','data-let':LETS[ci]||String(ci+1)},c);
+   b.onclick=()=>{if(done)return;tot++;const sm=q.m||'maths';bySubj[sm]=bySubj[sm]||{n:0,ok:0};bySubj[sm].n++;
+    if(c===q.a){right++;combo++;bySubj[sm].ok++;if(combo>bestCombo)bestCombo=combo;playSfx('ok',combo);
+     if(combo>0&&combo%5===0){timeLeft=Math.min(T0+30,timeLeft+5);playSfx('combo');floatPop(`⚡ +5 s bonus ! (Série ×${combo})`)}
+    }else{combo=0;playSfx('ko')}
+    scEl.textContent=`✅ ${right}`;cmbEl.textContent=`🔥 ×${combo}`;clkEl.textContent=`⏱️ ${fmt(timeLeft)}`;showQ()};
+   return b}));
+  stage.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
+    h('span',{class:'subj m-'+q.m},h('i'),SUBJ[q.m]||q.m),
+    h('button',{type:'button',class:'btn ghost small',style:'min-height:36px;padding:3px 10px',onclick:()=>{combo=0;cmbEl.textContent='🔥 ×0';showQ()}},'Passer →')),
+   h('p',{class:'qtext',style:'margin:8px 0 10px',html:nbspFr(q.p)}),ch)};
+ body.replaceChildren(scene,h('div',{class:'zg-hud'},clkEl,scEl,cmbEl),barEl,stage);
+ tick=setInterval(()=>{
+  timeLeft--;
+  clkEl.textContent=`⏱️ ${fmt(Math.max(0,timeLeft))}`;
+  barFill.style.width=`${Math.max(0,Math.min(100,timeLeft/T0*100))}%`;
+  barEl.className='bar'+(timeLeft<=15?' bad':timeLeft<=45?' orange':'');
+  if(timeLeft<=0)finish();
+ },1000);
+ showQ();
+}
+
+function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest=0,dashBest=0,detBest=0,chrono3Best=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{blitzBest=+(localStorage.getItem(kidKey('cap6:blitzBest'))||0);conjBest=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0);vfBest=+(localStorage.getItem(kidKey('cap6:vfBest'))||0);dashBest=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0);detBest=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0);chrono3Best=+(localStorage.getItem(kidKey('cap6:chrono3Best:'+curClasse()))||0);const bm=LS.get(kidKey('cap6:zezeBosses'));bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);dailyDone=!!localStorage.getItem(kidKey('cap6:zezeDailyDone:'+today()+':'+curClasse()))}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
@@ -5108,6 +5176,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':'En plus de ta séance, pour t’amuser.')),
   h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
  const featured=[
+  coverCard('./worlds/savane.jpg','⚡ Défi Chrono 3 min',chrono3Best?`Ton record ${curClasse()} : ${chrono3Best} bonnes réponses`:`Un max de questions de ${curClasse()} en 3 min (+5 s tous les 5 combos) !`,openDefiChrono3,'Nouveau'),
   coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Ton record : ${dashBest} points`:'Réponds juste et Zézé court dans la savane !',openZezeDash,'Course'),
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Trouve l’erreur cachée dans chaque dossier.',openDetectiveZeze,'Enquête'),
   coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
@@ -5129,7 +5198,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Zézé Dash|Détective|grands défis|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
+ const CAT_OF=[['action',/Défi Chrono|Zézé Dash|Détective|grands défis|Vrai ou Faux|Course contre la montre/],['calcul',/Marché|Défi Tables|Course de calcul/],['mots',/Mot Mystère|Jeux de mots|Conjugaison|Dictée|paires/],['ci',/Productions|Jeu des dates|Jeu des villes/],['deux',/Duel à deux|Jeu de l’oie/]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
