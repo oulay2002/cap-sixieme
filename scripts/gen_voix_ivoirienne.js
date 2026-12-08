@@ -75,6 +75,18 @@ function extractDicteeJeuClips() {
   return out;
 }
 
+function extractLectCm2Clips() {
+  const html = fs.readFileSync(HTML_PATH, "utf8");
+  const m = html.match(/const LECT=(\[[\s\S]*?\]);\r?\nfunction lect/);
+  if (!m) throw new Error("Bloc LECT introuvable dans cap-sixieme.html");
+  const groups = Function("return " + m[1])();
+  const flat = groups.flat().filter((x) => x && x.x);
+  return flat.map((item, idx) => [
+    `audio/lect_cm2/${idx}.mp3`,
+    `${item.t}.\n\n${item.x}`,
+  ]);
+}
+
 function extractLectCeClips() {
   const html = fs.readFileSync(HTML_PATH, "utf8");
   const m = html.match(/const LECT_CE=(\[[\s\S]*?\]);/);
@@ -139,13 +151,15 @@ async function main() {
   const jeuClips = extractDicteeJeuClips();
   const recitClips = extractRecitClips();
   const lectCeClips = extractLectCeClips();
+  const lectCm2Clips = extractLectCm2Clips();
   let jobs = [];
   if (onlyArg === "zeze") jobs = ZEZE_CLIPS.map((c) => [...c, "zeze"]);
   else if (onlyArg === "dict") jobs = dictClips.map((c) => [...c, "dict"]);
   else if (onlyArg === "dictee_jeu") jobs = jeuClips.map((c) => [...c, "dict"]);
   else if (onlyArg === "recit") jobs = recitClips.map((c) => [...c, "recit"]);
   else if (onlyArg === "lect_ce") jobs = lectCeClips.map((c) => [...c, "recit"]);
-  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"]), ...recitClips.map((c) => [...c, "recit"]), ...lectCeClips.map((c) => [...c, "recit"])];
+  else if (onlyArg === "lect_cm2") jobs = lectCm2Clips.map((c) => [...c, "recit"]);
+  else jobs = [...ZEZE_CLIPS.map((c) => [...c, "zeze"]), ...dictClips.map((c) => [...c, "dict"]), ...jeuClips.map((c) => [...c, "dict"]), ...recitClips.map((c) => [...c, "recit"]), ...lectCeClips.map((c) => [...c, "recit"]), ...lectCm2Clips.map((c) => [...c, "recit"])];
 
   const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
   const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);

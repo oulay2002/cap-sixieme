@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v214';
+const CACHE_NAME = 'cap6-offline-v215';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=214"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=215"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -198,6 +198,30 @@ const IMAGE_ASSETS = [
   "./audio/lect_ce/2.mp3",
   "./audio/lect_ce/3.mp3",
   "./audio/lect_ce/4.mp3",
+  "./audio/lect_ce/5.mp3",
+  "./audio/lect_ce/6.mp3",
+  "./audio/lect_ce/7.mp3",
+  "./audio/lect_cm2/0.mp3",
+  "./audio/lect_cm2/1.mp3",
+  "./audio/lect_cm2/2.mp3",
+  "./audio/lect_cm2/3.mp3",
+  "./audio/lect_cm2/4.mp3",
+  "./audio/lect_cm2/5.mp3",
+  "./audio/lect_cm2/6.mp3",
+  "./audio/lect_cm2/7.mp3",
+  "./audio/lect_cm2/8.mp3",
+  "./audio/lect_cm2/9.mp3",
+  "./audio/lect_cm2/10.mp3",
+  "./audio/lect_cm2/11.mp3",
+  "./audio/lect_cm2/12.mp3",
+  "./audio/lect_cm2/13.mp3",
+  "./audio/lect_cm2/14.mp3",
+  "./audio/lect_cm2/15.mp3",
+  "./audio/lect_cm2/16.mp3",
+  "./audio/lect_cm2/17.mp3",
+  "./audio/recit/coq.mp3",
+  "./audio/recit/manguiers.mp3",
+  "./audio/recit/saisons.mp3",
   "./audio/recit/rentree.mp3",
   "./audio/recit/lagune.mp3",
   "./audio/recit/corbeau.mp3",
@@ -302,8 +326,8 @@ self.addEventListener('install', (event) => {
     if (appUrl) await cache.put(appUrl, appRes);
     await cache.put('./index.html', pageRes.clone());
     await cache.put('./', pageRes);
-    /* v163 : seules les polices ; les images (environ 8 Mo) attendent l'accord de la famille (message CACHE_IMAGES) */
-    await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/')));
+    /* v215 : polices + voix Zézé (légers, ~440 Ko) dès l'installation ; le reste des médias est mis en cache à la demande ou via CACHE_IMAGES */
+    await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/') || u.includes('/audio/zeze/')));
     await self.skipWaiting();
   })());
 });
