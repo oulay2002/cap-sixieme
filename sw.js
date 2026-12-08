@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v200';
+const CACHE_NAME = 'cap6-offline-v201';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=200"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=201"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -349,7 +349,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       // v161 · réseau faible : au-delà de 2,5 s, on ouvre la copie gardée et on met à jour en arrière-plan
-      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (net && net.ok) cache.put(req, net.clone()); return net; }).catch(() => null);
+      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (net && net.ok) cache.put(new Request(url.origin + url.pathname), net.clone()); return net; }).catch(() => null);
       event.waitUntil(netP.then(() => null));
       const cachedNow = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./cap-sixieme.html'));
       if (cachedNow) {

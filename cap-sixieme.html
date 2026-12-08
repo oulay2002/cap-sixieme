@@ -1525,7 +1525,6 @@ const EDHC=[
   ['Pour pulvériser un pesticide, on porte :',['des gants et un masque','des sandales et un chapeau','un pagne léger pour avoir frais'],'On se protège la peau et la respiration.'],
   ['En cas d’intoxication, il faut :',['aller vite au centre de santé avec l’emballage','boire beaucoup de lait et rester couché à la maison','faire vomir la personne et attendre que ça passe'],'L’emballage aide le soignant à choisir le traitement.'],
   ['Un signe d’intoxication est :',['des vomissements et des maux de tête','une grande faim et une grande soif à midi','une forte envie de courir et de jouer'],'Il faut réagir vite.'],
-  ['Pour éviter de polluer l’eau, un puits doit être creusé à au moins quelle distance des latrines ?',['15 mètres','3 mètres','5 mètres'],'Une distance d’au moins 15 m empêche les microbes des latrines d’infiltrer le puits.'],
   ['Combien de temps au maximum faut-il garder de l’eau potable stockée avant de la renouveler ?',['6 jours','1 mois','6 mois'],'Au-delà de 6 jours, il faut nettoyer le récipient et renouveler l’eau potable.'],
   ['Allumer un fourneau à charbon dans une chambre fermée la nuit expose surtout à un risque :',['d’asphyxie','d’attraper le paludisme','de déshydratation'],'Dans une pièce fermée, le charbon consomme l’oxygène et dégage du monoxyde de carbone, un gaz mortel : il faut toujours aérer.']]},
  {id:'E9',m:'edhc',th:'Les règles d’hygiène de vie, de protection de l’environnement et le développement durable',t:'L’entretien des équipements publics et la préservation du cadre de vie',w:[24,25],cours:[
@@ -3573,7 +3572,7 @@ function sim6eCalc(v){const t=+v.t||0,e=+v.e||0,o=+v.o||0,m=+v.m||0,cls=v.cls!=n
  let verdict,tone;
  if(moy>=14){verdict='🌟 Très fortes chances d’orientation en 6e publique (Lycée ou Collège moderne) !';tone='good'}
  else if(moy>=12){verdict='✅ Bon dossier pour l’entrée en 6e publique ! Maintiens cet effort.';tone='good'}
- else if(admis){verdict='🎓 Admis(e) au CEPE ! Vise 12/20+ pour sécuriser ton premier choix d’établissement public.';tone='warn'}
+ else if(admis){verdict='🎓 Au-dessus du seuil de 85/170 (simulation). Vise 12/20+ pour sécuriser ton premier choix d’établissement public.';tone='warn'}
  else{verdict=`💪 Encore ${needPts} point${needPts>1?'s':''} à gagner pour atteindre les 85/170 du CEPE.`;tone='bad'}
  return{t,e,o,m,cls,moy,pts170,admis,needPts,mention,weak,verdict,tone}}
 function openSim6e(startTab){playSfx('tap');
@@ -3599,8 +3598,14 @@ function openSim6e(startTab){playSfx('tap');
      h('h3',null,'📚 Les nouvelles matières au collège'),
      h('ul',{class:'small',style:'margin:6px 0 0;padding-left:18px'},
       h('li',null,h('b',null,'Anglais : '),'apprendre à se présenter, compter, poser des questions simples (Hello, My name is…).'),
-      h('li',null,h('b',null,'SVT & Sciences : '),'observations du vivant, expériences et schémas scientifiques rigoureux.'),
-      h('li',null,h('b',null,'Maths & Rédaction : '),'géométrie au compas/rapporteur, problèmes complexes et textes argumentés.'))),
+      h('li',null,h('b',null,'SVT : '),'elle continue les sciences d’éveil : observer le vivant, faire des expériences et des schémas.'),
+      h('li',null,h('b',null,'Plus tard : '),'la physique-chimie et une 2e langue arrivent dans les classes suivantes.'))),
+    h('div',{class:'gcard'},
+     h('h3',null,'🗂️ Après le CEPE : orientation, affectation, inscription'),
+     h('ol',{class:'small',style:'margin:6px 0 0;padding-left:18px'},
+      h('li',null,h('b',null,'Orientation : '),'après les résultats, les services d’orientation décident du passage en 6e.'),
+      h('li',null,h('b',null,'Affectation : '),'la liste dit dans quel collège ou lycée public chaque élève est attendu. Tes parents la consultent dès qu’elle est publiée.'),
+      h('li',null,h('b',null,'Inscription : '),'tes parents vont à l’établissement avec les papiers demandés (extrait de naissance, bulletins, photos) avant la date limite.'))),
     h('div',{class:'gcard'},
      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
       h('h3',null,`✅ Checklist « ${gForm('Prêt','Prête','En route')} pour la 6e »`),
@@ -3628,25 +3633,25 @@ function openSim6e(startTab){playSfx('tap');
      h('div',{style:'position:relative;height:12px;background:rgba(0,0,0,.1);border-radius:99px;overflow:hidden;margin:6px 0'},
       h('div',{style:`height:100%;width:${pct170}%;background:${r.admis?'var(--good,#1A9356)':'var(--orange,#E8800F)'}`}),
       h('div',{title:'Seuil CEPE : 85/170',style:'position:absolute;left:50%;top:0;bottom:0;width:3px;background:#13251B'})),
-     h('p',{style:'font-weight:700;margin:2px 0'},r.verdict),
+     st.hasReal?h('p',{style:'font-weight:700;margin:2px 0'},r.verdict):h('p',{style:'font-weight:700;margin:2px 0'},'Ces notes sont imaginées : fais d’abord un mini-CEPE pour une estimation avec tes vraies notes.'),
      h('p',{class:'small'},`Matière prioritaire à renforcer : ${r.weak.lab} (${nf(r.weak.n)}/20).`),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},
       h('button',{type:'button',class:'btn small',onclick:()=>{ov.remove();weakAct()}},`🎯 Réviser : ${r.weak.lab}`),
-      h('button',{type:'button',class:'btn orange small',onclick:()=>shareCardPng({
+      st.hasReal?null:h('button',{type:'button',class:'btn orange small',onclick:()=>{ov.remove();startMiniCepe()}},'📝 Fais d’abord un mini-CEPE'),
+      !st.hasReal?null:h('button',{type:'button',class:'btn orange small',onclick:()=>shareCardPng({
        title:`Simulation Entrée en 6e · ${prenom()}`,big:`${r.pts170} / 170`,
        sub:`Moyenne ${nf(r.moy)}/20 · ${r.mention} · Maths ${nf(r.m)} · Français ${nf(Math.round((r.t+r.o)/2*10)/10)} · Éveil ${nf(r.e)}`,
-       badgeText:r.admis?'Admis(e) au CEPE · Cap 6e !':'Objectif 85/170 en cours !',
+       badgeText:r.admis?'Au-dessus du seuil de 85/170 (simulation)':'Objectif 85/170 en cours !',
        footer:'Cap Sixième · Simulation indicative CM2 Côte d’Ivoire',
        filename:`simulation-6e-${today()}.png`,
        waText:`🎓 *Cap Sixième — Simulation Entrée en 6e*\n*${prenom()}* obtient *${r.pts170}/170 points* (${nf(r.moy)}/20 · ${r.mention}) !\n${r.verdict}\nPrépare le CEPE gratuitement 👇\n${publicBaseUrl()}`})},'📲 Partager (PNG)'))),
-    h('p',{class:'small muted',style:'margin-top:6px'},'Estimation indicative basée sur le seuil officiel du CEPE (85/170 = 10/20). L’orientation en 6e dépend aussi des résultats de classe et des décisions de la DECO / DOB.'))};
+    h('p',{class:'small muted',style:'margin-top:6px'},'Estimation indicative basée sur le seuil officiel du CEPE (85/170 = 10/20). L’orientation en 6e dépend aussi des résultats de classe et des décisions des services d’orientation.'))};
   body.replaceChildren(topTabs,
    h('p',{class:'small muted'},st.hasReal?'Pré-rempli avec tes notes actuelles. Déplace les curseurs pour simuler ta réussite le jour du CEPE :':'Déplace les curseurs pour simuler tes notes au CEPE et voir tes chances pour l’entrée en 6e :'),
    mkSlider('t','Exploitation de texte (sur 20)'),
    mkSlider('e','Éveil au milieu (sur 20)'),
    mkSlider('o','Orthographe (sur 20)'),
    mkSlider('m','Mathématiques (sur 20)'),
-   mkSlider('cls','Moyenne annuelle de classe CM2 (informative)'),
    outBox);
   updateRes()};
  draw()}
@@ -3792,7 +3797,7 @@ function coachCepeCard(){
   h('div',{class:'row'},
    h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');startCoachPlan()}},'🚀 Ma séance avec Zézé (9 questions)')))}
 function goalSettingsCard(){const p=S.profil||{};const d=h('input',{id:'gDate',type:'date',value:cepeDate()});const o=h('select',{id:'gObj'},[10,11,12,13,14,15,16,17,18].map(v=>h('option',{value:v,selected:v===cepeObj()||null},v+'/20')));const msg=h('span',{class:'small muted'});
- return h('section',{class:'card'},h('h3',null,'Date du CEPE et objectif'),h('p',{class:'small muted'},'La date officielle du CEPE est annoncée par la DECO. La date proposée par défaut (mi-mai) est une estimation : ajustez-la dès qu’elle est connue.'),
+ return h('section',{class:'card'},h('h3',null,'Date du CEPE et objectif'),h('p',{class:'small muted'},'La date officielle du CEPE est annoncée chaque année par le ministère. La date proposée par défaut (mi-mai) est une estimation : ajustez-la dès qu’elle est connue.'),
   h('div',{class:'grid2'},fld('Date du CEPE','gDate',d),fld('Objectif de note (sur 20)','gObj',o)),
   h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:async()=>{try{await Store.put('config','profil',Object.assign({},S.profil,{cepeDate:d.value||CEPE_DEFAULT,cepeObj:+o.value}));msg.textContent='Enregistré.';toast('Objectif enregistré')}catch(e){msg.textContent='Enregistrement impossible, réessayez.'}}},'Enregistrer'),msg))}
 {const _db2=dashboard;dashboard=function(wrap){const w=_db2(wrap);try{if(isCepeCl())w.insertBefore(goalSettingsCard(),w.children[2]||null)}catch(e){}return w}}
@@ -3824,14 +3829,15 @@ function ficheHTML(l){const st=stats();const R=newRng();const tests=[];
  <h2>L’essentiel</h2><ul>${(l.cours||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
  ${tests.length?`<h2>Teste-toi</h2><ol>${tests.map(t=>`<li><div>${t.p}</div><details><summary>Voir la réponse</summary><b>${t.a}</b>${t.e?` — ${t.e}`:''}</details></li>`).join('')}</ol>`:''}
  ${wr.length?`<h2>Attention aux pièges (tes erreurs)</h2><ul>${wr.map(r=>`<li>${esc(String(r.q).slice(0,140))}<br><span class="sm">Tu avais répondu : ${esc(String(r.r||'—'))} · Bonne réponse : <b>${esc(String(r.c||'—'))}</b></span></li>`).join('')}</ul>`:''}</div>`}
-function openFiches(lid){const old=document.getElementById('ficheView');if(old)old.remove();const ov=document.createElement('div');ov.id='ficheView';
+function openFiches(lid,inQuiz){const old=document.getElementById('ficheView');let opener=document.activeElement;if(old){opener=old._opener||opener;if(old._off)old._off();old.remove()}const ov=document.createElement('div');ov.id='ficheView';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Fiche de révision');ov.tabIndex=-1;ov._opener=opener;
  const css=`<style>#ficheView{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;padding:16px}#ficheView .in{max-width:760px;margin:0 auto}#ficheView .bar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap}#ficheView button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--green,#0D7A4D);background:var(--green,#0D7A4D);color:#fff;cursor:pointer}#ficheView button.g{background:transparent;color:var(--green,#0D7A4D)}
  #ficheView .grp{margin:14px 0 6px;font-weight:800}#ficheView .ls{display:flex;flex-wrap:wrap;gap:6px}#ficheView .ls button{background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);text-align:left}
  #ficheView .fi{font-family:Arial,Helvetica,sans-serif;line-height:1.45;background:var(--surface,#fff);border-radius:14px;padding:14px}#ficheView .fi h1{font-size:1.35rem;margin:2px 0 8px}#ficheView .fi .sub{color:var(--muted,#555);margin:0}#ficheView .fi h2{font-size:1.02rem;border-bottom:2px solid #E8800F;padding-bottom:2px;margin:14px 0 6px}#ficheView .fi li{margin:4px 0}#ficheView .fi .sm{color:var(--muted,#555);font-size:.86em}#ficheView details summary{cursor:pointer;color:var(--green,#0D7A4D)}
  @media print{body>*:not(#ficheView){display:none!important}#ficheView{position:static;padding:0;background:#fff;color:#111}#ficheView .bar{display:none}#ficheView details{display:block}#ficheView details>*{display:block}#ficheView .fi{padding:0}}</style>`;
  if(!lid){ov.innerHTML=css+`<div class="in"><div class="bar"><b style="font-size:1.2rem">Mes fiches de révision</b><button class="g" data-close>Fermer</button></div><p class="small muted">Une fiche par leçon déjà étudiée : l’essentiel à retenir, 3 questions pour te tester, et tes erreurs à ne plus refaire.</p>${fichesGroups().map(([g,ls])=>ls.length?`<div class="grp">${esc(g)}</div><div class="ls">${ls.map(l=>`<button data-l="${l.id}">${esc(l.t)}</button>`).join('')}</div>`:'').join('')}</div>`}
- else{const l=LBY[lid];ov.innerHTML=css+`<div class="in"><div class="bar"><button class="g" data-back>← Toutes les fiches</button><span><button data-print>Imprimer</button> <button class="g" data-close>Fermer</button></span></div>${ficheHTML(l)}</div>`}
- document.body.appendChild(ov);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.close!=null)ov.remove();else if(t.dataset.back!=null)openFiches();else if(t.dataset.print!=null){ov.querySelectorAll('details').forEach(d=>d.open=true);try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}else if(t.dataset.l)openFiches(t.dataset.l)})}
+ else{const l=LBY[lid];ov.innerHTML=css+`<div class="in"><div class="bar">${inQuiz?'<span></span>':'<button class="g" data-back>← Toutes les fiches</button>'}<span><button data-print>Imprimer</button> <button class="g" data-close>Fermer</button></span></div>${ficheHTML(l)}</div>`}
+ const close=()=>{ov._off();ov.remove();try{if(opener&&opener.isConnected&&opener.focus)opener.focus()}catch(e){}};const onK=e=>{if(e.key==='Escape'){e.preventDefault();close()}};document.addEventListener('keydown',onK);ov._off=()=>document.removeEventListener('keydown',onK);
+ document.body.appendChild(ov);setTimeout(()=>{const f=ov.querySelector('[data-close]')||ov;try{f.focus()}catch(e){}},30);ov.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.close!=null)close();else if(t.dataset.back!=null)openFiches(undefined,inQuiz);else if(t.dataset.print!=null){ov.querySelectorAll('details').forEach(d=>d.open=true);try{window.print()}catch(err){toast('Utilisez le menu Imprimer de votre navigateur.')}}else if(t.dataset.l)openFiches(t.dataset.l,inQuiz)})}
 function fichesCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,isCepeCl()?'Mes fiches & cartes à retourner du CEPE':'Mes fiches & cartes à retourner'),h('p',{class:'small muted'},`L’essentiel de chaque leçon : ${(()=>{try{return curFlashDeck().length}catch(e){return 45}})()} cartes recto-verso à retourner.`)),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn ghost',onclick:()=>openFiches()},'Ouvrir mes fiches'),h('button',{class:'btn orange',onclick:()=>openFlashcards()},'🃏 Cartes à retourner'))))}
 /* ===== Récompenses fixées par le parent (cagnotte d'étoiles = points d'expérience) ===== */
 function recoDoc(){const d=S.recomp||{};return{list:Array.isArray(d.list)?d.list:[],demandes:Array.isArray(d.demandes)?d.demandes:[]}}
@@ -7168,13 +7174,14 @@ function cleanAvatarImport(a){const o={};if(!a||typeof a!=='object')return o;for
   if(typeof v==='string'){if(AV_TOK.test(v))o[k]=v}else if(typeof v==='boolean'||(typeof v==='number'&&isFinite(v)))o[k]=v;else if(Array.isArray(v))o[k]=v.filter(x=>typeof x==='string'&&AV_TOK.test(x)).slice(0,100)}
  return o}
 function transferProfil(){const p=Object.assign({},S.profil||{prenom:prenom(),classe:curClasse()});delete p.pin;delete p.salt;return p}
-function parentGate(msg){return new Promise(res=>{const hasPin=!!(S.profil&&S.profil.pin);const ov=h('div',{role:'dialog','aria-modal':'true',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:center;justify-content:center;padding:16px'});
+function parentGate(msg){return new Promise(res=>{const hasPin=!!(S.profil&&S.profil.pin);const gR=newRng();const gN=gR.int(1,9)*1000+gR.int(1,9)*100+gR.int(11,98);const ov=h('div',{role:'dialog','aria-modal':'true',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:center;justify-content:center;padding:16px'});
  const inp=h('input',{type:'password',inputmode:'numeric',autocomplete:'off',maxlength:8,'aria-label':'Code parent',style:'font-size:1.3rem;padding:8px 10px;width:100%;border-radius:10px;border:2px solid var(--line,#ccc);margin-top:6px'});const err=h('p',{class:'small',style:'color:var(--bad,#C9413C);min-height:1.2em;margin:6px 0 0'});const done=v=>{ov.remove();res(v)};
- const ok=async()=>{if(!hasPin)return done(true);if(await sha((S.profil.salt||'')+inp.value)===S.profil.pin)done(true);else{err.textContent='Code incorrect.';inp.value='';inp.focus()}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+ if(!hasPin){inp.type='text';inp.setAttribute('aria-label','Nombre en chiffres')}
+ const ok=async()=>{if(!hasPin){if(inp.value.replace(/\D/g,'')===String(gN))return done(true);err.textContent='Ce n’est pas le bon nombre.';inp.value='';inp.focus();return}if(await sha((S.profil.salt||'')+inp.value)===S.profil.pin)done(true);else{err.textContent='Code incorrect.';inp.value='';inp.focus()}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
  const box=h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{style:'margin:0 0 6px'},'🔐 Restaurer une sauvegarde'),h('p',{class:'small',style:'margin:0'},msg),
-  hasPin?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700'},'Code parent :'):h('p',{class:'small muted',style:'margin:8px 0 0'},'Aucun code parent n’est encore créé sur ce téléphone.'),hasPin?inp:null,err,
+  hasPin?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700'},'Code parent :'):h('div',null,h('p',{class:'small',style:'margin:8px 0 0'},'Aucun code parent n’est créé sur ce téléphone. Pour continuer, un adulte écrit ce nombre en chiffres :'),h('p',{style:'font-weight:800;margin:4px 0'},nbLettres(gN))),inp,err,
   h('div',{class:'row',style:'gap:8px;margin-top:12px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',onclick:ok},'Restaurer'),h('button',{type:'button',class:'btn ghost',onclick:()=>done(false)},'Annuler')));
- ov.append(box);document.body.appendChild(ov);if(hasPin)setTimeout(()=>inp.focus(),30)})}
+ ov.append(box);document.body.appendChild(ov);setTimeout(()=>inp.focus(),30)})}
 const AV_ITEMS=[{id:'teint',lab:'Teint',opts:[['#8d5524','Brun'],['#c68642','Caramel'],['#5c3317','Ébène']]},{id:'tenue',lab:'Tenue',opts:[['#0D7A4D','Vert',0],['#E8800F','Orange',0],['#1C76AE','Bleu',3],['#9b2c6e','Pagne violet',5],['#D9A714','Or',15]]},{id:'tete',lab:'Sur la tête',opts:[['','Rien',0],['noeud','Nœud',0],['foulard','Foulard',3],['casquette','Casquette',5],['couronne','Couronne',30]]},{id:'acc',lab:'Accessoire',opts:[['','Rien',0],['lunettes','Lunettes',0],['livre','Livre',300],['medaille','Médaille',1000],['trophee','Trophée',3000]]}];
 function avGet(){const d=S.avatar||{};const ph=typeof d.photo==='string'&&AV_PHOTO.test(d.photo)?d.photo:'';
  return{teint:avTok(d.teint,'')||'#8d5524',tenue:avTok(d.tenue,'')||'#0D7A4D',tete:avTok(d.tete,''),acc:avTok(d.acc,''),bg:avTok(d.bg,''),achats:Array.isArray(d.achats)?d.achats.filter(x=>typeof x==='string'&&AV_TOK.test(x)):[],photo:ph,usePhoto:ph?(d.usePhoto!==false):false}}
@@ -12481,7 +12488,7 @@ function speakable(t){return String(t).replace(/×/g,' fois ').replace(/÷/g,' d
 function lessonSpeech(l){return speakable(`Leçon : ${l.t}. ${(l.cours||[]).join(' ')}`)}
 async function listenLesson(l,btn){if(!S.tts){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}if(btn&&btn.dataset.playing){try{S.tts.stop&&S.tts.stop()}catch(e){}btn.dataset.playing='';btn.textContent='🔊 Écouter la leçon';return}
  if(btn){btn.dataset.playing='1';btn.textContent='⏹️ Arrêter'}try{await say(lessonSpeech(l),0.9)}catch(e){}if(btn){btn.dataset.playing='';btn.textContent='🔊 Écouter la leçon'}}
-{const _of=openFiches;openFiches=function(lid){_of(lid);if(!lid)return;try{const ov=document.getElementById('ficheView');const l=LBY[lid];const bar=ov&&ov.querySelector('.bar span');if(bar&&l&&l.cours){const b=h('button',{type:'button'},'🔊 Écouter la leçon');b.onclick=e=>{e.stopPropagation();listenLesson(l,b)};bar.prepend(b,document.createTextNode(' '))}}catch(e){}}}
+{const _of=openFiches;openFiches=function(lid){_of.apply(this,arguments);if(!lid)return;try{const ov=document.getElementById('ficheView');const l=LBY[lid];const bar=ov&&ov.querySelector('.bar span');if(bar&&l&&l.cours){const b=h('button',{type:'button'},'🔊 Écouter la leçon');b.onclick=e=>{e.stopPropagation();listenLesson(l,b)};bar.prepend(b,document.createTextNode(' '))}}catch(e){}}}
 function lessonsOfToday(){const P=plan(today());const pick=(arr,i)=>{const s=seen(arr,i);return s[s.length-1]};return[pick(MATHS,P.m),pick(FR,P.f),pick(SCI,P.sc),pick(HG,P.hg),pick(EDHC,P.c)].filter(l=>l&&l.cours&&l.cours.length)}
 async function listenToday(btn){const ls=lessonsOfToday();if(!ls.length){toast('Pas encore de leçon à écouter.');return}if(!S.tts){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}
  if(btn.dataset.playing){btn.dataset.stop='1';try{S.tts.stop&&S.tts.stop()}catch(e){}return}btn.dataset.playing='1';btn.dataset.stop='';const lab=btn.textContent;
@@ -12695,7 +12702,7 @@ function openDiapo(lid){const L=LBY[lid];if(!L||!L.cours||!L.cours.length){toast
   const nav=h('div',{class:'row',style:'gap:8px;justify-content:space-between;flex-wrap:wrap'},h('button',{class:'cl',disabled:i===0?true:null,onclick:()=>{if(i>0){i--;draw()}}},'← Précédent'),S.tts&&!s.quiz?h('span',{class:'row',style:'gap:6px'},h('button',{class:'cl',onclick:()=>read(s)},'🔊 Lire'),h('label',{class:'small',style:'display:flex;gap:4px;align-items:center'},(()=>{const c=h('input',{type:'checkbox',checked:auto?true:null});c.onchange=()=>{auto=c.checked;if(auto)read(s)};return c})(),'lecture auto')):h('span'),s.quiz?h('span'):h('button',{class:'go',onclick:()=>{i++;draw();if(auto)read(slides[i])}},i===slides.length-2?'La question →':'Suivant →'));
   body.replaceChildren(dots,s.quiz?quiz():h('div',{class:'sl'},h('h2',null,s.title?'📘 '+s.t:s.t),h('p',{html:hl(s.x)})),nav,h('p',{class:'small muted',style:'text-align:center'},`${i+1} / ${slides.length}`))};
  draw()}
-{const _of2=openFiches;openFiches=function(lid){_of2(lid);if(!lid)return;try{const ov=document.getElementById('ficheView');const l=LBY[lid];const bar=ov&&ov.querySelector('.bar span');if(bar&&l&&l.cours){const b=h('button',{type:'button'},'▶️ Diaporama');b.onclick=e=>{e.stopPropagation();ov.remove();openDiapo(lid)};bar.prepend(b,document.createTextNode(' '))}}catch(e){}}}
+{const _of2=openFiches;openFiches=function(lid){_of2.apply(this,arguments);if(!lid)return;try{const ov=document.getElementById('ficheView');const l=LBY[lid];const bar=ov&&ov.querySelector('.bar span');if(bar&&l&&l.cours){const b=h('button',{type:'button'},'▶️ Diaporama');b.onclick=e=>{e.stopPropagation();if(ov._off)ov._off();ov.remove();openDiapo(lid)};bar.prepend(b,document.createTextNode(' '))}}catch(e){}}}
 {const _fc2=fichesCard;fichesCard=function(){const c=_fc2();try{const ls=lessonsOfToday();if(ls.length){const sel=h('select',{'aria-label':'Leçon','style':'font:inherit;padding:6px;border-radius:8px;max-width:100%'},ls.map(l=>h('option',{value:l.id},`${SUBJ[l.m]||''} · ${l.t}`)));c.append(h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px'},h('button',{class:'btn orange small',onclick:()=>openDiapo(sel.value)},'▶️ Leçon en diaporama'),sel))}}catch(e){}return c}}
 
 /* ===== Journal de bord du soir (visible par le parent) ===== */
@@ -14005,7 +14012,7 @@ function practiceCard(){
    ?[['Leçons de CE2',CE2_LESSONS],['🔄 Révision du CE1',CE1_LESSONS]]
    :cl==='CM1'
     ?[['Leçons de CM1',CM1_LESSONS],['🔄 Révision du CE2',CE2_LESSONS]]
-    :[['Mathématiques (CM2)',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],seen(MATHS,P.m))],['Français (CM2)',[CONJL,ORTHL,GRAML,VOCL].concat(seen(FR,P.f))],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['🔄 Révision CM1',CM1_LESSONS]];
+    :[['Maths : leçons (CM2)',seen(MATHS,P.m)],['Maths : exercices par thème',OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL])],['Français : leçons (CM2)',seen(FR,P.f)],['Français : exercices par thème',[CONJL,ORTHL,GRAML,VOCL]],['Sciences (CM2)',seen(SCI,P.sc)],['Histoire-Géographie (CM2)',seen(HG,P.hg)],['EDHC (CM2)',seen(EDHC,P.c)],['🔄 Révision CM1',CM1_LESSONS]];
  const sel=h('select',{id:'practiceSel'},opts.map(([g,ls])=>h('optgroup',{label:g},ls.map(l=>h('option',{value:l.id},l.tOff||l.t)))));
  const st=stats();const weak=Object.keys(st.by).filter(k=>st.by[k].n>=2&&acc(st.by[k])<.7).map(k=>LBY[k]).filter(Boolean);
  const grp=(title,btns)=>h('div',{class:'pgrp'},h('h4',null,title),h('div',{class:'row',style:'gap:8px'},btns));
@@ -15632,10 +15639,10 @@ function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TAB
 }}catch(e){}return w}}
 /* CE : après 3 erreurs de suite, la question suivante vient de la leçon d'avant (2 fois au plus) */
 {const _nqE=nextQ;nextQ=function(){try{const Q=S.quiz;if(Q&&Q.mode==='jour'&&['CE1','CE2'].includes(curClasse())&&(Q._eased||0)<2&&!(S._lockAt&&Date.now()-S._lockAt<150)){const last=(Q.res||[]).slice(-3);const nx=Q.qs[Q.i+1];
- if(last.length===3&&last.every(x=>x&&!x.x&&x.ok<=0)&&nx&&['qcm','num'].includes(nx.type)&&!nx.sr&&LBY[nx.l]){const list=nx.m==='maths'?MATHS:nx.m==='fr'?FR:null;if(list){const k=list.indexOf(LBY[nx.l]);const prev=list[Math.max(0,k-1)];if(prev){const q=makeQ(prev,newRng());if(q&&['qcm','num'].includes(q.type)){q.l=q.l||prev.id;q.m=q.m||prev.m;q.easy=1;Q.qs[Q.i+1]=q;Q._eased=(Q._eased||0)+1}}}}}}catch(e){}return _nqE.apply(this,arguments)}}
+ if(last.length===3&&last.every(x=>x&&!x.x&&x.ok<=0)&&nx&&['qcm','num'].includes(nx.type)&&!nx.sr&&LBY[nx.l]){const cl=curClasse();const O=['CE1','CE2','CM1','CM2'];const ok=l=>l&&l.m===nx.m&&Array.isArray(l.q)&&l.q.some(it=>Array.isArray(it)&&Array.isArray(it[1])&&it[1].length>=2);const pool=classLessons(cl).filter(ok);const k=pool.findIndex(l=>l.id===nx.l);let prev=k>0?pool[k-1]:null;if(k===0&&O.indexOf(cl)>0){const pp=classLessons(O[O.indexOf(cl)-1]).filter(ok);prev=pp[pp.length-1]||null}if(prev&&prev.id!==nx.l){const R=newRng();const items=prev.q.filter(it=>Array.isArray(it)&&Array.isArray(it[1])&&it[1].length>=2);const it=R.pick(items);if(it){const q={p:esc(it[0]),type:'qcm',a:it[1][0],at:it[1][0],ch:R.shuffle(it[1].slice()),e:it[2]||'',l:prev.id,m:prev.m,easy:1};Q.qs[Q.i+1]=q;Q._eased=(Q._eased||0)+1}}}}}catch(e){}return _nqE.apply(this,arguments)}}
 /* après une erreur : « Revoir la leçon » */
 {const _vqL=viewQuiz;viewQuiz=function(){const w=_vqL.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];const r=Q&&Q.res&&Q.res.length>Q.i?Q.res[Q.i]:null;
- if(q&&r&&r.ok<1&&!Q.examMode&&!/^(CEPE|ANNALE_|SUJET|DEVOIR_)/.test(Q.lecon||'')&&LBY[q.l]&&Array.isArray(LBY[q.l].cours)&&LBY[q.l].cours.length&&!w.querySelector('.rev-lecon')){const nb=w.querySelector('#nextBtn');if(nb)nb.insertAdjacentElement('afterend',h('button',{type:'button',class:'btn ghost block rev-lecon',style:'margin-top:8px',onclick:()=>{playSfx('tap');try{openFiches(q.l)}catch(e){}}},'📖 Revoir la leçon'))}}catch(e){}return w}}
+ if(q&&r&&r.ok<1&&!Q.examMode&&!/^(CEPE|ANNALE_|SUJET|DEVOIR_)/.test(Q.lecon||'')&&LBY[q.l]&&Array.isArray(LBY[q.l].cours)&&LBY[q.l].cours.length&&!w.querySelector('.rev-lecon')){const nb=w.querySelector('#nextBtn');if(nb)nb.insertAdjacentElement('afterend',h('button',{type:'button',class:'btn ghost block rev-lecon',style:'margin-top:8px',onclick:()=>{playSfx('tap');try{openFiches(q.l,1)}catch(e){}}},'📖 Revoir la leçon'))}}catch(e){}return w}}
 /* dictée de séance en CE1, CE2, CM1 : des textes de la classe */
 {const _dq=dictQ;dictQ=function(lesson,R){try{const cl=curClasse();if(['CE1','CE2','CM1'].includes(cl)&&!(lesson&&DICT[lesson.id])){const bank=(typeof DICTEE_AUDIO_BANK==='object'&&DICTEE_AUDIO_BANK[cl])||[];const voc=(Array.isArray(DICTEES_VOC)?DICTEES_VOC:[]).filter(d=>d.cl===cl&&Array.isArray(d.ph));let txt='';
  if(cl==='CE1'&&bank.length)txt=R.pick(bank);else if(voc.length){const d=R.pick(voc);txt=cl==='CE2'?d.ph.slice(0,2).join(' '):d.ph.join(' ')}else if(bank.length)txt=R.pick(bank);
@@ -15869,7 +15876,7 @@ try{if(CT.CE2_M3==='Les fractions')CT.CE2_M3='Fractions et proportionnalité'}ca
  "Comment protéger les plats contre les mouches ?": "Les mouches posent des microbes qui donnent la diarrhée : couvre bien les plats."
 };try{Object.keys(LBY).filter(id=>/^CE1_/.test(id)).forEach(id=>{const l=LBY[id];(Array.isArray(l.q)?l.q:[]).forEach(it=>{if(Array.isArray(it)&&EX[it[0]])it[2]=EX[it[0]]})})}catch(e){}}
 
-{const _lvR=lockValider;lockValider=function(card,init){const r0=_lvR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];const r=Q&&Q.res&&Q.res.length>Q.i?Q.res[Q.i]:null;if(q&&r&&r.ok<1&&!Q.examMode&&!/^(CEPE|ANNALE_|SUJET|DEVOIR_)/.test(Q.lecon||'')&&LBY[q.l]&&Array.isArray(LBY[q.l].cours)&&LBY[q.l].cours.length&&!document.querySelector('.rev-lecon')){const nb=document.getElementById('nextBtn');if(nb)nb.insertAdjacentElement('afterend',h('button',{type:'button',class:'btn ghost block rev-lecon',style:'margin-top:8px',onclick:()=>{playSfx('tap');try{openFiches(q.l)}catch(e){}}},'📖 Revoir la leçon'))}}catch(e){}return r0}}
+{const _lvR=lockValider;lockValider=function(card,init){const r0=_lvR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];const r=Q&&Q.res&&Q.res.length>Q.i?Q.res[Q.i]:null;if(q&&r&&r.ok<1&&!Q.examMode&&!/^(CEPE|ANNALE_|SUJET|DEVOIR_)/.test(Q.lecon||'')&&LBY[q.l]&&Array.isArray(LBY[q.l].cours)&&LBY[q.l].cours.length&&!document.querySelector('.rev-lecon')){const nb=document.getElementById('nextBtn');if(nb)nb.insertAdjacentElement('afterend',h('button',{type:'button',class:'btn ghost block rev-lecon',style:'margin-top:8px',onclick:()=>{playSfx('tap');try{openFiches(q.l,1)}catch(e){}}},'📖 Revoir la leçon'))}}catch(e){}return r0}}
 
 boot();window.__capBooted=1;
 })();
