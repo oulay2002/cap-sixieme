@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v212';
+const CACHE_NAME = 'cap6-offline-v213';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=212"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=213"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -285,9 +285,18 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE_ASSETS.map((u) => new Request(u, { cache: 'reload' })));
-    await cacheBatch(cache, OPTIONAL_HTML.filter((u) => !u.includes('app.js')), true);
-    /* v205 · app.js?v=N vient d’être chargé par la page : on reprend la copie du cache HTTP au lieu de le retélécharger */
-    await cacheBatch(cache, OPTIONAL_HTML.filter((u) => u.includes('app.js')), false);
+    /* v213 · la page et son code s’installent ENSEMBLE : si l’un manque (réseau coupé), l’installation échoue
+       et l’ancienne version reste en place, complète et utilisable hors ligne. */
+    const appUrl = OPTIONAL_HTML.find((u) => u.includes('app.js'));
+    const [pageRes, appRes] = await Promise.all([
+      fetch(new Request('./index.html', { cache: 'reload' })),
+      /* v205 · app.js?v=N vient d’être chargé par la page : on reprend la copie du cache HTTP */
+      appUrl ? fetch(new Request(appUrl, { cache: 'default' })) : Promise.resolve(null)
+    ]);
+    if (!pageRes || !pageRes.ok || (appUrl && (!appRes || !appRes.ok))) throw new Error('mise à jour incomplète');
+    if (appUrl) await cache.put(appUrl, appRes);
+    await cache.put('./index.html', pageRes.clone());
+    await cache.put('./', pageRes);
     /* v163 : seules les polices ; les images (environ 8 Mo) attendent l'accord de la famille (message CACHE_IMAGES) */
     await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/')));
     await self.skipWaiting();
@@ -297,6 +306,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    /* v213 · on ne jette l’ancienne version que si la nouvelle est complète */
+    const appUrl = OPTIONAL_HTML.find((u) => u.includes('app.js'));
+    const mine = await caches.open(CACHE_NAME);
+    if (appUrl && !(await mine.match(appUrl))) { await self.clients.claim(); return; }
     await Promise.all(
       keys.filter((k) => k !== CACHE_NAME && k !== STATIC_CACHE && k !== FONTS_CACHE).map((k) => caches.delete(k))
     );
@@ -350,7 +363,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       // v161 · réseau faible : au-delà de 2,5 s, on ouvre la copie gardée et on met à jour en arrière-plan
-      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (net && net.ok) cache.put(new Request(url.origin + url.pathname), net.clone()); return net; }).catch(() => null);
+      /* v213 · la page n’est jamais mise en cache ici (sauf le fichier complet cap-sixieme.html) : sinon une page neuve
+         pourrait être gardée sans son app.js. Page et code sont mis à jour ensemble par l’installation. */
+      const single = url.pathname.endsWith('cap-sixieme.html');
+      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (single && net && net.ok) cache.put(new Request(url.origin + url.pathname), net.clone()); return net; }).catch(() => null);
+      if (single) {
+        event.waitUntil(netP.then(() => null));
+        const own = await cache.match(new Request(url.origin + url.pathname));
+        if (own) { const net = await Promise.race([netP, new Promise((r) => setTimeout(() => r(null), 2500))]); return (net && net.ok) ? net : own; }
+        const net = await netP; if (net && net.ok) return net;
+        return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div style="font:17px sans-serif;padding:28px;text-align:center"><h2>Hors ligne</h2><p>Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.</p></div>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      }
       event.waitUntil(netP.then(() => null));
       const cachedNow = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./cap-sixieme.html'));
       if (cachedNow) {
