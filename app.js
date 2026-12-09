@@ -5648,7 +5648,20 @@ SUJETS_FR.push(
    ['II','Conjugue « planter » au passé composé : « Nous ___ cent vingt arbres. »',null,'Nous avons planté cent vingt arbres.',['avons planté','nous avons planté']],
    ['II','Conjugue « offrir » au futur simple : « Ces arbres ___ leur ombre aux enfants. »',null,'Ces arbres offriront leur ombre aux enfants.',['offriront','ces arbres offriront']],
    ['II','Conjugue « protéger » à l’imparfait : « La forêt ___ la terre contre le soleil. »',null,'La forêt protégeait la terre (on garde le e devant a pour conserver le son [ʒ]).',['protégeait','la forêt protégeait']]],
-  red:['récit','Raconte une journée de propreté ou de reboisement organisée dans ton école ou ton quartier : dis ce que tu as fait et ce que tu as ressenti. (8 lignes)'],redType:['un texte narratif (un récit)','un dialogue de théâtre','une liste de courses']});
+  red:['récit','Raconte une journée de propreté ou de reboisement organisée dans ton école ou ton quartier : dis ce que tu as fait et ce que tu as ressenti. (8 lignes)'],redType:['un texte narratif (un récit)','un dialogue de théâtre','une liste de courses']},
+ {id:'SF21',t:'Sujet 21 · L’impôt (Évaluation CM1)',genre:'texte informatif',l:'F1',
+  text:'L’impôt est la somme d’argent que chaque citoyen paie à l’État selon ce qu’il gagne. Grâce à l’impôt, l’État construit des ponts, des écoles, des hôpitaux. L’impôt sert à financer tous les biens et services publics.',
+  q:[['I','Quel est le titre qui convient à ce texte ?',['L’impôt','La rentrée','Les vacances scolaires'],'Tout le texte explique ce qu’est l’impôt et à quoi il sert.'],
+   ['I','Selon le texte, quelle est la définition de « l’impôt » ?',['La somme d’argent que chaque citoyen paie à l’État selon ce qu’il gagne','Un cadeau offert par l’État aux écoles et aux hôpitaux','Une amende payée uniquement par les commerçants'],'« L’impôt est la somme d’argent que chaque citoyen paie à l’État selon ce qu’il gagne. »'],
+   ['I','Que fait l’État avec l’impôt ?',['Il construit des ponts, des écoles, des hôpitaux et finance les services publics','Il achète des jouets et des cahiers pour chaque famille','Il garde tout l’argent dans un coffre sans le dépenser'],'« Grâce à l’impôt, l’État construit des ponts, des écoles, des hôpitaux. »'],
+   ['I','Que signifie le mot « financer » dans « financer tous les biens et services publics » ?',['Fournir l’argent nécessaire pour payer un projet ou un service','Construire un pont avec du ciment et du sable','Fermer une école ou un hôpital public'],'Financer, c’est apporter les moyens financiers (l’argent) pour réaliser quelque chose.'],
+   ['II','Complète avec « met », « mais » ou « mets » : « Mon père ___ toujours sa tenue. »',null,'« met » est le verbe mettre conjugué au présent (3e personne du singulier).',['met','mon père met']],
+   ['II','Complète avec « met », « mais » ou « mets » : « Maman prépare des ___ succulents. »',null,'« mets » (avec un s) est un nom masculin qui signifie « plats, aliments préparés ».',['mets','des mets']],
+   ['II','Complète avec « met », « mais » ou « mets » : « Ce n’est pas sa faute, ___ la mienne. »',null,'« mais » est une conjonction de coordination qui marque l’opposition.',['mais']],
+   ['II','Dans « L’État construit les ponts », donne le verbe, son infinitif, son groupe, son temps et son mode :',['« construit » · infinitif : construire · 3e groupe · présent de l’indicatif','« construit » · infinitif : construir · 2e groupe · imparfait de l’indicatif','« construit » · infinitif : construire · 1er groupe · futur simple'],'Construire appartient au 3e groupe ; ici il est conjugué au présent de l’indicatif.'],
+   ['II','Réécris au futur simple : « L’État ___ les ponts. »',null,'L’État construira les ponts (futur simple du verbe construire).',['construira','l’état construira les ponts',"l'etat construira les ponts"]],
+   ['II','Réécris à l’imparfait de l’indicatif : « L’État ___ les ponts. »',null,'L’État construisait les ponts (imparfait de l’indicatif).',['construisait','l’état construisait les ponts',"l'etat construisait les ponts"]]],
+  red:['récit','Raconte ton premier jour de classe en 8 lignes.'],redType:['un texte narratif (un récit)','une lettre officielle','un mode d’emploi']});
 SUJETS_FR.forEach(A=>{RD[A.id]=A.red});
 function sujetFrQs(A,R){const box=`<details class="ltext"><summary>Relire le texte</summary><p>${esc(A.text)}</p></details>`;
  const qs=A.q.map(([part,qq,ch,e,acc])=>{const p=`${box}<b>${SF_PART[part]}</b> · ${esc(qq)}`;
@@ -6034,6 +6047,50 @@ SUJETS_MATHS.push(
       st_('Combien coûtent les 3 billets à 1 850 F ?',5550,'Nombre de billets × prix d’un billet.','3 × 1 850 = 5 550 F.','F'),
       st_('Combien la famille paie-t-elle au total ?',6750,'Prix des 3 billets + prix du 4e billet.','5 550 + 1 200 = 6 750 F.','F')],rep:'La famille paie 6 750 F au total.'}}
    ];
+  }},
+ {id:'SM21',t:'Sujet 21 · Le jardin de tomates du CGE (Admissibilité CM1–CM2)',
+  customQs:(R)=>{
+   const mkNum=(l,p,a,h,e,u)=>Object.assign(num(p,a,h,e,u),{l,m:'maths'});
+   return [
+    mkNum('OP','Exercice 1 · Pose et effectue : 2 746,477 + 100,9472',2847.4242,'Aligne bien les virgules et complète 2 746,4770 avec un zéro.','2 746,477 + 100,9472 = 2 847,4242.'),
+    mkNum('OP','Exercice 1 · Pose et effectue : 693,6103 − 376,0238',317.5865,'Aligne les virgules et fais attention aux retenues.','693,6103 − 376,0238 = 317,5865.'),
+    mkNum('OP','Exercice 1 · Pose et effectue : 3 645,01 × 12',43740.12,'Multiplie sans la virgule puis place 2 chiffres après la virgule.','3 645,01 × 12 = 43 740,12.'),
+    mkNum('OP','Exercice 1 · Pose et effectue : 27 400,92 ÷ 3,2',8562.7875,'Multiplie dividende et diviseur par 10 : 274 009,2 ÷ 32.','27 400,92 ÷ 3,2 = 8 562,7875.'),
+    {p:'Exercice 2 · Problème : Le jardin de tomates du CGE',type:'probleme',l:'PB',m:'maths',at:'Surface : 10 200 m² · Vente : 1 350 000 F · Banque : 675 000 F · 25 tables-bancs.',e:'',
+     pb:{t:'Le jardin de tomates du CGE',x:'Dans le cadre de la recherche de fonds, le CGE de ton école exploite son jardin rectangulaire mesurant 410 m de périmètre et 85 m de largeur. Le jardin produit 4,5 t de tomates vendues à 300 F le kilogramme. Le CGE garde la moitié de cet argent à la banque et utilise le reste pour l’achat de tables-bancs valant 27 000 F l’unité.',steps:[
+      st_('Calcule la longueur du jardin.',120,'Demi-périmètre = 410 ÷ 2 = 205 m ; Longueur = demi-périmètre − largeur.','205 − 85 = 120 m.','m'),
+      st_('Calcule la surface (l’aire) du jardin.',10200,'Aire du rectangle = Longueur × largeur.','120 × 85 = 10 200 m².','m²'),
+      st_('Calcule le prix de vente des 4,5 t de tomates (à 300 F/kg).',1350000,'Convertis d’abord 4,5 t = 4 500 kg, puis multiplie par 300 F.','4 500 × 300 = 1 350 000 F.','F'),
+      st_('Calcule la somme gardée à la banque (la moitié).',675000,'Prix de vente ÷ 2.','1 350 000 ÷ 2 = 675 000 F.','F'),
+      st_('Calcule la somme restante pour les achats.',675000,'Prix de vente − somme gardée à la banque.','1 350 000 − 675 000 = 675 000 F.','F'),
+      st_('Trouve le nombre de tables-bancs achetés (27 000 F l’unité).',25,'Somme restante ÷ prix d’un table-banc.','675 000 ÷ 27 000 = 25 tables-bancs.','tables-bancs')],rep:'Surface : 10 200 m² · Vente : 1 350 000 F · Banque : 675 000 F · 25 tables-bancs achetés.'}}
+   ];
+  }},
+ {id:'SM22',t:'Sujet 22 · Évaluation CM1 — Marché et coopérative',
+  customQs:(R)=>{
+   const mkQcm=(l,p,good,bad,e,h)=>{const q=Object.assign(qcm(p,good,bad,e,h),{l,m:'maths',at:good});q.ch=R.shuffle(q.ch);return q};
+   const mkNum=(l,p,a,h,e,u)=>Object.assign(num(p,a,h,e,u),{l,m:'maths'});
+   return [
+    mkQcm('NUM','Exercice 1 (1/5) — Complète avec <, > ou = : 65 700 ___ 85 700 et 2 173 859 ___ 5 765 314.',
+     '65 700 < 85 700  et  2 173 859 < 5 765 314',
+     ['65 700 > 85 700  et  2 173 859 < 5 765 314','65 700 < 85 700  et  2 173 859 > 5 765 314'],
+     '65 mille < 85 mille et 2 millions < 5 millions.',
+     'Compare d’abord la plus grande classe à gauche.'),
+    mkQcm('NUM','Exercice 1 (2/5) — Comment s’écrit 25 784 en lettres ?',
+     'vingt-cinq mille sept cent quatre-vingt-quatre',
+     ['vingt-cinq milles sept cents quatre-vingts-quatre','vingt-cinq mille sept cents quatre-vingt-quatre'],
+     '« mille » est invariable ; « cent » et « vingt » ne prennent pas de s quand ils sont suivis d’un autre nombre.',
+     'Vérifie l’orthographe de « mille », « cent » et « quatre-vingt ».'),
+    mkNum('NUM','Exercice 1 (3/5) — Écris en chiffres : « Cinq millions sept cent trente-quatre mille ».',5734000,'Sépare les classes : 5 millions · 734 mille · 000 unités.','5 734 000.'),
+    mkNum('NUM','Exercice 1 (4/5) — Quelle est la moitié de 100 ?',50,'Divise 100 par 2.','100 ÷ 2 = 50.'),
+    mkNum('CONV','Exercice 1 (5/5) — Complète : 1 heure = ___ minutes (et pense aussi : 7 × 10 = 70).',60,'Dans une heure, il y a 60 minutes.','1 heure = 60 minutes.','min'),
+    mkNum('OP','Exercice 2 (1/4) — Effectue : 25 316 + 35 210 + 17 833',78359,'Additionne colonne par colonne en partant des unités.','25 316 + 35 210 + 17 833 = 78 359.'),
+    mkNum('OP','Exercice 2 (2/4) — Effectue : 76 845 − 53 723',23122,'Soustrais colonne par colonne.','76 845 − 53 723 = 23 122.'),
+    mkNum('OP','Exercice 2 (3/4) — Effectue : 2 475 × 32',79200,'Calcule 2 475 × 2 = 4 950, puis 2 475 × 30 = 74 250, et additionne.','2 475 × 32 = 79 200.'),
+    mkNum('OP','Exercice 2 (4/4) — Effectue : 43 578 ÷ 3',14526,'Divise chiffre par chiffre par 3.','43 578 ÷ 3 = 14 526 (reste 0).'),
+    mkNum('PB','Exercice 3 · Problème — Maman va au marché. Elle fait des achats de 26 685 F et remet 30 000 F à la vendeuse. Combien la vendeuse lui remet-elle comme monnaie ?',3315,'Monnaie rendue = somme remise − montant des achats.','30 000 − 26 685 = 3 315 F.','F'),
+    mkNum('PB','Exercice 4 · Problème — La coopérative de l’école reçoit de l’IEP 4 boîtes de craie. Dans chaque boîte, il y a 100 bâtons de craie. Combien de bâtons de craie a-t-on reçus en tout ?',400,'Nombre de boîtes × nombre de bâtons par boîte.','4 × 100 = 400 bâtons de craie.','bâtons')
+   ];
   }});
 function sujetMathsQs(A,R){if(typeof A.customQs==='function')return A.customQs(R);const qs=[mentalQ(R)];
  A.ops.forEach(([op,ns])=>qs.push(Object.assign(smOp(op,ns),{l:'OP',m:'maths'})));
@@ -6281,7 +6338,19 @@ SUJETS_AEM.push(
    ['E9','Situation : à la fin du marché, les commerçants laissent leurs déchets par terre. Que peuvent faire la mairie et les habitants ?',['installer des poubelles et organiser le ramassage des ordures','brûler les déchets au milieu du marché, chaque soir après la vente','pousser les déchets dans le caniveau'],'Un cadre de vie propre protège la santé.']],
   sci:[['S12','Relie. Une balance à deux plateaux est en équilibre quand :',['le fléau est horizontal','un plateau touche le sol','un plateau est plus bas que l’autre'],'Les deux plateaux portent alors la même masse.'],
    ['S13','Entoure la bonne réponse. Pour une pesée simple, on pose l’objet sur un plateau et, sur l’autre :',['des masses marquées','un objet de même taille','rien du tout'],'On ajoute des masses jusqu’à l’équilibre.'],
-   ['S7','Relie. Les nerfs transportent les messages entre :',['les organes des sens, les muscles et le cerveau','l’estomac et l’intestin seulement, pendant la digestion','le cœur et les poumons seulement'],'Le cerveau commande tout le corps.']]});
+   ['S7','Relie. Les nerfs transportent les messages entre :',['les organes des sens, les muscles et le cerveau','l’estomac et l’intestin seulement, pendant la digestion','le cœur et les poumons seulement'],'Le cerveau commande tout le corps.']]},
+ {id:'SA19',t:'Sujet 19 · Éveil au milieu CM1 (Kwa Akan, orientation, écosystèmes, solidarité)',hgCroq:'G2',sciCroq:'S1',
+  hg:[['H1','Vrai ou Faux : Les Abron, les Agni et les Baoulé appartiennent au groupe Kwa (Akan).',['Vrai','Faux','Uniquement les Baoulé'],'Les Abron, les Agni et les Baoulé font partie du grand groupe Akan (Kwa).'],
+   ['H1','Vrai ou Faux : Dans un mois, il y a toujours 5 semaines complètes.',['Faux (il y a environ 4 semaines)','Vrai (chaque mois a 5 semaines)','Vrai seulement en février'],'Un mois compte 28 à 31 jours, soit environ 4 semaines (et non 5 semaines complètes).'],
+   ['H1','Entoure la bonne réponse. Le dernier mois de l’année est :',['Décembre (une année compte 12 mois)','Novembre (une année compte 11 mois)','Janvier (une année compte 10 mois)'],'Une année compte 12 mois : elle commence en janvier et finit en décembre.'],
+   ['G1','Quels éléments permettent de s’orienter ?',['La boussole, la rose des vents, le soleil et l’étoile polaire','La montre seule et un caillou','Le vent et les nuages uniquement'],'On s’oriente grâce à la boussole, la rose des vents, le soleil (le jour) et l’étoile polaire (la nuit).'],
+   ['G1','Quels sont les quatre (4) points cardinaux ?',['Le Nord, le Sud, l’Est et l’Ouest','Le Nord-Est, le Sud-Est, le Centre et le Nord','Le Nord, le Centre, l’Est et l’Ouest'],'Les 4 points cardinaux sont : Nord, Sud, Est et Ouest.'],
+   ['G1','Complète : Le soleil se lève à l’___ et se couche à l’___.',['Est · Ouest','Ouest · Est','Nord · Sud'],'Chaque matin le soleil se lève à l’Est, et le soir il se couche à l’Ouest.']],
+  edhc:[['E2','Parmi ces propositions, quels sont deux droits de l’enfant ?',['La santé et aller à l’école','Respecter ses parents et balayer la maison','Uniquement balayer la maison'],'La santé et l’éducation sont des droits ; respecter ses parents et aider à la maison sont des devoirs.'],
+   ['E6','Entoure la bonne réponse. Être solidaire, c’est :',['apporter son aide aux autres','protéger un voleur','refuser de partager avec ses camarades'],'La solidarité consiste à s’entraider dans la communauté.'],
+   ['E1','Cite deux devoirs du citoyen :',['Payer ses impôts et respecter les lois du pays','Ne jamais aller à l’école et gaspiller l’eau','Ignorer le code de la route'],'Tout bon citoyen paie ses impôts, respecte les lois et protège les biens publics.']],
+  sci:[['S1','Parmi ces éléments, lesquels sont des écosystèmes ?',['La lagune, la mangrove, la forêt et la savane','Un caillou, le soleil et une table','Uniquement un caillou et le soleil'],'Un écosystème réunit un milieu de vie et ses êtres vivants : lagune, mangrove, forêt, savane.'],
+   ['S1','Quelles sont des actions néfastes de l’homme sur la nature ?',['Les feux de brousse, le braconnage, la pollution et la déforestation','Le reboisement et la natation','La plantation d’arbres et le nettoyage'],'Les feux de brousse, le braconnage, la pollution et la déforestation détruisent la nature ; le reboisement la protège.']]});
 SUJETS_AEM.forEach(A=>{AEM_CEPE.HG.push(...A.hg);AEM_CEPE.EDHC.push(...A.edhc);AEM_CEPE.SCI.push(...A.sci)});
 function sujetAemQs(A,R){const S1='I · Histoire-Géographie',S2='II · EDHC',S3='III · Sciences et technologie';const qs=[];
  const croq=(lid,pref,sec)=>{try{const q=croqQ(R,new Set([lid]),pref);if(q){q.p=`<b>${sec}</b> · `+q.p;qs.push(q)}}catch(e){}};
