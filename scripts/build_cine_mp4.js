@@ -12,6 +12,7 @@
  *
  * Usage PowerShell :
  *   node scripts/build_cine_mp4.js ep01_maths
+ *   node scripts/build_cine_mp4.js ep01_maths --keep-clip-audio
  *   node scripts/build_cine_mp4.js --all
  */
 
@@ -59,6 +60,8 @@ function pickImage(epId, scId) {
   return found;
 }
 
+const KEEP_CLIP_AUDIO = process.argv.includes("--keep-clip-audio");
+
 function buildEpisode(ep) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.mkdirSync(TMP_DIR, { recursive: true });
@@ -75,19 +78,32 @@ function buildEpisode(ep) {
     const segOut = path.join(TMP_DIR, `${ep.id}_${sc.id}.mp4`);
 
     if (fs.existsSync(clipPath)) {
-      console.log(`  [${sc.id}] Clip 3D animé + voix (${dur.toFixed(1)}s)`);
-      execFileSync(FFMPEG, [
-        "-y", "-loglevel", "error",
-        "-stream_loop", "-1",
-        "-i", clipPath,
-        "-i", audioPath,
-        "-t", dur.toFixed(2),
-        "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
-        "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
-        segOut
-      ], { stdio: "inherit" });
+      if (KEEP_CLIP_AUDIO) {
+        const clipDur = getDuration(clipPath);
+        console.log(`  [${sc.id}] Clip 3D animé + voix native IA (${clipDur.toFixed(1)}s)`);
+        execFileSync(FFMPEG, [
+          "-y", "-loglevel", "error",
+          "-i", clipPath,
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+          "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
+          segOut
+        ], { stdio: "inherit" });
+      } else {
+        console.log(`  [${sc.id}] Clip 3D animé + voix ElevenLabs (${dur.toFixed(1)}s)`);
+        execFileSync(FFMPEG, [
+          "-y", "-loglevel", "error",
+          "-stream_loop", "-1",
+          "-i", clipPath,
+          "-i", audioPath,
+          "-t", dur.toFixed(2),
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-map", "0:v:0", "-map", "1:a:0",
+          "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+          "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
+          segOut
+        ], { stdio: "inherit" });
+      }
     } else {
       const imgPath = pickImage(ep.id, sc.id);
       const frames = Math.max(25, Math.round(dur * 25));

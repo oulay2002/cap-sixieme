@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+/**
+ * Cap Sixième — Générateur automatique de clips 3D animés parlants (Gemini API · gemini-omni-1.2-flash)
+ *
+ * Anime les personnages Merveille & Zézé (gestes, expressions, synchronisation labiale + voix française)
+ * à partir des images HD de référence (cine_zeze/hd_frames/) et des dialogues de cine_zeze/episodes.json.
+ * Enregistre chaque clip animé dans : cine_zeze/clips/<epId>_<scId>.mp4
+ *
+ * Configuration (clé protégée par .gitignore via .env.*) :
+ *   Créez un fichier .env.gemini à la racine avec :
+ *     GEMINI_API_KEY=votre_cle_api_google_ai_studio
+ *
+ * Usage PowerShell :
+ *   node scripts/gen_cine_clips_gemini.js ep01_maths --dry-run            # Aperçu des requêtes (gratuit)
+ *   node scripts/gen_cine_clips_gemini.js ep01_maths --scene=s1           # Tester sur 1 seule scène d'abord !
+ *   node scripts/gen_cine_clips_gemini.js ep01_maths                      # Générer les 6 scènes de l'épisode 1
+ *   node scripts/build_cine_mp4.js ep01_maths --keep-clip-audio           # Assembler le MP4 final
+ */
+
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "..");
+const EPISODES = JSON.parse(fs.readFileSync(path.join(ROOT, "cine_zeze", "episodes.json"), "utf8"));
+const HD_DIR = path.join(ROOT, "cine_zeze", "hd_frames");
+const IMG_DIR = path.join(ROOT, "images_cine");
+const CLIPS_DIR = path.join(ROOT, "cine_zeze", "clips");
+
+const args = process.argv.slice(2);
+const epArg = args.find((a) => !a.startsWith("--")) || "ep01_maths";
+const DRY_RUN = args.includes("--dry-run");
+const FORCE = args.includes("--force");
+const sceneArg = (args.find((a) => a.startsWith("--scene=")) || "").split("=")[1] || "";
+const fetchIdArg = (args.find((a) => a.startsWith("--fetch=")) || "").split("=")[1] || "";
+
+function loadEnvGemini() {
+  const out = {};
+  for (const name of [".env.gemini", ".env"]) {
+    const p = path.join(ROOT, name);
+    if (!fs.existsSync(p)) continue;
+    for (const line of fs.readFileSync(p, "utf8").split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const eq = t.indexOf("=");
+      if (eq > 0) out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    }
+  }
+  return out;
+}
+
+const env = loadEnvGemini();
+const API_KEY = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY || "";
+const KEY_SRC = env.GEMINI_API_KEY ? ".env.gemini" : (process.env.GEMINI_API_KEY ? "env" : "manquante");
+const MODEL = env.GEMINI_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL || "gemini-omni-1.2-flash";
+
+function pickImage(epId, scId) {
+  const list = [
+    path.join(HD_DIR, `${epId}_${scId}.jpg`),
+    path.join(IMG_DIR, `${epId}_${scId}.jpg`),
+    path.join(HD_DIR, `${epId}.jpg`),
+    path.join(IMG_DIR, `${epId}.jpg`),
+  ];
+  const f = list.find((p) => fs.existsSync(p));
+  if (!f) throw new Error(`Image introuvable pour ${epId}_${scId}`);
+  return f;
+}
+
+function estimateDurationSec(dialogue) {
+  const sec = Math.round(dialogue.length / 15) + 2;
+  return Math.max(6, Math.min(15, sec));
+}
+
+function buildAnimationPrompt(ep, sc) {
+  const who = sc.speaker === "Zézé"
+    ? "Zézé the baby grey African elephant (wearing the orange-white-green scarf) speaks enthusiastically with animated trunk gestures, flapping ears, blinking eyes, and clear lip-sync while Merveille listens and smiles warmly"
+    : "Merveille the 10-year-old Ivorian girl (in sky-blue school uniform and beaded cornrows) speaks warmly to camera with expressive hand gestures, natural blinking, and clear lip-sync while Zézé the baby elephant reacts playfully beside her";
+  return [
+    `Animate this exact Pixar/Disney 3D illustration smoothly without changing the characters' faces, clothes, or background.`,
+    `Action: ${who}.`,
+    sc.visualPrompt ? `Scene direction: ${sc.visualPrompt}` : "",
+    `Spoken dialogue in natural, warm, joyful French (West African / Ivorian friendly children's educational cartoon voice): "${sc.dialogue}"`,
+    `Soft gentle tropical ambient sound, no garbled text overlay, smooth 24fps Pixar 3D film animation.`
+  ].filter(Boolean).join(" ");
+}
+
+function extractVideoBlock(data) {
+  if (data?.output_video?.data || data?.output_video?.uri) return data.output_video;
+  if (Array.isArray(data?.steps)) {
+    for (let i = data.steps.length - 1; i >= 0; i--) {
+      const st = data.steps[i];
+      if (st?.type === "model_output" && Array.isArray(st.content)) {
+        for (let j = st.content.length - 1; j >= 0; j--) {
+          const c = st.content[j];
+          if (c?.type === "video" && (c.data || c.uri)) return c;
+        }
+      }
+    }
+  }
+  if (Array.isArray(data?.outputs)) {
+    const v = data.outputs.find((o) => o?.type === "video" && (o.data || o.uri));
+    if (v) return v;
+  }
+  return null;
+}
+
+async function saveVideoBlock(block, outPath) {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  if (block.data) {
+    fs.writeFileSync(outPath, Buffer.from(block.data, "base64"));
+    return;
+  }
+  if (block.uri) {
+    const sep = block.uri.includes("?") ? "&" : "?";
+    const u = block.uri.includes("key=") ? block.uri : `${block.uri}${sep}key=${encodeURIComponent(API_KEY)}`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(`Téléchargement vidéo échoué (${r.status})`);
+    fs.writeFileSync(outPath, Buffer.from(await r.arrayBuffer()));
+    return;
+  }
+  throw new Error("Bloc vidéo sans data ni uri.");
+}
+
+async function fetchExistingClip(interactionId, outPath) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/interactions/${encodeURIComponent(interactionId)}?key=${encodeURIComponent(API_KEY)}`;
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Gemini API GET ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
+  const block = extractVideoBlock(data);
+  if (!block) throw new Error(`Aucune vidéo trouvée dans l'interaction : ${JSON.stringify(data).slice(0, 300)}`);
+  await saveVideoBlock(block, outPath);
+}
+
+async function generateClip(imgPath, prompt, durationSec, outPath) {
+  const base64Image = fs.readFileSync(imgPath).toString("base64");
+  const url = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(API_KEY)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL,
+      input: [
+        { type: "image", data: base64Image, mime_type: "image/jpeg" },
+        { type: "text", text: prompt }
+      ],
+      response_format: {
+        type: "video",
+        duration: `${durationSec}s`
+      }
+    })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`Gemini API ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
+  }
+
+  const block = extractVideoBlock(data);
+  if (!block) {
+    throw new Error(`Aucune donnée vidéo retournée par l'API : ${JSON.stringify(data).slice(0, 400)}`);
+  }
+  await saveVideoBlock(block, outPath);
+}
+
+async function main() {
+  const ep = EPISODES.find((e) => e.id === epArg);
+  if (!ep) throw new Error(`Épisode introuvable : ${epArg}`);
+
+  const scenes = ep.scenes.filter((s) => !sceneArg || s.id === sceneArg);
+  if (!scenes.length) throw new Error(`Scène introuvable : ${sceneArg}`);
+
+  const keyHint = API_KEY ? `...${API_KEY.slice(-4)} (${KEY_SRC})` : "aucune";
+  console.log(`Ciné Zézé IA (${MODEL}) — ${ep.id} (${scenes.length} scène(s)) | Clé : ${keyHint}`);
+
+  if (fetchIdArg) {
+    const sc = scenes[0];
+    const outPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
+    console.log(`  [FETCH] Récupération gratuite de la vidéo déjà générée (${fetchIdArg})…`);
+    await fetchExistingClip(fetchIdArg, outPath);
+    const kb = (fs.statSync(outPath).size / 1024).toFixed(0);
+    console.log(`  [OK]  ${path.relative(ROOT, outPath)} (${kb} Ko)`);
+    return;
+  }
+
+  for (const sc of scenes) {
+    const imgPath = pickImage(ep.id, sc.id);
+    const outPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
+    const dur = estimateDurationSec(sc.dialogue);
+    const prompt = buildAnimationPrompt(ep, sc);
+
+    if (DRY_RUN) {
+      console.log(`  [DRY] ${sc.id} (${dur}s) <- ${path.basename(imgPath)} -> ${path.relative(ROOT, outPath)}`);
+      console.log(`        Prompt: ${prompt.slice(0, 140)}...`);
+      continue;
+    }
+    if (!API_KEY) {
+      throw new Error("Clé GEMINI_API_KEY manquante. Créez .env.gemini avec GEMINI_API_KEY=... (voir Google AI Studio).");
+    }
+    if (!FORCE && fs.existsSync(outPath)) {
+      console.log(`  [SKIP] ${path.relative(ROOT, outPath)} existe déjà (utilisez --force pour régénérer).`);
+      continue;
+    }
+
+    console.log(`  [GEN] ${sc.id} (${dur}s) en cours… (peut prendre 30–90 s)`);
+    await generateClip(imgPath, prompt, dur, outPath);
+    const kb = (fs.statSync(outPath).size / 1024).toFixed(0);
+    console.log(`  [OK]  ${path.relative(ROOT, outPath)} (${kb} Ko)`);
+  }
+
+  if (!DRY_RUN) {
+    console.log(`\nTerminé ! Assemblez maintenant la vidéo finale avec :`);
+    console.log(`  node scripts/build_cine_mp4.js ${ep.id} --keep-clip-audio`);
+  }
+}
+
+main().catch((err) => {
+  console.error(err.message || err);
+  process.exit(1);
+});
