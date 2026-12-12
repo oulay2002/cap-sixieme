@@ -7,9 +7,8 @@
  *   - Sinon l'image 3D HD : cine_zeze/hd_frames/<epId>_<scId>.jpg (ou <epId>.jpg) avec zoom cinéma doux
  *   - La piste voix HD ElevenLabs : audio/cine/<epId>_<scId>.mp3
  *
- * Produit :
- *   - videos/cine/<epId>_1080p.mp4  (HD pour YouTube / TikTok / WhatsApp)
- *   - videos/cine/<epId>.mp4        (480p léger ~3-5 Mo pour le bouton "Vidéo MP4" de Cap Sixième)
+ * Produit des MP4 universels (PC + Android + iOS, H.264 yuv420p + AAC + faststart) :
+ *   - videos/cine/<epId>.mp4        (480p léger ~1.5–3 Mo pour Cap Sixième Web & Mobile)
  *
  * Usage PowerShell :
  *   node scripts/build_cine_mp4.js ep01_maths
@@ -18,7 +17,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const EPISODES = JSON.parse(fs.readFileSync(path.join(ROOT, "cine_zeze", "episodes.json"), "utf8"));
@@ -29,24 +28,23 @@ const AUDIO_DIR = path.join(ROOT, "audio", "cine");
 const OUT_DIR = path.join(ROOT, "videos", "cine");
 const TMP_DIR = path.join(ROOT, "cine_zeze", ".tmp_build");
 
-function checkFfmpeg() {
-  try {
-    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
-    execFileSync("ffprobe", ["-version"], { stdio: "ignore" });
-  } catch (e) {
-    throw new Error("FFmpeg/FFprobe introuvable dans PATH. Installez FFmpeg (ex: winget install Gyan.FFmpeg) puis relancez.");
-  }
+function findFfmpeg() {
+  if (process.env.FFMPEG_PATH && fs.existsSync(process.env.FFMPEG_PATH)) return process.env.FFMPEG_PATH;
+  const r = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" });
+  if (r.status === 0) return "ffmpeg";
+  const py = spawnSync("python", ["-c", "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"], { encoding: "utf8" });
+  if (py.status === 0 && py.stdout.trim() && fs.existsSync(py.stdout.trim())) return py.stdout.trim();
+  throw new Error("FFmpeg introuvable. Installez FFmpeg ou imageio-ffmpeg.");
 }
 
+const FFMPEG = findFfmpeg();
+
 function getDuration(filePath) {
-  const out = execFileSync("ffprobe", [
-    "-v", "error",
-    "-show_entries", "format=duration",
-    "-of", "default=noprint_wrappers=1:nokey=1",
-    filePath
-  ], { encoding: "utf8" }).trim();
-  const d = parseFloat(out);
-  return Number.isFinite(d) && d > 0 ? d : 6;
+  const res = spawnSync(FFMPEG, ["-i", filePath], { encoding: "utf8" });
+  const txt = (res.stderr || "") + (res.stdout || "");
+  const m = txt.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) return 6;
+  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
 }
 
 function pickImage(epId, scId) {
@@ -72,41 +70,38 @@ function buildEpisode(ep) {
     if (!fs.existsSync(audioPath)) {
       throw new Error(`Audio manquant : ${audioPath}. Lancez d'abord : node scripts/gen_cine_voix.js --force`);
     }
-    const dur = getDuration(audioPath) + 0.6; // légère respiration entre scènes
+    const dur = getDuration(audioPath) + 0.55;
     const clipPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
     const segOut = path.join(TMP_DIR, `${ep.id}_${sc.id}.mp4`);
 
     if (fs.existsSync(clipPath)) {
       console.log(`  [${sc.id}] Clip 3D animé + voix (${dur.toFixed(1)}s)`);
-      execFileSync("ffmpeg", [
-        "-y",
+      execFileSync(FFMPEG, [
+        "-y", "-loglevel", "error",
         "-stream_loop", "-1",
         "-i", clipPath,
         "-i", audioPath,
         "-t", dur.toFixed(2),
-        "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
-        "-map", "0:v:0",
-        "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "22",
-        "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-ac", "2",
-        "-shortest",
+        "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+        "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
         segOut
       ], { stdio: "inherit" });
     } else {
       const imgPath = pickImage(ep.id, sc.id);
       const frames = Math.max(25, Math.round(dur * 25));
       console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + zoom doux + voix (${dur.toFixed(1)}s)`);
-      execFileSync("ffmpeg", [
-        "-y",
+      execFileSync(FFMPEG, [
+        "-y", "-loglevel", "error",
         "-loop", "1",
         "-i", imgPath,
         "-i", audioPath,
         "-t", dur.toFixed(2),
-        "-vf", `scale=1600:-2,zoompan=z='min(zoom+0.0005,1.08)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=25,format=yuv420p`,
-        "-map", "0:v:0",
-        "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "22",
-        "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-ac", "2",
+        "-vf", `scale=1024:-2,zoompan=z='min(zoom+0.00045,1.07)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=854x480:fps=25,format=yuv420p`,
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+        "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
         segOut
       ], { stdio: "inherit" });
     }
@@ -116,31 +111,19 @@ function buildEpisode(ep) {
   const listPath = path.join(TMP_DIR, `${ep.id}_concat.txt`);
   fs.writeFileSync(listPath, segFiles.map((f) => `file '${f.replace(/\\/g, "/")}'`).join("\n"), "utf8");
 
-  const hdOut = path.join(OUT_DIR, `${ep.id}_1080p.mp4`);
   const mobileOut = path.join(OUT_DIR, `${ep.id}.mp4`);
-
-  console.log(`  → Fusion HD : ${path.relative(ROOT, hdOut)}`);
-  execFileSync("ffmpeg", [
-    "-y", "-f", "concat", "-safe", "0", "-i", listPath,
+  execFileSync(FFMPEG, [
+    "-y", "-loglevel", "error",
+    "-f", "concat", "-safe", "0", "-i", listPath,
     "-c", "copy", "-movflags", "+faststart",
-    hdOut
-  ], { stdio: "inherit" });
-
-  console.log(`  → Compression 480p mobile (Cap Sixième) : ${path.relative(ROOT, mobileOut)}`);
-  execFileSync("ffmpeg", [
-    "-y", "-i", hdOut,
-    "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2",
-    "-c:v", "libx264", "-crf", "28", "-preset", "medium",
-    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart",
     mobileOut
   ], { stdio: "inherit" });
 
   const kb = (fs.statSync(mobileOut).size / 1024).toFixed(0);
-  console.log(`OK : ${ep.id}.mp4 prêt (${kb} Ko) !`);
+  console.log(`  OK : videos/cine/${ep.id}.mp4 (${kb} Ko)`);
 }
 
 function main() {
-  checkFfmpeg();
   const arg = process.argv[2];
   if (!arg) {
     console.log("Usage : node scripts/build_cine_mp4.js ep01_maths   (ou --all)");
@@ -149,6 +132,7 @@ function main() {
   const targets = arg === "--all" ? EPISODES : EPISODES.filter((e) => e.id === arg);
   if (!targets.length) throw new Error(`Épisode introuvable : ${arg}`);
   for (const ep of targets) buildEpisode(ep);
+  fs.rmSync(TMP_DIR, { recursive: true, force: true });
 }
 
 main();

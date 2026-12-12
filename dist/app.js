@@ -13403,8 +13403,9 @@ function cineCard(){
   const stage=h('div',{class:'cine-stage'});
   const scImg=sc.image||ep.image;
   if(mode==='video'){
-   const vid=h('video',{controls:true,playsinline:true,poster:scImg,preload:'metadata'},h('source',{src:ep.videoUrl,type:'video/mp4'}));
-   vid.onerror=()=>{S.cineMode='capsule';toast('Vidéo MP4 pas encore ajoutée : ouverture de la capsule interactive hors-ligne !');render()};
+   const vid=h('video',{src:ep.videoUrl,controls:true,playsinline:true,poster:scImg,preload:'metadata'});
+   vid.setAttribute('webkit-playsinline','');
+   vid.onerror=()=>{S.cineMode='capsule';toast('Vidéo MP4 indisponible hors-ligne : ouverture de la capsule interactive !');render()};
    stage.append(vid);
   }else{
    stage.append(h('img',{src:scImg,alt:`${ep.titre} — ${sc.badge}`}));
