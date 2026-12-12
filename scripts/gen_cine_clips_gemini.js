@@ -12,9 +12,9 @@
  *
  * Usage PowerShell :
  *   node scripts/gen_cine_clips_gemini.js ep01_maths --dry-run            # Aperçu des requêtes (gratuit)
- *   node scripts/gen_cine_clips_gemini.js ep01_maths --scene=s1           # Tester sur 1 seule scène d'abord !
- *   node scripts/gen_cine_clips_gemini.js ep01_maths                      # Générer les 6 scènes de l'épisode 1
- *   node scripts/build_cine_mp4.js ep01_maths --keep-clip-audio           # Assembler le MP4 final
+ *   node scripts/gen_cine_clips_gemini.js ep05_maths_ops --scene=s1       # 1 scène en 360p (économique, ~0,023 $/s)
+ *   node scripts/gen_cine_clips_gemini.js ep05_maths_ops --res=720p       # Qualité HD 720p (~0,07 $/s)
+ *   node scripts/build_cine_mp4.js ep05_maths_ops --keep-clip-audio       # Assembler le MP4 final
  */
 
 const fs = require("fs");
@@ -32,6 +32,7 @@ const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force");
 const sceneArg = (args.find((a) => a.startsWith("--scene=")) || "").split("=")[1] || "";
 const fetchIdArg = (args.find((a) => a.startsWith("--fetch=")) || "").split("=")[1] || "";
+const resArg = (args.find((a) => a.startsWith("--res=")) || "--res=360p").split("=")[1] || "360p";
 
 function loadEnvGemini() {
   const out = {};
@@ -150,7 +151,8 @@ async function generateClip(imgPath, prompt, durationSec, outPath) {
       ],
       response_format: {
         type: "video",
-        duration: `${durationSec}s`
+        duration: `${durationSec}s`,
+        resolution: resArg
       }
     })
   });
@@ -175,7 +177,7 @@ async function main() {
   if (!scenes.length) throw new Error(`Scène introuvable : ${sceneArg}`);
 
   const keyHint = API_KEY ? `...${API_KEY.slice(-4)} (${KEY_SRC})` : "aucune";
-  console.log(`Ciné Zézé IA (${MODEL}) — ${ep.id} (${scenes.length} scène(s)) | Clé : ${keyHint}`);
+  console.log(`Ciné Zézé IA (${MODEL}, ${resArg}) — ${ep.id} (${scenes.length} scène(s)) | Clé : ${keyHint}`);
 
   if (fetchIdArg) {
     const sc = scenes[0];
