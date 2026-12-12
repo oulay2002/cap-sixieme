@@ -13455,9 +13455,7 @@ function cineCard(){
     h('span',{class:'pill'},sc.badge)),
    h('h2',{style:'margin:6px 0 10px'},`Épisode ${ep.num} : ${ep.titre}`),
    stage);
-  if(mode==='video'){
-   body.append(h('p',{class:'small muted',style:'margin-top:10px'},`Si la vidéo MP4 (${ep.videoUrl}) n’est pas encore installée sur l’appareil, utilise le bouton « 📖 Capsule hors-ligne » juste au-dessus pour suivre l’épisode interactif avec la voix et le quiz.`));
-  }else{
+  if(mode!=='video'){
    body.append(
     h('div',{class:'cine-step-bar','aria-label':`Étape ${idx+1} sur ${ep.scenes.length}`},
      ep.scenes.map((_,k)=>h('i',{class:k<idx?'on':k===idx?'cur':''}))),
