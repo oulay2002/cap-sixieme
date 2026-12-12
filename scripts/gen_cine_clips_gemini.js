@@ -53,13 +53,15 @@ const API_KEY = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY || "";
 const KEY_SRC = env.GEMINI_API_KEY ? ".env.gemini" : (process.env.GEMINI_API_KEY ? "env" : "manquante");
 const MODEL = env.GEMINI_VIDEO_MODEL || process.env.GEMINI_VIDEO_MODEL || "gemini-omni-1.2-flash";
 
-function pickImage(epId, scId) {
+function pickImage(ep, scId) {
+  const epId = ep.id;
   const list = [
     path.join(HD_DIR, `${epId}_${scId}.jpg`),
     path.join(IMG_DIR, `${epId}_${scId}.jpg`),
     path.join(HD_DIR, `${epId}.jpg`),
     path.join(IMG_DIR, `${epId}.jpg`),
-  ];
+    ep.image ? path.join(ROOT, ep.image.replace(/^\.\//, "")) : "",
+  ].filter(Boolean);
   const f = list.find((p) => fs.existsSync(p));
   if (!f) throw new Error(`Image introuvable pour ${epId}_${scId}`);
   return f;
@@ -186,7 +188,7 @@ async function main() {
   }
 
   for (const sc of scenes) {
-    const imgPath = pickImage(ep.id, sc.id);
+    const imgPath = pickImage(ep, sc.id);
     const outPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
     const dur = estimateDurationSec(sc.dialogue);
     const prompt = buildAnimationPrompt(ep, sc);

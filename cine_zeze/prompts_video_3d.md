@@ -124,4 +124,128 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep04_edhc_s6.mp3`)
 - **Dialogue** : « Félicitations ! Tu es un vrai ambassadeur de la propreté et de la sécurité. Partage ces bons gestes avec tes amis et ta famille ! »
-- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye together in the clean blooming schoolyard, Pixar 3D style.`
+- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye together in the clean blooming schoolyard, stylized 3D cartoon style.`
+
+## Épisode 5 — Les 4 opérations à la boutique (Mathématiques · CE1 – CM2)
+- **Image clé** : `./images_cine/ep01_maths.jpg`
+- **Vidéo cible** : `./videos/cine/ep05_maths_ops.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep05_maths_ops_s1.mp3`)
+- **Dialogue** : « Bonjour les amis ! Aujourd'hui, Zézé et moi allons à la boutique de Tantie acheter des cahiers et des bonbons. Mais devant un problème de maths, comment savoir s'il faut faire plus, moins, fois ou divisé ? »
+- **Mot-clé écran** : `LES 4 OPÉRATIONS : +  −  ×  ÷`
+- **Prompt vidéo 3D** : `Sunny colorful Ivorian neighborhood shop (boutique) entrance with notebooks and fruit baskets, Merveille and Zézé smiling warmly toward camera, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep05_maths_ops_s2.mp3`)
+- **Dialogue** : « Merveille, j'achète 3 cahiers à 200 francs chacun, et je donne un billet de 1 000 francs à Tantie ! Je dois tout additionner ou tout diviser ? Au secours ! »
+- **Mot-clé écran** : `3 × 200 F = 600 F  |  1 000 − 600 = 400 F`
+- **Prompt vidéo 3D** : `Inside a sunny Ivorian shop, Zézé standing on all four feet holding 3 colorful school notebooks with a puzzled funny smile while Merveille stands beside him smiling kindly, stylized 3D cartoon style.`
+
+### 3 · La boussole des 4 opérations — Merveille (`audio/cine/ep05_maths_ops_s3.mp3`)
+- **Dialogue** : « Retiens notre boussole ! On additionne (+) quand on réunit ou ajoute. On soustrait (−) quand on enlève ou calcule la monnaie rendue. On multiplie (×) quand le même nombre se répète, comme 3 cahiers de 200 francs : 3 fois 200 égale 600 francs ! Et on divise (÷) quand on partage en parts égales ! »
+- **Mot-clé écran** : `+ réunir · − reste · × répéter · ÷ partager`
+- **Prompt vidéo 3D** : `Warm sunlit tabletop at the Ivorian shop showing 3 notebooks, shiny coins, and small candy packs neatly grouped while Merveille explains enthusiastically and Zézé nods happily, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep05_maths_ops_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Tu as 12 bonbons et tu veux les partager également entre 4 amis. Quelle opération choisis-tu ? »
+- **Prompt vidéo 3D** : `Merveille cupping her hand playfully behind her ear on a sunny schoolyard bench beside Zézé waiting for the answer, stylized 3D cartoon style.`
+
+### 5 · Défi de la boutique ! — Zézé (`audio/cine/ep05_maths_ops_s5.mp3`)
+- **Dialogue** : « Deuxième défi ! Tu paies 600 francs avec un billet de 1 000 francs. Combien Tantie doit-elle te rendre ? »
+- **Prompt vidéo 3D** : `Zézé standing proudly on all four feet beside Merveille at the sunny Ivorian shop counter smiling joyfully, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep05_maths_ops_s6.mp3`)
+- **Dialogue** : « Bravo ! Avec cette boussole des 4 opérations, aucun problème de maths ne peut plus te résister. À très vite sur Cap Sixième ! »
+- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye cheerfully outside the sunny Ivorian shop, stylized 3D cartoon style.`
+
+## Épisode 6 — Voyage à travers la Côte d'Ivoire (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep02_eveil.jpg`
+- **Vidéo cible** : `./videos/cine/ep06_eveil_ci.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep06_eveil_ci_s1.mp3`)
+- **Dialogue** : « Salut les amis ! Aujourd'hui, Zézé et moi faisons un grand voyage du sud au nord de notre beau pays, la Côte d'Ivoire ! Connais-tu nos deux capitales et nos quatre grands fleuves ? »
+- **Mot-clé écran** : `LA CÔTE D'IVOIRE`
+- **Prompt vidéo 3D** : `Sunny scenic view overlooking lush green Ivorian landscape with palm trees and sparkling water, Merveille and Zézé waving excitedly toward camera, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep06_eveil_ci_s2.mp3`)
+- **Dialogue** : « Attends Merveille ! Moi je croyais qu'Abidjan était la seule capitale ! Et au nord du pays, c'est aussi la grande forêt tropicale comme au sud ? »
+- **Mot-clé écran** : `YAMOUSSOUKRO & ABIDJAN`
+- **Prompt vidéo 3D** : `Zézé looking curiously at a colorful globe in a sunny Ivorian schoolyard while Merveille smiles warmly beside him, stylized 3D cartoon style.`
+
+### 3 · Les trésors de notre pays — Merveille (`audio/cine/ep06_eveil_ci_s3.mp3`)
+- **Dialogue** : « Regarde bien ! Yamoussoukro est la capitale politique, et Abidjan est la capitale économique avec son grand port. Au sud, il pleut beaucoup : c'est la forêt dense. Au nord, il fait plus sec : c'est la savane ! Et quatre grands fleuves traversent le pays : le Cavally, le Sassandra, le Bandama et la Comoé ! »
+- **Mot-clé écran** : `FORÊT (SUD) · SAVANE (NORD) · 4 FLEUVES`
+- **Prompt vidéo 3D** : `Bright illustrated Ivorian scenic panorama transitioning from lush green southern forest and rivers to sunny golden northern savanna with baobabs, Merveille gesturing warmly beside Zézé, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep06_eveil_ci_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Quelle ville est la capitale politique de la Côte d'Ivoire ? »
+- **Prompt vidéo 3D** : `Merveille cupping her hand behind her ear on a sunny bench beside Zézé waiting for the answer, stylized 3D cartoon style.`
+
+### 5 · Question géographie ! — Zézé (`audio/cine/ep06_eveil_ci_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Quel grand paysage trouve-t-on surtout dans le nord de la Côte d'Ivoire ? »
+- **Prompt vidéo 3D** : `Zézé standing proudly on all four feet beside Merveille in a sunny golden Ivorian savanna landscape with baobab trees, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep06_eveil_ci_s6.mp3`)
+- **Dialogue** : « Quel beau voyage ! Retiens ces trois repères sur la Côte d'Ivoire et continue d'explorer les cartes dans Cap Sixième. À bientôt ! »
+- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye together in front of a sunny Ivorian landscape at golden hour, stylized 3D cartoon style.`
+
+## Épisode 7 — Hier, aujourd'hui, demain : les 3 temps (Français · CE1 – CM2)
+- **Image clé** : `./images_cine/ep03_francais_s1.jpg`
+- **Vidéo cible** : `./videos/cine/ep07_fr_temps.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep07_fr_temps_s1.mp3`)
+- **Dialogue** : « Coucou les amis ! En conjugaison, le verbe change de costume selon le moment où se passe l'action : avant, maintenant ou plus tard. Prêts à voyager dans le temps avec Zézé ? »
+- **Mot-clé écran** : `PASSÉ · PRÉSENT · FUTUR`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille and Zézé greeting the camera cheerfully near a wooden clock and chalkboard, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep07_fr_temps_s2.mp3`)
+- **Dialogue** : « Hier, je mangerai une mangue… non, demain j'ai mangé une mangue ! Oh là là Merveille, j'ai tout mélangé le temps ! »
+- **Mot-clé écran** : `HIER / AUJOURD'HUI / DEMAIN`
+- **Prompt vidéo 3D** : `Zézé sitting at his wooden desk in the sunny classroom looking comically confused while holding a chalk, Merveille smiling warmly beside him, stylized 3D cartoon style.`
+
+### 3 · Les 3 mots-repères magiques — Merveille (`audio/cine/ep07_fr_temps_s3.mp3`)
+- **Dialogue** : « Utilise les 3 mots-repères ! Avec « Hier », c'est déjà fini : c'est le PASSÉ (« Hier, j'ai mangé une mangue »). Avec « Aujourd'hui » ou « En ce moment », c'est le PRÉSENT (« Je mange une mangue »). Et avec « Demain », ça va arriver plus tard : c'est le FUTUR (« Demain, je mangerai une mangue ») ! »
+- **Mot-clé écran** : `Hier = Passé · Maintenant = Présent · Demain = Futur`
+- **Prompt vidéo 3D** : `Merveille teaching cheerfully in front of the clean green chalkboard in the sunny Ivorian classroom while Zézé smiles with an aha expression, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep07_fr_temps_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Dans la phrase « Demain, nous visiterons le parc du Banco », à quel temps est conjugué le verbe ? »
+- **Prompt vidéo 3D** : `Merveille cupping her hand behind her ear beside Zézé waiting for the viewer's answer, stylized 3D cartoon style.`
+
+### 5 · Défi conjugaison ! — Zézé (`audio/cine/ep07_fr_temps_s5.mp3`)
+- **Dialogue** : « Et dans la phrase : « Hier, Merveille a réussi sa dictée. » C'est du passé, du présent ou du futur ? »
+- **Prompt vidéo 3D** : `Zézé standing proudly on all four feet beside Merveille in the bright classroom smiling happily, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep07_fr_temps_s6.mp3`)
+- **Dialogue** : « Te voilà champion du voyage dans le temps ! Retiens ces trois repères et entraîne-toi en conjugaison sur Cap Sixième ! »
+- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye together in the sunlit school courtyard, stylized 3D cartoon style.`
+
+## Épisode 8 — Respect, partage et droits de l'enfant (EDHC · CE1 – CM2)
+- **Image clé** : `./images_cine/ep04_edhc.jpg`
+- **Vidéo cible** : `./videos/cine/ep08_edhc_droits.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep08_edhc_droits_s1.mp3`)
+- **Dialogue** : « Bonjour les amis ! Tu sais que chaque enfant dans le monde a des droits précieux, mais aussi des devoirs importants pour bien vivre ensemble à l'école et à la maison ? »
+- **Mot-clé écran** : `DROITS ET DEVOIRS DE L'ENFANT`
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian primary school courtyard, Merveille and Zézé greeting the camera with warm joyful smiles, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep08_edhc_droits_s2.mp3`)
+- **Dialogue** : « Regarde Merveille, le nouvel élève reste tout seul près du mur pendant la récréation ! Et si on allait lui dire bonjour et l'inviter à jouer avec nous ? »
+- **Mot-clé écran** : `ACCUEILLIR & PARTAGER`
+- **Prompt vidéo 3D** : `Zézé and Merveille in the sunny Ivorian school courtyard looking kindly and gesturing warmly in welcome, stylized 3D cartoon style.`
+
+### 3 · Droits et devoirs vont ensemble — Merveille (`audio/cine/ep08_edhc_droits_s3.mp3`)
+- **Dialogue** : « Quelle belle idée Zézé ! Tout enfant a droit à un nom, à l'éducation pour aller à l'école, à la santé et à la protection. Et en retour, nous avons des devoirs : respecter nos parents, nos maîtres et tous nos camarades sans moquerie, bien travailler en classe et prendre soin de notre école ! »
+- **Mot-clé écran** : `DROITS : ÉDUCATION, SANTÉ · DEVOIRS : RESPECT, TRAVAIL`
+- **Prompt vidéo 3D** : `Merveille and Zézé smiling together in the bright clean Ivorian school courtyard with happy classmates playing kindly in the soft background, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep08_edhc_droits_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Aller à l'école pour apprendre à lire, écrire et compter : est-ce un droit de l'enfant ? »
+- **Prompt vidéo 3D** : `Merveille cupping her hand behind her ear on a sunny courtyard bench beside Zézé waiting for the answer, stylized 3D cartoon style.`
+
+### 5 · Réflexe citoyen ! — Zézé (`audio/cine/ep08_edhc_droits_s5.mp3`)
+- **Dialogue** : « Et si un camarade se trompe au tableau pendant la leçon, que doit faire un bon élève ? »
+- **Prompt vidéo 3D** : `Zézé standing proudly on all four feet beside Merveille in the sunny courtyard giving a happy friendly look, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep08_edhc_droits_s6.mp3`)
+- **Dialogue** : « Merci les amis ! Ensemble, faisons de chaque école de Côte d'Ivoire un lieu de respect, de joie et de réussite. À très bientôt ! »
+- **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye warmly together in the sunny blooming school courtyard, stylized 3D cartoon style.`

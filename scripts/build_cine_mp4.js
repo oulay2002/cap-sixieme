@@ -48,13 +48,15 @@ function getDuration(filePath) {
   return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
 }
 
-function pickImage(epId, scId) {
+function pickImage(ep, scId) {
+  const epId = ep.id;
   const candidates = [
     path.join(HD_DIR, `${epId}_${scId}.jpg`),
     path.join(IMG_DIR, `${epId}_${scId}.jpg`),
     path.join(HD_DIR, `${epId}.jpg`),
     path.join(IMG_DIR, `${epId}.jpg`),
-  ];
+    ep.image ? path.join(ROOT, ep.image.replace(/^\.\//, "")) : "",
+  ].filter(Boolean);
   const found = candidates.find((p) => fs.existsSync(p));
   if (!found) throw new Error(`Aucune image trouvée pour ${epId}_${scId}`);
   return found;
@@ -105,7 +107,7 @@ function buildEpisode(ep) {
         ], { stdio: "inherit" });
       }
     } else {
-      const imgPath = pickImage(ep.id, sc.id);
+      const imgPath = pickImage(ep, sc.id);
       const frames = Math.max(25, Math.round(dur * 25));
       console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + zoom doux + voix (${dur.toFixed(1)}s)`);
       execFileSync(FFMPEG, [
