@@ -13305,12 +13305,12 @@ function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.ge
 /* ===== Ciné Zézé — Capsules pédagogiques 3D (Merveille & Zézé) ===== */
 const CINE_EPISODES=[
  {id:'ep01_maths',num:1,matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'3 min',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
-  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Bonjour les amis ! Moi c’est Merveille, et voici mon compagnon Zézé ! Aujourd’hui, au petit marché, on veut partager une grosse mangue bien sucrée en parts égales. Mais sais-tu comment les mathématiques appellent chaque part ?',keyword:'LES FRACTIONS'},
-  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',dialogue:'Tantie ! J’ai coupé ma mangue en quatre morceaux égaux et j’en ai mangé trois ! Est-ce que j’ai mangé quatre tiers ou trois quarts ? Ma trompe s’emmêle !',keyword:'3 PARTS SUR 4 = 3/4'},
-  {id:'s3',type:'explication',badge:'3 · La règle magique',speaker:'Merveille',avatar:'👧🏾',dialogue:'C’est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA !',keyword:'3/4 de 200 F = (200 ÷ 4) × 3 = 150 F'},
-  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',dialogue:'À toi de jouer ! Dans la fraction 3/4, comment s’appelle le nombre du bas (le 4) ?',question:'Dans la fraction 3/4, comment s’appelle le nombre 4 placé en bas ?',choices:['Le dénominateur','Le numérateur','Le multiplicateur'],answer:0,praise:'Bravo ! Le 4 est le dénominateur : il indique en combien de parts égales on partage l’unité.'},
-  {id:'s5',type:'quiz',badge:'5 · Défi du marché !',speaker:'Zézé',avatar:'🐘',dialogue:'Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ?',question:'Combien font les 3/4 de 200 FCFA ?',choices:['100 FCFA','150 FCFA','175 FCFA'],answer:1,praise:'Félicitations ! 200 ÷ 4 = 50, puis 50 × 3 = 150 FCFA. Tu es un champion du marché !'},
-  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé !',points:['Le dénominateur (en bas) indique le nombre total de parts égales.','Le numérateur (en haut) indique le nombre de parts qu’on prend.','Pour trouver une fraction d’un nombre, on divise par le bas puis on multiplie par le haut.']}
+  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Moi c’est Merveille, et voici mon compagnon Zézé ! Aujourd’hui, au petit marché, on veut partager une grosse mangue bien sucrée en parts égales. Mais sais-tu comment les mathématiques appellent chaque part ?',keyword:'LES FRACTIONS'},
+  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths.jpg',dialogue:'Tantie ! J’ai coupé ma mangue en quatre morceaux égaux et j’en ai mangé trois ! Est-ce que j’ai mangé quatre tiers ou trois quarts ? Ma trompe s’emmêle !',keyword:'3 PARTS SUR 4 = 3/4'},
+  {id:'s3',type:'explication',badge:'3 · La règle magique',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s3.jpg',dialogue:'C’est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA !',keyword:'3/4 de 200 F = (200 ÷ 4) × 3 = 150 F'},
+  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s4.jpg',dialogue:'À toi de jouer ! Dans la fraction 3/4, comment s’appelle le nombre du bas (le 4) ?',question:'Dans la fraction 3/4, comment s’appelle le nombre 4 placé en bas ?',choices:['Le dénominateur','Le numérateur','Le multiplicateur'],answer:0,praise:'Bravo ! Le 4 est le dénominateur : il indique en combien de parts égales on partage l’unité.'},
+  {id:'s5',type:'quiz',badge:'5 · Défi du marché !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths_s5.jpg',dialogue:'Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ?',question:'Combien font les 3/4 de 200 FCFA ?',choices:['100 FCFA','150 FCFA','175 FCFA'],answer:1,praise:'Félicitations ! 200 ÷ 4 = 50, puis 50 × 3 = 150 FCFA. Tu es un champion du marché !'},
+  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé !',points:['Le dénominateur (en bas) indique le nombre total de parts égales.','Le numérateur (en haut) indique le nombre de parts qu’on prend.','Pour trouver une fraction d’un nombre, on divise par le bas puis on multiplie par le haut.']}
  ]},
  {id:'ep02_eveil',num:2,matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'3 min',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la lagune, les nuages et la pluie',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Salut les amis ! Ce matin il a plu sur la cour de l’école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ?',keyword:'LE CYCLE DE L’EAU'},
@@ -13337,26 +13337,29 @@ const CINE_EPISODES=[
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Félicitations ! Tu es un vrai ambassadeur de la propreté et de la sécurité. Partage ces bons gestes avec tes amis et ta famille !',points:['Toujours jeter ses déchets dans la poubelle pour garder l’école propre et saine.','Regarder à gauche puis à droite avant de traverser la route.','Retenir les urgences en Côte d’Ivoire : SAMU 185 · Pompiers 180 · Police 170.']}
  ]}
 ];
-let _cineAud=null;
+let _cineAud=null,_cineTimer=null;
 function cineDoneKey(){return kidKey('cap6:cine_done')}
 function cineDoneList(){const a=LS.get(cineDoneKey());return Array.isArray(a)?a:[]}
 function cineNewCount(){const d=cineDoneList();return CINE_EPISODES.filter(e=>!d.includes(e.id)).length}
 function cineStopAudio(){
- try{if(_cineAud){_cineAud.pause();_cineAud.currentTime=0;_cineAud=null}}catch(e){}
+ if(_cineTimer){clearTimeout(_cineTimer);_cineTimer=null}
+ try{if(_cineAud){_cineAud.onended=null;_cineAud.onerror=null;_cineAud.pause();_cineAud.currentTime=0;_cineAud=null}}catch(e){}
  try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
 }
-function cinePlayVoice(ep,sc){
+function cinePlayVoice(ep,sc,onDone){
  cineStopAudio();
- if(isMuted()){toast('Le son est coupé (🔇 en haut).');return}
+ if(isMuted()){toast('Le son est coupé (🔇 en haut).');S.cineAuto=false;return}
  const url=`./audio/cine/${ep.id}_${sc.id}.mp3`;
+ const finish=()=>{if(typeof onDone==='function')onDone()};
  const fallback=()=>{
   const txt=sc.dialogue;
   if(S.tts){try{say(txt,0.94,1);return}catch(e){}}
   const ss=window.speechSynthesis;
-  if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Audio non disponible sur ce navigateur.');return}
+  if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Audio non disponible sur ce navigateur.');S.cineAuto=false;return}
   try{ss.resume&&ss.resume()}catch(e){}
   const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=0.94;u.volume=1;
+  u.onend=finish;
   const vs=(ss.getVoices?ss.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a));
   if(vs[0])u.voice=vs[0];
   ss.speak(u);
@@ -13364,8 +13367,23 @@ function cinePlayVoice(ep,sc){
  try{
   const a=new Audio(url);_cineAud=a;
   a.onerror=fallback;
+  a.onended=finish;
   const p=a.play();if(p&&p.catch)p.catch(fallback);
  }catch(e){fallback()}
+}
+function cineAutoStep(ep,idx){
+ const sc=ep.scenes[idx];
+ if(!sc||!S.cineAuto)return;
+ cinePlayVoice(ep,sc,()=>{
+  if(!S.cineAuto||S.cineEp!==ep.id||S.cineSc!==idx)return;
+  if(sc.type==='quiz'){return}
+  if(idx+1<ep.scenes.length){
+   _cineTimer=setTimeout(()=>{
+    if(!S.cineAuto||S.cineEp!==ep.id)return;
+    S.cineSc=idx+1;render();cineAutoStep(ep,idx+1);
+   },750);
+  }else{S.cineAuto=false;render()}
+ });
 }
 function cineCard(){
  const done=cineDoneList();
@@ -13383,20 +13401,21 @@ function cineCard(){
    playSfx('combo');toast(`🎬 Épisode terminé ! Bravo ${prenom()} !`);
   }
   const stage=h('div',{class:'cine-stage'});
+  const scImg=sc.image||ep.image;
   if(mode==='video'){
-   const vid=h('video',{controls:true,playsinline:true,poster:ep.image,preload:'metadata'},h('source',{src:ep.videoUrl,type:'video/mp4'}));
+   const vid=h('video',{controls:true,playsinline:true,poster:scImg,preload:'metadata'},h('source',{src:ep.videoUrl,type:'video/mp4'}));
    vid.onerror=()=>{S.cineMode='capsule';toast('Vidéo MP4 pas encore ajoutée : ouverture de la capsule interactive hors-ligne !');render()};
    stage.append(vid);
   }else{
-   stage.append(h('img',{src:ep.image,alt:`${ep.titre} — Merveille et Zézé`}));
+   stage.append(h('img',{src:scImg,alt:`${ep.titre} — ${sc.badge}`}));
    if(sc.keyword)stage.append(h('div',{class:'cine-kw'},sc.keyword));
   }
   const body=h('section',{class:'card'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
     h('div',{class:'row',style:'gap:6px'},
-     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');cineStopAudio();S.cineMode='capsule';render()}},'📖 Capsule hors-ligne'),
-     h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');cineStopAudio();S.cineMode='video';render()}},'🎬 Vidéo MP4'))),
+     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},'📖 Capsule hors-ligne'),
+     h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},'🎬 Vidéo MP4'))),
    h('div',{class:'row',style:'align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
     h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
     h('span',{class:'pill info'},ep.niveau),
@@ -13412,7 +13431,12 @@ function cineCard(){
     h('div',{class:'cine-bubble'},
      h('div',{class:'cine-speaker'},
       h('b',null,`${sc.avatar} ${sc.speaker}`),
-      h('button',{type:'button',class:'btn small orange',onclick:()=>cinePlayVoice(ep,sc)},'🔊 Écouter')),
+      h('div',{class:'row',style:'gap:6px'},
+       h('button',{type:'button',class:'btn small '+(S.cineAuto?'':'orange'),onclick:()=>{
+        if(S.cineAuto){S.cineAuto=false;cineStopAudio();render()}
+        else{S.cineAuto=true;render();cineAutoStep(ep,idx)}
+       }},S.cineAuto?'⏸ Pause auto':'▶ Lecture auto'),
+       h('button',{type:'button',class:'btn small ghost',onclick:()=>{S.cineAuto=false;cinePlayVoice(ep,sc)}},'🔊 Écouter'))),
      h('p',{style:'margin:4px 0 0;font-size:1.03rem;line-height:1.55'},sc.dialogue)));
    if(sc.type==='quiz'){
     const qBox=h('div',{class:'card soft',style:'margin-top:10px;padding:14px'},
@@ -13433,9 +13457,9 @@ function cineCard(){
     body.append(h('ul',{class:'cine-points'},sc.points.map((pt,pi)=>h('li',null,h('span',null,String(pi+1)),h('div',null,pt)))));
    }
    body.append(h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap'},
-    idx>0?h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');cineStopAudio();S.cineSc=idx-1;render()}},'← Précédent'):h('span'),
-    !isLast?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');cineStopAudio();S.cineSc=idx+1;render()}},'Scène suivante →')
-     :h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer l’épisode')));
+    idx>0?h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineSc=idx-1;render()}},'← Précédent'):h('span'),
+    !isLast?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');const wasAuto=!!S.cineAuto;cineStopAudio();S.cineSc=idx+1;render();if(wasAuto)cineAutoStep(ep,idx+1)}},'Scène suivante →')
+     :h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer l’épisode')));
   }
   return body;
  }
