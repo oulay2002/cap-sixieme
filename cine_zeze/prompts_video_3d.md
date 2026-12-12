@@ -27,7 +27,7 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 
 ### 5 · Défi du marché ! — Zézé (`audio/cine/ep01_maths_s5.mp3`)
 - **Dialogue** : « Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ? »
-- **Prompt vidéo 3D** : `Zézé clapping joyfully with his ears flapping and Merveille celebrating with confetti and glowing golden stars, Pixar 3D style.`
+- **Prompt vidéo 3D** : `Zézé smiling warmly at the sunny market stall beside Merveille holding a tray of ripe mangoes, stylized 3D cartoon style.`
 
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep01_maths_s6.mp3`)
 - **Dialogue** : « Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé ! »
@@ -38,14 +38,14 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Vidéo cible** : `./videos/cine/ep02_eveil.mp4`
 
 ### 1 · Accroche — Merveille (`audio/cine/ep02_eveil_s1.mp3`)
-- **Dialogue** : « Salut les amis ! Ce matin il a plu sur la cour de l'école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ? »
+- **Dialogue** : « Salut les amis ! Ce matin il a plu dans la cour de l'école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ? »
 - **Mot-clé écran** : `LE CYCLE DE L'EAU`
-- **Prompt vidéo 3D** : `Pixar 3D shot of Merveille and Zézé standing near a sunny Ivorian lagoon with palm trees, looking up at bright sun and fluffy white clouds.`
+- **Prompt vidéo 3D** : `Stylized 3D cartoon shot of Merveille and Zézé standing in a sunny Ivorian primary school courtyard after rain with gleaming sunlit puddles on the ground, smiling toward camera.`
 
 ### 2 · Mise en situation — Zézé (`audio/cine/ep02_eveil_s2.mp3`)
 - **Dialogue** : « Hein ? Quelqu'un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi Merveille ! »
 - **Mot-clé écran** : `ÉVAPORATION`
-- **Prompt vidéo 3D** : `Zézé inspecting an almost-dry puddle in a sunny schoolyard with his trunk in comic surprise while Merveille smiles and points up at shimmering invisible mist rising toward the sun, Pixar 3D style.`
+- **Prompt vidéo 3D** : `Zézé standing on all four feet inspecting an almost-dry puddle in a sunny Ivorian schoolyard with comic surprise while Merveille smiles and points up toward the bright sun, stylized 3D cartoon style.`
 
 ### 3 · Les 3 grandes étapes — Merveille (`audio/cine/ep02_eveil_s3.mp3`)
 - **Dialogue** : « L'eau fait un grand voyage en boucle ! D'abord, chauffée par le soleil, l'eau de la lagune et des flaques monte dans l'air en vapeur invisible : c'est l'évaporation. Là-haut dans le ciel froid, la vapeur forme des nuages : c'est la condensation. Puis les gouttes deviennent lourdes et retombent en pluie : ce sont les précipitations ! »

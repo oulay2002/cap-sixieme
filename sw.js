@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v229';
+const CACHE_NAME = 'cap6-offline-v231';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=229"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=231"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -270,7 +270,10 @@ const IMAGE_ASSETS = [
   "./images_cine/ep01_maths_s5.jpg",
   "./images_cine/ep01_maths_s6.jpg",
   "./images_cine/ep02_eveil.jpg",
+  "./images_cine/ep02_eveil_s1.jpg",
+  "./images_cine/ep02_eveil_s2.jpg",
   "./images_cine/ep03_francais.jpg",
+  "./images_cine/ep03_francais_s1.jpg",
   "./images_cine/ep04_edhc.jpg",
   "./audio/cine/ep01_maths_s1.mp3",
   "./audio/cine/ep01_maths_s2.mp3",
