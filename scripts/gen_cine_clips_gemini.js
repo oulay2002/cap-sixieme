@@ -72,14 +72,18 @@ function estimateDurationSec(dialogue) {
 
 function buildAnimationPrompt(ep, sc) {
   const who = sc.speaker === "Zézé"
-    ? "Zézé the baby grey African elephant (wearing the orange-white-green scarf) speaks enthusiastically with animated trunk gestures, flapping ears, blinking eyes, and clear lip-sync while Merveille listens and smiles warmly"
-    : "Merveille the 10-year-old Ivorian girl (in sky-blue school uniform and beaded cornrows) speaks warmly to camera with expressive hand gestures, natural blinking, and clear lip-sync while Zézé the baby elephant reacts playfully beside her";
+    ? "Zézé the friendly small grey elephant calf (wearing the orange-white-green scarf) speaks cheerfully with gentle trunk gestures, blinking eyes, and clear lip-sync while Merveille listens and smiles warmly"
+    : "Merveille the 10-year-old Ivorian girl (in sky-blue school uniform and beaded cornrows) speaks warmly to camera with expressive hand gestures, natural blinking, and clear lip-sync while Zézé the small grey elephant reacts playfully beside her";
+  const cleanDir = (sc.visualPrompt || "")
+    .replace(/\b(Pixar|Disney)\b\/?/gi, "stylized ")
+    .replace(/with his ears flapping/gi, "smiling warmly")
+    .replace(/flapping ears/gi, "smiling warmly");
   return [
-    `Animate this exact Pixar/Disney 3D illustration smoothly without changing the characters' faces, clothes, or background.`,
+    `Animate this exact stylized 3D cartoon illustration smoothly without changing the characters' faces, clothes, or background.`,
     `Action: ${who}.`,
-    sc.visualPrompt ? `Scene direction: ${sc.visualPrompt}` : "",
+    cleanDir ? `Scene direction: ${cleanDir}` : "",
     `Spoken dialogue in natural, warm, joyful French (West African / Ivorian friendly children's educational cartoon voice): "${sc.dialogue}"`,
-    `Soft gentle tropical ambient sound, no garbled text overlay, smooth 24fps Pixar 3D film animation.`
+    `Soft gentle tropical ambient sound, no garbled text overlay, smooth 24fps 3D animated film.`
   ].filter(Boolean).join(" ");
 }
 
