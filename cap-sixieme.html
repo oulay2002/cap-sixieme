@@ -836,6 +836,39 @@ body.in-quiz .card[data-subj]{animation:capPopIn .2s ease-out both}
   .chip{padding:4px 7px;font-size:.82rem;gap:4px}
   #btnMute,#btnTheme,#btnComfort{min-width:38px;min-height:42px;padding:4px 6px}
 }
+/* v226 · Ciné Zézé (capsules pédagogiques 3D Merveille & Zézé) */
+.cine-filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.cine-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cine-card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease;text-align:left;padding:0;color:var(--ink);font:inherit}
+.cine-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(13,122,77,.12)}
+.cine-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--surface-2)}
+.cine-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.cine-card:hover .cine-thumb img{transform:scale(1.04)}
+.cine-play{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;background:var(--orange);color:#1E1306;display:grid;place-items:center;font-size:1.1rem;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.cine-done-tag{position:absolute;top:10px;right:10px;background:var(--good-soft);color:var(--good);border:1.5px solid var(--good);border-radius:999px;padding:3px 10px;font-size:.76rem;font-weight:800}
+.cine-meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cine-meta h3{margin:0;font-size:1.05rem;line-height:1.25}
+.cine-stage{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:#0d2017;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.cine-stage img{width:100%;height:100%;object-fit:cover;display:block;animation:cineKenBurns 14s ease-in-out infinite alternate}
+.cine-stage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+@keyframes cineKenBurns{from{transform:scale(1)}to{transform:scale(1.06)}}
+.cine-kw{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(19,37,27,.86);color:#FFF;border:1.5px solid rgba(255,209,102,.7);border-radius:12px;padding:8px 12px;font-family:var(--f-display);font-weight:800;font-size:1.02rem;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cine-step-bar{display:flex;gap:6px;margin:10px 0}
+.cine-step-bar i{flex:1;height:6px;border-radius:999px;background:var(--line);transition:background .2s ease}
+.cine-step-bar i.on{background:var(--green)}
+.cine-step-bar i.cur{background:var(--orange)}
+.cine-bubble{background:var(--surface-2);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.cine-speaker{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.cine-speaker b{font-family:var(--f-display);font-size:1.02rem;color:var(--green)}
+.cine-choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cine-choice{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;transition:border-color .14s ease,background .14s ease}
+.cine-choice:hover{border-color:var(--orange)}
+.cine-choice.ok{background:var(--good-soft);border-color:var(--good);color:var(--ink)}
+.cine-choice.ko{background:var(--bad-soft);border-color:var(--bad);color:var(--ink)}
+.cine-points{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.cine-points li{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.cine-points li span{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.86rem}
+@media (prefers-reduced-motion:reduce){.cine-stage img{animation:none!important}.cine-card:hover .cine-thumb img{transform:none!important}}
 </style>
 </head>
 <body>
@@ -14160,6 +14193,171 @@ const FEUILLETON={get titre(){return (feuCE()?FEUILLETON_CE:FEUILLETON_CM).titre
 const feuLuKey=()=>'cap6:feuilletonLu'+(feuCE()?'CE':'')+(KID?'-'+KID:'');
 function feuDispo(sessions){return Math.min(FEUILLETON.ep.length,(sessions||0)+1)}
 function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.get(feuLuKey())||0))}catch(e){return 0}}
+/* ===== Ciné Zézé — Capsules pédagogiques 3D (Merveille & Zézé) ===== */
+const CINE_EPISODES=[
+ {id:'ep01_maths',num:1,matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'3 min',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
+  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Bonjour les amis ! Moi c’est Merveille, et voici mon compagnon Zézé ! Aujourd’hui, au petit marché, on veut partager une grosse mangue bien sucrée en parts égales. Mais sais-tu comment les mathématiques appellent chaque part ?',keyword:'LES FRACTIONS'},
+  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',dialogue:'Tantie ! J’ai coupé ma mangue en quatre morceaux égaux et j’en ai mangé trois ! Est-ce que j’ai mangé quatre tiers ou trois quarts ? Ma trompe s’emmêle !',keyword:'3 PARTS SUR 4 = 3/4'},
+  {id:'s3',type:'explication',badge:'3 · La règle magique',speaker:'Merveille',avatar:'👧🏾',dialogue:'C’est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA !',keyword:'3/4 de 200 F = (200 ÷ 4) × 3 = 150 F'},
+  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',dialogue:'À toi de jouer ! Dans la fraction 3/4, comment s’appelle le nombre du bas (le 4) ?',question:'Dans la fraction 3/4, comment s’appelle le nombre 4 placé en bas ?',choices:['Le dénominateur','Le numérateur','Le multiplicateur'],answer:0,praise:'Bravo ! Le 4 est le dénominateur : il indique en combien de parts égales on partage l’unité.'},
+  {id:'s5',type:'quiz',badge:'5 · Défi du marché !',speaker:'Zézé',avatar:'🐘',dialogue:'Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ?',question:'Combien font les 3/4 de 200 FCFA ?',choices:['100 FCFA','150 FCFA','175 FCFA'],answer:1,praise:'Félicitations ! 200 ÷ 4 = 50, puis 50 × 3 = 150 FCFA. Tu es un champion du marché !'},
+  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé !',points:['Le dénominateur (en bas) indique le nombre total de parts égales.','Le numérateur (en haut) indique le nombre de parts qu’on prend.','Pour trouver une fraction d’un nombre, on divise par le bas puis on multiplie par le haut.']}
+ ]},
+ {id:'ep02_eveil',num:2,matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'3 min',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la lagune, les nuages et la pluie',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
+  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Salut les amis ! Ce matin il a plu sur la cour de l’école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ?',keyword:'LE CYCLE DE L’EAU'},
+  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',dialogue:'Hein ? Quelqu’un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi Merveille !',keyword:'ÉVAPORATION'},
+  {id:'s3',type:'explication',badge:'3 · Les 3 grandes étapes',speaker:'Merveille',avatar:'👧🏾',dialogue:'L’eau fait un grand voyage en boucle ! D’abord, chauffée par le soleil, l’eau de la lagune et des flaques monte dans l’air en vapeur invisible : c’est l’évaporation. Là-haut dans le ciel froid, la vapeur forme des nuages : c’est la condensation. Puis les gouttes deviennent lourdes et retombent en pluie : ce sont les précipitations !',keyword:'ÉVAPORATION → CONDENSATION → PRÉCIPITATIONS'},
+  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',dialogue:'À toi de jouer ! Comment appelle-t-on l’étape où l’eau chauffée par le soleil monte dans l’air sous forme de vapeur ?',question:'Comment s’appelle le passage de l’eau liquide en vapeur grâce au soleil ?',choices:['La condensation','L’évaporation','L’infiltration'],answer:1,praise:'Bravo ! C’est l’évaporation : le soleil chauffe l’eau qui s’élève en vapeur dans le ciel.'},
+  {id:'s5',type:'quiz',badge:'5 · Question nuage !',speaker:'Zézé',avatar:'🐘',dialogue:'Et quand la vapeur refroidit dans le ciel pour former les gros nuages blancs, comment s’appelle cette étape ?',question:'Quelle étape transforme la vapeur d’eau en nuages dans le ciel ?',choices:['La condensation','L’évaporation','La fonte'],answer:0,praise:'Exactement ! La condensation rassemble de minuscules gouttelettes pour former les nuages.'},
+  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Tu connais maintenant le grand voyage de l’eau ! Retiens ces trois étapes et n’oublie jamais de ne pas gaspiller l’eau potable. Bye les amis !',points:['Évaporation : le soleil chauffe l’eau qui monte en vapeur.','Condensation : la vapeur refroidit et forme les nuages.','Précipitations : l’eau retombe en pluie et retourne vers les rivières et la lagune.']}
+ ]},
+ {id:'ep03_francais',num:3,matiere:'fr',matiereLabel:'Français',niveau:'CE2 – CM2',duree:'3 min',titre:'Le secret de « a / à » et « et / est »',sousTitre:'L’astuce imparable pour ne plus confondre ces homophones en dictée',image:'./images_cine/ep03_francais.jpg',videoUrl:'./videos/cine/ep03_francais.mp4',scenes:[
+  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Coucou les amis ! En dictée, il y a des petits mots qui se prononcent pareil mais ne s’écrivent pas pareil : « a » sans accent et « à » avec accent, « et » et « est ». Prêts à découvrir notre secret pour avoir zéro faute ?',keyword:'A / À  ·  ET / EST'},
+  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',dialogue:'Regarde mon ardoise Merveille ! J’ai écrit : « Zézé à faim, il et content d’aller a la cantine. » Pourquoi le maître a souri en me disant de relire ?',keyword:'ASTUCE : AVAIT / ÉTAIT'},
+  {id:'s3',type:'explication',badge:'3 · Le test magique',speaker:'Merveille',avatar:'👧🏾',dialogue:'Voici le test magique ! Pour « a », essaie de le remplacer par « avait ». « Zézé avait faim » : ça marche ! Donc c’est le verbe avoir « a », sans accent. Pour « aller à la cantine », on ne peut pas dire « aller avait la cantine » : donc on met l’accent « à » ! Et pour « est », remplace par « était » : « Il était content » fonctionne, donc on écrit E-S-T !',keyword:'a = avait  |  est = était  |  et = et puis'},
+  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',dialogue:'À toi de jouer ! Complète cette phrase : « Merveille ___ un joli cahier neuf. » Faut-il écrire « a » sans accent ou « à » avec accent ?',question:'Choisis le bon mot : « Merveille ___ un joli cahier neuf. »',choices:['a (sans accent)','à (avec accent)'],answer:0,praise:'Bravo ! On peut dire « Merveille avait un joli cahier neuf », donc c’est « a » sans accent.'},
+  {id:'s5',type:'quiz',badge:'5 · Deuxième défi !',speaker:'Zézé',avatar:'🐘',dialogue:'Et dans cette phrase : « Zézé ___ très fier de sa dictée. » C’est « est » ou « et » ?',question:'Choisis le bon mot : « Zézé ___ très fier de sa dictée. »',choices:['et (e-t)','est (e-s-t)'],answer:1,praise:'Génial ! On peut dire « Zézé était très fier », c’est donc le verbe être : « est » !'},
+  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Maintenant tu as l’arme secrète des champions de dictée ! Retiens bien ces trois astuces et entraîne-toi dans la dictée audio de Cap Sixième.',points:['« a » (sans accent) peut être remplacé par « avait » ; sinon on écrit « à ».','« est » peut être remplacé par « était » (verbe être).','« et » sert à relier deux mots (on peut dire « et puis »).']}
+ ]},
+ {id:'ep04_edhc',num:4,matiere:'edhc',matiereLabel:'EDHC',niveau:'CE1 – CM2',duree:'3 min',titre:'Une école propre et sûre',sousTitre:'Les bons gestes citoyens à l’école et les numéros d’urgence en Côte d’Ivoire',image:'./images_cine/ep04_edhc.jpg',videoUrl:'./videos/cine/ep04_edhc.mp4',scenes:[
+  {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',dialogue:'Bonjour les amis ! Tu sais, être un bon élève, ce n’est pas seulement bien calculer ou bien lire : c’est aussi prendre soin de son école, respecter ses camarades et connaître les règles de sécurité !',keyword:'BON CITOYEN À L’ÉCOLE'},
+  {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',dialogue:'Ouf, j’ai fini mon goûter ! Je pose mon papier ici près de l’arbre, personne ne va le voir… Oups, pourquoi tu me regardes comme ça Merveille ?',keyword:'LES DÉCHETS À LA POUBELLE !'},
+  {id:'s3',type:'explication',badge:'3 · Gestes citoyens & sécurité',speaker:'Merveille',avatar:'👧🏾',dialogue:'Si chacun jette un seul papier par terre, notre belle cour devient sale et attire les moustiques ! Un bon citoyen jette toujours ses déchets dans la poubelle, regarde à gauche puis à droite avant de traverser la route, et connaît les numéros d’urgence en Côte d’Ivoire : le 185 pour le SAMU, le 180 pour les sapeurs-pompiers et le 170 pour la police secours !',keyword:'SAMU 185 · POMPIERS 180 · POLICE 170'},
+  {id:'s4',type:'quiz',badge:'4 · À toi de jouer !',speaker:'Merveille',avatar:'👧🏾',dialogue:'À toi de jouer ! Après ton goûter dans la cour de récréation, que dois-tu faire de l’emballage ?',question:'Que fais-tu de ton papier de goûter dans la cour ?',choices:['Le glisser sous un banc','Le jeter dans la poubelle','Le laisser au vent'],answer:1,praise:'Bravo ! En le mettant à la poubelle, tu protèges la santé et la beauté de ton école.'},
+  {id:'s5',type:'quiz',badge:'5 · Réflexe sécurité !',speaker:'Zézé',avatar:'🐘',dialogue:'Deuxième question ! En Côte d’Ivoire, quel numéro appelle-t-on en cas d’incendie pour prévenir les sapeurs-pompiers ?',question:'Quel est le numéro des sapeurs-pompiers en Côte d’Ivoire ?',choices:['180','170','185'],answer:0,praise:'Super réflexe ! 180 pour les sapeurs-pompiers, 185 pour le SAMU et 170 pour la police secours.'},
+  {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Félicitations ! Tu es un vrai ambassadeur de la propreté et de la sécurité. Partage ces bons gestes avec tes amis et ta famille !',points:['Toujours jeter ses déchets dans la poubelle pour garder l’école propre et saine.','Regarder à gauche puis à droite avant de traverser la route.','Retenir les urgences en Côte d’Ivoire : SAMU 185 · Pompiers 180 · Police 170.']}
+ ]}
+];
+let _cineAud=null;
+function cineDoneKey(){return kidKey('cap6:cine_done')}
+function cineDoneList(){const a=LS.get(cineDoneKey());return Array.isArray(a)?a:[]}
+function cineNewCount(){const d=cineDoneList();return CINE_EPISODES.filter(e=>!d.includes(e.id)).length}
+function cineStopAudio(){
+ try{if(_cineAud){_cineAud.pause();_cineAud.currentTime=0;_cineAud=null}}catch(e){}
+ try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
+ try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
+}
+function cinePlayVoice(ep,sc){
+ cineStopAudio();
+ if(isMuted()){toast('Le son est coupé (🔇 en haut).');return}
+ const url=`./audio/cine/${ep.id}_${sc.id}.mp3`;
+ const fallback=()=>{
+  const txt=sc.dialogue;
+  if(S.tts){try{say(txt,0.94,1);return}catch(e){}}
+  const ss=window.speechSynthesis;
+  if(!ss||typeof SpeechSynthesisUtterance!=='function'){toast('Audio non disponible sur ce navigateur.');return}
+  try{ss.resume&&ss.resume()}catch(e){}
+  const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=0.94;u.volume=1;
+  const vs=(ss.getVoices?ss.getVoices():[]).filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>webVoiceScore(b)-webVoiceScore(a));
+  if(vs[0])u.voice=vs[0];
+  ss.speak(u);
+ };
+ try{
+  const a=new Audio(url);_cineAud=a;
+  a.onerror=fallback;
+  const p=a.play();if(p&&p.catch)p.catch(fallback);
+ }catch(e){fallback()}
+}
+function cineCard(){
+ const done=cineDoneList();
+ if(S.cineEp){
+  const ep=CINE_EPISODES.find(e=>e.id===S.cineEp);
+  if(!ep){S.cineEp=null;return cineCard()}
+  const idx=Math.max(0,Math.min(ep.scenes.length-1,S.cineSc||0));
+  const sc=ep.scenes[idx];
+  const mode=S.cineMode||'capsule';
+  const ansMap=S.cineAns||{};
+  const chosen=ansMap[sc.id];
+  const isLast=idx===ep.scenes.length-1;
+  if(isLast&&!done.includes(ep.id)){
+   const nxt=[...done,ep.id];LS.set(cineDoneKey(),nxt);
+   playSfx('combo');toast(`🎬 Épisode terminé ! Bravo ${prenom()} !`);
+  }
+  const stage=h('div',{class:'cine-stage'});
+  if(mode==='video'){
+   const vid=h('video',{controls:true,playsinline:true,poster:ep.image,preload:'metadata'},h('source',{src:ep.videoUrl,type:'video/mp4'}));
+   vid.onerror=()=>{S.cineMode='capsule';toast('Vidéo MP4 pas encore ajoutée : ouverture de la capsule interactive hors-ligne !');render()};
+   stage.append(vid);
+  }else{
+   stage.append(h('img',{src:ep.image,alt:`${ep.titre} — Merveille et Zézé`}));
+   if(sc.keyword)stage.append(h('div',{class:'cine-kw'},sc.keyword));
+  }
+  const body=h('section',{class:'card'},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
+    h('div',{class:'row',style:'gap:6px'},
+     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');cineStopAudio();S.cineMode='capsule';render()}},'📖 Capsule hors-ligne'),
+     h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');cineStopAudio();S.cineMode='video';render()}},'🎬 Vidéo MP4'))),
+   h('div',{class:'row',style:'align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
+    h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
+    h('span',{class:'pill info'},ep.niveau),
+    h('span',{class:'pill'},sc.badge)),
+   h('h2',{style:'margin:6px 0 10px'},`Épisode ${ep.num} : ${ep.titre}`),
+   stage);
+  if(mode==='video'){
+   body.append(h('p',{class:'small muted',style:'margin-top:10px'},`Si la vidéo MP4 (${ep.videoUrl}) n’est pas encore installée sur l’appareil, utilise le bouton « 📖 Capsule hors-ligne » juste au-dessus pour suivre l’épisode interactif avec la voix et le quiz.`));
+  }else{
+   body.append(
+    h('div',{class:'cine-step-bar','aria-label':`Étape ${idx+1} sur ${ep.scenes.length}`},
+     ep.scenes.map((_,k)=>h('i',{class:k<idx?'on':k===idx?'cur':''}))),
+    h('div',{class:'cine-bubble'},
+     h('div',{class:'cine-speaker'},
+      h('b',null,`${sc.avatar} ${sc.speaker}`),
+      h('button',{type:'button',class:'btn small orange',onclick:()=>cinePlayVoice(ep,sc)},'🔊 Écouter')),
+     h('p',{style:'margin:4px 0 0;font-size:1.03rem;line-height:1.55'},sc.dialogue)));
+   if(sc.type==='quiz'){
+    const qBox=h('div',{class:'card soft',style:'margin-top:10px;padding:14px'},
+     h('b',null,'🎯 '+sc.question),
+     h('div',{class:'cine-choices'},sc.choices.map((ch,ci)=>{
+      const cls='cine-choice'+(chosen!=null?(ci===sc.answer?' ok':ci===chosen?' ko':''):'');
+      return h('button',{type:'button',class:cls,onclick:()=>{
+       S.cineAns=Object.assign({},S.cineAns,{[sc.id]:ci});
+       if(ci===sc.answer){playSfx('ok');toast('🎉 Bonne réponse !')}
+       else{playSfx('ko');toast('Presque ! Regarde la bonne réponse en vert.')}
+       render();
+      }},ch);
+     })),
+     chosen!=null?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700;color:var(--green)'},'✨ '+sc.praise):null);
+    body.append(qBox);
+   }
+   if(sc.type==='retenir'&&Array.isArray(sc.points)){
+    body.append(h('ul',{class:'cine-points'},sc.points.map((pt,pi)=>h('li',null,h('span',null,String(pi+1)),h('div',null,pt)))));
+   }
+   body.append(h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap'},
+    idx>0?h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');cineStopAudio();S.cineSc=idx-1;render()}},'← Précédent'):h('span'),
+    !isLast?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');cineStopAudio();S.cineSc=idx+1;render()}},'Scène suivante →')
+     :h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer l’épisode')));
+  }
+  return body;
+ }
+ const filt=S.cineFilt||'all';
+ const FILTS=[['all','Tous (4)'],['maths','Mathématiques'],['sciences','Éveil au milieu'],['fr','Français'],['edhc','EDHC']];
+ const list=CINE_EPISODES.filter(e=>filt==='all'||e.matiere===filt);
+ return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+  h('section',{class:'card'},
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+    h('h2',{style:'margin:0'},'🎬 Ciné Zézé — Avec Merveille & Zézé'),
+    h('span',{class:'pill good num'},`${done.length}/${CINE_EPISODES.length} vus`)),
+   h('p',{class:'small muted',style:'margin:6px 0 0'},'Des épisodes pédagogiques 3D en 6 temps (histoire, règle magique, quiz « À toi de jouer ! » et 3 choses à retenir), utilisables 100 % hors-ligne.'),
+   h('div',{class:'cine-filters',role:'group','aria-label':'Filtrer par matière'},FILTS.map(([id,lab])=>h('button',{
+    type:'button',class:'btn small '+(filt===id?'':'ghost'),
+    onclick:()=>{playSfx('tap');S.cineFilt=id;render()}
+   },lab)))),
+  h('div',{class:'cine-grid'},list.map(ep=>{
+   const isDone=done.includes(ep.id);
+   return h('button',{type:'button',class:'cine-card',onclick:()=>{playSfx('tap');S.cineEp=ep.id;S.cineSc=0;S.cineMode='capsule';S.cineAns={};render();window.scrollTo(0,0)}},
+    h('div',{class:'cine-thumb'},
+     h('img',{src:ep.image,alt:`${ep.titre} — Merveille et Zézé`,loading:'lazy'}),
+     isDone?h('span',{class:'cine-done-tag'},'✓ Vu'):null,
+     h('span',{class:'cine-play','aria-hidden':'true'},'▶')),
+    h('div',{class:'cine-meta'},
+     h('div',{class:'row',style:'gap:6px;align-items:center;flex-wrap:wrap'},
+      h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
+      h('span',{class:'small muted'},`${ep.niveau} · ${ep.duree}`)),
+     h('h3',null,`Ép. ${ep.num} — ${ep.titre}`),
+     h('p',{class:'small muted',style:'margin:0'},ep.sousTitre)));
+  })));
+}
 function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feuLuKey())||0,N=FEUILLETON.ep.length;
  if(S.episode!=null&&S.episode<n){const i=S.episode,E=FEUILLETON.ep[i];if(i+1>lu)LS.set(feuLuKey(),i+1);
   const box=h('div',{class:'reading',style:'margin-top:8px'},h('p',null,E.x));
@@ -14387,16 +14585,18 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},'🎓 Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
+ const cineNew=cineNewCount();
  const TABS=[
   ['jour','🌟 Ma journée',null],
   ['entrainer','📚 S’entraîner',null],
   ...(isCepeLvl?[['cepe',curCl==='6e'?'🎓 Revoir le CM2':'🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
+  ['cine','🎬 Ciné Zézé',cineNew>0?String(cineNew):null],
   ['jeux','🎮 Jeux & Mots',null],
   ['aventure','🗺️ Aventure',advNew>0?'•':null]
  ];
  wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,lab,badge])=>h('button',{
   class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
-  onclick:()=>{playSfx('tap');if(id==='aventure')S.episode=null;if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
+  onclick:()=>{playSfx('tap');cineStopAudio();if(id==='aventure')S.episode=null;if(id==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
  },lab,badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)'):null)))));
  {const cur=TABS.find(x=>x[0]===tab);if(cur)wrap.append(h('h2',{class:'sr-only'},cur[1].replace(/^\S+\s/,'')))}
  if(tab==='jour'){
@@ -14440,6 +14640,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   wrap.append(foldBox('cepeBlancs','📝 Examens blancs et sujets type',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Le CEPE blanc reprend les vraies durées de chaque épreuve'),[cbCard,annalesCard]));
   wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
   if(curClasse()!=='6e')wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
+ }else if(tab==='cine'){
+  addSafe(cineCard);
  }else if(tab==='aventure'){
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','🗺️ Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,albumCard]));
  }else if(tab==='jeux'){

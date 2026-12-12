@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v225';
+const CACHE_NAME = 'cap6-offline-v227';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=225"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=227"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -262,7 +262,35 @@ const IMAGE_ASSETS = [
   "./audio/zeze/coach_start.mp3",
   "./audio/zeze/coach_streak.mp3",
   "./audio/zeze/coach_ok.mp3",
-  "./audio/zeze/coach_retry.mp3"
+  "./audio/zeze/coach_retry.mp3",
+  "./images_cine/ep01_maths.jpg",
+  "./images_cine/ep02_eveil.jpg",
+  "./images_cine/ep03_francais.jpg",
+  "./images_cine/ep04_edhc.jpg",
+  "./audio/cine/ep01_maths_s1.mp3",
+  "./audio/cine/ep01_maths_s2.mp3",
+  "./audio/cine/ep01_maths_s3.mp3",
+  "./audio/cine/ep01_maths_s4.mp3",
+  "./audio/cine/ep01_maths_s5.mp3",
+  "./audio/cine/ep01_maths_s6.mp3",
+  "./audio/cine/ep02_eveil_s1.mp3",
+  "./audio/cine/ep02_eveil_s2.mp3",
+  "./audio/cine/ep02_eveil_s3.mp3",
+  "./audio/cine/ep02_eveil_s4.mp3",
+  "./audio/cine/ep02_eveil_s5.mp3",
+  "./audio/cine/ep02_eveil_s6.mp3",
+  "./audio/cine/ep03_francais_s1.mp3",
+  "./audio/cine/ep03_francais_s2.mp3",
+  "./audio/cine/ep03_francais_s3.mp3",
+  "./audio/cine/ep03_francais_s4.mp3",
+  "./audio/cine/ep03_francais_s5.mp3",
+  "./audio/cine/ep03_francais_s6.mp3",
+  "./audio/cine/ep04_edhc_s1.mp3",
+  "./audio/cine/ep04_edhc_s2.mp3",
+  "./audio/cine/ep04_edhc_s3.mp3",
+  "./audio/cine/ep04_edhc_s4.mp3",
+  "./audio/cine/ep04_edhc_s5.mp3",
+  "./audio/cine/ep04_edhc_s6.mp3"
 ];
 
 async function cacheBatch(cache, urls, reload) {
