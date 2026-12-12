@@ -3345,7 +3345,7 @@ function rappelTick(){try{const cfg=rappelCfg();if(!cfg.h||!S||S.booting)return;
 setInterval(rappelTick,60000);setTimeout(rappelTick,6000);
 {const _db6=dashboard;dashboard=function(wrap){const w=_db6(wrap);try{w.append(rappelCard())}catch(e){}return w}}
 
-/* ===== « Pourquoi ? » : l'aide IA explique une erreur pas à pas ===== */
+/* ===== « Pourquoi ? » : l'aide guidée explique une erreur pas à pas ===== */
 function whyBox(q){if(!S.sample)return null;const box=h('div',{style:'margin-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start'});if(q.m==='maths')box.append(h('button',{class:'btn orange small',onclick:()=>openTutorChat(q)},'🧑‍🏫 Refaire avec le tuteur, pas à pas'));const out=h('div',{class:'small',style:'white-space:pre-wrap;margin-top:6px'});
  const btn=h('button',{class:'btn ghost small',onclick:async()=>{btn.disabled=true;out.textContent='Le maître réfléchit…';
   const Q=S.quiz;const last=Q&&Q.res&&Q.res[Q.res.length-1];const given=last?String(last.r||''):'';
@@ -3579,7 +3579,7 @@ function openDicteeAudio(){
  const cl=curClasse(),bankCl=DICTEE_AUDIO_BANK[cl]?cl:'CM2',R=newRng();
  const bank=DICTEE_AUDIO_BANK[bankCl];
  const pick=R.shuffle(bank.map((text,origIdx)=>({text,origIdx}))).slice(0,5);
- const ov=gameOverlay('dictAudView',`🎙️ Dictée audio — ${cl}`,'Écoute bien la phrase (voix ivoirienne HD), écris-la sans faute puis vérifie ton orthographe (5 phrases).');
+ const ov=gameOverlay('dictAudView',`🎙️ Dictée audio — ${cl}`,'Écoute bien la phrase, écris-la sans faute puis vérifie ton orthographe (5 phrases).');
  const body=ov.querySelector('.gbody');
  let idx=0,okN=0;const t0=Date.now(),reps=[];let curAud=null;
  const stopVoice=()=>{try{if(curAud){curAud.pause();curAud.currentTime=0}}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
@@ -6820,7 +6820,7 @@ function shopCard(){const a=Object.assign({},S.avatar||{});const ach=Array.isArr
    :h('button',{class:'btn small '+(cag>=it.prix?'orange':'ghost'),disabled:cag<it.prix||null,onclick:()=>{if(cag<it.prix){toast('Pas assez d’étoiles libres : une récompense demandée les réserve.');return}const n=Object.assign({},avGet(),S.avatar||{});n.achats=ach.concat([it.id]);if(it.type==='bg')n.bg=it.id;else if(it.type==='acc')n.acc=it.id;else if(it.type==='zeze')n.zezeAcc=it.id;else if(it.type==='room'){const cur=Array.isArray(n.room)?n.room.slice():[];if(!cur.includes(it.id))cur.push(it.id);n.room=cur}else n.tenue=it.id;playSfx('win');burstConfetti(70);floatPop((it.em||'🎁')+' '+it.lab+' !');save(n);toast(it.type==='bg'?`${it.lab} activé dans tout ton espace !`:it.type==='zeze'?`Zézé adore son nouvel accessoire ! 🐘💕`:it.type==='room'?`${it.lab} installé dans la maison de Zézé ! 🏠`:`${it.lab} acheté !`)}},cag>=it.prix?'Acheter':'🔒 '+it.prix+' ⭐'))};
  const worlds=AV_SHOP.filter(x=>x.type==='bg'),zzItems=AV_SHOP.filter(x=>x.type==='zeze'),rmItems=AV_SHOP.filter(x=>x.type==='room'),items=AV_SHOP.filter(x=>x.type==='acc'||x.type==='tenue');
  return h('section',{class:'card'},
-  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'✨ Boutique d’étoiles (Univers, Zézé & Avatar)'),h('span',{class:'pill info num'},`⭐ ${cag}`)),
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🛍️ Boutique d’étoiles (Univers, Zézé & Avatar)'),h('span',{class:'pill info num'},`⭐ ${cag}`)),
   h('p',{class:'small muted'},'Transforme ton espace de travail, habille Zézé, décore sa maison et personnalise ton avatar avec tes étoiles ! Un achat est définitif : tes étoiles servent aussi aux récompenses de tes parents.'),
   h('h4',{style:'margin:6px 0 2px;font-size:.86rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em'},'🌍 Univers de ton espace de travail'),
   shopList(worlds,rowFor,ach,cag),
@@ -9071,7 +9071,7 @@ function pnapasAteliersCard(){
   atCard('./images_conv/cv_horloge.jpg','🕐 Horloge & La Monnaie','Lire l’heure matin/soir & vrais billets/pièces FCFA',openHorlogeFcfa,'Pratique'),
   atCard('./images_geo/g_instruments.jpg','📐 Quadrillage et droites','Nœuds (E ; 4), parallèles, perpendiculaires',openQuadrillageGeo,'Géo'),
   atCard('./images_fr/f_classe.jpg','🧮 Opérations posées','Addition, soustraction, multiplication & division',openOperationsPosees,'Calcul'),
-  atCard('./croquis/jeux/mot_mystere.jpg','✨ Lecture Karaoké','Surlignage mot par mot avec voix douce',openLectureKaraoke,'Voix'),
+  atCard('./croquis/jeux/mot_mystere.jpg','🎙️ Lecture Karaoké','Surlignage mot par mot avec voix douce',openLectureKaraoke,'Voix'),
   atCard('./images_fr/f_biblio.jpg','📝 Dictée parlante','Dictée vocale + correction automatique mot par mot',openDicteeParlante,'Ortho')
  ];
  return h('section',{class:'card',style:'border:2px solid var(--orange)'},
@@ -9984,7 +9984,7 @@ function openOperationsPosees(){
 
 /* ===== C. Mode « Lecture Karaoké » (surlignage mot par mot) ===== */
 function openLectureKaraoke(){
- const ov=gameOverlay('karaokeOv','✨ Lecture karaoké mot à mot','Écoute le texte lu doucement : chaque mot s’illumine au fur et à mesure ! Touche un mot pour l’écouter seul.');
+ const ov=gameOverlay('karaokeOv','🎙️ Lecture karaoké mot à mot','Écoute le texte lu doucement : chaque mot s’illumine au fur et à mesure ! Touche un mot pour l’écouter seul.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#karaokeOv .kw{display:inline-block;padding:2px 5px;margin:2px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}#karaokeOv .kw:hover{background:rgba(255,138,61,.2)}#karaokeOv .kw.hi{background:#FF8A3D;color:#FFF;font-weight:800;transform:scale(1.06)}</style>');
  const texts=[
@@ -10038,7 +10038,7 @@ function openLectureKaraoke(){
    h('div',{style:'display:flex;align-items:center;gap:10px'},
     zgZeze(50,'happy'),
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
-     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'✨ STUDIO LECTURE KARAOKÉ'),
+     h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🎙️ LECTURE KARAOKÉ'),
      h('div',{style:'font-size:.96rem;font-weight:900'},cur.t))),
    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},spLbl));
   body.replaceChildren(scene,
@@ -10637,7 +10637,7 @@ function tutorBtn(P){return h('button',{class:'btn orange block',style:'margin-t
 function pbNRCard(){const l=pbNRList();if(!l.length)return null;return h('section',{class:'card'},h('h3',null,'Problèmes à reprendre avec le tuteur'),h('p',{class:'small muted'},'Les problèmes que tu n’as pas réussis. Le tuteur te guide pas à pas pour comprendre la démarche.'),
  h('div',{class:'list'},l.map(x=>h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,x.P.t,h('span',{class:'small muted'},' · '+shortDate(x.date))),h('span',{class:'row',style:'gap:6px'},h('button',{class:'btn small orange',onclick:()=>openTutor(x.P,{key:x.k})},'Reprendre'),h('button',{class:'btn small ghost',onclick:()=>{pbNRDel(x.k);render()},'aria-label':'Retirer'},'✕'))))))}
 
-/* ===== Tuteur IA pas à pas pour les autres questions de maths ratées ===== */
+/* ===== Tuteur pas à pas pour les autres questions de maths ratées ===== */
 function openTutorChat(q){if(!S.sample)return;const old=document.getElementById('tutorChat');if(old)old.remove();const ov=document.createElement('div');ov.id='tutorChat';
  ov.innerHTML=`<style>#tutorChat{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;padding:14px}#tutorChat .in{max-width:680px;margin:0 auto}#tutorChat .msg{border-radius:12px;padding:10px;margin:8px 0;white-space:pre-wrap}#tutorChat .t{background:var(--surface-2,#EAF1E8)}#tutorChat .e{background:var(--orange-soft,#FDEBD3);margin-left:40px}#tutorChat .ask{display:flex;gap:6px;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0}#tutorChat input{flex:1;padding:10px;border-radius:10px;border:2px solid var(--line,#ddd);font-size:1rem}#tutorChat button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 14px}#tutorChat .go{background:var(--green,#0D7A4D);color:#fff;border:0}#tutorChat .cl{background:transparent;border:1px solid var(--green,#0D7A4D);color:var(--green,#0D7A4D)}</style>
  <div class="in"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:1.15rem">🧑‍🏫 Le tuteur t’accompagne</b><button class="cl" data-close>Fermer</button></div><p class="small muted">Réponds aux questions du tuteur : il te guide étape par étape, sans te donner la réponse.</p><div class="log"></div><div class="ask"><input placeholder="Ta réponse ou ta question…" maxlength="300"><button class="go">Envoyer</button></div></div>`;
@@ -11237,7 +11237,7 @@ function openHorloge(){const R=newRng();const types=R.shuffle(['lire','lire','re
    body.replaceChildren(head,h('div',{class:'sit'},CTX),zone,fb);ask()}};
  next()}
 
-/* ===== Explique avec tes mots : l'élève reformule une leçon, le maître (IA) dit ce qui est juste et ce qui manque ===== */
+/* ===== Explique avec tes mots : l'élève reformule une leçon, le maître dit ce qui est juste et ce qui manque ===== */
 function explLessons(){try{const cl=curClasse();if(cl!=='CM2'&&cl!=='6e'){const L=classLessonsToDate(cl,today()).filter(l=>l&&Array.isArray(l.cours)&&l.cours.length);if(L.length)return L}}catch(e){}const P=plan(today());return[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c)].filter(l=>l&&Array.isArray(l.cours)&&l.cours.length)}
 function openExplique(id){const all=explLessons();if(!all.length){toast('Pas encore de leçon à expliquer.');return}const R=newRng();let L=all.find(l=>l.id===id)||R.pick(all.slice(-12));
  const ov=gameOverlay('expliqueView','💬 Explique avec tes mots','Expliquer une leçon, c’est la meilleure façon de vérifier qu’on l’a comprise. Écris (ou dis) 3 à 5 phrases, comme si tu l’expliquais à un camarade.');const body=ov.querySelector('.gbody');
@@ -11926,7 +11926,7 @@ const ATELIERS=[
  ['fr','FLASHCARDS','🃏','Cartes à retourner','Formules, règles, sciences, géo : lis, retourne la carte, vérifie.',()=>openFlashcards()],
  ['fr','LECTURE_FLUIDE','🎙️','Lecture à voix haute au micro','Enregistre ta lecture au micro, réécoute-toi et mesure tes mots/min.',()=>openLectureFluide()],
  ['fr','PNAPAS_LECT','🔤','Syllabes et phrases','Tableau phonético-syllabique parlant, triangle des phrases et erreurs.',()=>openSyllabairePnapas('syl')],
- ['fr','KARAOKE','✨','Lecture karaoké mot à mot','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
+ ['fr','KARAOKE','🎙️','Lecture karaoké mot à mot','Surlignage progressif mot par mot à vitesse lente ou normale.',()=>openLectureKaraoke()],
  ['maths','OPS_POSEES','🧮','Opérations posées pas à pas','Pose additions, soustractions, multiplications et divisions en colonnes.',()=>openOperationsPosees()],
  ['maths','HORLOGE_FCFA','🕐','Horloge et monnaie','Lire l’heure (matin/soir) et payer/rendre la monnaie en FCFA.',()=>openHorlogeFcfa()],
  ['maths','SAUTER_PNAPAS','🎮','Sauter sur les nombres et les syllabes','Saute sur la bonne case de la grille avec Zézé.',()=>openSauterCases()],
@@ -13437,7 +13437,7 @@ function cineCard(){
   if(mode==='video'){
    const vid=h('video',{src:ep.videoUrl,controls:true,playsinline:true,poster:scImg,preload:'metadata'});
    vid.setAttribute('webkit-playsinline','');
-   vid.onerror=()=>{S.cineMode='capsule';toast('Vidéo MP4 indisponible hors-ligne : ouverture de la capsule interactive !');render()};
+   vid.onerror=()=>{S.cineMode='capsule';toast('Mode Histoire ouvert !');render()};
    stage.append(vid);
   }else{
    stage.append(h('img',{src:scImg,alt:`${ep.titre} — ${sc.badge}`}));
@@ -13447,8 +13447,8 @@ function cineCard(){
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
     h('div',{class:'row',style:'gap:6px'},
-     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},'📖 Capsule hors-ligne'),
-     h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},'🎬 Vidéo MP4'))),
+     h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},'🎬 Dessin animé'),
+     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},'📖 Mode Histoire'))),
    h('div',{class:'row',style:'align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
     h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
     h('span',{class:'pill info'},ep.niveau),
@@ -13481,7 +13481,7 @@ function cineCard(){
        render();
       }},ch);
      })),
-     chosen!=null?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700;color:var(--green)'},'✨ '+sc.praise):null);
+     chosen!=null?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700;color:var(--green)'},'👏 '+sc.praise):null);
     body.append(qBox);
    }
    if(sc.type==='retenir'&&Array.isArray(sc.points)){
@@ -13502,23 +13502,24 @@ function cineCard(){
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
     h('h2',{style:'margin:0'},'🎬 Ciné Zézé — Avec Merveille & Zézé'),
     h('span',{class:'pill good num'},`${done.length}/${CINE_EPISODES.length} vus`)),
-   h('p',{class:'small muted',style:'margin:6px 0 0'},'Des épisodes pédagogiques 3D en 6 temps (histoire, règle magique, quiz « À toi de jouer ! » et 3 choses à retenir), utilisables 100 % hors-ligne.'),
+   h('p',{class:'small muted',style:'margin:6px 0 0'},'Retrouve Merveille et Zézé en dessin animé : une histoire, une règle simple, un quiz et 3 choses à retenir.'),
    h('div',{class:'cine-filters',role:'group','aria-label':'Filtrer par matière'},FILTS.map(([id,lab])=>h('button',{
     type:'button',class:'btn small '+(filt===id?'':'ghost'),
     onclick:()=>{playSfx('tap');S.cineFilt=id;render()}
    },lab)))),
   h('div',{class:'cine-grid'},list.map(ep=>{
    const isDone=done.includes(ep.id);
-   return h('button',{type:'button',class:'cine-card',onclick:()=>{playSfx('tap');S.cineEp=ep.id;S.cineSc=0;S.cineMode='capsule';S.cineAns={};render();window.scrollTo(0,0)}},
+   return h('button',{type:'button',class:'cine-card',onclick:()=>{playSfx('tap');S.cineEp=ep.id;S.cineSc=0;S.cineMode=(ep.num<=5?'video':'capsule');S.cineAns={};render();window.scrollTo(0,0)}},
     h('div',{class:'cine-thumb'},
      h('img',{src:ep.image,alt:`${ep.titre} — Merveille et Zézé`,loading:'lazy'}),
+     h('span',{class:'cine-ep-tag'},`Ép. ${ep.num}`),
      isDone?h('span',{class:'cine-done-tag'},'✓ Vu'):null,
      h('span',{class:'cine-play','aria-hidden':'true'},'▶')),
     h('div',{class:'cine-meta'},
      h('div',{class:'row',style:'gap:6px;align-items:center;flex-wrap:wrap'},
       h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
       h('span',{class:'small muted'},`${ep.niveau} · ${ep.duree}`)),
-     h('h3',null,`Ép. ${ep.num} — ${ep.titre}`),
+     h('h3',null,ep.titre),
      h('p',{class:'small muted',style:'margin:0'},ep.sousTitre)));
   })));
 }
@@ -13670,7 +13671,7 @@ const SAISONS=[
  {id:'rentree',ms:[8,9],em:'🎒',tit:'Défi de la Rentrée',desc:'Démarre ton année de CM2 en champion !',badge:'Écolier de la Rentrée'},
  {id:'paix',ms:[10],em:'🕊️',tit:'Défi de la Paix (15 nov.)',desc:'Célèbre la Journée Nationale de la Paix en révisant !',badge:'Ambassadeur de la Paix'},
  {id:'noel',ms:[11],em:'🎄',tit:'Défi de Noël & Fin d’année',desc:'Un petit défi festif de 5 questions pour briller en décembre !',badge:'Étoile de Noël'},
- {id:'nouvelan',ms:[0,1],em:'✨',tit:'Défi du Nouvel An',desc:'Nouvelle année, nouveaux défis vers la 6e !',badge:'Champion du Nouvel An'},
+ {id:'nouvelan',ms:[0,1],em:'🎉',tit:'Défi du Nouvel An',desc:'Nouvelle année, nouveaux défis vers la 6e !',badge:'Champion du Nouvel An'},
  {id:'paquinou',ms:[2,3],em:'🐣',tit:'Défi de Pâques & Paquinou',desc:'5 questions variées pour fêter Paquinou en s’amusant !',badge:'Étoile de Paquinou'},
  {id:'cepe',ms:[4,5],em:'🎓',tit:'Grand Sprint CEPE',desc:'Dernière ligne droite : montre tout ce que tu sais !',badge:'Sprinter du CEPE'},
  {id:'vacances',ms:[6,7],em:'☀️',tit:'Défi des Vacances malines',desc:'5 questions rapides pour garder la forme tout l’été !',badge:'Vacancier Malin'}
@@ -13776,13 +13777,13 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{style:'flex:1 1 200px;min-width:0'},h('b',null,'🏅 Mini-CEPE du samedi'),
     h('p',{class:'small muted',style:'margin:2px 0 0'},satNote?`Fait : ${satNote}/20. Tu peux le refaire.`:`Un mini-examen complet (environ 30 min, sans chrono), quand tu ${gForm('es prêt','es prête','le veux')}.`)),
    h('button',{class:'btn orange small',onclick:startCepeComplet},ico('medal'),satNote?'Refaire':'Lancer')));
-  if(lessonsMode){moreBox.append(moreHead('📖 Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('✨ En plus'))}
+  if(lessonsMode){moreBox.append(moreHead('📖 Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('🌟 En plus'))}
   addTo(moreBox,pbJourCard,expressCard,planRevisionCard,defiCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
   if(moreBox.children.length){
    wrap.append(h('details',{class:'card lesson',id:'homeMore'},
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
-     h('span',null,lessonsMode?'📖 Leçons du jour et plus':'✨ Envie de plus ?'),
+     h('span',null,lessonsMode?'📖 Leçons du jour et plus':'🌟 Envie de plus ?'),
      satCepe?h('span',{class:'pill '+(satNote?'good':'warn')},satNote?`🏅 Mini-CEPE ${satNote}/20`:'🏅 Mini-CEPE du samedi'):null)),
     h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le bouton « C’est parti ! ». Ici, des activités en plus.'),moreBox));
   }
@@ -14629,7 +14630,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
    h('b',{class:'small'},'🔊 Voix & Audio'),
-   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Zézé et les dictées utilisent la voix ivoirienne HD hors-ligne. Vous pouvez aussi choisir la voix de lecture pour les leçons.'),
+   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées et les messages de Zézé sont enregistrés avec une voix claire, sans Internet. Vous pouvez aussi choisir la voix de lecture pour les leçons.'),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},'🐘 Tester Zézé'),
     frVs.length?h('select',{style:'flex:1;min-width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.86rem','aria-label':'Voix de lecture française',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix de lecture enregistrée !')}},
