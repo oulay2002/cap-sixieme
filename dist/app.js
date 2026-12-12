@@ -12755,9 +12755,9 @@ function openFlashcards3D(){
  draw();
 }
 function trainSecs(){return [
- ['lecon','📖','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[practiceCard,ateliersMaybe,fichesCard]],
+ ['lecon','📖','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[practiceCard,memoFichesCard,ateliersMaybe,fichesCard]],
  ['ateliers','🧪','Ateliers','Flashcards, tables, boussole, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[flashcardsCard,ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
- ['ecrire','✍️','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,ecritureCard]]]}
+ ['ecrire','✍️','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,redacGuideeCard,ecritureCard]]]}
 function trainHub(SECS){return h('section',{class:'card',style:'padding:14px 16px;gap:10px'},h('h2',{style:'margin:0;font-size:1.2rem'},'Que veux-tu travailler ?'),
  h('div',{class:'kid-grid'},SECS.map(([id,em,tit,sub,stVar])=>h('button',{class:'kid-tile',style:stVar,onclick:()=>{playSfx('tap');S.trainSec=id;render();window.scrollTo(0,0)}},
   h('span',{class:'kid-ico','aria-hidden':'true'},em),h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub))))))}
@@ -13304,7 +13304,7 @@ function feuDispo(sessions){return Math.min(FEUILLETON.ep.length,(sessions||0)+1
 function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.get(feuLuKey())||0))}catch(e){return 0}}
 /* ===== Ciné Zézé — Capsules pédagogiques 3D (Merveille & Zézé) ===== */
 const CINE_EPISODES=[
- {id:'ep01_maths',num:1,matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'3 min',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
+ {id:'ep01_maths',num:1,leconId:'M1',matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'3 min',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Moi c’est Merveille, et voici mon compagnon Zézé ! Aujourd’hui, au petit marché, on veut partager une grosse mangue bien sucrée en parts égales. Mais sais-tu comment les mathématiques appellent chaque part ?',keyword:'LES FRACTIONS'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths.jpg',dialogue:'Tantie ! J’ai coupé ma mangue en quatre morceaux égaux et j’en ai mangé trois ! Est-ce que j’ai mangé quatre tiers ou trois quarts ? Ma trompe s’emmêle !',keyword:'3 PARTS SUR 4 = 3/4'},
   {id:'s3',type:'explication',badge:'3 · La règle magique',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s3.jpg',dialogue:'C’est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA !',keyword:'3/4 de 200 F = (200 ÷ 4) × 3 = 150 F'},
@@ -13312,7 +13312,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Défi du marché !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths_s5.jpg',dialogue:'Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ?',question:'Combien font les 3/4 de 200 FCFA ?',choices:['100 FCFA','150 FCFA','175 FCFA'],answer:1,praise:'Félicitations ! 200 ÷ 4 = 50, puis 50 × 3 = 150 FCFA. Tu es un champion du marché !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé !',points:['Le dénominateur (en bas) indique le nombre total de parts égales.','Le numérateur (en haut) indique le nombre de parts qu’on prend.','Pour trouver une fraction d’un nombre, on divise par le bas puis on multiplie par le haut.']}
  ]},
- {id:'ep02_eveil',num:2,matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'3 min',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la cour d’école, la lagune et les nuages',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
+ {id:'ep02_eveil',num:2,leconId:'S1',matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'3 min',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la cour d’école, la lagune et les nuages',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep02_eveil_s1.jpg',dialogue:'Salut les amis ! Ce matin il a plu dans la cour de l’école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ?',keyword:'LE CYCLE DE L’EAU'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep02_eveil_s2.jpg',dialogue:'Hein ? Quelqu’un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi Merveille !',keyword:'ÉVAPORATION'},
   {id:'s3',type:'explication',badge:'3 · Les 3 grandes étapes',speaker:'Merveille',avatar:'👧🏾',dialogue:'L’eau fait un grand voyage en boucle ! D’abord, chauffée par le soleil, l’eau de la lagune et des flaques monte dans l’air en vapeur invisible : c’est l’évaporation. Là-haut dans le ciel froid, la vapeur forme des nuages : c’est la condensation. Puis les gouttes deviennent lourdes et retombent en pluie : ce sont les précipitations !',keyword:'ÉVAPORATION → CONDENSATION → PRÉCIPITATIONS'},
@@ -13320,7 +13320,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Question nuage !',speaker:'Zézé',avatar:'🐘',dialogue:'Et quand la vapeur refroidit dans le ciel pour former les gros nuages blancs, comment s’appelle cette étape ?',question:'Quelle étape transforme la vapeur d’eau en nuages dans le ciel ?',choices:['La condensation','L’évaporation','La fonte'],answer:0,praise:'Exactement ! La condensation rassemble de minuscules gouttelettes pour former les nuages.'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Tu connais maintenant le grand voyage de l’eau ! Retiens ces trois étapes et n’oublie jamais de ne pas gaspiller l’eau potable. Bye les amis !',points:['Évaporation : le soleil chauffe l’eau qui monte en vapeur.','Condensation : la vapeur refroidit et forme les nuages.','Précipitations : l’eau retombe en pluie et retourne vers les rivières et la lagune.']}
  ]},
- {id:'ep03_francais',num:3,matiere:'fr',matiereLabel:'Français',niveau:'CE2 – CM2',duree:'3 min',titre:'Le secret de « a / à » et « et / est »',sousTitre:'L’astuce imparable pour ne plus confondre ces homophones en dictée',image:'./images_cine/ep03_francais.jpg',videoUrl:'./videos/cine/ep03_francais.mp4',scenes:[
+ {id:'ep03_francais',num:3,leconId:'F1',matiere:'fr',matiereLabel:'Français',niveau:'CE2 – CM2',duree:'3 min',titre:'Le secret de « a / à » et « et / est »',sousTitre:'L’astuce imparable pour ne plus confondre ces homophones en dictée',image:'./images_cine/ep03_francais.jpg',videoUrl:'./videos/cine/ep03_francais.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais_s1.jpg',dialogue:'Coucou les amis ! En dictée, il y a des petits mots qui se prononcent pareil mais ne s’écrivent pas pareil : « a » sans accent et « à » avec accent, « et » et « est ». Prêts à découvrir notre secret pour avoir zéro faute ?',keyword:'A / À  ·  ET / EST'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep03_francais.jpg',dialogue:'Regarde mon ardoise Merveille ! J’ai écrit : « Zézé à faim, il et content d’aller a la cantine. » Pourquoi le maître a souri en me disant de relire ?',keyword:'ASTUCE : AVAIT / ÉTAIT'},
   {id:'s3',type:'explication',badge:'3 · Le test magique',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais.jpg',dialogue:'Voici le test magique ! Pour « a », essaie de le remplacer par « avait ». « Zézé avait faim » : ça marche ! Donc c’est le verbe avoir « a », sans accent. Pour « aller à la cantine », on ne peut pas dire « aller avait la cantine » : donc on met l’accent « à » ! Et pour « est », remplace par « était » : « Il était content » fonctionne, donc on écrit E-S-T !',keyword:'a = avait  |  est = était  |  et = et puis'},
@@ -13328,7 +13328,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Deuxième défi !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep03_francais.jpg',dialogue:'Et dans cette phrase : « Zézé ___ très fier de sa dictée. » C’est « est » ou « et » ?',question:'Choisis le bon mot : « Zézé ___ très fier de sa dictée. »',choices:['et (e-t)','est (e-s-t)'],answer:1,praise:'Génial ! On peut dire « Zézé était très fier », c’est donc le verbe être : « est » !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Maintenant tu as l’arme secrète des champions de dictée ! Retiens bien ces trois astuces et entraîne-toi dans la dictée audio de Cap Sixième.',points:['« a » (sans accent) peut être remplacé par « avait » ; sinon on écrit « à ».','« est » peut être remplacé par « était » (verbe être).','« et » sert à relier deux mots (on peut dire « et puis »).']}
  ]},
- {id:'ep04_edhc',num:4,matiere:'edhc',matiereLabel:'EDHC',niveau:'CE1 – CM2',duree:'3 min',titre:'Une école propre et sûre',sousTitre:'Les bons gestes citoyens à l’école et les numéros d’urgence en Côte d’Ivoire',image:'./images_cine/ep04_edhc.jpg',videoUrl:'./videos/cine/ep04_edhc.mp4',scenes:[
+ {id:'ep04_edhc',num:4,leconId:'E1',matiere:'edhc',matiereLabel:'EDHC',niveau:'CE1 – CM2',duree:'3 min',titre:'Une école propre et sûre',sousTitre:'Les bons gestes citoyens à l’école et les numéros d’urgence en Côte d’Ivoire',image:'./images_cine/ep04_edhc.jpg',videoUrl:'./videos/cine/ep04_edhc.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Tu sais, être un bon élève, ce n’est pas seulement bien calculer ou bien lire : c’est aussi prendre soin de son école, respecter ses camarades et connaître les règles de sécurité !',keyword:'BON CITOYEN À L’ÉCOLE'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep04_edhc.jpg',dialogue:'Ouf, j’ai fini mon goûter ! Je pose mon papier ici près de l’arbre, personne ne va le voir… Oups, pourquoi tu me regardes comme ça Merveille ?',keyword:'LES DÉCHETS À LA POUBELLE !'},
   {id:'s3',type:'explication',badge:'3 · Gestes citoyens & sécurité',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep04_edhc.jpg',dialogue:'Si chacun jette un seul papier par terre, notre belle cour devient sale et attire les moustiques ! Un bon citoyen jette toujours ses déchets dans la poubelle, regarde à gauche puis à droite avant de traverser la route, et connaît les numéros d’urgence en Côte d’Ivoire : le 185 pour le SAMU, le 180 pour les sapeurs-pompiers et le 170 pour la police secours !',keyword:'SAMU 185 · POMPIERS 180 · POLICE 170'},
@@ -13336,7 +13336,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Réflexe sécurité !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep04_edhc.jpg',dialogue:'Deuxième question ! En Côte d’Ivoire, quel numéro appelle-t-on en cas d’incendie pour prévenir les sapeurs-pompiers ?',question:'Quel est le numéro des sapeurs-pompiers en Côte d’Ivoire ?',choices:['180','170','185'],answer:0,praise:'Super réflexe ! 180 pour les sapeurs-pompiers, 185 pour le SAMU et 170 pour la police secours.'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Félicitations ! Tu es un vrai ambassadeur de la propreté et de la sécurité. Partage ces bons gestes avec tes amis et ta famille !',points:['Toujours jeter ses déchets dans la poubelle pour garder l’école propre et saine.','Regarder à gauche puis à droite avant de traverser la route.','Retenir les urgences en Côte d’Ivoire : SAMU 185 · Pompiers 180 · Police 170.']}
  ]},
- {id:'ep05_maths_ops',num:5,matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE1 – CM2',duree:'3 min',titre:'Les 4 opérations à la boutique',sousTitre:'Choisir entre addition (+), soustraction (−), multiplication (×) et division (÷) en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep05_maths_ops.mp4',scenes:[
+ {id:'ep05_maths_ops',num:5,leconId:'M2',matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE1 – CM2',duree:'3 min',titre:'Les 4 opérations à la boutique',sousTitre:'Choisir entre addition (+), soustraction (−), multiplication (×) et division (÷) en FCFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep05_maths_ops.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Aujourd’hui, Zézé et moi allons à la boutique de Tantie acheter des cahiers et des bonbons. Mais devant un problème de maths, comment savoir s’il faut faire plus, moins, fois ou divisé ?',keyword:'LES 4 OPÉRATIONS : +  −  ×  ÷'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths.jpg',dialogue:'Merveille, j’achète 3 cahiers à 200 francs chacun, et je donne un billet de 1 000 francs à Tantie ! Je dois tout additionner ou tout diviser ? Au secours !',keyword:'3 × 200 F = 600 F  |  1 000 − 600 = 400 F'},
   {id:'s3',type:'explication',badge:'3 · La boussole des 4 opérations',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s3.jpg',dialogue:'Retiens notre boussole ! On additionne (+) quand on réunit ou ajoute. On soustrait (−) quand on enlève ou calcule la monnaie rendue. On multiplie (×) quand le même nombre se répète, comme 3 cahiers de 200 francs : 3 fois 200 égale 600 francs ! Et on divise (÷) quand on partage en parts égales !',keyword:'+ réunir · − reste · × répéter · ÷ partager'},
@@ -13344,7 +13344,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Défi de la boutique !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths_s5.jpg',dialogue:'Deuxième défi ! Tu paies 600 francs avec un billet de 1 000 francs. Combien Tantie doit-elle te rendre ?',question:'Tu paies 600 FCFA avec un billet de 1 000 FCFA. Quelle est la monnaie rendue ?',choices:['300 FCFA','400 FCFA','600 FCFA'],answer:1,praise:'Exactement ! On fait une soustraction : 1 000 − 600 = 400 FCFA. Tu gères comme un chef !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Bravo ! Avec cette boussole des 4 opérations, aucun problème de maths ne peut plus te résister. À très vite sur Cap Sixième !',points:['Addition (+) pour réunir ou ajouter ; Soustraction (−) pour trouver ce qui reste ou rendre la monnaie.','Multiplication (×) quand une même quantité se répète plusieurs fois.','Division (÷) pour partager équitablement en parts égales.']}
  ]},
- {id:'ep06_eveil_ci',num:6,matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE2 – CM2',duree:'3 min',titre:'Voyage à travers la Côte d’Ivoire',sousTitre:'Découvrir nos capitales, nos 4 grands fleuves, la forêt au sud et la savane au nord',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep06_eveil_ci.mp4',scenes:[
+ {id:'ep06_eveil_ci',num:6,leconId:'G1',matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE2 – CM2',duree:'3 min',titre:'Voyage à travers la Côte d’Ivoire',sousTitre:'Découvrir nos capitales, nos 4 grands fleuves, la forêt au sud et la savane au nord',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep06_eveil_ci.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep02_eveil.jpg',dialogue:'Salut les amis ! Aujourd’hui, Zézé et moi faisons un grand voyage du sud au nord de notre beau pays, la Côte d’Ivoire ! Connais-tu nos deux capitales et nos quatre grands fleuves ?',keyword:'LA CÔTE D’IVOIRE'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep02_eveil_s1.jpg',dialogue:'Attends Merveille ! Moi je croyais qu’Abidjan était la seule capitale ! Et au nord du pays, c’est aussi la grande forêt tropicale comme au sud ?',keyword:'YAMOUSSOUKRO & ABIDJAN'},
   {id:'s3',type:'explication',badge:'3 · Les trésors de notre pays',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep02_eveil.jpg',dialogue:'Regarde bien ! Yamoussoukro est la capitale politique, et Abidjan est la capitale économique avec son grand port. Au sud, il pleut beaucoup : c’est la forêt dense. Au nord, il fait plus sec : c’est la savane ! Et quatre grands fleuves traversent le pays : le Cavally, le Sassandra, le Bandama et la Comoé !',keyword:'FORÊT (SUD) · SAVANE (NORD) · 4 FLEUVES'},
@@ -13352,7 +13352,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Question géographie !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep02_eveil.jpg',dialogue:'Deuxième question ! Quel grand paysage trouve-t-on surtout dans le nord de la Côte d’Ivoire ?',question:'Quel paysage domine dans le nord de la Côte d’Ivoire ?',choices:['La banquise','La savane','La forêt équatoriale dense'],answer:1,praise:'Super ! La savane au nord, et la forêt au sud. Tu connais très bien ton pays !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Quel beau voyage ! Retiens ces trois repères sur la Côte d’Ivoire et continue d’explorer les cartes dans Cap Sixième. À bientôt !',points:['Yamoussoukro est la capitale politique ; Abidjan est la capitale économique.','Le sud est couvert de forêt dense ; le nord est une région de savane.','Les 4 grands fleuves sont : Cavally, Sassandra, Bandama et Comoé.']}
  ]},
- {id:'ep07_fr_temps',num:7,matiere:'fr',matiereLabel:'Français',niveau:'CE1 – CM2',duree:'3 min',titre:'Hier, aujourd’hui, demain : les 3 temps',sousTitre:'Reconnaître et utiliser le passé, le présent et le futur sans se tromper',image:'./images_cine/ep03_francais_s1.jpg',videoUrl:'./videos/cine/ep07_fr_temps.mp4',scenes:[
+ {id:'ep07_fr_temps',num:7,leconId:'F5',matiere:'fr',matiereLabel:'Français',niveau:'CE1 – CM2',duree:'3 min',titre:'Hier, aujourd’hui, demain : les 3 temps',sousTitre:'Reconnaître et utiliser le passé, le présent et le futur sans se tromper',image:'./images_cine/ep03_francais_s1.jpg',videoUrl:'./videos/cine/ep07_fr_temps.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais_s1.jpg',dialogue:'Coucou les amis ! En conjugaison, le verbe change de costume selon le moment où se passe l’action : avant, maintenant ou plus tard. Prêts à voyager dans le temps avec Zézé ?',keyword:'PASSÉ · PRÉSENT · FUTUR'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep03_francais.jpg',dialogue:'Hier, je mangerai une mangue… non, demain j’ai mangé une mangue ! Oh là là Merveille, j’ai tout mélangé le temps !',keyword:'HIER / AUJOURD’HUI / DEMAIN'},
   {id:'s3',type:'explication',badge:'3 · Les 3 mots-repères magiques',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais.jpg',dialogue:'Utilise les 3 mots-repères ! Avec « Hier », c’est déjà fini : c’est le PASSÉ (« Hier, j’ai mangé une mangue »). Avec « Aujourd’hui » ou « En ce moment », c’est le PRÉSENT (« Je mange une mangue »). Et avec « Demain », ça va arriver plus tard : c’est le FUTUR (« Demain, je mangerai une mangue ») !',keyword:'Hier = Passé · Maintenant = Présent · Demain = Futur'},
@@ -13360,7 +13360,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Défi conjugaison !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep03_francais_s1.jpg',dialogue:'Et dans la phrase : « Hier, Merveille a réussi sa dictée. » C’est du passé, du présent ou du futur ?',question:'« Hier, Merveille a réussi sa dictée. » Quel est le temps ?',choices:['Le passé','Le présent','Le futur'],answer:0,praise:'Super ! Avec « Hier », l’action est déjà terminée : c’est bien le passé !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Te voilà champion du voyage dans le temps ! Retiens ces trois repères et entraîne-toi en conjugaison sur Cap Sixième !',points:['Le passé : l’action est déjà terminée (hier, autrefois, la semaine dernière).','Le présent : l’action se passe en ce moment (aujourd’hui, maintenant).','Le futur : l’action arrivera plus tard (demain, bientôt, l’année prochaine).']}
  ]},
- {id:'ep08_edhc_droits',num:8,matiere:'edhc',matiereLabel:'EDHC',niveau:'CE1 – CM2',duree:'3 min',titre:'Respect, partage et droits de l’enfant',sousTitre:'Accueillir ses camarades, connaître ses droits et accomplir ses devoirs chaque jour',image:'./images_cine/ep04_edhc.jpg',videoUrl:'./videos/cine/ep08_edhc_droits.mp4',scenes:[
+ {id:'ep08_edhc_droits',num:8,leconId:'E2',matiere:'edhc',matiereLabel:'EDHC',niveau:'CE1 – CM2',duree:'3 min',titre:'Respect, partage et droits de l’enfant',sousTitre:'Accueillir ses camarades, connaître ses droits et accomplir ses devoirs chaque jour',image:'./images_cine/ep04_edhc.jpg',videoUrl:'./videos/cine/ep08_edhc_droits.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Tu sais que chaque enfant dans le monde a des droits précieux, mais aussi des devoirs importants pour bien vivre ensemble à l’école et à la maison ?',keyword:'DROITS ET DEVOIRS DE L’ENFANT'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep04_edhc.jpg',dialogue:'Regarde Merveille, le nouvel élève reste tout seul près du mur pendant la récréation ! Et si on allait lui dire bonjour et l’inviter à jouer avec nous ?',keyword:'ACCUEILLIR & PARTAGER'},
   {id:'s3',type:'explication',badge:'3 · Droits et devoirs vont ensemble',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep04_edhc.jpg',dialogue:'Quelle belle idée Zézé ! Tout enfant a droit à un nom, à l’éducation pour aller à l’école, à la santé et à la protection. Et en retour, nous avons des devoirs : respecter nos parents, nos maîtres et tous nos camarades sans moquerie, bien travailler en classe et prendre soin de notre école !',keyword:'DROITS : ÉDUCATION, SANTÉ · DEVOIRS : RESPECT, TRAVAIL'},
@@ -13455,7 +13455,13 @@ function cineCard(){
     h('span',{class:'pill'},sc.badge)),
    h('h2',{style:'margin:6px 0 10px'},`Épisode ${ep.num} : ${ep.titre}`),
    stage);
-  if(mode!=='video'){
+  if(mode==='video'){
+   if(ep.leconId){
+    body.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap'},
+     h('span',{class:'small muted'},'Tu as bien regardé l’épisode ? Passe à la pratique !'),
+     h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(ep.leconId)}},'🎯 S’entraîner sur cette leçon')));
+   }
+  }else{
    body.append(
     h('div',{class:'cine-step-bar','aria-label':`Étape ${idx+1} sur ${ep.scenes.length}`},
      ep.scenes.map((_,k)=>h('i',{class:k<idx?'on':k===idx?'cur':''}))),
@@ -13490,7 +13496,9 @@ function cineCard(){
    body.append(h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap'},
     idx>0?h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineSc=idx-1;render()}},'← Précédent'):h('span'),
     !isLast?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');const wasAuto=!!S.cineAuto;cineStopAudio();S.cineSc=idx+1;render();if(wasAuto)cineAutoStep(ep,idx+1)}},'Scène suivante →')
-     :h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer l’épisode')));
+     :h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+      ep.leconId?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(ep.leconId)}},'🎯 S’entraîner sur cette leçon'):null,
+      h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer'))));
   }
   return body;
  }
@@ -13522,6 +13530,269 @@ function cineCard(){
      h('h3',null,ep.titre),
      h('p',{class:'small muted',style:'margin:0'},ep.sousTitre)));
   })));
+}
+/* ===== Idée 3 : Fiches Mémo illustrées (1 écran = 1 règle clé, imprimables) ===== */
+const MEMO_FICHES=[
+ {id:'conv',em:'📏',mat:'maths',tit:'Tableau des conversions',sub:'km · m · cm · kg · L',html:()=>h('div',null,
+  h('p',{class:'small muted'},'Chaque colonne vaut 10 fois la colonne à sa droite. On place le chiffre des unités dans la colonne de l’unité donnée.'),
+  h('table',{class:'memo-tbl'},
+   h('tr',null,['km','hm','dam','m','dm','cm','mm'].map(u=>h('th',null,u))),
+   h('tr',null,['1','0','0','0','','',''].map(v=>h('td',null,v))),
+   h('tr',null,['','','','2','5','0',''].map(v=>h('td',null,v)))),
+  h('ul',{class:'cine-points'},
+   h('li',null,h('span',null,'1'),h('div',null,'1 km = 1 000 m · 1 m = 100 cm · 1 cm = 10 mm')),
+   h('li',null,h('span',null,'2'),h('div',null,'1 kg = 1 000 g · 1 L = 100 cL = 1 000 mL')),
+   h('li',null,h('span',null,'3'),h('div',null,'Astuce : 2,5 m = 250 cm (la virgule avance de 2 rangs).'))))},
+ {id:'ops',em:'🧮',mat:'maths',tit:'Les 4 opérations en FCFA',sub:'+  −  ×  ÷ sans hésiter',html:()=>h('ul',{class:'cine-points'},
+  h('li',null,h('span',null,'+'),h('div',null,h('b',null,'Addition (+) : '),'réunir, ajouter, calculer un total. Ex : 300 F + 250 F = 550 F.')),
+  h('li',null,h('span',null,'−'),h('div',null,h('b',null,'Soustraction (−) : '),'enlever, trouver le reste ou la monnaie. Ex : 1 000 F − 600 F = 400 F.')),
+  h('li',null,h('span',null,'×'),h('div',null,h('b',null,'Multiplication (×) : '),'répéter plusieurs fois le même prix. Ex : 3 × 200 F = 600 F.')),
+  h('li',null,h('span',null,'÷'),h('div',null,h('b',null,'Division (÷) : '),'partager en parts égales. Ex : 1 200 F ÷ 4 amis = 300 F chacun.')))},
+ {id:'frac',em:'🍕',mat:'maths',tit:'Les fractions',sub:'Numérateur & dénominateur',html:()=>h('ul',{class:'cine-points'},
+  h('li',null,h('span',null,'1'),h('div',null,'Dans 3/4, le 4 (en bas) est le dénominateur : le nombre total de parts égales.')),
+  h('li',null,h('span',null,'2'),h('div',null,'Le 3 (en haut) est le numérateur : le nombre de parts qu’on prend.')),
+  h('li',null,h('span',null,'3'),h('div',null,'Fraction d’un nombre : 3/4 de 200 F = (200 ÷ 4) × 3 = 150 F.')))},
+ {id:'homo',em:'✍️',mat:'fr',tit:'Homophones sans faute',sub:'a/à · et/est · on/ont · son/sont',html:()=>h('ul',{class:'cine-points'},
+  h('li',null,h('span',null,'a'),h('div',null,h('b',null,'a / à : '),'remplace par « avait ». Si ça marche → a (sans accent). Sinon → à.')),
+  h('li',null,h('span',null,'e'),h('div',null,h('b',null,'est / et : '),'remplace par « était » → est. Remplace par « et puis » → et.')),
+  h('li',null,h('span',null,'o'),h('div',null,h('b',null,'ont / on : '),'remplace par « avaient » → ont. Remplace par « il » → on.')),
+  h('li',null,h('span',null,'s'),h('div',null,h('b',null,'sont / son : '),'remplace par « étaient » → sont. Remplace par « mon » → son.')))},
+ {id:'ci',em:'🇨🇮',mat:'sciences',tit:'La Côte d’Ivoire en 1 coup d’œil',sub:'Capitales, fleuves & régions',html:()=>h('ul',{class:'cine-points'},
+  h('li',null,h('span',null,'1'),h('div',null,h('b',null,'Capitales : '),'Yamoussoukro (politique depuis 1983) · Abidjan (économique).')),
+  h('li',null,h('span',null,'2'),h('div',null,h('b',null,'4 grands fleuves : '),'Cavally, Sassandra, Bandama (le plus long), Comoé.')),
+  h('li',null,h('span',null,'3'),h('div',null,h('b',null,'Relief & climat : '),'Forêt dense au sud, savane au nord, Mont Nimba à l’ouest (1 752 m).')))},
+ {id:'edhc',em:'🚨',mat:'edhc',tit:'Civisme & Urgences CI',sub:'185 · 180 · 170',html:()=>h('ul',{class:'cine-points'},
+  h('li',null,h('span',null,'🏥'),h('div',null,h('b',null,'SAMU : 185 '),'— secours médical et accident grave.')),
+  h('li',null,h('span',null,'🚒'),h('div',null,h('b',null,'Sapeurs-pompiers : 180 '),'— incendie, noyade, secours d’urgence.')),
+  h('li',null,h('span',null,'🚓'),h('div',null,h('b',null,'Police secours : 170 '),'— sécurité et protection.')),
+  h('li',null,h('span',null,'🌱'),h('div',null,'À l’école : déchets à la poubelle, respect de tous, regarder à gauche puis à droite avant de traverser.')))},
+];
+function openMemoFiche(id){
+ const f=MEMO_FICHES.find(x=>x.id===id)||MEMO_FICHES[0];
+ const ov=gameOverlay('memoFicheOv',`${f.em} Fiche Mémo — ${f.tit}`,'Une règle claire en un coup d’œil. Tu peux aussi l’imprimer pour la réviser !');
+ const body=ov.querySelector('.gbody');
+ body.append(
+  h('div',{class:'card'},f.html()),
+  h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{window.print()}catch(e){toast('Impression non disponible.')}}},'🖨️ Imprimer la fiche'),
+   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');ov.remove()}},'Compris !')));
+}
+function memoFichesCard(){
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',{style:'margin:0'},'📌 Fiches Mémo illustrées'),
+   h('span',{class:'pill info'},`${MEMO_FICHES.length} fiches`)),
+  h('p',{class:'small muted',style:'margin:0'},'Les règles indispensables du programme en un seul écran, imprimables à la maison.'),
+  h('div',{class:'memo-grid'},MEMO_FICHES.map(f=>h('button',{type:'button',class:'memo-tile',onclick:()=>{playSfx('tap');openMemoFiche(f.id)}},
+   h('span',{style:'font-size:1.35rem'},f.em),h('b',null,f.tit),h('span',{class:'small muted'},f.sub)))));
+}
+
+/* ===== Idée 2 : Ma rédaction guidée (spécial CEPE, boîte à mots-outils) ===== */
+const REDAC_GUIDEE_SUJETS=[
+ {id:'marche',tit:'Une journée au marché',consigne:'Raconte une sortie au marché avec un parent : ce que tu as vu, entendu et acheté.',exIntro:'Samedi matin, je suis allé(e) au marché avec maman très tôt.'},
+ {id:'fete',tit:'La fête de mon école',consigne:'Décris la fête de fin d’année de ton école : la décoration, les jeux et ce qui t’a rendu heureux.',exIntro:'La semaine dernière, notre école a organisé une grande fête dans la cour.'},
+ {id:'citoyen',tit:'Un geste de bon citoyen',consigne:'Raconte une situation où tu as aidé quelqu’un ou protégé la propreté de ton quartier ou de ton école.',exIntro:'Un matin en arrivant à l’école, j’ai vu des papiers éparpillés près du portail.'},
+ {id:'metier',tit:'Le métier que je veux faire plus tard',consigne:'Explique quel métier tu aimerais exercer plus tard et comment il aide les gens autour de toi.',exIntro:'Quand je serai grand(e), j’aimerais devenir médecin pour soigner les habitants de mon pays.'}
+];
+const REDAC_OUTILS=['D’abord, ','Ensuite, ','Puis, ','Soudain, ','Mais ','Parce que ','Enfin, ','Pour conclure, '];
+function openRedacGuidee(){
+ const ov=gameOverlay('redacGuideeOv','✍️ Ma rédaction guidée (CEPE)','Construis ta rédaction en 3 étapes simples : Introduction → Développement → Conclusion.');
+ const body=ov.querySelector('.gbody');
+ let curSuj=REDAC_GUIDEE_SUJETS[0];
+ let activeTa=null;
+ const renderBox=()=>{
+  const saved=LS.get(kidKey('cap6:rg:'+curSuj.id))||{intro:'',dev:'',concl:''};
+  const taIntro=h('textarea',{class:'rg-area',placeholder:'Ex : '+curSuj.exIntro,value:saved.intro});
+  const taDev=h('textarea',{class:'rg-area',placeholder:'Raconte 2 idées importantes avec des détails (ce qui s’est passé, tes émotions)…',value:saved.dev});
+  const taConcl=h('textarea',{class:'rg-area',placeholder:'Termine par ce que tu retiens ou ce que tu as ressenti à la fin.',value:saved.concl});
+  activeTa=taIntro;
+  [taIntro,taDev,taConcl].forEach(ta=>{
+   ta.onfocus=()=>{activeTa=ta};
+   ta.oninput=()=>{LS.set(kidKey('cap6:rg:'+curSuj.id),{intro:taIntro.value,dev:taDev.value,concl:taConcl.value});updCheck()};
+  });
+  const checkBox=h('div',{class:'card soft',style:'padding:12px;margin-top:8px'});
+  const updCheck=()=>{
+   const full=[taIntro.value,taDev.value,taConcl.value].map(x=>x.trim()).filter(Boolean).join('\n\n');
+   const words=full?full.split(/\s+/).length:0;
+   const hasMaj=/^[A-ZÉÈÊÀÂÎÔÙÇ]/.test(full);
+   const hasDot=/[.!?]$/.test(full);
+   const hasConn=REDAC_OUTILS.some(w=>full.toLowerCase().includes(w.trim().replace(/,$/,'').toLowerCase()));
+   checkBox.replaceChildren(
+    h('b',{class:'small'},'✅ Ma grille de vérification'),
+    h('div',{class:'row',style:'gap:6px;margin-top:6px;flex-wrap:wrap'},
+     h('span',{class:'pill '+(words>=25?'good':'warn')},`${words} mot${words>1?'s':''} (objectif : 25+)`),
+     h('span',{class:'pill '+(hasMaj?'good':'neutral')},hasMaj?'✔ Majuscule au début':'○ Majuscule au début'),
+     h('span',{class:'pill '+(hasDot?'good':'neutral')},hasDot?'✔ Point à la fin':'○ Point à la fin'),
+     h('span',{class:'pill '+(hasConn?'good':'neutral')},hasConn?'✔ Mot-outil utilisé':'○ Ajoute un mot-outil')));
+  };
+  updCheck();
+  body.replaceChildren(
+   h('div',{class:'rg-chips'},REDAC_GUIDEE_SUJETS.map(s=>h('button',{type:'button',class:'btn small '+(s.id===curSuj.id?'orange':'ghost'),onclick:()=>{playSfx('tap');curSuj=s;renderBox()}},s.tit))),
+   h('p',{class:'small',style:'background:var(--sky-soft);padding:10px 12px;border-radius:12px;margin:4px 0 8px'},h('b',null,'Sujet : '),curSuj.consigne),
+   h('div',null,h('b',{class:'small'},'🧰 Boîte à mots-outils (touche pour insérer) :'),
+    h('div',{class:'rg-chips'},REDAC_OUTILS.map(w=>h('button',{type:'button',class:'rg-chip',onclick:()=>{
+     playSfx('tap');const t=activeTa||taDev;t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':'')+w;t.focus();t.oninput();
+    }},w.trim())))),
+   h('label',{class:'small',style:'font-weight:700;display:block;margin-top:6px'},'1. Introduction (quand ? où ? avec qui ?)'),taIntro,
+   h('label',{class:'small',style:'font-weight:700;display:block;margin-top:8px'},'2. Développement (2 idées principales)'),taDev,
+   h('label',{class:'small',style:'font-weight:700;display:block;margin-top:8px'},'3. Conclusion (ce que je retiens)'),taConcl,
+   checkBox,
+   h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap'},
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{
+     const full=[taIntro.value,taDev.value,taConcl.value].map(x=>x.trim()).filter(Boolean).join('\n\n');
+     if(!full){toast('Écris d’abord quelques phrases !');return}
+     try{navigator.clipboard.writeText(curSuj.tit+'\n\n'+full);toast('Rédaction copiée !')}catch(e){toast('Rédaction enregistrée dans Cap Sixième.')}
+    }},'📋 Copier mon texte'),
+    h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('combo');toast('Bravo ! Ta rédaction est enregistrée.');ov.remove()}},'💾 Enregistrer et fermer')));
+ };
+ renderBox();
+}
+function redacGuideeCard(){
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',{style:'margin:0'},'✍️ Ma rédaction guidée (CEPE)'),
+   h('span',{class:'pill warn'},'3 étapes')),
+  h('p',{class:'small muted',style:'margin:0'},'Plus jamais de page blanche : choisis un sujet ivoirien, utilise la boîte à mots-outils et vérifie tes phrases.'),
+  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openRedacGuidee()}},'✍️ Commencer une rédaction guidée')));
+}
+
+/* ===== Idée 4 : Plan de révision automatique sur 7 jours (CEPE) ===== */
+function cepePlan7Card(){
+ const st=stats();
+ const weak=Object.keys(st.by||{}).filter(k=>st.by[k]&&st.by[k].n>=1&&LBY[k]).sort((a,b)=>acc(st.by[a])-acc(st.by[b])).slice(0,3);
+ const focus=weak.length>=3?weak:[...new Set([...weak,'M1','F1','S1'])].slice(0,3);
+ const doneMap=LS.get(kidKey('cap6:cepe7'))||{};
+ const plan7=[
+  {d:1,tit:'Consolidation n°1',lid:focus[0]},
+  {d:2,tit:'Consolidation n°2',lid:focus[1]},
+  {d:3,tit:'Consolidation n°3',lid:focus[2]},
+  {d:4,tit:'Dictée & Orthographe',lid:'F1'},
+  {d:5,tit:'Problèmes en FCFA',lid:'M2'},
+  {d:6,tit:'Éveil & Civisme CI',lid:'E1'},
+  {d:7,tit:'Mini-CEPE bilan',lid:'CEPEX'}
+ ];
+ const doneN=plan7.filter(x=>doneMap['j'+x.d]).length;
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+   h('h3',{style:'margin:0'},'🗓️ Mon plan de révision 7 jours (CEPE)'),
+   h('span',{class:'pill good num'},`${doneN}/7 jours`)),
+  h('p',{class:'small muted',style:'margin:0'},'10 minutes par jour sur tes 3 notions prioritaires pour arriver confiant à l’examen.'),
+  h('div',{style:'display:flex;flex-direction:column;gap:8px'},plan7.map(item=>{
+   const isDone=!!doneMap['j'+item.d];
+   const lObj=LBY[item.lid];
+   const label=item.lid==='CEPEX'?'Mini-CEPE complet':(lObj?(lObj.tOff||lObj.t):item.tit);
+   return h('div',{class:'plan7-row'+(isDone?' done':'')},
+    h('div',{style:'min-width:0;flex:1'},
+     h('b',{class:'small'},`Jour ${item.d} · ${item.tit}`),
+     h('div',{class:'small muted',style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},label)),
+    h('div',{class:'row',style:'gap:6px;flex-shrink:0'},
+     h('button',{type:'button',class:'btn small '+(isDone?'ghost':'orange'),onclick:()=>{
+      playSfx('tap');
+      const nx=Object.assign({},doneMap,{['j'+item.d]:true});LS.set(kidKey('cap6:cepe7'),nx);
+      if(item.lid==='CEPEX')startCepeComplet();else startPractice(item.lid);
+     }},isDone?'Refaire':'▶ Faire')));
+  })));
+}
+
+/* ===== Idée 5 : Bilan du dimanche pour le Parent (voix + WhatsApp) ===== */
+function parentSundayCard(){
+ const st=stats(),t0=pYmd(today());
+ const w7=S.jours.filter(j=>j.fini&&(t0-pYmd(j.date))/864e5<7);
+ const entries=Object.keys(st.by||{}).filter(k=>st.by[k]&&st.by[k].n>=1&&LBY[k]).map(k=>({t:LBY[k].tOff||LBY[k].t,p:acc(st.by[k])}));
+ const best=entries.slice().sort((a,b)=>b.p-a.p).slice(0,2).map(x=>x.t);
+ const weak=entries.slice().sort((a,b)=>a.p-b.p)[0];
+ const nom=prenom();
+ const s1=`Bilan de la semaine pour ${nom} (${curClasse()}) : ${w7.length} séance${w7.length>1?'s':''} réussie${w7.length>1?'s':''} ces 7 derniers jours (série en cours : ${st.cur} jour${st.cur>1?'s':''}).`;
+ const s2=best.length?`Points forts : ${best.join(' et ')}.`:`Continue la régularité de 10 minutes par jour pour débloquer les premiers points forts.`;
+ const s3=weak?`Notion à revoir en priorité cette semaine : ${weak.t}.`:`Tout est prêt pour continuer sur cette belle lancée vers la 6e !`;
+ const fullText=`${s1} ${s2} ${s3}`;
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+   h('h3',{style:'margin:0'},'☀️ Bilan du dimanche (Parent)'),
+   h('span',{class:'pill info'},'Résumé en 3 phrases')),
+  h('p',{style:'margin:4px 0;line-height:1.55;background:var(--surface-2);padding:12px 14px;border-radius:12px'},fullText),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
+   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(fullText,0.92,1)}catch(e){toast('Lecture vocale indisponible.')}}},'🔊 Écouter le bilan'),
+   h('a',{class:'btn small',href:`https://wa.me/?text=${encodeURIComponent('📚 Cap Sixième — '+fullText)}`,target:'_blank',rel:'noopener noreferrer'},'📲 Partager sur WhatsApp'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{navigator.clipboard.writeText(fullText);toast('Bilan copié !')}catch(e){toast('Copie impossible.')}}},'📋 Copier')));
+}
+
+/* ===== Idée 6 : Mode « Calcul mental chrono doux » en FCFA ===== */
+function genFcfaProblem(){
+ const r=Math.floor(Math.random()*4);
+ if(r===0){
+  const u=[100,150,200,250][Math.floor(Math.random()*4)],q=[2,3][Math.floor(Math.random()*2)],tot=u*q;
+  const bill=tot<=500?500:1000,ans=bill-tot;
+  return {q:`Tu achètes ${q} pains à ${u} F et tu donnes ${bill} F. Combien te rend-on ?`,ans,exp:`${q} × ${u} F = ${tot} F, puis ${bill} − ${tot} = ${ans} F.`};
+ }
+ if(r===1){
+  const u=[150,200,250,300][Math.floor(Math.random()*4)],q=[2,3,4][Math.floor(Math.random()*3)],ans=u*q;
+  return {q:`Tu achètes ${q} cahiers à ${u} F pièce. Combien paies-tu en tout ?`,ans,exp:`${q} × ${u} F = ${ans} F.`};
+ }
+ if(r===2){
+  const n=[2,4,5][Math.floor(Math.random()*3)],part=[100,150,200,250][Math.floor(Math.random()*4)],tot=n*part;
+  return {q:`On partage ${tot} F également entre ${n} amis. Combien reçoit chacun ?`,ans:part,exp:`${tot} F ÷ ${n} = ${part} F chacun.`};
+ }
+ const a=[150,250,350,400][Math.floor(Math.random()*4)],b=[100,200,250,300][Math.floor(Math.random()*4)],ans=a+b;
+ return {q:`Tu paies ${a} F d’attiéké et ${b} F de poisson. Quel est le total ?`,ans,exp:`${a} F + ${b} F = ${ans} F.`};
+}
+function openCalculFcfa(){
+ const ov=gameOverlay('fcfaCalcOv','🪙 Calcul mental chrono doux (FCFA)','Résous des petits achats du quotidien en FCFA ! Tu peux couper le chrono à tout moment.');
+ const body=ov.querySelector('.gbody');
+ let score=0,timeLeft=60,noTimer=false,timerId=null,cur=genFcfaProblem(),fb='';
+ const stopT=()=>{if(timerId){clearInterval(timerId);timerId=null}};
+ ov._stop=stopT;
+ const mkChoices=ans=>{
+  const set=new Set([ans]);
+  while(set.size<3){const d=([-150,-100,-50,50,100,150][Math.floor(Math.random()*6)]);const c=Math.max(50,ans+d);set.add(c)}
+  return [...set].sort(()=>Math.random()-.5);
+ };
+ const draw=()=>{
+  const choices=mkChoices(cur.ans);
+  body.replaceChildren(
+   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
+    h('span',{class:'pill good num'},`Score : ${score}`),
+    h('span',{class:'pill info num'},noTimer?'∞ Sans chrono':`⏱️ ${timeLeft} s`),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');noTimer=!noTimer;if(noTimer)stopT();else startT();draw()}},noTimer?'Activer chrono':'⏸ Sans chrono')),
+   h('div',{class:'card soft',style:'margin-top:10px'},
+    h('div',{class:'fcfa-q'},cur.q),
+    h('div',{class:'cine-choices'},choices.map(c=>h('button',{type:'button',class:'cine-choice',onclick:()=>{
+     if(c===cur.ans){score++;playSfx('ok');fb='✅ Bravo ! '+cur.exp}
+     else{playSfx('ko');fb=`Presque ! La bonne réponse était ${cur.ans} F (${cur.exp})`}
+     const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);if(score>best)LS.set(kidKey('cap6:fcfaBest'),score);
+     cur=genFcfaProblem();draw();
+    }},`${nf(c)} FCFA`)))),
+   fb?h('p',{class:'small',style:'margin-top:8px;font-weight:700;color:var(--green)'},fb):null);
+ };
+ const startT=()=>{
+  stopT();
+  timerId=setInterval(()=>{
+   if(!document.body.contains(ov)){stopT();return}
+   timeLeft--;
+   if(timeLeft<=0){
+    stopT();playSfx('combo');
+    const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);
+    body.replaceChildren(
+     h('div',{class:'card center'},
+      h('h2',null,'🎉 Temps écoulé !'),
+      h('p',{style:'font-size:1.2rem;font-weight:800'},`Ton score : ${score} bonne${score>1?'s':''} réponse${score>1?'s':''}`),
+      h('p',{class:'small muted'},`Ton record : ${Math.max(score,best)}`),
+      h('div',{class:'row',style:'justify-content:center;gap:8px'},
+       h('button',{type:'button',class:'btn orange',onclick:()=>{score=0;timeLeft=60;fb='';cur=genFcfaProblem();startT();draw()}},'Rejouer'),
+       h('button',{type:'button',class:'btn ghost',onclick:()=>ov.remove()},'Fermer'))));
+   }else{const pill=body.querySelector('.pill.info');if(pill&&!noTimer)pill.textContent=`⏱️ ${timeLeft} s`}
+  },1000);
+ };
+ startT();draw();
+}
+function calculFcfaCard(){
+ const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);
+ return h('section',{class:'card'},
+  h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
+   h('h3',{style:'margin:0'},'🪙 Calcul mental chrono doux (FCFA)'),
+   best?h('span',{class:'pill good num'},`Record : ${best}`):h('span',{class:'pill warn'},'60 s')),
+  h('p',{class:'small muted',style:'margin:0'},'Rendu de monnaie, achats et partages en FCFA : 60 secondes douces (ou mode sans chrono).'),
+  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openCalculFcfa()}},'▶ Jouer en FCFA')));
 }
 function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feuLuKey())||0,N=FEUILLETON.ep.length;
  if(S.episode!=null&&S.episode<n){const i=S.episode,E=FEUILLETON.ep[i];if(i+1>lu)LS.set(feuLuKey(),i+1);
@@ -13801,7 +14072,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(lc.length){const n=cepeNote(lc[0]),best=Math.max(...lc.map(cepeNote));
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
-  addSafe(miniCepeCard);if(curClasse()!=='6e')addSafe(goalCard);
+  addSafe(miniCepeCard,cepePlan7Card);if(curClasse()!=='6e')addSafe(goalCard);
   wrap.append(foldBox('cepeBlancs','📝 Examens blancs et sujets type',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Le CEPE blanc reprend les vraies durées de chaque épreuve'),[cbCard,annalesCard]));
   wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
   if(curClasse()!=='6e')wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
@@ -13811,7 +14082,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','🗺️ Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,albumCard]));
  }else if(tab==='jeux'){
   {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
-   addSafe(gamesCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
+   addSafe(gamesCard,calculFcfaCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
  }
  return wrap}
 function practiceCard(){
@@ -14539,7 +14810,7 @@ async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextE
 function viewParent(){const wrap=h('div',{class:'wrap'});
  if(!S.profil||!S.profil.pin||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
- {const dw=dashboard(wrap);try{dw.append(affCard())}catch(e){}try{if(0)dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
+ {const dw=dashboard(wrap);try{dw.append(parentSundayCard())}catch(e){}try{dw.append(affCard())}catch(e){}try{if(0)dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
 function nbLettres(n){const U=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize'];
  const d99=x=>{if(x<17)return U[x];if(x<20)return 'dix-'+U[x-10];const t=Math.floor(x/10),u=x%10;if(t===7)return 'soixante'+(u===1?' et ':'-')+d99(10+u);if(t===9)return 'quatre-vingt-'+d99(10+u);if(t===8)return 'quatre-vingt'+(u?'-'+U[u]:'s');const T=['','','vingt','trente','quarante','cinquante','soixante'][t];return T+(u===1?' et un':u?'-'+U[u]:'')};
