@@ -1,6 +1,6 @@
 # 📱 Publier Cap Sixième sur le Google Play Store (APK / AAB TWA)
 
-Cap Sixième (`v240`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
+Cap Sixième (`v246`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
 
 ---
 
@@ -12,7 +12,7 @@ Cap Sixième (`v240`) est prête pour Google Play : **PWA 100 % hors-ligne**, ma
 2. Clique sur **Package for Stores → Android (Google Play)** :
    - **Package ID** : `ci.capsixieme.app`
    - **Nom** : `Cap Sixième`
-   - **Version** : `2.4.0` (versionCode `240`)
+   - **Version** : `2.4.6` (versionCode `246`)
 3. Télécharge le `.zip` : il contient **`app-release-bundle.aab`** (à téléverser sur Google Play Console), ta clé de signature **`signing.keystore`** (à garder précieusement !) et **`assetlinks.json`**.
 
 ### Option B (développeur local) : Bubblewrap CLI
