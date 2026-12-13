@@ -17,16 +17,16 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Pixar 3D shot at a colorful Ivorian market fruit stall, Zézé points excitedly with his trunk at a plate with 4 equal ripe mango quarters while Merveille laughs warmly beside a smiling Ivorian market vendor Tantie in wax fabric.`
 
 ### 3 · La règle magique — Merveille (`audio/cine/ep01_maths_s3.mp3`)
-- **Dialogue** : « C'est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA ! »
+- **Dialogue** : « C'est tout simple Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts ! Et pour calculer trois quarts de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA ! »
 - **Mot-clé écran** : `3/4 de 200 F = (200 ÷ 4) × 3 = 150 F`
 - **Prompt vidéo 3D** : `Clean Pixar 3D educational cutaway, glowing 3D fraction 3/4 floating gently above 4 mango slices and four 50 FCFA coins, Merveille gesturing clearly, bright friendly school colors.`
 
 ### 4 · À toi de jouer ! — Merveille (`audio/cine/ep01_maths_s4.mp3`)
-- **Dialogue** : « À toi de jouer ! Dans la fraction 3/4, comment s'appelle le nombre du bas (le 4) ? »
+- **Dialogue** : « À toi de jouer ! Dans la fraction trois quarts, comment s'appelle le nombre du bas, le 4 ? »
 - **Prompt vidéo 3D** : `Merveille sitting on a sunny wooden bench with Zézé, cupping her hand playfully behind her ear to listen for the viewer's answer, Pixar 3D style.`
 
 ### 5 · Défi du marché ! — Zézé (`audio/cine/ep01_maths_s5.mp3`)
-- **Dialogue** : « Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ? »
+- **Dialogue** : « Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les trois quarts de 200 francs CFA ? »
 - **Prompt vidéo 3D** : `Zézé smiling warmly at the sunny market stall beside Merveille holding a tray of ripe mangoes, stylized 3D cartoon style.`
 
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep01_maths_s6.mp3`)
