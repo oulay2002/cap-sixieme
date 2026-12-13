@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cap Sixième — Contrôle complet du code & tests anti-régression (12 vérifications)
+ * Cap Sixième — Contrôle complet du code & tests anti-régression (13 vérifications)
  * Usage : node scripts/test_smoke.js
  */
 const fs = require("fs");
@@ -144,6 +144,26 @@ test("11. Sécurité : aucun secret / clé API dans le code public", () => {
 test("12. Aucun résidu NaN / undefined dans les banques récentes", () => {
   const fc = js.match(/const FLASHCARDS_BANK=(\[[\s\S]*?\n\]);/);
   assert(!/\bundefined\b|\bNaN\b/.test(fc[1]), "undefined/NaN dans FLASHCARDS_BANK");
+});
+
+test("13. Modules v226–v240 (Ciné Zézé, Fiches Mémo, Rédaction guidée, Plan 7j, Bilan Parent, Calcul FCFA, 5 onglets)", () => {
+  for (const fn of ["cineCard", "memoFichesCard", "openRedacGuidee", "cepePlan7Card", "parentSundayCard", "openCalculFcfa", "ce1GuideCard"]) {
+    assert(js.includes(`function ${fn}(`), `Fonction manquante : ${fn}`);
+  }
+  const cm = js.match(/const CINE_EPISODES=(\[[\s\S]*?\n\]);/);
+  assert(cm, "CINE_EPISODES introuvable");
+  const eps = Function("return " + cm[1])();
+  assert(eps.length >= 8, `CINE_EPISODES attendu >= 8, trouvé ${eps.length}`);
+  for (const ep of eps) {
+    if (ep.hasVideo) {
+      assert(fs.existsSync(path.join(ROOT, ep.videoUrl.replace(/^\.\//, ""))), `MP4 manquant : ${ep.videoUrl}`);
+    }
+    for (const k of ["leconId", "ce1Id", "ce2Id", "cm1Id"]) {
+      assert(ep[k] && js.includes(`id:'${ep[k]}'`), `Leçon Ciné invalide (${ep.id}.${k}=${ep[k]})`);
+    }
+  }
+  const rm = js.match(/const ROUTES=\[(\['aujourdhui'[\s\S]*?)\];/);
+  assert(rm && (rm[1].match(/\[/g) || []).length === 5, "La barre de navigation doit compter exactement 5 onglets");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

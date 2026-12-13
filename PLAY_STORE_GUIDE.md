@@ -1,6 +1,6 @@
 # 📱 Publier Cap Sixième sur le Google Play Store (APK / AAB TWA)
 
-Cap Sixième (`v219`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
+Cap Sixième (`v240`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
 
 ---
 
@@ -12,7 +12,7 @@ Cap Sixième (`v219`) est prête pour Google Play : **PWA 100 % hors-ligne**, ma
 2. Clique sur **Package for Stores → Android (Google Play)** :
    - **Package ID** : `ci.capsixieme.app`
    - **Nom** : `Cap Sixième`
-   - **Version** : `2.1.9` (versionCode `219`)
+   - **Version** : `2.4.0` (versionCode `240`)
 3. Télécharge le `.zip` : il contient **`app-release-bundle.aab`** (à téléverser sur Google Play Console), ta clé de signature **`signing.keystore`** (à garder précieusement !) et **`assetlinks.json`**.
 
 ### Option B (développeur local) : Bubblewrap CLI
@@ -32,11 +32,12 @@ Cela lit directement [`twa-manifest.json`](./twa-manifest.json) et produit `app-
 - **Description complète** :  
   > Cap Sixième accompagne les élèves du primaire (CE1, CE2, CM1, CM2 et préparation au CEPE / entrée en 6e) selon le programme officiel de Côte d’Ivoire — **100 % hors-ligne et sans publicité**.
   >
-  > • **Toutes les matières** : Mathématiques, Français, Dictées audio, Lecture, Sciences, Histoire-Géographie et EDHC (139 leçons officielles).  
-  > • **Préparation CEPE complète** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés et fiches de révision.  
-  > • **Voix ivoirienne naturelle** : 115 audios HD hors-ligne (Zézé, dictées, récitations et lectures CE/CM2) + ardoise de brouillon tactile en Maths.  
-  > • **Jeux éducatifs** : Défi Chrono 3 min, Zézé Dash, Détective Zézé, Marché d’Adjamé (FCFA), Lecture Karaoké…  
-  > • **Espace Parent protégé par PIN** : suivi 14 jours, bilan imprimable PDF, mode confort de lecture (dyslexie) et mode Jour/Nuit.
+  > • **Toutes les matières** : Mathématiques, Français, Dictées audio, Lecture, Sciences, Histoire-Géographie et EDHC (programme officiel MENA CE1 à CM2).  
+  > • **Ciné Zézé (Dessins animés 3D)** : Merveille & Zézé expliquent les leçons clés (fractions, cycle de l'eau, homophones, 4 opérations, civisme…) avec quiz intégré et lien direct vers l'entraînement de sa classe.  
+  > • **Préparation CEPE complète** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés, plan de révision automatique sur 7 jours, rédaction guidée en 3 étapes et fiches mémo illustrées imprimables.  
+  > • **Voix claire hors-ligne** : dictées, récitations, lectures CE/CM2, fiches mémo et mode Jeunes Lecteurs (CE1) + ardoise de brouillon tactile en Maths.  
+  > • **Jeux éducatifs** : Calcul mental en FCFA gradué par classe, Défi Chrono 3 min, Zézé Dash, Détective Zézé, Marché d’Adjamé, Lecture Karaoké…  
+  > • **Espace Parent protégé par PIN** : suivi 14 jours, Bilan du dimanche écoutable et partageable sur WhatsApp en 1 clic, bilan imprimable PDF, mode confort de lecture (dyslexie) et mode Jour/Nuit.
 - **URL de la politique de confidentialité (obligatoire)** :  
   `https://oulay2002.github.io/cap-sixieme/privacy.html`
 - **Formulaire « Sécurité des données »** :  
