@@ -39,8 +39,11 @@ function loadLocalEnv() {
 const localEnv = loadLocalEnv();
 const API_KEY = process.env.ELEVENLABS_API_KEY || localEnv.ELEVENLABS_API_KEY || "";
 const VOICE_DEFAULT = process.env.ELEVENLABS_VOICE_ID || localEnv.ELEVENLABS_VOICE_ID || "";
-const VOICE_MERVEILLE = process.env.ELEVENLABS_VOICE_MERVEILLE || localEnv.ELEVENLABS_VOICE_MERVEILLE || VOICE_DEFAULT;
-const VOICE_ZEZE = process.env.ELEVENLABS_VOICE_ZEZE || localEnv.ELEVENLABS_VOICE_ZEZE || VOICE_DEFAULT;
+// Voix par défaut pour Ciné Zézé :
+// - Merveille : Gigi (jBpfuIE2acCO8z3wKNLl) — voix jeune fille vive et naturelle
+// - Zézé : Liam (TX3LPaxmHKxFdv7VOQHJ) — voix jeune, enjouée et bien distincte
+const VOICE_MERVEILLE = process.env.ELEVENLABS_VOICE_MERVEILLE || localEnv.ELEVENLABS_VOICE_MERVEILLE || "jBpfuIE2acCO8z3wKNLl";
+const VOICE_ZEZE = process.env.ELEVENLABS_VOICE_ZEZE || localEnv.ELEVENLABS_VOICE_ZEZE || "TX3LPaxmHKxFdv7VOQHJ";
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || localEnv.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
 const OUTPUT_FORMAT = "mp3_44100_128";
 
