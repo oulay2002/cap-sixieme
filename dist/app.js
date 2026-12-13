@@ -13886,6 +13886,31 @@ function calculFcfaCard(){
   h('p',{class:'small muted',style:'margin:0'},'Rendu de monnaie, achats et partages en F CFA : 60 secondes douces (ou mode sans chrono).'),
   h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openCalculFcfa()}},'▶ Jouer au marché')));
 }
+function cineSpotlightCard(){
+ const done=cineDoneList(),isCe1=curClasse()==='CE1';
+ const pool=CINE_EPISODES.filter(e=>!done.includes(e.id));
+ if(!pool.length)return null;
+ pool.sort((a,b)=>{
+  const aV=a.hasVideo?0:1,bV=b.hasVideo?0:1;
+  if(isCe1){const aC=a.niveau.includes('CE1')?0:1,bC=b.niveau.includes('CE1')?0:1;if(aC!==bC)return aC-bC}
+  return aV-bV||a.num-b.num;
+ });
+ const ep=pool[0];
+ const openEp=()=>{playSfx('tap');S.todayTab='cine';S.cineEp=ep.id;S.cineSc=0;S.cineMode=(ep.hasVideo?'video':'capsule');S.cineAns={};render();window.scrollTo(0,0)};
+ return h('section',{class:'card'},
+  h('div',{class:'cine-spot'},
+   h('div',{class:'cine-spot-img',role:'button',tabindex:0,'aria-label':'Regarder '+ep.titre,onclick:openEp,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEp()}}},
+    h('img',{src:ep.image,alt:`${ep.titre} — Merveille et Zézé`,loading:'lazy'}),
+    h('span',{class:'cine-play','aria-hidden':'true'},'▶')),
+   h('div',{style:'flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:5px'},
+    h('div',{class:'row',style:'gap:6px;align-items:center'},
+     h('span',{class:'pill warn'},ep.hasVideo?'🎬 Dessin animé du jour':'📖 Histoire du jour'),
+     h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel)),
+    h('b',{style:'font-family:var(--f-display);font-size:1.06rem;line-height:1.2'},`Ép. ${ep.num} — ${ep.titre}`),
+    h('p',{class:'small muted',style:'margin:0'},ep.sousTitre),
+    h('div',{class:'row',style:'margin-top:4px'},
+     h('button',{type:'button',class:'btn small orange',onclick:openEp},ep.hasVideo?'▶ Regarder avec Merveille & Zézé':'▶ Découvrir avec Zézé')))));
+}
 function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feuLuKey())||0,N=FEUILLETON.ep.length;
  if(S.episode!=null&&S.episode<n){const i=S.episode,E=FEUILLETON.ep[i];if(i+1>lu)LS.set(feuLuKey(),i+1);
   const box=h('div',{class:'reading',style:'margin-top:8px'},h('p',null,E.x));
@@ -14130,7 +14155,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  if(tab==='jour'){
   /* v128 · distill F2 : un seul bloc sous la séance. Le Mini-CEPE du samedi et les leçons CM2 y entrent ; la séance reste seule en tête. */
   /* v141 · critique F11 : en CM2, les objectifs du jour passent avant la révision du CM1 */
-  if(isCepeCl())addSafe(questsCard,passerelleCard,journalCardMaybe);else addSafe(ce1GuideCard,passerelleCard,questsCard,journalCardMaybe);
+  if(isCepeCl())addSafe(questsCard,cineSpotlightCard,passerelleCard,journalCardMaybe);else addSafe(ce1GuideCard,cineSpotlightCard,passerelleCard,questsCard,journalCardMaybe);
   const lessonsMode=isCepeLvl&&!doneToday&&!P.revision;
   const satCepe=dow===6&&isCepeLvl?(S.entr.filter(e=>e.lecon==='CEPEX'&&e.date===ds).sort((x,y)=>(y.ts||0)-(x.ts||0))[0]||{none:1}):null;
   const satNote=satCepe&&!satCepe.none?nf(Math.round(satCepe.score/satCepe.total*40)/2):null;
