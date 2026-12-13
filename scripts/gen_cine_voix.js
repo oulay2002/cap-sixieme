@@ -42,7 +42,7 @@ const VOICE_DEFAULT = process.env.ELEVENLABS_VOICE_ID || localEnv.ELEVENLABS_VOI
 const VOICE_MERVEILLE = process.env.ELEVENLABS_VOICE_MERVEILLE || localEnv.ELEVENLABS_VOICE_MERVEILLE || VOICE_DEFAULT;
 const VOICE_ZEZE = process.env.ELEVENLABS_VOICE_ZEZE || localEnv.ELEVENLABS_VOICE_ZEZE || VOICE_DEFAULT;
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || localEnv.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
-const OUTPUT_FORMAT = "mp3_44100_64";
+const OUTPUT_FORMAT = "mp3_44100_128";
 
 const episodes = JSON.parse(fs.readFileSync(EPISODES_PATH, "utf8"));
 
@@ -71,8 +71,9 @@ function exportPromptsMarkdown() {
   console.log(`Prompts vidéo 3D exportés : ${path.relative(ROOT, PROMPTS_OUT)}`);
 }
 
-async function generateMp3(voiceId, text, outPath) {
+async function generateMp3(voiceId, text, outPath, speaker) {
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=${OUTPUT_FORMAT}`;
+  const isZeze = speaker === "Zézé";
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -83,7 +84,9 @@ async function generateMp3(voiceId, text, outPath) {
     body: JSON.stringify({
       text,
       model_id: MODEL_ID,
-      voice_settings: { stability: 0.45, similarity_boost: 0.78, style: 0.35, use_speaker_boost: true },
+      voice_settings: isZeze
+        ? { stability: 0.42, similarity_boost: 0.80, style: 0.48, use_speaker_boost: true }
+        : { stability: 0.52, similarity_boost: 0.82, style: 0.30, use_speaker_boost: true },
     }),
   });
   if (!res.ok) {
@@ -133,7 +136,7 @@ async function main() {
       console.log(`  [SKIP] ${c.rel}`);
       continue;
     }
-    await generateMp3(c.voiceId, c.text, full);
+    await generateMp3(c.voiceId, c.text, full, c.speaker);
     done++;
     console.log(`  [OK] ${c.rel}`);
   }

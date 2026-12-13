@@ -63,6 +63,7 @@ function pickImage(ep, scId) {
 }
 
 const KEEP_CLIP_AUDIO = process.argv.includes("--keep-clip-audio");
+const VOICE_HD_FILTER = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=11";
 
 function buildEpisode(ep) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -82,17 +83,18 @@ function buildEpisode(ep) {
     if (fs.existsSync(clipPath)) {
       if (KEEP_CLIP_AUDIO) {
         const clipDur = getDuration(clipPath);
-        console.log(`  [${sc.id}] Clip 3D animé + voix native IA (${clipDur.toFixed(1)}s)`);
+        console.log(`  [${sc.id}] Clip 3D animé + voix HD masterisée (${clipDur.toFixed(1)}s)`);
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-i", clipPath,
           "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-af", VOICE_HD_FILTER,
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
-          "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
+          "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
           segOut
         ], { stdio: "inherit" });
       } else {
-        console.log(`  [${sc.id}] Clip 3D animé + voix ElevenLabs (${dur.toFixed(1)}s)`);
+        console.log(`  [${sc.id}] Clip 3D animé + voix ElevenLabs HD (${dur.toFixed(1)}s)`);
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-stream_loop", "-1",
@@ -100,16 +102,17 @@ function buildEpisode(ep) {
           "-i", audioPath,
           "-t", dur.toFixed(2),
           "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-af", VOICE_HD_FILTER,
           "-map", "0:v:0", "-map", "1:a:0",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
-          "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
+          "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
           segOut
         ], { stdio: "inherit" });
       }
     } else {
       const imgPath = pickImage(ep, sc.id);
       const frames = Math.max(25, Math.round(dur * 25));
-      console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + zoom doux + voix (${dur.toFixed(1)}s)`);
+      console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + zoom doux + voix HD (${dur.toFixed(1)}s)`);
       execFileSync(FFMPEG, [
         "-y", "-loglevel", "error",
         "-loop", "1",
@@ -117,9 +120,10 @@ function buildEpisode(ep) {
         "-i", audioPath,
         "-t", dur.toFixed(2),
         "-vf", `scale=1024:-2,zoompan=z='min(zoom+0.00045,1.07)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=854x480:fps=25,format=yuv420p`,
+        "-af", VOICE_HD_FILTER,
         "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
-        "-c:a", "aac", "-b:a", "64k", "-ar", "44100", "-ac", "2",
+        "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
         segOut
       ], { stdio: "inherit" });
     }

@@ -43,7 +43,7 @@ const localEnv = loadLocalEnv();
 const API_KEY = API_KEY_ENV || localEnv.ELEVENLABS_API_KEY || "";
 const VOICE_ID = VOICE_ID_ENV || localEnv.ELEVENLABS_VOICE_ID || "";
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || localEnv.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
-const OUTPUT_FORMAT = "mp3_44100_64"; // Léger (~30-50 Ko/clip) et très net sur mobile
+const OUTPUT_FORMAT = "mp3_44100_128"; // Voix HD nette et chaleureuse sur mobile et PC
 
 // 1. Les 10 clips de Zézé (mascotte & coach)
 const ZEZE_CLIPS = [
