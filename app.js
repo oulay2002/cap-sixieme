@@ -14155,7 +14155,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},ico('trophy'),'Voir mes progrès')
-    :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
+    :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5–10 min':'C’est parti ! · 15–20 min')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
