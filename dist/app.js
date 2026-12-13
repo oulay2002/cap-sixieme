@@ -3657,7 +3657,7 @@ function gameOverlay(id,title,intro){const old=document.getElementById(id);if(ol
   @keyframes zgPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
   @keyframes zgShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
   @keyframes zgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-  .gameOv{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at top right,rgba(245,158,11,.10),transparent 42%),radial-gradient(circle at bottom left,rgba(13,122,77,.10),transparent 45%),var(--bg,#fff);color:var(--ink,#111);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(26px,env(safe-area-inset-bottom,26px)) max(14px,env(safe-area-inset-left,14px))}
+  .gameOv{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(26px,env(safe-area-inset-bottom,26px)) max(14px,env(safe-area-inset-left,14px))}
   .gameOv .in{max-width:740px;margin:0 auto;width:100%}
   .gameOv .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:10px 14px;border-radius:18px;background:var(--surface,#fff);border:1.5px solid var(--line,rgba(0,0,0,.1));box-shadow:0 6px 20px rgba(0,0,0,.07)}
   .gameOv .bar b{font-size:clamp(1.02rem,3vw,1.22rem);font-weight:900;letter-spacing:-.01em}
@@ -3833,7 +3833,7 @@ function uiConfirm(msg,okLab,cancelLab){
  });
 }
 function getThemePref(){const saved=LS.get('cap6:theme');if(saved==='dark'||saved==='light')return saved;try{return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
-function applyTheme(){const th=getThemePref();document.documentElement.dataset.theme=th;const bt=$('#btnTheme');if(bt){bt.textContent=th==='dark'?'☀️':'🌙';bt.title=th==='dark'?'Passer en mode jour':'Passer en mode nuit';bt.setAttribute('aria-pressed',th==='dark'?'true':'false')}}
+function applyTheme(){const th=getThemePref();document.documentElement.dataset.theme=th;const bt=$('#btnTheme');if(bt){bt.replaceChildren(ico(th==='dark'?'sun':'moon'));bt.title=th==='dark'?'Passer en mode jour':'Passer en mode nuit';bt.setAttribute('aria-pressed',th==='dark'?'true':'false')}}
 function toggleTheme(){const nxt=getThemePref()==='dark'?'light':'dark';LS.set('cap6:theme',nxt);applyTheme();playSfx('tap');toast(nxt==='dark'?'Mode nuit activé 🌙':'Mode jour activé ☀️')}
 function isComfortOn(){return !!LS.get('cap6:comfort')}
 function applyComfort(){const on=isComfortOn();if(on)document.documentElement.dataset.comfort='1';else delete document.documentElement.dataset.comfort;const bc=$('#btnComfort');if(bc){bc.setAttribute('aria-pressed',on?'true':'false');bc.title=on?'Désactiver le mode confort de lecture':'Activer le mode confort de lecture (dyslexie)'}}
@@ -3874,16 +3874,16 @@ function questsCard(){const q=questsState();
  const readQ=()=>{playSfx('tap');try{say('Tes objectifs du jour : '+q.list.map(x=>x.t).join('. '),0.9,1)}catch(e){}};
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'🎯 Objectifs du jour'),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('target'),'Objectifs du jour'),
    h('div',{class:'row',style:'gap:6px'},
-    h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter les objectifs du jour',onclick:readQ},'🔊'),
+    h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter les objectifs du jour',onclick:readQ},ico('vol')),
     h('span',{class:'pill '+(q.allDone?'good':'warn')+' num'},`${q.doneCount}/3`))),
   h('div',{class:'quest-row'},q.list.map(it=>h('div',{class:'quest'+(it.done?' done':'')},
    h('span',{style:'font-weight:700;font-size:.94rem;display:inline-flex;align-items:center;gap:8px'},h('span',{class:'q-dot'+(it.done?' on':''),'aria-hidden':'true'}),h('span',{class:'sr-only'},it.done?'Fait : ':'À faire : '),it.t),
    h('span',{class:'pill '+(it.done?'good':'neutral')+' num'},it.prog)))),
-  q.chest?h('div',{class:'fb good'},h('strong',null,'Récompense du jour reçue : +50 ⭐'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
-   :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},'⭐ Recevoir ma récompense (+50 ⭐)')
-   :h('p',{class:'small muted'},'Réussis les 3 objectifs du jour pour gagner +50 ⭐.'))}
+  q.chest?h('div',{class:'fb good'},h('strong',null,'Récompense du jour reçue : +50 étoiles'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
+   :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},ico('star',true),'Recevoir ma récompense (+50 étoiles)')
+   :h('p',{class:'small muted'},'Réussis les 3 objectifs du jour pour gagner +50 étoiles.'))}
 function arcadePool(theme){const R=newRng();const fIds=new Set(FR.map(l=>l.id));
  const mPools=[...MATHS.map(l=>l.id),'PP','AP','NUM'];
  const ePools=[...SCI,...HG,...EDHC];
@@ -4546,7 +4546,7 @@ function openZezeDash(){
    return;
   }
   const scenery=h('div',{class:'zg-scene',style:"background-image:url('./croquis/jeux/zeze_dash.jpg')"},
-   h('div',{style:'position:absolute;top:10px;left:12px;padding:4px 12px;border-radius:99px;background:rgba(15,23,42,.72);color:#fff;font-size:.78rem;font-weight:900;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18)'},
+   h('div',{style:'position:absolute;top:10px;left:12px;padding:4px 12px;border-radius:99px;background:#13251B;color:#fff;font-size:.78rem;font-weight:900;border:1px solid rgba(255,255,255,.18)'},
     isBoss?'👑 BOSS DU SAVOIR (+50 pts) !':`Étape ${step+1}${mult>1?' · ⚡ TURBO ×'+mult:''}`),
    h('div',{style:`position:absolute;bottom:14px;left:${pct}%;transition:left .42s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))`},
     mult>=2?h('span',{style:'font-size:1.45rem;margin-right:-6px'},'🔥'):null,
@@ -5168,7 +5168,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{class:'small muted'},sub)));
  const coverCard=(img,title,sub,fn,badge)=>h('button',{type:'button',style:'display:flex;flex-direction:column;padding:0;border-radius:18px;overflow:hidden;border:1.5px solid var(--line);background:var(--surface,#fff);color:var(--ink,#13251B);text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(15,23,42,.10);transition:transform .16s ease,box-shadow .16s ease',onclick:()=>{markArcadePlay();fn()}},
   h('div',{style:`position:relative;height:112px;width:100%;background:linear-gradient(180deg,rgba(15,23,42,.06) 0%,rgba(15,23,42,.55) 100%),url('${img}') center/cover`},
-   badge?h('span',{style:'position:absolute;top:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.72rem;border:1px solid rgba(253,230,138,.45);backdrop-filter:blur(4px)'},badge):null,
+   badge?h('span',{style:'position:absolute;top:8px;right:8px;padding:3px 9px;border-radius:999px;background:#13251B;color:#FDE68A;font-weight:900;font-size:.72rem;border:1px solid rgba(253,230,138,.45)'},badge):null,
    h('span',{style:'position:absolute;left:10px;bottom:8px;color:#fff;font-weight:900;font-size:.96rem;text-shadow:0 2px 6px rgba(0,0,0,.78)'},title)),
   h('div',{style:'padding:10px 12px;font-size:.82rem;line-height:1.35;font-weight:700;color:var(--muted,#475569)'},sub));
  const heroDaily=h('button',{type:'button',style:"display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(115deg,rgba(15,23,42,.76),rgba(13,122,77,.62)),url('./croquis/jeux/defi_jour.jpg') center/cover;color:#fff;border:1.5px solid rgba(253,230,138,.45);width:100%;text-align:left;cursor:pointer;box-shadow:0 12px 28px rgba(15,23,42,.22);margin-bottom:14px",onclick:()=>{markArcadePlay();openDefiJourZeze()}},
@@ -5177,7 +5177,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
    h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},dailyDone?'✅ BONUS DU JOUR FAIT':'🎁 BONUS DU JOUR'),
    h('div',{style:'font-size:1.1rem;font-weight:900;margin:2px 0'},'Le bonus de Zézé : 5 questions'),
    h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':'En plus de ta séance, pour t’amuser.')),
-  h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
+  h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(19,37,27,.72);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
  const featured=[
   coverCard('./worlds/savane.jpg','⚡ Défi Chrono 3 min',chrono3Best?`Ton record ${curClasse()} : ${chrono3Best} bonnes réponses`:`Un max de questions de ${curClasse()} en 3 min (+5 s tous les 5 combos) !`,openDefiChrono3,'Nouveau'),
   coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Ton record : ${dashBest} points`:'Réponds juste et Zézé court dans la savane !',openZezeDash,'Course'),
@@ -8425,14 +8425,14 @@ function passerelleCard(){
     :'Revois les bases du CE1 (nombres jusqu’à 10 000, lecture, problèmes simples, éveil) pour consolider ton niveau CE2.';
   return h('details',{class:'card soft',style:'padding:12px 14px;border:1.5px solid rgba(13,122,77,.28)'},
    h('summary',{style:'cursor:pointer;font-weight:800;color:var(--green);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none'},
-    h('span',null,`🔄 Réviser les bases du ${prevId} (programme officiel)`),
+    h('span',{class:'ico-h'},ico('redo'),`Réviser les bases du ${prevId} (programme officiel)`),
     h('span',{class:'pill good'},`${L.length} leçons ▾`)),
    h('p',{class:'small muted',style:'margin:8px 0'},desc),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(prevId)}},`🚀 Révision ${prevId} complète (8 questions)`),
+    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');startPasserelle(prevId)}},ico('bolt'),`Révision ${prevId} complète (8 questions)`),
     ...mkSubjs(prevId).map(([k,lab])=>h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(prevId,k)}},lab))),
    h('details',{style:'margin-top:8px'},
-    h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons ${prevId} (cours + exercices)`),
+    h('summary',{class:'small ico-h',style:'cursor:pointer;font-weight:700;color:var(--green)'},ico('book'),`Voir les ${L.length} leçons ${prevId} (cours + exercices)`),
     h('div',{class:'list',style:'margin-top:8px;max-height:240px;overflow:auto'},L.map(l=>
      h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
       h('div',{style:'flex:1;min-width:160px'},
@@ -12706,7 +12706,7 @@ const FLASHCARDS_BANK=[
  {m:'edhc',ce:1,q:'Numéros d’urgence en Côte d’Ivoire ?',a:'SAMU : 185 · Sapeurs-pompiers : 180 · Police secours : 170.'},
  {m:'edhc',ce:0,q:'Qu’est-ce que l’impôt ?',a:'Une contribution obligatoire payée par les citoyens pour financer écoles, hôpitaux et routes.'}
 ];
-function flashcardsCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🧠 Cartes Mémoire (Flashcards)'),h('p',{class:'small muted'},'Retourne les cartes recto-verso pour retenir les formules, règles et dates clés de ta classe.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openFlashcards3D()}},'Réviser')))}
+function flashcardsCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',{class:'ico-h'},ico('book'),'Cartes Mémoire (Flashcards)'),h('p',{class:'small muted'},'Retourne les cartes recto-verso pour retenir les formules, règles et dates clés de ta classe.')),h('button',{class:'btn orange',onclick:()=>{playSfx('tap');openFlashcards3D()}},'Réviser')))}
 function openFlashcards3D(){
  const isCe=['CE1','CE2'].includes(curClasse());
  const ov=gameOverlay('flashView',`🧠 Cartes Mémoire — ${curClasse()}`,'Lis la question, cherche la réponse dans ta tête, puis touche la carte pour la retourner !');
@@ -12758,19 +12758,19 @@ function openFlashcards3D(){
  draw();
 }
 function trainSecs(){return [
- ['lecon','📖','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[practiceCard,memoFichesCard,ateliersMaybe,fichesCard]],
- ['ateliers','🧪','Ateliers','Flashcards, tables, boussole, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[flashcardsCard,ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
- ['ecrire','✍️','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,redacGuideeCard,ecritureCard]]]}
+ ['lecon','book','Choisir une leçon','Toutes les leçons de ta classe, en images ou en liste',`--kc:var(--good);--kb:var(--good-soft)`,[practiceCard,memoFichesCard,ateliersMaybe,fichesCard]],
+ ['ateliers','compass','Ateliers','Flashcards, tables, boussole, récitation…',`--kc:var(--sky);--kb:var(--sky-soft)`,[flashcardsCard,ateliersHubCard,tablesCard,geoOutilsCard,recitationCard,secoursCard,boussoleCard,systemeCard]],
+ ['ecrire','pen','Écrire',(isCepeCl()?'Rédaction du CEPE et exercices d’écriture':'Rédaction et exercices d’écriture'),`--kc:var(--orange);--kb:var(--orange-soft)`,[redacCard,redacGuideeCard,ecritureCard]]]}
 function trainHub(SECS){return h('section',{class:'card',style:'padding:14px 16px;gap:10px'},h('h2',{style:'margin:0;font-size:1.2rem'},'Que veux-tu travailler ?'),
- h('div',{class:'kid-grid'},SECS.map(([id,em,tit,sub,stVar])=>h('button',{class:'kid-tile',style:stVar,onclick:()=>{playSfx('tap');S.trainSec=id;render();window.scrollTo(0,0)}},
-  h('span',{class:'kid-ico','aria-hidden':'true'},em),h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub))))))}
+ h('div',{class:'kid-grid'},SECS.map(([id,ic,tit,sub,stVar])=>h('button',{class:'kid-tile',style:stVar,onclick:()=>{playSfx('tap');S.trainSec=id;render();window.scrollTo(0,0)}},
+  h('span',{class:'kid-ico','aria-hidden':'true'},ico(ic)),h('span',{class:'kid-txt'},h('b',null,tit),h('span',null,sub))))))}
 function motsDuJourCard(){let a=null,b=null;try{a=motJourCard()}catch(e){}try{b=motCard()}catch(e){}if(!a||!b)return a||b;
- const t=b.querySelector('h3');if(t)t.replaceWith(h('h4',{style:'margin:0'},'📚 Le mot savant'));
+ const t=b.querySelector('h3');if(t)t.replaceWith(h('h4',{class:'ico-h',style:'margin:0'},ico('book'),'Le mot savant'));
  a.append(h('div',{style:'border-top:1.5px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px'},...[...b.childNodes]));return a}
 function badgeGrid(st){const one=b=>h('div',{class:'badge'+(b.t(st)?'':' locked')},h('div',{class:'ico'},ico(b.ic,true)),h('b',null,b.nom),h('span',null,b.desc));
  const got=badgeList().filter(b=>b.t(st)),todo=badgeList().filter(b=>!b.t(st)),nxt=todo.slice(0,2),rest=todo.slice(2);const out=[];
  out.push(got.length?h('div',{class:'badges'},got.map(one)):h('p',{class:'small muted',style:'margin:0'},'Ton premier badge t’attend : fais ta séance du jour !'));
- if(nxt.length)out.push(h('h4',{style:'margin:4px 0 0'},nxt.length>1?'🎯 Les prochains à gagner':'🎯 Le prochain à gagner'),h('div',{class:'badges'},nxt.map(one)));
+ if(nxt.length)out.push(h('h4',{class:'ico-h',style:'margin:4px 0 0'},ico('target'),nxt.length>1?'Les prochains à gagner':'Le prochain à gagner'),h('div',{class:'badges'},nxt.map(one)));
  if(rest.length)out.push(h('details',{class:'lesson'},h('summary',null,`Voir les ${rest.length} autres badges`),h('div',{class:'badges',style:'margin-top:10px'},rest.map(one))));
  return out}
 function shopList(items,rowFor,ach,cag){const own=items.filter(x=>ach.includes(x.id)),todo=items.filter(x=>!ach.includes(x.id)).sort((x,y)=>x.prix-y.prix);
@@ -12889,7 +12889,31 @@ const ICONS={board:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
  search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
- redo:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>'};
+ redo:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
+ moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+ vol:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/>',
+ volOff:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M22 9l-6 6M16 9l6 6"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+ film:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/>',
+ game:'<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".8"/><circle cx="17.5" cy="13" r=".8"/>',
+ map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ grad:'<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>',
+ bag:'<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+ users:'<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5 4.5"/>',
+ play:'<polygon points="6 4 20 12 6 20 6 4"/>',
+ pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ pin:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+ coin:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a3 3 0 0 0-5 1c0 2 5 1.5 5 3.5a3 3 0 0 1-5 1"/><path d="M12 6.5v11"/>',
+ print:'<path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+ save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3"/><rect x="8" y="13" width="8" height="8"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+ trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4"/><path d="M12 13v5M8 21h8"/>'};
 function ico(n,fill){return h('span',{html:`<svg viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`,style:'display:inline-flex'})}
 const pad=n=>String(n).padStart(2,'0');
 function ymd(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -13036,7 +13060,7 @@ const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart
 function revCountNow(){try{return Math.min(8,srDue().length)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
- const bm=$('#btnMute');if(bm){const m=isMuted();bm.textContent=m?'🔇':'🔊';bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
+ const bm=$('#btnMute');if(bm){const m=isMuted();bm.replaceChildren(ico(m?'volOff':'vol'));bm.setAttribute('aria-pressed',m?'true':'false');bm.onclick=toggleMute}
  const bt=$('#btnTheme');if(bt){bt.onclick=toggleTheme;applyTheme()}
  const bc=$('#btnComfort');if(bc){bc.onclick=toggleComfort;applyComfort()}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));$('#chipStreak').style.display=st.cur?'':'none';
@@ -13071,7 +13095,7 @@ function pwaCard(){const items=[];
  if(S.installPrompt&&!standalone&&!LS.get('cap6:hideInst')){
   items.push(h('section',{class:'card',style:'border:2px solid var(--green)'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-    h('div',null,h('h3',null,'📲 Installer Cap Sixième'),h('p',{class:'small muted'},'Ajoute l’icône sur ton téléphone pour réviser sans Internet ni consommation de data.')),
+    h('div',null,h('h3',{class:'ico-h'},ico('download'),'Installer Cap Sixième'),h('p',{class:'small muted'},'Ajoute l’icône sur ton téléphone pour réviser sans Internet ni consommation de data.')),
     h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:triggerInstall},'Installer'),h('button',{class:'btn ghost small',onclick:()=>{LS.set('cap6:hideInst',1);render()}},'Plus tard')))));
  }
  return items.length?items:null}
@@ -13215,7 +13239,7 @@ function routeCard(){const st=stats(),m=maitrises(st),k=routeIdx(m),nx=ROUTE6[k+
  const s=ROUTE6[sel];const ok=sel<=k;
  const info=h('div',{class:'fb '+(ok?'good':'hint'),style:'margin-top:8px'},h('b',null,`${sel+1}. ${s.n}`),h('p',{style:'margin:4px 0 0'},ok?s.f:`🔒 Encore ${s.need-m} leçon${s.need-m>1?'s':''} maîtrisée${s.need-m>1?'s':''} pour arriver ici.`));
  const pct=nx?Math.round((m-ROUTE6[k].need)/(nx.need-ROUTE6[k].need)*100):100;
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,'🗺️ Ma route vers la 6e'),h('span',{class:'pill info'},`Étape ${k+1}/${ROUTE6.length}`)),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',{class:'ico-h'},ico('map'),'Ma route vers la 6e'),h('span',{class:'pill info'},`Étape ${k+1}/${ROUTE6.length}`)),
   h('p',{class:'small muted'},nx?`Tu es à ${ROUTE6[k].n}. Prochaine étape : ${nx.n}, dans ${nx.need-m} leçon${nx.need-m>1?'s':''} maîtrisée${nx.need-m>1?'s':''}.`:(['CM2','6e'].includes(curClasse())?`Bravo ! Tu es ${gForm('arrivé','arrivée')} à Yamoussoukro : tu es ${gForm('prêt','prête')} pour la 6e !`:`Bravo ! Tu es ${gForm('arrivé','arrivée')} à Yamoussoukro : tu as bien travaillé les leçons du ${curClasse()} !`)),
   h('div',{class:'xp-bar',style:'background:var(--surface-2)'},h('i',{style:`width:${Math.max(4,pct)}%`})),map,info,
   h('p',{class:'small muted',style:'margin-top:6px'},`${m} leçon${m>1?'s':''} maîtrisée${m>1?'s':''}. Une leçon est maîtrisée quand tu réussis bien ses questions. Touche une ville pour la découvrir.`))}
@@ -13451,8 +13475,8 @@ function cineCard(){
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
     h('div',{class:'row',style:'gap:6px'},
-     ep.hasVideo?h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},'🎬 Dessin animé'):null,
-     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},'📖 Mode Histoire'))),
+     ep.hasVideo?h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},ico('film'),'Dessin animé'):null,
+     h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},ico('book'),'Mode Histoire'))),
    h('div',{class:'row',style:'align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
     h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
     h('span',{class:'pill info'},ep.niveau),
@@ -13465,7 +13489,7 @@ function cineCard(){
    if(targetLid){
     body.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap'},
      h('span',{class:'small muted'},'Tu as bien regardé l’épisode ? Passe à la pratique !'),
-     h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(targetLid)}},'🎯 S’entraîner sur cette leçon')));
+     h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(targetLid)}},ico('target'),'S’entraîner sur cette leçon')));
    }
   }else{
    body.append(
@@ -13478,8 +13502,8 @@ function cineCard(){
        h('button',{type:'button',class:'btn small '+(S.cineAuto?'':'orange'),onclick:()=>{
         if(S.cineAuto){S.cineAuto=false;cineStopAudio();render()}
         else{S.cineAuto=true;render();cineAutoStep(ep,idx)}
-       }},S.cineAuto?'⏸ Pause auto':'▶ Lecture auto'),
-       h('button',{type:'button',class:'btn small ghost',onclick:()=>{S.cineAuto=false;cinePlayVoice(ep,sc)}},'🔊 Écouter'))),
+       }},S.cineAuto?ico('pause'):ico('play'),S.cineAuto?'Pause auto':'Lecture auto'),
+       h('button',{type:'button',class:'btn small ghost',onclick:()=>{S.cineAuto=false;cinePlayVoice(ep,sc)}},ico('vol'),'Écouter'))),
      h('p',{style:'margin:4px 0 0;font-size:1.03rem;line-height:1.55'},sc.dialogue)));
    if(sc.type==='quiz'){
     const qBox=h('div',{class:'card soft',style:'margin-top:10px;padding:14px'},
@@ -13503,8 +13527,8 @@ function cineCard(){
     idx>0?h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineSc=idx-1;render()}},'← Précédent'):h('span'),
     !isLast?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');const wasAuto=!!S.cineAuto;cineStopAudio();S.cineSc=idx+1;render();if(wasAuto)cineAutoStep(ep,idx+1)}},'Scène suivante →')
      :h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-      targetLid?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(targetLid)}},'🎯 S’entraîner sur cette leçon'):null,
-      h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'🎉 Terminer'))));
+      targetLid?h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();startPractice(targetLid)}},ico('target'),'S’entraîner sur cette leçon'):null,
+      h('button',{type:'button',class:'btn',onclick:()=>{playSfx('combo');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},ico('check'),'Terminer'))));
   }
   return body;
  }
@@ -13519,7 +13543,7 @@ function cineCard(){
  return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
   h('section',{class:'card'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-    h('h2',{style:'margin:0'},'🎬 Ciné Zézé — Avec Merveille & Zézé'),
+    h('h2',{class:'ico-h',style:'margin:0'},ico('film'),'Ciné Zézé — Avec Merveille & Zézé'),
     h('span',{class:'pill good num'},`${done.length}/${CINE_EPISODES.length} vus`)),
    h('p',{class:'small muted',style:'margin:6px 0 0'},'Retrouve Merveille et Zézé en dessin animé : une histoire, une règle simple, un quiz et 3 choses à retenir.'),
    h('div',{class:'cine-filters',role:'group','aria-label':'Filtrer par matière'},FILTS.map(([id,lab])=>h('button',{
@@ -13603,8 +13627,8 @@ function openMemoFiche(id){
   h('div',{class:'card'},f.html()),
   h('div',{class:'row',style:'justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap'},
    h('div',{class:'row',style:'gap:6px'},
-    h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(f.tts||f.tit+'. '+f.sub,0.9,1)}catch(e){toast('Lecture vocale indisponible.')}}},'🔊 Écouter'),
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{window.print()}catch(e){toast('Impression non disponible.')}}},'🖨️ Imprimer')),
+    h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(f.tts||f.tit+'. '+f.sub,0.9,1)}catch(e){toast('Lecture vocale indisponible.')}}},ico('vol'),'Écouter'),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{window.print()}catch(e){toast('Impression non disponible.')}}},ico('print'),'Imprimer')),
    h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('tap');ov.remove()}},'Compris !')));
 }
 function memoFichesCard(){
@@ -13612,7 +13636,7 @@ function memoFichesCard(){
  const list=cl==='CE1'?MEMO_FICHES.filter(f=>f.ce1):cl==='CE2'?MEMO_FICHES.filter(f=>f.ce2):MEMO_FICHES.filter(f=>f.cm);
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',{style:'margin:0'},'📌 Fiches Mémo illustrées'),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('pin'),'Fiches Mémo illustrées'),
    h('span',{class:'pill info'},`${list.length} fiches · ${cl}`)),
   h('p',{class:'small muted',style:'margin:0'},cl==='CE1'?'Les règles essentielles du CE1 en 1 écran, avec lecture à voix haute.':`Les règles clés du programme de ${cl} en un seul écran, écoutables et imprimables.`),
   h('div',{class:'memo-grid'},list.map(f=>h('button',{type:'button',class:'memo-tile',onclick:()=>{playSfx('tap');openMemoFiche(f.id)}},
@@ -13666,7 +13690,7 @@ function openRedacGuidee(){
    h('div',{class:'rg-chips'},REDAC_GUIDEE_SUJETS.map(s=>h('button',{type:'button',class:'btn small '+(s.id===curSuj.id?'orange':'ghost'),onclick:()=>{playSfx('tap');curSuj=s;renderBox()}},s.tit))),
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;background:var(--sky-soft);padding:10px 12px;border-radius:12px;margin:4px 0 8px'},
     h('p',{class:'small',style:'margin:0;flex:1'},h('b',null,'Sujet : '),curSuj.consigne),
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');try{say(curSuj.tit+'. '+curSuj.consigne,0.9,1)}catch(e){}}},'🔊')),
+    h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter la consigne',onclick:()=>{playSfx('tap');try{say(curSuj.tit+'. '+curSuj.consigne,0.9,1)}catch(e){}}},ico('vol'))),
    h('div',null,h('b',{class:'small'},'🧰 Boîte à mots-outils (touche pour insérer) :'),
     h('div',{class:'rg-chips'},REDAC_OUTILS.map(w=>h('button',{type:'button',class:'rg-chip',onclick:()=>{
      playSfx('tap');const t=activeTa||taDev;t.value=(t.value&&!/\s$/.test(t.value)?t.value+' ':'')+w;t.focus();t.oninput();
@@ -13680,20 +13704,20 @@ function openRedacGuidee(){
      const full=[taIntro.value,taDev.value,taConcl.value].map(x=>x.trim()).filter(Boolean).join('\n\n');
      if(!full){toast('Écris d’abord quelques phrases !');return}
      try{navigator.clipboard.writeText(curSuj.tit+'\n\n'+full);toast('Rédaction copiée !')}catch(e){toast('Rédaction enregistrée dans Cap Sixième.')}
-    }},'📋 Copier mon texte'),
-    h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('combo');toast('Bravo ! Ta rédaction est enregistrée.');ov.remove()}},'💾 Enregistrer et fermer')));
+    }},ico('copy'),'Copier mon texte'),
+    h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('combo');toast('Bravo ! Ta rédaction est enregistrée.');ov.remove()}},ico('save'),'Enregistrer et fermer')));
  };
  renderBox();
 }
 function redacGuideeCard(){
  const cl=curClasse(),isCe1=cl==='CE1',isCe2=cl==='CE2',isCm1=cl==='CM1';
- const tit=isCe1?'✍️ J’écris mes premières phrases':isCe2?'✍️ J’écris un petit texte (CE2)':isCm1?'✍️ Ma rédaction guidée (CM1)':'✍️ Ma rédaction guidée (CEPE)';
+ const tit=isCe1?'J’écris mes premières phrases':isCe2?'J’écris un petit texte (CE2)':isCm1?'Ma rédaction guidée (CM1)':'Ma rédaction guidée (CEPE)';
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',{style:'margin:0'},tit),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('pen'),tit),
    h('span',{class:'pill warn'},'3 étapes')),
   h('p',{class:'small muted',style:'margin:0'},isCe1?'Choisis une petite histoire, écoute la consigne et utilise les mots-outils pour écrire facilement.':'Plus jamais de page blanche : choisis un sujet ivoirien, utilise la boîte à mots-outils et vérifie tes phrases.'),
-  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openRedacGuidee()}},isCe1?'✍️ Écrire 3 petites phrases':'✍️ Commencer ma rédaction')));
+  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openRedacGuidee()}},ico('pen'),isCe1?'Écrire 3 petites phrases':'Commencer ma rédaction')));
 }
 
 /* ===== Idée 4 : Plan de révision automatique sur 7 jours (CEPE) ===== */
@@ -13714,7 +13738,7 @@ function cepePlan7Card(){
  const doneN=plan7.filter(x=>doneMap['j'+x.d]).length;
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-   h('h3',{style:'margin:0'},'🗓️ Mon plan de révision 7 jours (CEPE)'),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('calendar'),'Mon plan de révision 7 jours (CEPE)'),
    h('span',{class:'pill good num'},`${doneN}/7 jours`)),
   h('p',{class:'small muted',style:'margin:0'},'10 minutes par jour sur tes 3 notions prioritaires pour arriver confiant à l’examen.'),
   h('div',{style:'display:flex;flex-direction:column;gap:8px'},plan7.map(item=>{
@@ -13730,7 +13754,7 @@ function cepePlan7Card(){
       playSfx('tap');
       const nx=Object.assign({},doneMap,{['j'+item.d]:true});LS.set(kidKey('cap6:cepe7'),nx);
       if(item.lid==='CEPEX')startCepeComplet();else startPractice(item.lid);
-     }},isDone?'Refaire':'▶ Faire')));
+     }},isDone?'Refaire':[ico('play'),'Faire'])));
   })));
 }
 
@@ -13749,13 +13773,13 @@ function parentSundayCard(){
  const fullText=`${s1} ${s2} ${s3}`;
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-   h('h3',{style:'margin:0'},'☀️ Bilan du dimanche (Parent)'),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('sun'),'Bilan du dimanche (Parent)'),
    h('span',{class:'pill info'},'Résumé en 3 phrases')),
   h('p',{style:'margin:4px 0;line-height:1.55;background:var(--surface-2);padding:12px 14px;border-radius:12px'},fullText),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(fullText,0.92,1)}catch(e){toast('Lecture vocale indisponible.')}}},'🔊 Écouter le bilan'),
-   h('a',{class:'btn small',href:`https://wa.me/?text=${encodeURIComponent('📚 Cap Sixième — '+fullText)}`,target:'_blank',rel:'noopener noreferrer'},'📲 Partager sur WhatsApp'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{navigator.clipboard.writeText(fullText);toast('Bilan copié !')}catch(e){toast('Copie impossible.')}}},'📋 Copier')));
+   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(fullText,0.92,1)}catch(e){toast('Lecture vocale indisponible.')}}},ico('vol'),'Écouter le bilan'),
+   h('a',{class:'btn small',href:`https://wa.me/?text=${encodeURIComponent('Cap Sixième — '+fullText)}`,target:'_blank',rel:'noopener noreferrer'},ico('share'),'Partager sur WhatsApp'),
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{navigator.clipboard.writeText(fullText);toast('Bilan copié !')}catch(e){toast('Copie impossible.')}}},ico('copy'),'Copier')));
 }
 
 /* ===== Idée 6 : Jeu du marché (compter sa monnaie en F CFA) ===== */
@@ -13865,14 +13889,14 @@ function ce1GuideCard(){
  const cl=curClasse();
  if(!['CE1','CE2','CM1'].includes(cl))return null;
  const cfg={
-  CE1:{tit:'🐘 Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta petite séance de 5 minutes, puis regarde un dessin animé avec Zézé et Merveille, ou joue au jeu du marché.',b1:'1 · Ma séance (5 min)',b2:'2 · Dessin animé',b3:'3 · Jeu du marché'},
-  CE2:{tit:'🐘 Ton chemin du jour · Cap sur le CM1 !',txt:'Bravo pour le CE2 ! Fais d’abord ta séance du jour, puis regarde un épisode de Ciné Zézé ou joue au jeu du marché pour compter ta monnaie.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'},
-  CM1:{tit:'🐘 Ton chemin du jour · Cap sur le CM2 !',txt:'En route vers le CM2 ! Fais ta séance du jour, regarde Ciné Zézé et entraîne-toi au jeu du marché.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'}
+  CE1:{tit:'Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta petite séance de 5 minutes, puis regarde un dessin animé avec Zézé et Merveille, ou joue au jeu du marché.',b1:'1 · Ma séance (5 min)',b2:'2 · Dessin animé',b3:'3 · Jeu du marché'},
+  CE2:{tit:'Ton chemin du jour · Cap sur le CM1 !',txt:'Bravo pour le CE2 ! Fais d’abord ta séance du jour, puis regarde un épisode de Ciné Zézé ou joue au jeu du marché pour compter ta monnaie.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'},
+  CM1:{tit:'Ton chemin du jour · Cap sur le CM2 !',txt:'En route vers le CM2 ! Fais ta séance du jour, regarde Ciné Zézé et entraîne-toi au jeu du marché.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'}
  }[cl];
  return h('section',{class:'card',style:'border-color:var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',{style:'margin:0'},cfg.tit),
-   h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter ton chemin du jour',onclick:()=>{playSfx('tap');try{say(cfg.txt,0.9,1)}catch(e){}}},'🔊')),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('compass'),cfg.tit),
+   h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter ton chemin du jour',onclick:()=>{playSfx('tap');try{say(cfg.txt,0.9,1)}catch(e){}}},ico('vol'))),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('tap');startDaily()}},cfg.b1),
    h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');S.todayTab='cine';render();window.scrollTo(0,0)}},cfg.b2),
@@ -13882,10 +13906,10 @@ function calculFcfaCard(){
  const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',{style:'margin:0'},'🪙 Jeu du marché (compter sa monnaie)'),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('coin'),'Jeu du marché (compter sa monnaie)'),
    best?h('span',{class:'pill good num'},`Record : ${best}`):h('span',{class:'pill warn'},'60 s')),
   h('p',{class:'small muted',style:'margin:0'},'Rendu de monnaie, achats et partages en F CFA : 60 secondes douces (ou mode sans chrono).'),
-  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openCalculFcfa()}},'▶ Jouer au marché')));
+  h('div',{class:'row'},h('button',{type:'button',class:'btn orange',onclick:()=>{playSfx('tap');openCalculFcfa()}},ico('play'),'Jouer au marché')));
 }
 function cineSpotlightCard(){
  const done=cineDoneList(),isCe1=curClasse()==='CE1';
@@ -13905,23 +13929,23 @@ function cineSpotlightCard(){
     h('span',{class:'cine-play','aria-hidden':'true'},'▶')),
    h('div',{style:'flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:5px'},
     h('div',{class:'row',style:'gap:6px;align-items:center'},
-     h('span',{class:'pill warn'},ep.hasVideo?'🎬 Dessin animé du jour':'📖 Histoire du jour'),
+     h('span',{class:'pill warn ico-h'},ep.hasVideo?ico('film'):ico('book'),ep.hasVideo?'Dessin animé du jour':'Histoire du jour'),
      h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel)),
     h('b',{style:'font-family:var(--f-display);font-size:1.06rem;line-height:1.2'},`Ép. ${ep.num} — ${ep.titre}`),
     h('p',{class:'small muted',style:'margin:0'},ep.sousTitre),
     h('div',{class:'row',style:'margin-top:4px'},
-     h('button',{type:'button',class:'btn small orange',onclick:openEp},ep.hasVideo?'▶ Regarder avec Merveille & Zézé':'▶ Découvrir avec Zézé')))));
+     h('button',{type:'button',class:'btn small orange',onclick:openEp},ico('play'),ep.hasVideo?'Regarder avec Merveille & Zézé':'Découvrir avec Zézé')))));
 }
 function feuilletonCard(){const st=stats(),n=feuDispo(st.sessions),lu=LS.get(feuLuKey())||0,N=FEUILLETON.ep.length;
  if(S.episode!=null&&S.episode<n){const i=S.episode,E=FEUILLETON.ep[i];if(i+1>lu)LS.set(feuLuKey(),i+1);
   const box=h('div',{class:'reading',style:'margin-top:8px'},h('p',null,E.x));
-  const tts=S.tts?h('button',{class:'btn ghost small',onclick:()=>{try{say(E.t+'. '+E.x)}catch(e){}}},'🔊 Écouter l’épisode'):null;
-  return h('section',{class:'card'},h('span',{class:'eyebrow'},`📖 ${FEUILLETON.titre} · épisode ${i+1}/${N}`),h('h2',null,E.t),tts,box,
+  const tts=S.tts?h('button',{class:'btn ghost small',onclick:()=>{try{say(E.t+'. '+E.x)}catch(e){}}},ico('vol'),'Écouter l’épisode'):null;
+  return h('section',{class:'card'},h('span',{class:'eyebrow ico-h'},ico('book'),`${FEUILLETON.titre} · épisode ${i+1}/${N}`),h('h2',null,E.t),tts,box,
    h('details',{class:'lesson',style:'margin-top:10px'},h('summary',null,'🔍 Question du détective : '+E.q),h('p',{style:'margin:8px 0 0'},'Réponse : '+E.a)),
    h('div',{class:'row',style:'gap:8px;margin-top:10px;flex-wrap:wrap'},i>0?h('button',{class:'btn ghost small',onclick:()=>{S.episode=i-1;render();window.scrollTo(0,0)}},'← Épisode précédent'):null,
     i+1<n?h('button',{class:'btn small orange',onclick:()=>{S.episode=i+1;render();window.scrollTo(0,0)}},'Épisode suivant →'):i+1<N?h('span',{class:'small muted'},'🔒 La suite se débloque après ta prochaine séance du jour.'):h('span',{class:'small muted'},feuCE()?'🎬 Fin de l’histoire ! Bravo, tu as tout lu !':'🎬 Fin de la saison 2 ! Bravo, tu as tout lu !'),
     h('button',{class:'btn ghost small',onclick:()=>{S.episode=null;render()}},'Tous les épisodes')))}
- return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',null,`📖 Le feuilleton : ${FEUILLETON.titre}`),h('span',{class:'pill info'},`${n}/${N} épisodes`)),
+ return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('h3',{class:'ico-h'},ico('book'),`Le feuilleton : ${FEUILLETON.titre}`),h('span',{class:'pill info'},`${n}/${N} épisodes`)),
   h('p',{class:'small muted'},`${feuCE()?'Une histoire en '+N+' petits épisodes':'Saisons 1 et 2 ('+N+' épisodes)'} : le 1er épisode est à lire tout de suite, puis chaque séance du jour débloque la suite !`),
   (()=>{const mk=(E,i)=>{const ok=i<n,isNew=ok&&i>=lu;return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'+(ok?'':';opacity:.6')},
    h('span',null,`${i+1}. `,ok?E.t:'🔒 Épisode à découvrir',isNew?h('span',{class:'pill warn',style:'margin-left:6px'},'Nouveau'):null),
@@ -13936,13 +13960,13 @@ function zezeMaisonCard(){
  const rm=Array.isArray(S.avatar&&S.avatar.room)?S.avatar.room:[];
  const hasCoupe=rm.includes('rm_coupe')||st.sessions>=5;
  const itemBtn=(em,lbl,posStyle,msg)=>h('button',{type:'button',title:lbl,'aria-label':lbl,
-  style:`position:absolute;${posStyle};width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.72);background:rgba(255,255,255,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;font-size:1.4rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.24);transition:transform .14s ease`,
+  style:`position:absolute;${posStyle};width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.94);display:grid;place-items:center;font-size:1.4rem;cursor:pointer;transition:transform .14s ease`,
   onclick:()=>{playSfx('tap');toast(msg)}},em);
  const zBtn=h('button',{type:'button',class:'zeze-btn',style:'position:absolute;left:26%;bottom:29%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 6px 6px rgba(45,25,8,.38))',title:'Touche Zézé devant le pot de fleurs pour l’entendre parler !',
   onclick:()=>{zezeSpeak(`Bienvenue dans ma maison ${prenom()} !`,'hug_0');toast(`Zézé veille sur toi à gauche du bureau (${Math.min(books,totL)}/${totL} leçons maîtrisées) ! 🐘🌸`)}},
   h('div',{class:'zeze',html:zezeSVG(70,zst.acc,'happy')}));
  const scene=h('div',{style:'position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:url("./worlds/maison_zeze.jpg") center/cover no-repeat;box-shadow:0 8px 22px rgba(0,0,0,.18)'},
-  h('div',{style:'position:absolute;top:10px;left:10px;z-index:2;background:rgba(13,92,58,.84);color:#FFF;border:1.5px solid rgba(254,240,138,.65);border-radius:12px;padding:5px 11px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.25)'},
+  h('div',{style:'position:absolute;top:10px;left:10px;z-index:2;background:#0D5C3A;color:#FFF;border:1px solid rgba(254,240,138,.65);border-radius:12px;padding:5px 11px'},
    h('div',{style:'font-family:var(--f-display);font-weight:800;font-size:.92rem;color:#FEF08A;line-height:1.15'},`Coin ${deN(prenom())}`),
    h('div',{style:'font-size:.74rem;font-weight:700'},`🔥 ${st.cur} j · Niv. ${st.lvl} · ⭐ ${cagnotte()}`)),
   zBtn,
@@ -13952,13 +13976,13 @@ function zezeMaisonCard(){
   hasCoupe?itemBtn('🏆','Coupe dorée du CEPE','right:26%;top:33%','🏆 La coupe dorée du CEPE brille sur la bibliothèque !'):null);
  return h('section',{class:'card zeze-card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('h3',null,'🏠 La maison évolutive de Zézé'),
-   h('span',{class:'pill good num'},`📚 ${books}/${totL} leçons maîtrisées`)),
+   h('h3',{class:'ico-h',style:'margin:0'},ico('home'),'La maison évolutive de Zézé'),
+   h('span',{class:'pill good num ico-h'},ico('book'),`${books}/${totL} leçons maîtrisées`)),
   h('p',{class:'small muted'},'Zézé veille sur toi dans sa chambre ! Touche-le pour l’entendre parler ou décore sa pièce dans la boutique.'),
   scene,
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
-   h('span',{class:'small muted'},`Décos placées : ${rm.length}/4 · Coupe : ${hasCoupe?'🏆 débloquée':'🔒 dès 5 séances'}`),
-   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');go('badges')}},'🛍️ Décorer la maison')));
+   h('span',{class:'small muted'},`Décos placées : ${rm.length}/4 · Coupe : ${hasCoupe?'débloquée':'dès 5 séances'}`),
+   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');go('badges')}},ico('bag'),'Décorer la maison')));
 }
 
 /* ===== Atelier Lecture à voix haute / Fluidité CM2 ===== */
@@ -14091,7 +14115,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const addSafe=(...fns)=>addTo(wrap,...fns);
  addSafe(storageFullCard,updateCard,pwaCard,incomingDevoirCard,incomingDefiCard,childVoiceNoteCard,parentNote,newDiplomaCard);
  if(S.todayTab==='revisions'){/* v134 · distill F5 : Révisions n’a plus qu’une entrée, la barre du bas */
-  wrap.append(h('h1',{style:'margin:4px 2px 0'},'🔁 Mes révisions'),h('p',{class:'small muted',style:'margin:2px 4px'},'Les questions à revoir, ton cahier d’erreurs et les cartes mentales des leçons.'));
+  wrap.append(h('h1',{class:'ico-h',style:'margin:4px 2px 0'},ico('redo'),'Mes révisions'),h('p',{class:'small muted',style:'margin:2px 4px'},'Les questions à revoir, ton cahier d’erreurs et les cartes mentales des leçons.'));
   addSafe(srCard,ranCard,pbNRCard,erreursCard,erreursVideCard,flashRevCard,carteMentaleCard);
   if(isCepeCl())addSafe(programmeCard);
   return wrap}
@@ -14111,48 +14135,48 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
    h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar','aria-label':'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),84)},
-    h('span',{class:'hero-cam','aria-hidden':'true'},'📷')),
+    h('span',{class:'hero-cam','aria-hidden':'true'},ico('camera'))),
    h('div',{style:'flex:1 1 160px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px'},
-    h('h1',null,doneToday?(doneToday.score/doneToday.total>=.7?`Super ${prenom()} ! 🎉`:`Bravo ${prenom()}, séance faite !`):`Salut ${prenom()} !`),
-    (S.enfants&&S.enfants.length)?h('button',{type:'button',class:'hero-pill',style:'align-self:flex-start;min-height:44px;cursor:pointer;color:inherit',onclick:()=>{playSfx('tap');openKidPicker()}},'👥 Ce n’est pas toi ?'):null,
+    h('h1',null,doneToday?(doneToday.score/doneToday.total>=.7?`Super ${prenom()} !`:`Bravo ${prenom()}, séance faite !`):`Salut ${prenom()} !`),
+    (S.enfants&&S.enfants.length)?h('button',{type:'button',class:'hero-pill',style:'align-self:flex-start;min-height:44px;cursor:pointer;color:inherit',onclick:()=>{playSfx('tap');openKidPicker()}},ico('users'),'Ce n’est pas toi ?'):null,
     h('p',{style:'margin:-4px 0 0;font-size:.88rem;font-weight:600;color:rgba(255,255,255,.9)'},(s=>s.charAt(0).toUpperCase()+s.slice(1))(longDate(ds))),
     h('div',{class:'zeze-row'},zBtn,zBubble))),
   h('div',{class:'hero-stats'},
-   h('button',{type:'button',class:'hero-pill',style:'cursor:pointer;color:inherit',title:'Ouvrir la boutique d’étoiles pour transformer ton espace !',onclick:()=>{playSfx('tap');S.fold=S.fold||{};S.fold.moncoin=true;S._goCoin=1;go('badges')}},`⭐ ${nf(starsFree())} étoile${starsFree()>1?'s':''} 🛍️`),
-   st.repos>0?h('span',{class:'hero-pill'},`🛡️ ${st.repos} jour${st.repos>1?'s':''} de repos`):null,
+   h('button',{type:'button',class:'hero-pill',style:'cursor:pointer;color:inherit',title:'Ouvrir la boutique d’étoiles pour transformer ton espace !',onclick:()=>{playSfx('tap');S.fold=S.fold||{};S.fold.moncoin=true;S._goCoin=1;go('badges')}},ico('star',true),`${nf(starsFree())} étoile${starsFree()>1?'s':''}`,ico('bag')),
+   st.repos>0?h('span',{class:'hero-pill'},ico('shield'),`${st.repos} jour${st.repos>1?'s':''} de repos`):null,
    null),
-  doneToday?h('p',{style:'font-weight:700;position:relative;z-index:1'},`${doneToday.score/doneToday.total>=.7?'🎉 Séance réussie':'✔ Séance faite'} (${(()=>{const R=(doneToday.reponses||[]).filter(r=>!r.x);if(!R.length)return Math.round(doneToday.score/doneToday.total*100)+' %';const g=R.filter(r=>r.ok===1).length,g2=R.filter(essai2).length;return `${g} du premier coup${g2?` · ${g2} au 2e essai`:''} sur ${R.length}`})()} · +${doneToday.xp} ⭐). ${dow===5&&isCepeCl()?'Demain samedi : ton mini-CEPE t’attend.':`Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour ta série.`}`)
-   :P.revision?h('div',{class:'hero-menu'},h('span',{class:'hero-mchip'},curClasse()==='6e'?'📚 On prépare le collège':isCepeCl()?'📚 On révise pour le CEPE':'📚 On révise ce que tu as vu en classe'))
+  doneToday?h('p',{style:'font-weight:700;position:relative;z-index:1'},`${doneToday.score/doneToday.total>=.7?'Séance réussie':'Séance faite'} (${(()=>{const R=(doneToday.reponses||[]).filter(r=>!r.x);if(!R.length)return Math.round(doneToday.score/doneToday.total*100)+' %';const g=R.filter(r=>r.ok===1).length,g2=R.filter(essai2).length;return `${g} du premier coup${g2?` · ${g2} au 2e essai`:''} sur ${R.length}`})()} · +${doneToday.xp} étoiles). ${dow===5&&isCepeCl()?'Demain samedi : ton mini-CEPE t’attend.':`Reviens ${[5,6].includes(dow)?'lundi':'demain'} pour ta série.`}`)
+   :P.revision?h('div',{class:'hero-menu'},h('span',{class:'hero-mchip'},ico('book'),curClasse()==='6e'?'On prépare le collège':isCepeCl()?'On révise pour le CEPE':'On révise ce que tu as vu en classe'))
    :null,
   h('div',{style:'position:relative;z-index:1'},
    h('div',{class:'row',style:'justify-content:space-between;font-size:.84rem;font-weight:700;opacity:.95'},
-    h('span',null,`🏅 ${rankTitle(st.lvl)} · Niv. ${st.lvl}`),
-    h('span',{class:'num','aria-label':`${lvlHave} étoiles sur ${lvlSpan} pour le niveau ${st.lvl+1}`},`${lvlHave}/${lvlSpan} ⭐`)),
+    h('span',{class:'ico-h'},ico('medal'),`${rankTitle(st.lvl)} · Niv. ${st.lvl}`),
+    h('span',{class:'num ico-h','aria-label':`${lvlHave} étoiles sur ${lvlSpan} pour le niveau ${st.lvl+1}`},`${lvlHave}/${lvlSpan}`,ico('star',true))),
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
-   doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},'🏆 Voir mes progrès')
-    :h('button',{class:'btn light hero-cta glow',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
+   doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},ico('trophy'),'Voir mes progrès')
+    :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min (vacances)':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5 à 10 min':'C’est parti ! · 15 à 20 min')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
- if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},'🎓 Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
+ if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},ico('grad'),'Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const cineNew=cineNewCount();
  const TABS=[
-  ['jour','🌟 Ma journée',null],
-  ['entrainer','📚 S’entraîner',null],
-  ...(isCepeLvl?[['cepe',curCl==='6e'?'🎓 Revoir le CM2':'🎓 Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
-  ['cine','🎬 Ciné Zézé',cineNew>0?String(cineNew):null],
-  ['jeux','🎮 Jeux & Mots',null],
-  ['aventure','🗺️ Aventure',advNew>0?'•':null]
+  ['jour','sun','Ma journée',null],
+  ['entrainer','book','S’entraîner',null],
+  ...(isCepeLvl?[['cepe','grad',curCl==='6e'?'Revoir le CM2':'Examens CEPE',dow===6&&!satDone?'Samedi':null]]:[]),
+  ['cine','film','Ciné Zézé',cineNew>0?String(cineNew):null],
+  ['jeux','game','Jeux & Mots',null],
+  ['aventure','map','Aventure',advNew>0?'•':null]
  ];
- wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,lab,badge])=>h('button',{
+ wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,ic,lab,badge])=>h('button',{
   class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
   onclick:()=>{playSfx('tap');cineStopAudio();if(id==='aventure')S.episode=null;if(id==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
- },lab,badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)'):null)))));
- {const cur=TABS.find(x=>x[0]===tab);if(cur)wrap.append(h('h2',{class:'sr-only'},cur[1].replace(/^\S+\s/,'')))}
+ },ico(ic),lab,badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)'):null)))));
+ {const cur=TABS.find(x=>x[0]===tab);if(cur)wrap.append(h('h2',{class:'sr-only'},cur[2]))}
  if(tab==='jour'){
   /* v128 · distill F2 : un seul bloc sous la séance. Le Mini-CEPE du samedi et les leçons CM2 y entrent ; la séance reste seule en tête. */
   /* v141 · critique F11 : en CM2, les objectifs du jour passent avant la révision du CM1 */
@@ -14161,19 +14185,19 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   const satCepe=dow===6&&isCepeLvl?(S.entr.filter(e=>e.lecon==='CEPEX'&&e.date===ds).sort((x,y)=>(y.ts||0)-(x.ts||0))[0]||{none:1}):null;
   const satNote=satCepe&&!satCepe.none?nf(Math.round(satCepe.score/satCepe.total*40)/2):null;
   const moreBox=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:8px'});
-  const moreHead=t=>h('h3',{style:'margin:10px 2px 0;font-size:1.02rem'},t);
+  const moreHead=(ic,t)=>h('h3',{class:'ico-h',style:'margin:10px 2px 0;font-size:1.02rem'},ico(ic),t);
   if(satCepe&&(satNote||curCl!=='CM2'))moreBox.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:10px;padding:2px 2px 6px;border-bottom:1px solid var(--line)'},
-   h('div',{style:'flex:1 1 200px;min-width:0'},h('b',null,'🏅 Mini-CEPE du samedi'),
+   h('div',{style:'flex:1 1 200px;min-width:0'},h('b',{class:'ico-h'},ico('medal'),'Mini-CEPE du samedi'),
     h('p',{class:'small muted',style:'margin:2px 0 0'},satNote?`Fait : ${satNote}/20. Tu peux le refaire.`:`Un mini-examen complet (environ 30 min, sans chrono), quand tu ${gForm('es prêt','es prête','le veux')}.`)),
    h('button',{class:'btn orange small',onclick:startCepeComplet},ico('medal'),satNote?'Refaire':'Lancer')));
-  if(lessonsMode){moreBox.append(moreHead('📖 Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('🌟 En plus'))}
+  if(lessonsMode){moreBox.append(moreHead('book','Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('star','En plus'))}
   addTo(moreBox,pbJourCard,expressCard,planRevisionCard,defiCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
   if(moreBox.children.length){
    wrap.append(h('details',{class:'card lesson',id:'homeMore'},
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
-     h('span',null,lessonsMode?'📖 Leçons du jour et plus':'🌟 Envie de plus ?'),
-     satCepe?h('span',{class:'pill '+(satNote?'good':'warn')},satNote?`🏅 Mini-CEPE ${satNote}/20`:'🏅 Mini-CEPE du samedi'):null)),
+     h('span',{class:'ico-h'},ico(lessonsMode?'book':'star'),lessonsMode?'Leçons du jour et plus':'Envie de plus ?'),
+     satCepe?h('span',{class:'pill '+(satNote?'good':'warn')+' ico-h'},ico('medal'),satNote?`Mini-CEPE ${satNote}/20`:'Mini-CEPE du samedi'):null)),
     h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le bouton « C’est parti ! ». Ici, des activités en plus.'),moreBox));
   }
   if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
@@ -14182,7 +14206,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('button',{class:'btn ghost small',onclick:()=>go('parent')},'Espace Parent'))));
  }else if(tab==='entrainer'){
   const SECS=trainSecs(),sec=SECS.find(x=>x[0]===S.trainSec);
-  if(sec){wrap.append(h('div',{class:'row',style:'align-items:center;gap:10px;margin:2px 2px 0'},h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');S.trainSec=null;render();window.scrollTo(0,0)}},'← Retour'),h('h2',{style:'margin:0;font-size:1.25rem'},sec[1]+' '+sec[2])));addSafe(...sec[5])}
+  if(sec){wrap.append(h('div',{class:'row',style:'align-items:center;gap:10px;margin:2px 2px 0'},h('button',{class:'btn ghost small',onclick:()=>{playSfx('tap');S.trainSec=null;render();window.scrollTo(0,0)}},'← Retour'),h('h2',{class:'ico-h',style:'margin:0;font-size:1.25rem'},ico(sec[1]),sec[2])));addSafe(...sec[5])}
   else{wrap.append(trainHub(SECS))}
  }else if(tab==='cepe'){
   if(curClasse()!=='6e')addSafe(coachCepeCard);
@@ -14191,13 +14215,13 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    wrap.append(h('section',{class:'card soft',style:'cursor:pointer',onclick:()=>go('progres')},h('div',{class:'row',style:'justify-content:space-between'},h('span',null,ico('medal'),' ',h('b',null,'Mon dernier mini-CEPE complet')),h('span',{class:'pill '+(n>=14?'good':n>=10?'warn':'bad')+' num'},`${nf(n)}/20`)),
     h('p',{class:'small muted'},`Le ${shortDate(lc[0].date)} · mon record : ${nf(best)}/20${n>=best&&lc.length>1?' · c’est mon record !':''} · voir le détail dans « Progrès »`)))}
   addSafe(miniCepeCard,cepePlan7Card,redacGuideeCard);if(curClasse()!=='6e')addSafe(goalCard);
-  wrap.append(foldBox('cepeBlancs','📝 Examens blancs et sujets type',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Le CEPE blanc reprend les vraies durées de chaque épreuve'),[cbCard,annalesCard]));
-  wrap.append(foldBox('cepeSujets','📚 Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
-  if(curClasse()!=='6e')wrap.append(foldBox('cepe6e','🎓 Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
+  wrap.append(foldBox('cepeBlancs','Examens blancs et sujets type',(curClasse()==='6e'?'Des sujets complets du CM2, pour tout revoir':'Le CEPE blanc reprend les vraies durées de chaque épreuve'),[cbCard,annalesCard]));
+  wrap.append(foldBox('cepeSujets','Sujets par matière','Français, dictée, maths, éveil, EDHC',[sujetsFrCard,sujetsDictCard,sujetsMathsCard,sujetsAemCard,sujetsEdhcCard]));
+  if(curClasse()!=='6e')wrap.append(foldBox('cepe6e','Entrée en 6e','Simulateur et guide pour la rentrée au collège',[sim6eCard]));
  }else if(tab==='cine'){
   addSafe(cineCard);
  }else if(tab==='aventure'){
-  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','🗺️ Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,albumCard]));
+  if(S.episode!=null)addSafe(feuilletonCard);else addSafe(feuilletonCard,zezeMaisonCard,()=>foldBox('plusAv','Ma route, le défi du moment et mes albums',null,[routeCard,saisonCard,albumCard]));
  }else if(tab==='jeux'){
   {const gx=(fn,c)=>()=>{const n=fn();if(n&&n.classList)n.classList.add('gx-'+c);return n};
    addSafe(gamesCard,calculFcfaCard,gx(amiDefiCard,'deux'),gx(famCard,'deux'),gx(tournoiCard,'deux'),gx(croisesCard,'mots'),gx(motsDuJourCard,'mots'))}
@@ -14217,14 +14241,14 @@ function practiceCard(){
  const grp=(title,btns)=>h('div',{class:'pgrp'},h('h4',null,title),h('div',{class:'row',style:'gap:8px'},btns));
  const mkLvlGrp=(lvl,title)=>grp(title,[
   h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl)},`Mélange ${lvl} (8 q.)`),
-  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'maths')},`🔢 Maths ${lvl}`),
-  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'fr')},`📖 Français ${lvl}`),
-  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'sci')},`🔬 Sciences ${lvl}`),
-  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'hg')},`🗺️ H-Géo ${lvl}`),
-  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'edhc')},`🤝 EDHC ${lvl}`)
+  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'maths')},`Maths ${lvl}`),
+  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'fr')},`Français ${lvl}`),
+  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'sci')},`Sciences ${lvl}`),
+  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'hg')},`H-Géo ${lvl}`),
+  h('button',{class:'btn ghost small',onclick:()=>startPasserelle(lvl,'edhc')},`EDHC ${lvl}`)
  ]);
  const gridChildren=(cl==='CE1'||cl==='CE2'||cl==='CM1')
-  ?[mkLvlGrp(cl,`🎓 Leçons de ${cl}`),...(pv?[mkLvlGrp(pv,`🔄 Révision ${pv} (bases)`)]:[])]
+  ?[mkLvlGrp(cl,`Leçons de ${cl}`),...(pv?[mkLvlGrp(pv,`Révision ${pv} (bases)`)]:[])]
   :[
    grp('Mathématiques (CM2)',[
     h('button',{class:'btn ghost small',onclick:startMaths},'Mélange maths'),
@@ -14306,11 +14330,11 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
     h('span',{class:'small muted'},'🗣️ Voix :'),
     h('select',{style:'flex:1;min-width:140px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:.82rem','aria-label':'Choisir la voix de lecture',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix enregistrée !');say('Bonjour, on lit la question ensemble !',0.9)}},
      frVs.map(v=>h('option',{value:v.name,selected:S.tts.getVoice()===v.name||null},v.name.replace(/Microsoft |Google /i,'')))),
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},'🔊 Tester'));
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},ico('vol'),'Tester'));
   }
   headRow.append(h('span',{class:'row',style:'gap:6px;align-items:center'},
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},'🔊 Écouter'),
-   voicePanel?h('button',{type:'button',class:'btn ghost small',title:'Changer la voix de lecture','aria-label':'Changer la voix de lecture',onclick:()=>{voicePanel.style.display=voicePanel.style.display==='none'?'flex':'none'}},'⚙️'):null,
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>say(qSpeakText(q),0.9)},ico('vol'),'Écouter'),
+   voicePanel?h('button',{type:'button',class:'btn ghost small',title:'Changer la voix de lecture','aria-label':'Changer la voix de lecture',onclick:()=>{voicePanel.style.display=voicePanel.style.display==='none'?'flex':'none'}},'Voix'):null,
    !Q.examMode?h('label',{class:'small muted',style:'display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;padding:0 6px'},alChk,'Lire chaque question'):null));
   if(!Q.examMode&&autoListenOn()&&Q._autoSpoken!==Q.i&&!Q.locked){Q._autoSpoken=Q.i;setTimeout(()=>say(qSpeakText(q),0.9),180)}}
  card.append(headRow);if(voicePanel)card.append(voicePanel);card.append(h('div',{class:'qtext',html:nbspFr(q.p)}));if(q.pic)card.append(h('div',{class:'hgpic',html:q.pic}));
@@ -14323,7 +14347,7 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
  function showFb(ok){fb.replaceChildren(h('div',{class:'fb '+(ok>0?'good':'bad')},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('strong',null,ok===1?R_OK():ok>0?'Bien rattrapé !':'Pas cette fois.'),
-    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+(stripHtml(String(q.e||''))),0.92)},'🔊 Écouter'):null),
+    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say((ok>=1?'Bravo ! ':'Bonne réponse : '+stripHtml(String(q.at))+'. ')+(stripHtml(String(q.e||''))),0.92)},ico('vol'),'Écouter'):null),
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50);
@@ -14828,7 +14852,7 @@ function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&
  if(isCepeCl()||curClasse()==='6e'){wrap.append(childCepe())}
  if(st.sessions>0){wrap.append(h('section',{class:'card'},h('h3',null,'Mes 14 derniers jours'),scoreChart(14)));
  wrap.append(h('section',{class:'card'},h('h3',null,'Mon calendrier'),heatmap()))}
- else wrap.append(h('section',{class:'card soft',style:'align-items:flex-start'},h('h2',{style:'margin:0;font-size:1.2rem'},'📈 Ta progression commence ici'),h('p',{class:'muted',style:'margin:0'},'Après ta première séance, tu verras ici tes scores, ton calendrier et les leçons que tu maîtrises.'),h('button',{class:'btn',onclick:()=>{playSfx('tap');S.todayTab='jour';go('aujourdhui');try{startDaily()}catch(e){}}},ico('bolt'),'Faire ma première séance')));
+ else wrap.append(h('section',{class:'card soft',style:'align-items:flex-start'},h('h2',{class:'ico-h',style:'margin:0;font-size:1.2rem'},ico('chart'),'Ta progression commence ici'),h('p',{class:'muted',style:'margin:0'},'Après ta première séance, tu verras ici tes scores, ton calendrier et les leçons que tu maîtrises.'),h('button',{class:'btn',onclick:()=>{playSfx('tap');S.todayTab='jour';go('aujourdhui');try{startDaily()}catch(e){}}},ico('bolt'),'Faire ma première séance')));
  if(st.sessions===0){}
  else if(isCepeCl()||curClasse()==='6e'){wrap.append(h('section',{class:'card'},h('h3',null,'Mathématiques'),masteryList(st,OPSL.concat([NUML,FDL,PPL,APL,PBL,GEOL,CONVL],MATHS))),h('section',{class:'card'},h('h3',null,'Français'),masteryList(st,[CONJL,ORTHL,GRAML,VOCL,LBY.DICTEE].concat(FR))),h('section',{class:'card'},h('h3',null,'Sciences et Technologie'),masteryList(st,SCI)),h('section',{class:'card'},h('h3',null,'Histoire-Géographie'),masteryList(st,HG)),h('section',{class:'card'},h('h3',null,'EDHC'),masteryList(st,EDHC)));}
  else{const L=classLessons(curClasse());[['maths','Mathématiques'],['fr','Français'],['sci','Sciences'],['hg','Histoire-Géographie'],['edhc','EDHC']].forEach(([k,t])=>{const ls=L.filter(l=>l.m===k);if(ls.length)wrap.append(h('section',{class:'card'},h('h3',null,t),masteryList(st,k==='fr'&&st.by.DICTEE?ls.concat([LBY.DICTEE]):ls)))})}
@@ -14851,7 +14875,7 @@ function openDiplomeModal(){
  ov.querySelector('#dpGo').onclick=()=>window.print();
  ov.querySelector('#dpCl').onclick=()=>ov.remove();
 }
-function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(Math.max(st.cur,st.best));const wrap=h('div',{class:'wrap'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'},h('h1',null,'Mes stades et badges'),h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openDiplomeModal()}},'🏆 Mon diplôme PDF')));
+function viewBadges(){const st=stats();const cs=stadeOf(st.best),nx=nextStade(Math.max(st.cur,st.best));const wrap=h('div',{class:'wrap'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'},h('h1',null,'Mes stades et badges'),h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openDiplomeModal()}},ico('trophy'),'Mon diplôme PDF')));
  wrap.append(h('section',{class:'card','data-k':'stades'},h('h2',null,cs?`Ton stade : ${cs.nom}`:'Ton premier stade t’attend'),
   h('p',{class:'muted'},nx?`Série actuelle : ${st.cur} jour${st.cur>1?'s':''} d’affilée. Encore ${nx.j-st.cur} jour${nx.j-st.cur>1?'s':''} pour atteindre le stade ${nx.nom}.`:'Tu as atteint le stade Légende. Incroyable !'),
   nx?h('div',{class:'bar orange'},h('i',{style:`width:${Math.round(st.cur/nx.j*100)}%`})):null,
@@ -14982,7 +15006,7 @@ function openParentPrintReport(){
 function dashboard(wrap){const st=stats();const p=S.profil;const t0=pYmd(today());
  const inDays=n=>S.jours.filter(j=>j.fini&&(t0-pYmd(j.date))/864e5<n);const w7=inDays(7),w14=inDays(14);const avg=w14.length?w14.reduce((s,j)=>s+j.score/j.total,0)/w14.length:null;const mins=Math.round((w7.reduce((s,j)=>s+(j.duree||0),0)+(S.entr||[]).filter(e=>e&&e.date&&(t0-pYmd(e.date))/864e5<7).reduce((s,e)=>s+(+e.duree||0),0))/60);
  const cs=stadeOf(st.best);const P=plan(today());
- wrap.append(h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:8px'},h('h1',null,`Suivi ${deN(p.prenom)}`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{type:'button',class:'btn ghost small',onclick:openParentPrintReport},'🖨️ Bilan PDF'),h('button',{type:'button',class:'btn ghost small',onclick:openDiplomeModal},'🏆 Diplôme'),h('button',{type:'button',class:'btn ghost small',onclick:()=>{S.parentOk=false;go('aujourdhui')}},ico('lock'),'Verrouiller'))));
+ wrap.append(h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:8px'},h('h1',null,`Suivi ${deN(p.prenom)}`),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{type:'button',class:'btn ghost small',onclick:openParentPrintReport},ico('print'),'Bilan PDF'),h('button',{type:'button',class:'btn ghost small',onclick:openDiplomeModal},ico('trophy'),'Diplôme'),h('button',{type:'button',class:'btn ghost small',onclick:()=>{S.parentOk=false;go('aujourdhui')}},ico('lock'),'Verrouiller'))));
  const todayDone=S.jours.find(j=>j.date===today()&&j.fini);
  wrap.append(h('div',{class:'card soft'},h('p',null,todayDone?`Aujourd’hui : séance faite (${Math.round(todayDone.score/todayDone.total*100)} % de réussite).`:`Aujourd’hui : séance pas encore faite.`),h('p',{class:'small muted'},curClasse()==='CM2'?`Programme en cours (semaine ${P.week}${P.vac?', vacances':''}) : Maths « ${P.m.t} » · Français « ${P.f.t} » · Sciences « ${P.sc.t} » · Histoire-Géo « ${P.hg.t} » · EDHC « ${P.c.t} ».`:curClasse()==='6e'?'Parcours Passerelle 6e : consolider le CM2 pour bien entrer au collège.':`Classe : ${curClasse()} · semaine ${P.week} de l’année${P.vac?' (vacances)':''}. Les leçons suivent le programme officiel de la classe.`)));
  wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(cs?'🏅 '+cs.nom:'—',`Médaille de série (record : ${st.best} jours)`),tile(`${w7.length}/7`,'Séances sur 7 jours'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite sur 14 jours'),tile(mins+' min','Temps sur 7 jours (séances, jeux, entraînements)'),tile(st.sessions,'Séances au total'),tile(st.aides,'Aides photo'),(()=>{const dd=st.ans.filter(r=>r.d);const f=dd.map(r=>parseInt(r.r)||0);return tile(dd.length?(f.reduce((a,b)=>a+b,0)/dd.length).toFixed(1).replace('.',','):'—',`Fautes par dictée (${dd.length} dictée${dd.length>1?'s':''})`)})(),(()=>{const f=lastFluence();return tile(f?f.r.split(' · ')[0]:'—','Lecture à voix haute (dernière)')})(),(()=>{const c=lastCepe();return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE maths (record ${nf(c.best)}/20)`:'Mini-CEPE maths')})(),(()=>{const c=lastCepeOf('CEPEF');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE français (record ${nf(c.best)}/20)`:'Mini-CEPE français')})(),(()=>{const c=lastCepeOf('CEPEE');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE éveil (record ${nf(c.best)}/20)`:'Mini-CEPE éveil')})(),(()=>{const c=lastCepeOf('CEPEC');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE EDHC (record ${nf(c.best)}/20)`:'Mini-CEPE EDHC')})(),(()=>{const c=lastCepeOf('CEPEX');return tile(c?nf(c.note)+'/20':'—',c?`Mini-CEPE complet (record ${nf(c.best)}/20)`:'Mini-CEPE complet')})(),tile(`Niv. ${st.lvl}`,`${st.xp} ⭐ gagnées`)));
@@ -15010,7 +15034,7 @@ function dashboard(wrap){const st=stats();const p=S.profil;const t0=pYmd(today()
  wrap.append(settingsCard(p));return wrap}
 function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{value:''},'Automatique (progression officielle)'),list.map(l=>h('option',{value:l.id,selected:v===l.id||null},l.t)));
  const f={prenom:h('input',{id:'pPrenom',value:p.prenom}),genre:h('select',{id:'pGenre'},h('option',{value:''},'Non précisé'),h('option',{value:'G',selected:p.genre==='G'||null},'👦 Garçon'),h('option',{value:'F',selected:p.genre==='F'||null},'👧 Fille')),de:h('input',{id:'pDe',value:p.de||''}),rentree:h('input',{id:'pRent',type:'date',value:p.rentree||DEFAULT_RENTREE}),email:h('input',{id:'pMail',type:'email',value:p.email||'',placeholder:'adresse du parent'}),ovM:sel('pOvM',MATHS,p.ovM),ovF:sel('pOvF',FR,p.ovF),ovE:sel('pOvE',EDHC,p.ovE),ovS:sel('pOvS',SCI,p.ovS),ovH:sel('pOvH',HG,p.ovH),pin:h('input',{id:'pPin',inputmode:'numeric',maxlength:4,type:'password',placeholder:'laisser vide pour garder'})};
- return h('details',{class:'card'},h('summary',{style:'cursor:pointer;font-weight:700'},'👤 Profil de l’enfant et code parent'),
+ return h('details',{class:'card'},h('summary',{style:'cursor:pointer;font-weight:700'},h('span',{class:'ico-h'},ico('users'),'Profil de l’enfant et code parent')),
   h('div',{class:'grid2',style:'margin-top:12px'},fld('Prénom','pPrenom',f.prenom),fld('Genre (pour accorder les messages)','pGenre',f.genre),fld('Signature','pDe',f.de),fld('Rentrée scolaire','pRent',f.rentree),
    ...(curClasse()==='CM2'?[fld('Leçon de maths en classe','pOvM',f.ovM),fld('Leçon de français en classe','pOvF',f.ovF),fld('Leçon d’EDHC en classe','pOvE',f.ovE),fld('Leçon de sciences en classe','pOvS',f.ovS),fld('Leçon d’histoire-géo en classe','pOvH',f.ovH)]:[]),fld('Nouveau code parent','pPin',f.pin)),
   curClasse()==='CM2'?h('p',{class:'small muted'},'Si la classe avance plus vite ou moins vite que la progression officielle, choisissez la leçon en cours : les séances suivront.'):h('p',{class:'small muted'},'Les séances suivent la progression de l’année à partir de la date de rentrée.'),
@@ -15018,13 +15042,13 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=Math.random().toString(36).slice(2,10);d.pin=await sha(d.salt+f.pin.value)}
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
-   h('b',{class:'small'},'🔊 Voix & Audio'),
+   h('b',{class:'small ico-h'},ico('vol'),'Voix & Audio'),
    h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées et les messages de Zézé sont enregistrés avec une voix claire, sans Internet. Vous pouvez aussi choisir la voix de lecture pour les leçons.'),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},
-    h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},'🐘 Tester Zézé'),
+    h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},ico('vol'),'Tester Zézé'),
     frVs.length?h('select',{style:'flex:1;min-width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.86rem','aria-label':'Voix de lecture française',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix de lecture enregistrée !')}},
      frVs.map(v=>h('option',{value:v.name,selected:S.tts.getVoice()===v.name||null},v.name.replace(/Microsoft |Google /i,'')))):null,
-    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say('Bonjour, je suis prêt pour réviser avec toi !',0.9)},'🔊 Tester la lecture'):null))})())}
+    S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say('Bonjour, je suis prêt pour réviser avec toi !',0.9)},ico('vol'),'Tester la lecture'):null))})())}
 
 /* ===== Défis partageables WhatsApp & Cartes images ===== */
 const AMI_MODES={MIX:'Défi mixte (8 questions variées)',MATHS:'Défi Mathématiques (8 questions)',FR:'Défi Français (8 questions)',EVEIL:'Défi Éveil & EDHC (8 questions)'};
