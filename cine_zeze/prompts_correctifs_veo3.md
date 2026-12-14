@@ -9,17 +9,24 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 
 ---
 
-## Priorité 1 — Épisode 2 (`ep02_eveil` · Le cycle de l'eau) — *Seulement 2 clips à refaire*
-*(Les scènes `s2`, `s4`, `s5`, `s6` sont déjà parfaites !)*
+## Priorité 1 — Épisode 2 (`ep02_eveil` · Le cycle de l'eau) — *Terminé ✅*
+*(Toutes les scènes `s1` à `s6` sont assemblées dans `videos/cine/ep02_eveil.mp4` !)*
 
-### `ep02_eveil_s1.mp4` — Merveille
+### `ep02_eveil_s1.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep02_eveil_s1.jpg`
 - **Dialogue corrigé** :
   > « Salut les amis ! Ce matin il y avait de grandes flaques dans la cour. À midi, le soleil a brillé et toute l'eau a disparu ! Où est-elle passée ? »
 - **Prompt Veo 3** :
   `Pixar 3D cartoon style, sunny Ivorian primary school courtyard after rain with puddles. Young Ivorian girl Merveille in blue uniform talking cheerfully to the camera beside baby elephant Zézé wearing an orange-white-green scarf. Clear slow French speech, Merveille says: "Salut les amis ! Ce matin il y avait de grandes flaques dans la cour. À midi, le soleil a brillé et toute l'eau a disparu ! Où est-elle passée ?"`
 
-### `ep02_eveil_s3.mp4` — Merveille
+### `ep02_eveil_s2.mp4` — Zézé *(même sol dallé que l'intro — déjà fait ✅)*
+- **Image de référence** : `images_cine/ep02_eveil_s1.jpg` *(très important : utilise bien `s1.jpg` pour garder exactement le même sol dallé qu'à l'intro !)*
+- **Dialogue** :
+  > « Hein ? Quelqu'un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi Merveille ! »
+- **Prompt Veo 3 (format 16:9 Paysage)** :
+  `Pixar 3D cartoon style, exact same sunny Ivorian primary school paved stone courtyard as the reference image, now at noon with bright sun and light steam rising from the shrinking puddle on the paved floor. Playful baby elephant Zézé wearing an orange-white-green scarf looks comically surprised at the evaporating puddle while Merveille in blue uniform smiles beside him. Clear French speech, Zézé says: "Hein ? Quelqu'un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi Merveille !"`
+
+### `ep02_eveil_s3.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep02_eveil.jpg`
 - **Dialogue corrigé** :
   > « Chauffée par le soleil, l'eau monte en vapeur : c'est l'évaporation. En haut, elle forme des nuages : c'est la condensation. Puis la pluie tombe : ce sont les précipitations ! »
@@ -47,30 +54,30 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 
 ---
 
-## Priorité 3 — Épisode 1 (`ep01_maths` · Les fractions au marché) — *Clips à retoucher*
+## Priorité 3 — Épisode 1 (`ep01_maths` · Les fractions au marché) — *Terminé ✅*
 
-### `ep01_maths_s1.mp4` — Merveille
+### `ep01_maths_s1.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep01_maths_s1.jpg`
 - **Dialogue corrigé** :
   > « Bonjour les amis ! Moi c'est Merveille, et voici Zézé ! Au marché, on partage une grosse mangue sucrée en parts égales. Comment appelle-t-on chaque part ? »
 - **Prompt Veo 3** :
   `Pixar 3D cartoon style, sunny Ivorian open-air market with colorful mango stalls. Young Ivorian girl Merveille in blue school uniform smiling warmly toward camera beside baby elephant Zézé wearing an orange-white-green scarf. Clear paced French speech, Merveille says: "Bonjour les amis ! Moi c'est Merveille, et voici Zézé ! Au marché, on partage une grosse mangue sucrée en parts égales. Comment appelle-t-on chaque part ?"`
 
-### `ep01_maths_s2.mp4` — Zézé
+### `ep01_maths_s2.mp4` — Zézé *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep01_maths.jpg`
 - **Dialogue corrigé** :
   > « Tantie ! J'ai coupé ma mangue en quatre morceaux égaux et j'en ai mangé trois ! Est-ce quatre tiers ou trois quarts ? Ma trompe s'emmêle ! »
 - **Prompt Veo 3** :
   `Pixar 3D cartoon style, sunny Ivorian market table with mango slices. Playful baby elephant Zézé looking comically puzzled beside Merveille. Clear French speech, Zézé says: "Tantie ! J'ai coupé ma mangue en quatre morceaux égaux et j'en ai mangé trois ! Est-ce quatre tiers ou trois quarts ? Ma trompe s'emmêle !"`
 
-### `ep01_maths_s3.mp4` — Merveille
+### `ep01_maths_s3.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep01_maths_s3.jpg`
-- **Dialogue corrigé** :
-  > « En bas, le dénominateur quatre dit le total de parts. En haut, le numérateur trois dit combien on prend : trois quarts ! Pour trois quarts de deux cents francs, on divise par quatre, cinquante, puis fois trois : cent cinquante francs ! »
+- **Dialogue corrigé (court pour 8s)** :
+  > « En bas, le dénominateur quatre, en haut, le numérateur trois : trois quarts ! Pour calculer, on divise par quatre, puis on multiplie par trois ! »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian market table with 4 equal mango quarters and glowing floating fraction 3/4. Merveille explains enthusiastically to Zézé. Clear paced French speech, Merveille says: "En bas, le dénominateur quatre dit le total de parts. En haut, le numérateur trois dit combien on prend : trois quarts ! Pour trois quarts de deux cents francs, on divise par quatre, cinquante, puis fois trois : cent cinquante francs !"`
+  `3D animated cartoon style, sunny Ivorian market wooden table with four mango slices and four coins. Young Ivorian girl Merveille in blue uniform explains cheerfully to baby elephant Zézé wearing an orange-white-green scarf. Clear paced French speech, Merveille says: "En bas, le dénominateur quatre, en haut, le numérateur trois : trois quarts ! Pour calculer, on divise par quatre, puis on multiplie par trois !"`
 
-### `ep01_maths_s4.mp4` — Merveille
+### `ep01_maths_s4.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep01_maths_s4.jpg`
 - **Dialogue corrigé** :
   > « À toi de jouer ! Dans la fraction trois quarts, comment s'appelle le nombre quatre placé en bas ? »
@@ -94,32 +101,32 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 - **Dialogue corrigé** :
   > « Coucou les amis ! En dictée, certains petits mots se prononcent pareil : a sans accent ou à avec accent, est ou et. Prêts à découvrir notre secret ? »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, bright sunny Ivorian classroom with green chalkboard. Merveille holding a wooden pointer beside baby elephant Zézé at his wooden desk. Clear paced French speech, Merveille says: "Coucou les amis ! En dictée, certains petits mots se prononcent pareil : a sans accent ou à avec accent, est ou et. Prêts à découvrir notre secret ?"`
+  `3D animated cartoon style, bright sunny Ivorian classroom with green chalkboard. Merveille holding a wooden pointer beside baby elephant Zézé at his wooden desk. Clear paced French speech, Merveille says: "Coucou les amis ! En dictée, certains petits mots se prononcent pareil : a sans accent ou à avec accent, est ou et. Prêts à découvrir notre secret ?"`
 
 ### `ep03_francais_s2.mp4` — Zézé
 - **Image de référence** : `images_cine/ep03_francais.jpg`
 - **Dialogue corrigé** :
   > « Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ? »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian classroom, baby elephant Zézé holding up his slate chalkboard with a puzzled smile while Merveille leans kindly over to help. Clear French speech, Zézé says: "Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ?"`
+  `3D animated cartoon style, sunny Ivorian classroom, baby elephant Zézé holding up his slate chalkboard with a puzzled smile while Merveille leans kindly over to help. Clear French speech, Zézé says: "Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ?"`
 
 ### `ep03_francais_s3.mp4` — Merveille
 - **Image de référence** : `images_cine/ep03_francais.jpg`
 - **Dialogue corrigé** :
   > « Teste avec avait ! Zézé avait faim, ça marche : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était ! »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian classroom, glowing chalk words a -> avait and est -> était on the green chalkboard as Merveille explains cheerfully beside Zézé. Clear paced French speech, Merveille says: "Teste avec avait ! Zézé avait faim, ça marche : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était !"`
+  `3D animated cartoon style, sunny Ivorian classroom with a green chalkboard, Merveille explains cheerfully beside smiling baby elephant Zézé. Clear paced French speech, Merveille says: "Teste avec avait ! Zézé avait faim, ça marche : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était !"`
 
 ### `ep03_francais_s5.mp4` — Zézé
 - **Image de référence** : `images_cine/ep03_francais.jpg`
 - **Dialogue corrigé** :
   > « Et dans la phrase : Zézé est très fier de sa dictée. On écrit E, S, T ou bien E, T ? »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian classroom, playful baby elephant Zézé raising his trunk with sparkling stars beside Merveille. Clear French speech, Zézé says: "Et dans la phrase : Zézé est très fier de sa dictée. On écrit E, S, T ou bien E, T ?"`
+  `3D animated cartoon style, sunny Ivorian classroom, playful baby elephant Zézé raising his trunk with sparkling stars beside Merveille. Clear French speech, Zézé says: "Et dans la phrase : Zézé est très fier de sa dictée. On écrit E, S, T ou bien E, T ?"`
 
 ### `ep03_francais_s6.mp4` — Merveille
 - **Image de référence** : `images_cine/ep03_francais_s1.jpg`
 - **Dialogue corrigé** :
   > « Te voilà champion de dictée ! Retiens bien ces trois astuces et entraîne-toi sur Cap Sixième. À bientôt ! »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian classroom doorway with warm sunlight, Merveille and baby elephant Zézé waving goodbye cheerfully. Clear French speech, Merveille says: "Te voilà champion de dictée ! Retiens bien ces trois astuces et entraîne-toi sur Cap Sixième. À bientôt !"`
+  `3D animated cartoon style, sunny Ivorian classroom doorway with warm sunlight, Merveille and baby elephant Zézé waving goodbye cheerfully. Clear French speech, Merveille says: "Te voilà champion de dictée ! Retiens bien ces trois astuces et entraîne-toi sur Cap Sixième. À bientôt !"`
