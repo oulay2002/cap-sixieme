@@ -79,16 +79,16 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Zézé holding up his small slate chalkboard with a puzzled cute expression in class, Merveille leaning over kindly to help him, Pixar 3D style.`
 
 ### 3 · Le test magique — Merveille (`audio/cine/ep03_francais_s3.mp3`)
-- **Dialogue** : « Voici le test magique ! Pour « a », essaie de le remplacer par « avait ». « Zézé avait faim » : ça marche ! Donc c'est le verbe avoir « a », sans accent. Pour « aller à la cantine », on ne peut pas dire « aller avait la cantine » : donc on met l'accent « à » ! Et pour « est », remplace par « était » : « Il était content » fonctionne, donc on écrit E-S-T ! »
+- **Dialogue** : « Voici le test magique ! Pour « a », essaie de le remplacer par « avait ». « Zézé avait faim » : ça marche ! Donc c'est le verbe avoir « a », sans accent. Pour « aller à la cantine », on ne peut pas dire « aller avait la cantine » : donc on met l'accent « à » ! Et pour « est », remplace par « était » : « Il était content » fonctionne, donc on écrit E, S, T ! »
 - **Mot-clé écran** : `a = avait  |  est = était  |  et = et puis`
 - **Prompt vidéo 3D** : `Pixar 3D classroom close-up, glowing chalk words on the green board transforming 'a' into 'avait' and 'est' into 'était' with golden sparkles, Merveille smiling proudly.`
 
 ### 4 · À toi de jouer ! — Merveille (`audio/cine/ep03_francais_s4.mp3`)
-- **Dialogue** : « À toi de jouer ! Complète cette phrase : « Merveille ___ un joli cahier neuf. » Faut-il écrire « a » sans accent ou « à » avec accent ? »
+- **Dialogue** : « À toi de jouer ! Complète cette phrase : « Merveille... un joli cahier neuf. » Faut-il écrire « a » sans accent ou « à » avec accent ? »
 - **Prompt vidéo 3D** : `Merveille holding her hand to her ear in the sunny classroom waiting for the viewer's answer, Zézé smiling beside her, Pixar 3D style.`
 
 ### 5 · Deuxième défi ! — Zézé (`audio/cine/ep03_francais_s5.mp3`)
-- **Dialogue** : « Et dans cette phrase : « Zézé ___ très fier de sa dictée. » C'est « est » ou « et » ? »
+- **Dialogue** : « Et dans cette phrase : « Zézé... très fier de sa dictée. » On écrit E, S, T, ou bien E, T ? »
 - **Prompt vidéo 3D** : `Zézé raising his trunk in victory with sparkling stars around his slate chalkboard, Pixar 3D style.`
 
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep03_francais_s6.mp3`)
@@ -110,7 +110,7 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Zézé sheepishly holding a crumpled snack wrapper near a tree in the schoolyard while Merveille gently points toward a clean green trash bin, Pixar 3D style.`
 
 ### 3 · Gestes citoyens & sécurité — Merveille (`audio/cine/ep04_edhc_s3.mp3`)
-- **Dialogue** : « Si chacun jette un seul papier par terre, notre belle cour devient sale et attire les moustiques ! Un bon citoyen jette toujours ses déchets dans la poubelle, regarde à gauche puis à droite avant de traverser la route, et connaît les numéros d'urgence en Côte d'Ivoire : le 185 pour le SAMU, le 180 pour les sapeurs-pompiers et le 170 pour la police secours ! »
+- **Dialogue** : « Si chacun jette un seul papier par terre, notre belle cour devient sale et attire les moustiques ! Un bon citoyen jette toujours ses déchets dans la poubelle, regarde à gauche puis à droite avant de traverser la route, et connaît les numéros d'urgence en Côte d'Ivoire : le cent quatre-vingt-cinq pour le SAMU, le cent quatre-vingts pour les sapeurs-pompiers et le cent soixante-dix pour la police secours ! »
 - **Mot-clé écran** : `SAMU 185 · POMPIERS 180 · POLICE 170`
 - **Prompt vidéo 3D** : `Zézé proudly dropping the paper wrapper into the green school bin while Merveille gives a big thumbs-up; clean floating badges showing 185 SAMU, 180 Pompiers, 170 Police, Pixar 3D style.`
 
@@ -203,7 +203,7 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Zézé sitting at his wooden desk in the sunny classroom looking comically confused while holding a chalk, Merveille smiling warmly beside him, stylized 3D cartoon style.`
 
 ### 3 · Les 3 mots-repères magiques — Merveille (`audio/cine/ep07_fr_temps_s3.mp3`)
-- **Dialogue** : « Utilise les 3 mots-repères ! Avec « Hier », c'est déjà fini : c'est le PASSÉ (« Hier, j'ai mangé une mangue »). Avec « Aujourd'hui » ou « En ce moment », c'est le PRÉSENT (« Je mange une mangue »). Et avec « Demain », ça va arriver plus tard : c'est le FUTUR (« Demain, je mangerai une mangue ») ! »
+- **Dialogue** : « Utilise les trois mots-repères ! Avec Hier, c'est déjà fini : c'est le passé, par exemple : Hier, j'ai mangé une mangue. Avec Aujourd'hui ou En ce moment, c'est le présent : Je mange une mangue. Et avec Demain, ça va arriver plus tard : c'est le futur, par exemple : Demain, je mangerai une mangue. »
 - **Mot-clé écran** : `Hier = Passé · Maintenant = Présent · Demain = Futur`
 - **Prompt vidéo 3D** : `Merveille teaching cheerfully in front of the clean green chalkboard in the sunny Ivorian classroom while Zézé smiles with an aha expression, stylized 3D cartoon style.`
 
