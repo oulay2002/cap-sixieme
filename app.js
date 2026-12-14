@@ -13462,7 +13462,7 @@ function cineCard(){
   const stage=h('div',{class:'cine-stage'});
   const scImg=sc.image||ep.image;
   if(mode==='video'){
-   const vid=h('video',{src:ep.videoUrl+'?v=260',controls:true,playsinline:true,poster:scImg,preload:'metadata'});
+   const vid=h('video',{src:ep.videoUrl+'?v=262',controls:true,playsinline:true,poster:scImg,preload:'metadata'});
    vid.setAttribute('webkit-playsinline','');
    vid.onended=()=>{const cur=cineDoneList();if(!cur.includes(ep.id)){LS.set(cineDoneKey(),[...cur,ep.id]);playSfx('combo');toast(`🎬 Épisode terminé ! Bravo ${prenom()} !`)}};
    vid.onerror=()=>{S.cineMode='capsule';toast('Mode Histoire ouvert !');render()};
