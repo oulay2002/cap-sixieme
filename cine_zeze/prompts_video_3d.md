@@ -136,12 +136,12 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Sunny colorful Ivorian neighborhood shop (boutique) entrance with notebooks and fruit baskets, Merveille and Zézé smiling warmly toward camera, stylized 3D cartoon style.`
 
 ### 2 · Mise en situation — Zézé (`audio/cine/ep05_maths_ops_s2.mp3`)
-- **Dialogue** : « Merveille, j'achète 3 cahiers à 200 francs chacun, et je donne un billet de 1 000 francs à Tantie ! Je dois tout additionner ou tout diviser ? Au secours ! »
+- **Dialogue** : « Merveille, j'achète trois cahiers à deux cents francs chacun, et je donne un billet de mille francs à Tantie ! Je dois tout additionner ou tout diviser ? Au secours ! »
 - **Mot-clé écran** : `3 × 200 F = 600 F  |  1 000 − 600 = 400 F`
 - **Prompt vidéo 3D** : `Inside a sunny Ivorian shop, Zézé standing on all four feet holding 3 colorful school notebooks with a puzzled funny smile while Merveille stands beside him smiling kindly, stylized 3D cartoon style.`
 
 ### 3 · La boussole des 4 opérations — Merveille (`audio/cine/ep05_maths_ops_s3.mp3`)
-- **Dialogue** : « Retiens notre boussole ! On additionne (+) quand on réunit ou ajoute. On soustrait (−) quand on enlève ou calcule la monnaie rendue. On multiplie (×) quand le même nombre se répète, comme 3 cahiers de 200 francs : 3 fois 200 égale 600 francs ! Et on divise (÷) quand on partage en parts égales ! »
+- **Dialogue** : « Retiens notre boussole ! On additionne, avec le signe plus, quand on réunit ou ajoute. On soustrait, avec le signe moins, quand on enlève ou calcule la monnaie rendue. On multiplie, avec le signe fois, quand le même nombre se répète, comme trois cahiers de deux cents francs : trois fois deux cents égale six cents francs ! Et on divise quand on partage en parts égales ! »
 - **Mot-clé écran** : `+ réunir · − reste · × répéter · ÷ partager`
 - **Prompt vidéo 3D** : `Warm sunlit tabletop at the Ivorian shop showing 3 notebooks, shiny coins, and small candy packs neatly grouped while Merveille explains enthusiastically and Zézé nods happily, stylized 3D cartoon style.`
 
@@ -150,7 +150,7 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 - **Prompt vidéo 3D** : `Merveille cupping her hand playfully behind her ear on a sunny schoolyard bench beside Zézé waiting for the answer, stylized 3D cartoon style.`
 
 ### 5 · Défi de la boutique ! — Zézé (`audio/cine/ep05_maths_ops_s5.mp3`)
-- **Dialogue** : « Deuxième défi ! Tu paies 600 francs avec un billet de 1 000 francs. Combien Tantie doit-elle te rendre ? »
+- **Dialogue** : « Deuxième défi ! Tu paies six cents francs avec un billet de mille francs. Combien Tantie doit-elle te rendre ? »
 - **Prompt vidéo 3D** : `Zézé standing proudly on all four feet beside Merveille at the sunny Ivorian shop counter smiling joyfully, stylized 3D cartoon style.`
 
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep05_maths_ops_s6.mp3`)
