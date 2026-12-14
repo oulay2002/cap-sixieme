@@ -40,17 +40,17 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 
 ### `ep04_edhc_s3.mp4` — Merveille
 - **Image de référence** : `images_cine/ep04_edhc.jpg`
-- **Dialogue corrigé** :
-  > « Jette toujours tes déchets à la poubelle, regarde à gauche puis à droite avant de traverser, et retiens les urgences : cent quatre-vingt-cinq le SAMU, cent quatre-vingts les pompiers, cent soixante-dix la police ! »
+- **Dialogue corrigé (calibré pour 8s)** :
+  > « Déchets à la poubelle, regarde à gauche puis à droite pour traverser ! Urgences : cent quatre-vingt-cinq le SAMU, cent quatre-vingts les pompiers, cent soixante-dix la police ! »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian school courtyard with green trash bin. Merveille explains clearly beside smiling baby elephant Zézé as floating badges 185 SAMU, 180 Pompiers, 170 Police appear. Clear paced French speech, Merveille says: "Jette toujours tes déchets à la poubelle, regarde à gauche puis à droite avant de traverser, et retiens les urgences : cent quatre-vingt-cinq le SAMU, cent quatre-vingts les pompiers, cent soixante-dix la police !"`
+  `3D animated cartoon style, exact same sunny Ivorian school courtyard with green trash bin as the reference image, no text or badges on screen. Merveille explains clearly beside smiling baby elephant Zézé. Clear paced French speech, Merveille says: "Déchets à la poubelle, regarde à gauche puis à droite pour traverser ! Urgences : cent quatre-vingt-cinq le SAMU, cent quatre-vingts les pompiers, cent soixante-dix la police !"`
 
 ### `ep04_edhc_s5.mp4` — Zézé
 - **Image de référence** : `images_cine/ep04_edhc.jpg`
 - **Dialogue corrigé** :
   > « Deuxième question ! En Côte d'Ivoire, quel numéro appelle-t-on en cas d'incendie pour prévenir les sapeurs-pompiers ? »
 - **Prompt Veo 3** :
-  `Pixar 3D cartoon style, sunny Ivorian school courtyard. Playful baby elephant Zézé asks the camera enthusiastically beside Merveille. Clear French speech, Zézé says: "Deuxième question ! En Côte d'Ivoire, quel numéro appelle-t-on en cas d'incendie pour prévenir les sapeurs-pompiers ?"`
+  `3D animated cartoon style, exact same sunny Ivorian school courtyard as the reference image. Playful baby elephant Zézé asks the camera enthusiastically beside Merveille. Clear French speech, Zézé says: "Deuxième question ! En Côte d'Ivoire, quel numéro appelle-t-on en cas d'incendie pour prévenir les sapeurs-pompiers ?"`
 
 ---
 
@@ -93,38 +93,38 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 
 ---
 
-## Priorité 4 — Épisode 3 (`ep03_francais` · a / à et est / et) — *Clips à retoucher*
-*(La scène `s4` est déjà parfaite !)*
+## Priorité 4 — Épisode 3 (`ep03_francais` · a / à et est / et) — *Terminé ✅*
+*(Toutes les scènes `s1` à `s6` sont assemblées dans `videos/cine/ep03_francais.mp4` !)*
 
-### `ep03_francais_s1.mp4` — Merveille
+### `ep03_francais_s1.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep03_francais_s1.jpg`
-- **Dialogue corrigé** :
-  > « Coucou les amis ! En dictée, certains petits mots se prononcent pareil : a sans accent ou à avec accent, est ou et. Prêts à découvrir notre secret ? »
+- **Dialogue corrigé (court pour 8s)** :
+  > « Coucou les amis ! En dictée, on confond souvent a et à, ou bien E, S, T et E, T. Prêts à découvrir notre secret ? »
 - **Prompt Veo 3** :
-  `3D animated cartoon style, bright sunny Ivorian classroom with green chalkboard. Merveille holding a wooden pointer beside baby elephant Zézé at his wooden desk. Clear paced French speech, Merveille says: "Coucou les amis ! En dictée, certains petits mots se prononcent pareil : a sans accent ou à avec accent, est ou et. Prêts à découvrir notre secret ?"`
+  `3D animated cartoon style, exact same sunny Ivorian classroom as the reference image with the existing blank green chalkboard in the background and no text written on it. Merveille smiles and waves cheerfully beside baby elephant Zézé. Clear paced French speech, Merveille says: "Coucou les amis ! En dictée, on confond souvent a et à, ou bien E, S, T et E, T. Prêts à découvrir notre secret ?"`
 
-### `ep03_francais_s2.mp4` — Zézé
+### `ep03_francais_s2.mp4` — Zézé *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep03_francais.jpg`
 - **Dialogue corrigé** :
   > « Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ? »
 - **Prompt Veo 3** :
-  `3D animated cartoon style, sunny Ivorian classroom, baby elephant Zézé holding up his slate chalkboard with a puzzled smile while Merveille leans kindly over to help. Clear French speech, Zézé says: "Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ?"`
+  `3D animated cartoon style, sunny Ivorian classroom, baby elephant Zézé holding up his single small slate chalkboard with nothing else on the wooden desk, displaying clean printed sans-serif block letters with no cursive handwriting: "Zézé à faim, il est content d'aller à la cantine." Merveille leans kindly over to help. Clear French speech, Zézé says: "Regarde mon ardoise Merveille ! J'ai écrit : Zézé à faim, il est content d'aller à la cantine. Pourquoi le maître m'a dit de relire le premier mot ?"`
 
-### `ep03_francais_s3.mp4` — Merveille
+### `ep03_francais_s3.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep03_francais.jpg`
-- **Dialogue corrigé** :
-  > « Teste avec avait ! Zézé avait faim, ça marche : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était ! »
+- **Dialogue corrigé (court pour 8s)** :
+  > « Teste avec avait ! Zézé avait faim : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour est, remplace par était ! »
 - **Prompt Veo 3** :
-  `3D animated cartoon style, sunny Ivorian classroom with a green chalkboard, Merveille explains cheerfully beside smiling baby elephant Zézé. Clear paced French speech, Merveille says: "Teste avec avait ! Zézé avait faim, ça marche : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était !"`
+  `3D animated cartoon style, exact same sunny Ivorian classroom as the reference image with the existing blank green chalkboard in the background and no text written on it. Merveille explains cheerfully while baby elephant Zézé listens happily at his desk with only his flat slate resting on the table. Clear paced French speech, Merveille says: "Teste avec avait ! Zézé avait faim : pas d'accent. Aller avait la cantine, impossible : on met l'accent ! Et pour le verbe être, remplace par était !"`
 
-### `ep03_francais_s5.mp4` — Zézé
+### `ep03_francais_s5.mp4` — Zézé *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep03_francais.jpg`
 - **Dialogue corrigé** :
   > « Et dans la phrase : Zézé est très fier de sa dictée. On écrit E, S, T ou bien E, T ? »
 - **Prompt Veo 3** :
   `3D animated cartoon style, sunny Ivorian classroom, playful baby elephant Zézé raising his trunk with sparkling stars beside Merveille. Clear French speech, Zézé says: "Et dans la phrase : Zézé est très fier de sa dictée. On écrit E, S, T ou bien E, T ?"`
 
-### `ep03_francais_s6.mp4` — Merveille
+### `ep03_francais_s6.mp4` — Merveille *(déjà fait ✅)*
 - **Image de référence** : `images_cine/ep03_francais_s1.jpg`
 - **Dialogue corrigé** :
   > « Te voilà champion de dictée ! Retiens bien ces trois astuces et entraîne-toi sur Cap Sixième. À bientôt ! »
