@@ -334,4 +334,22 @@ test("22. Atelier Sciences Explorateur du Corps Humain & Santé (v274)", () => {
   }
 });
 
+test("23. Vrais croquis anatomiques illustrés & offline (v275)", () => {
+  const imgs = ["croquis/corps_circulation.jpg", "croquis/corps_dent.jpg", "croquis/corps_oeil.jpg"];
+  for (const rel of imgs) {
+    for (const base of [ROOT, path.join(ROOT, "dist")]) {
+      const p = path.join(base, rel);
+      assert(fs.existsSync(p), `Croquis manquant : ${p}`);
+      const sz = fs.statSync(p).size;
+      assert(sz > 5 * 1024 && sz <= 120 * 1024, `Taille croquis invalide (${rel}: ${(sz / 1024).toFixed(1)} Ko)`);
+    }
+    assert(sw.includes(`./${rel}`), `Croquis absent de sw.js IMAGE_ASSETS : ./${rel}`);
+  }
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const ref of ["croquis/digestif.jpg", "croquis/respiratoire.jpg", ...imgs]) {
+    assert(html.includes(ref), `Croquis non référencé dans CORPS_SYSTEMS : ${ref}`);
+  }
+  assert(html.includes("cap6_at_search"), "name='cap6_at_search' absent de openAteliers()");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
