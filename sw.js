@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v263';
+const CACHE_NAME = 'cap6-offline-v264';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=263"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=264"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -304,7 +304,81 @@ const IMAGE_ASSETS = [
   "./audio/cine/ep05_maths_ops_s3.mp3",
   "./audio/cine/ep05_maths_ops_s4.mp3",
   "./audio/cine/ep05_maths_ops_s5.mp3",
-  "./audio/cine/ep05_maths_ops_s6.mp3"
+  "./audio/cine/ep05_maths_ops_s6.mp3",
+  "./images_cine/ep09_eveil_digestion.jpg",
+  "./images_cine/ep09_eveil_digestion_s1.jpg",
+  "./images_cine/ep09_eveil_digestion_s2.jpg",
+  "./images_cine/ep09_eveil_digestion_s3.jpg",
+  "./images_cine/ep09_eveil_digestion_s4.jpg",
+  "./images_cine/ep09_eveil_digestion_s5.jpg",
+  "./images_cine/ep09_eveil_digestion_s6.jpg",
+  "./audio/cine/ep09_eveil_digestion_s1.mp3",
+  "./audio/cine/ep09_eveil_digestion_s2.mp3",
+  "./audio/cine/ep09_eveil_digestion_s3.mp3",
+  "./audio/cine/ep09_eveil_digestion_s4.mp3",
+  "./audio/cine/ep09_eveil_digestion_s5.mp3",
+  "./audio/cine/ep09_eveil_digestion_s6.mp3",
+  "./images_cine/ep10_eveil_respiration.jpg",
+  "./images_cine/ep10_eveil_respiration_s1.jpg",
+  "./images_cine/ep10_eveil_respiration_s2.jpg",
+  "./images_cine/ep10_eveil_respiration_s3.jpg",
+  "./images_cine/ep10_eveil_respiration_s4.jpg",
+  "./images_cine/ep10_eveil_respiration_s5.jpg",
+  "./images_cine/ep10_eveil_respiration_s6.jpg",
+  "./audio/cine/ep10_eveil_respiration_s1.mp3",
+  "./audio/cine/ep10_eveil_respiration_s2.mp3",
+  "./audio/cine/ep10_eveil_respiration_s3.mp3",
+  "./audio/cine/ep10_eveil_respiration_s4.mp3",
+  "./audio/cine/ep10_eveil_respiration_s5.mp3",
+  "./audio/cine/ep10_eveil_respiration_s6.mp3",
+  "./audio/cine/ep11_eveil_circulation_s1.mp3",
+  "./audio/cine/ep11_eveil_circulation_s2.mp3",
+  "./audio/cine/ep11_eveil_circulation_s3.mp3",
+  "./audio/cine/ep11_eveil_circulation_s4.mp3",
+  "./audio/cine/ep11_eveil_circulation_s5.mp3",
+  "./audio/cine/ep11_eveil_circulation_s6.mp3",
+  "./audio/cine/ep12_fr_accords_s1.mp3",
+  "./audio/cine/ep12_fr_accords_s2.mp3",
+  "./audio/cine/ep12_fr_accords_s3.mp3",
+  "./audio/cine/ep12_fr_accords_s4.mp3",
+  "./audio/cine/ep12_fr_accords_s5.mp3",
+  "./audio/cine/ep12_fr_accords_s6.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s1.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s2.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s3.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s4.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s5.mp3",
+  "./audio/cine/ep13_maths_perim_aires_s6.mp3",
+  "./audio/cine/ep14_maths_conversions_s1.mp3",
+  "./audio/cine/ep14_maths_conversions_s2.mp3",
+  "./audio/cine/ep14_maths_conversions_s3.mp3",
+  "./audio/cine/ep14_maths_conversions_s4.mp3",
+  "./audio/cine/ep14_maths_conversions_s5.mp3",
+  "./audio/cine/ep14_maths_conversions_s6.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s1.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s2.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s3.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s4.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s5.mp3",
+  "./audio/cine/ep15_fr_conjugaison_s6.mp3",
+  "./audio/cine/ep16_hist_independance_s1.mp3",
+  "./audio/cine/ep16_hist_independance_s2.mp3",
+  "./audio/cine/ep16_hist_independance_s3.mp3",
+  "./audio/cine/ep16_hist_independance_s4.mp3",
+  "./audio/cine/ep16_hist_independance_s5.mp3",
+  "./audio/cine/ep16_hist_independance_s6.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s1.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s2.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s3.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s4.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s5.mp3",
+  "./audio/cine/ep17_geo_economie_ci_s6.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s1.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s2.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s3.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s4.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s5.mp3",
+  "./audio/cine/ep18_edhc_impots_instit_s6.mp3"
 ];
 
 async function cacheBatch(cache, urls, reload) {
