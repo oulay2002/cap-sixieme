@@ -23,6 +23,7 @@ const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force");
 const onlyArg = (args.find((a) => a.startsWith("--only=")) || "--only=all").split("=")[1];
+const voiceArg = (args.find((a) => a.startsWith("--voice=")) || "").split("=")[1] || "";
 
 const API_KEY_ENV = process.env.ELEVENLABS_API_KEY || "";
 const VOICE_ID_ENV = process.env.ELEVENLABS_VOICE_ID || "";
@@ -41,7 +42,7 @@ function loadLocalEnv() {
 }
 const localEnv = loadLocalEnv();
 const API_KEY = API_KEY_ENV || localEnv.ELEVENLABS_API_KEY || "";
-const VOICE_ID = VOICE_ID_ENV || localEnv.ELEVENLABS_VOICE_ID || "";
+const VOICE_ID = voiceArg || process.env.ELEVENLABS_VOICE_ZEZE || localEnv.ELEVENLABS_VOICE_ZEZE || VOICE_ID_ENV || localEnv.ELEVENLABS_VOICE_ID || "";
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || localEnv.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
 const OUTPUT_FORMAT = "mp3_44100_128"; // Voix HD nette et chaleureuse sur mobile et PC
 
@@ -126,24 +127,44 @@ function extractDictClips() {
 
 async function synthesize(text, voiceSettings) {
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOICE_ID)}?output_format=${OUTPUT_FORMAT}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "xi-api-key": API_KEY,
-      "Content-Type": "application/json",
-      Accept: "audio/mpeg",
-    },
-    body: JSON.stringify({
-      text,
-      model_id: MODEL_ID,
-      voice_settings: voiceSettings,
-    }),
+  const body = JSON.stringify({
+    text,
+    model_id: MODEL_ID,
+    voice_settings: voiceSettings,
   });
-  if (!res.ok) {
-    const errTxt = await res.text().catch(() => "");
-    throw new Error(`ElevenLabs HTTP ${res.status}: ${errTxt.slice(0, 200)}`);
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "xi-api-key": API_KEY,
+          "Content-Type": "application/json",
+          Accept: "audio/mpeg",
+        },
+        body,
+      });
+      if (res.ok) {
+        return Buffer.from(await res.arrayBuffer());
+      }
+      const errTxt = await res.text().catch(() => "");
+      const err = new Error(`ElevenLabs HTTP ${res.status}: ${errTxt.slice(0, 200)}`);
+      if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+        continue;
+      }
+      throw err;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3 && !/^ElevenLabs HTTP 4(?!29)/.test(err.message)) {
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+        continue;
+      }
+      throw err;
+    }
   }
-  return Buffer.from(await res.arrayBuffer());
+  throw lastErr;
 }
 
 async function main() {
@@ -164,7 +185,7 @@ async function main() {
   const todo = jobs.filter(([rel]) => FORCE || !fs.existsSync(path.join(ROOT, rel)));
   const totalChars = todo.reduce((a, [, txt]) => a + txt.length, 0);
 
-  console.log(`Mode: --only=${onlyArg} | Total clips: ${jobs.length} | À générer: ${todo.length} | Caractères: ${totalChars}`);
+  console.log(`Mode: --only=${onlyArg} | Voice ID: ${VOICE_ID} | Total clips: ${jobs.length} | À générer: ${todo.length} | Caractères: ${totalChars}`);
 
   if (DRY_RUN) {
     todo.slice(0, 12).forEach(([rel, txt]) => console.log(`  - ${rel} (${txt.length} car.) : ${txt.slice(0, 70)}`));
@@ -174,7 +195,7 @@ async function main() {
   }
 
   if (!API_KEY || !VOICE_ID) {
-    console.error("Erreur : définissez ELEVENLABS_API_KEY et ELEVENLABS_VOICE_ID avant de lancer le script.");
+    console.error("Erreur : définissez ELEVENLABS_API_KEY et ELEVENLABS_VOICE_ZEZE (ou ELEVENLABS_VOICE_ID) avant de lancer le script.");
     process.exit(1);
   }
 
@@ -185,10 +206,10 @@ async function main() {
     // Réglages adaptés : Zézé plus expressif, Dictées très posées et articulées
     const settings =
       kind === "zeze"
-        ? { stability: 0.48, similarity_boost: 0.82, style: 0.35, use_speaker_boost: true }
+        ? { stability: 0.46, similarity_boost: 0.85, style: 0.38, use_speaker_boost: true }
         : kind === "recit"
-          ? { stability: 0.58, similarity_boost: 0.84, style: 0.25, use_speaker_boost: true }
-          : { stability: 0.72, similarity_boost: 0.85, style: 0.12, use_speaker_boost: true };
+          ? { stability: 0.56, similarity_boost: 0.86, style: 0.24, use_speaker_boost: true }
+          : { stability: 0.66, similarity_boost: 0.88, style: 0.14, use_speaker_boost: true };
 
     process.stdout.write(`[${ok + 1}/${todo.length}] ${rel} ... `);
     const buf = await synthesize(text, settings);
