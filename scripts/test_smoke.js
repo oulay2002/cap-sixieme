@@ -208,4 +208,29 @@ test("15. Lot 2 (PBKDF2 PIN, caches SW séparés & script deploy_gh_pages)", () 
   new Function("require", "__dirname", depSrc);
 });
 
+test("16. Anti-prototype-pollution, limites Base64, upgrade PIN & migration cache SW", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const ciStart = html.indexOf("function cleanImported(");
+  const ciEnd = html.indexOf("function cleanAvatarImport(");
+  assert(ciStart > 0 && ciEnd > ciStart, "cleanImported introuvable");
+  const cleanImported = new Function(html.slice(ciStart, ciEnd) + "\nreturn cleanImported;")();
+  const payload = JSON.parse('{"__proto__":{"polluted":1},"constructor":2,"prototype":3,"ok":"<b>hi</b>"}');
+  const cleaned = cleanImported(payload, 0);
+  assert(Object.getPrototypeOf(cleaned) === Object.prototype, "Prototype altéré par cleanImported");
+  assert(cleaned.polluted === undefined, "Propriété __proto__ injectée");
+  assert(!Object.prototype.hasOwnProperty.call(cleaned, "constructor"), "Clé constructor non filtrée");
+  assert(!Object.prototype.hasOwnProperty.call(cleaned, "prototype"), "Clé prototype non filtrée");
+  assert(cleaned.ok === "bhi/b", "Sanitisation inattendue dans cleanImported: " + cleaned.ok);
+  const bdStart = html.indexOf("function b64uDec(");
+  assert(bdStart > 0, "b64uDec introuvable");
+  const bdLine = html.slice(bdStart).split(/\r?\n/)[0];
+  const b64uDec = new Function(bdLine + "\nreturn b64uDec;")();
+  let threw = false;
+  try { b64uDec("a".repeat(17000)); } catch (e) { threw = e && e.message === "too_big"; }
+  assert(threw, "b64uDec n'a pas rejeté une charge > 16 Ko");
+  assert(html.includes("async function upgradePinIfNeeded("), "upgradePinIfNeeded absent de cap-sixieme.html");
+  assert(sw.includes("async function migrateLegacyStaticCache("), "migrateLegacyStaticCache absent de sw.js");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
