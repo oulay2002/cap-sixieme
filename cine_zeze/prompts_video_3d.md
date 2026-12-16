@@ -249,3 +249,313 @@ Utilisez chaque image de `images_cine/` comme **Image de référence (Image-to-V
 ### 6 · 3 choses à retenir — Merveille (`audio/cine/ep08_edhc_droits_s6.mp3`)
 - **Dialogue** : « Merci les amis ! Ensemble, faisons de chaque école de Côte d'Ivoire un lieu de respect, de joie et de réussite. À très bientôt ! »
 - **Prompt vidéo 3D** : `Merveille and Zézé waving goodbye warmly together in the sunny blooming school courtyard, stylized 3D cartoon style.`
+
+## Épisode 9 — Le voyage des aliments : la digestion (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep09_eveil_digestion.jpg`
+- **Vidéo cible** : `./videos/cine/ep09_eveil_digestion.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep09_eveil_digestion_s1.mp3`)
+- **Dialogue** : « Salut les amis ! À midi, j'ai mangé un bon plat d'attiéké et de poisson braisé. Mais sais-tu quel incroyable voyage font les aliments à l'intérieur de notre corps pour nous donner de la force ? »
+- **Mot-clé écran** : `LA DIGESTION`
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard lunch table with a colorful plate of attiéké, grilled fish, and fresh mango, Merveille smiling warmly to camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep09_eveil_digestion_s2.mp3`)
+- **Dialogue** : « Ouh là là Merveille ! Quand j'avale une mangue, elle tombe directement dans mes jambes pour me faire courir vite ? Ou bien elle reste cachée dans mon ventre ? »
+- **Mot-clé écran** : `LE TRAJET DES ALIMENTS`
+- **Prompt vidéo 3D** : `Same sunny Ivorian school courtyard lunch table, playful baby elephant Zézé holding a ripe mango with his trunk looking comically puzzled and pointing at his belly while Merveille smiles warmly beside him, stylized 3D cartoon style.`
+
+### 3 · Le grand voyage dans le corps — Merveille (`audio/cine/ep09_eveil_digestion_s3.mp3`)
+- **Dialogue** : « Pas si vite Zézé ! D'abord, dans la bouche, les dents broient l'aliment avec la salive. Puis il descend par l'œsophage jusqu'à l'estomac qui le brasse. Ensuite, dans l'intestin grêle, les nutriments passent dans le sang avec l'aide du foie et du pancréas, et les déchets partent par le gros intestin et l'anus ! »
+- **Mot-clé écran** : `BOUCHE → ŒSOPHAGE → ESTOMAC → INTESTIN GRÊLE → GROS INTESTIN`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom with a clean colorful child-friendly illustrated chart on a wooden easel showing a simple human digestive tract silhouette (mouth, esophagus, stomach, intestines) with no text, Merveille pointing cheerfully while Zézé looks amazed, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep09_eveil_digestion_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Juste après la bouche et l'œsophage, dans quel organe arrivent les aliments pour être brassés ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping her hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi du corps humain ! — Zézé (`audio/cine/ep09_eveil_digestion_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Dans quel organe les nutriments passent-ils dans le sang pour nourrir tout le corps ? »
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Zézé standing proudly on all four feet asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep09_eveil_digestion_s6.mp3`)
+- **Dialogue** : « Bravo les amis ! Retiens bien ces trois règles sur la digestion, mâche lentement tes repas et lave-toi toujours les mains avant de manger. À très bientôt avec Zézé ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard near a clean handwashing station with soap bubbles and fresh fruits on a wooden bench, Merveille and Zézé waving goodbye cheerfully together toward camera, stylized 3D cartoon style.`
+
+## Épisode 10 — Le souffle de la vie : la respiration (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep10_eveil_respiration.jpg`
+- **Vidéo cible** : `./videos/cine/ep10_eveil_respiration.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep10_eveil_respiration_s1.mp3`)
+- **Dialogue** : « Salut les amis ! Après la course de récréation dans la cour, on respire très vite ! Mais sais-tu quel chemin suit l'air quand tu inspires profondément et pourquoi nos poumons travaillent sans arrêt ? »
+- **Mot-clé écran** : `LA RESPIRATION`
+- **Prompt vidéo 3D** : `Sunny Ivorian primary school courtyard sports field with green trees and fresh morning breeze, Merveille smiling warmly taking a joyful deep breath beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep10_eveil_respiration_s2.mp3`)
+- **Dialogue** : « Ouf, ouf ! Merveille, ma poitrine se gonfle comme un ballon quand j'inspire, et elle se dégonfle quand je souffle ! L'air descend dans mon estomac comme les mangues ? »
+- **Mot-clé écran** : `INSPIRATION & EXPIRATION`
+- **Prompt vidéo 3D** : `Same sunny Ivorian school courtyard, playful baby elephant Zézé puffing out his cheeks and chest comically like a balloon while smiling Merveille watches kindly beside him, stylized 3D cartoon style.`
+
+### 3 · Le trajet de l'air — Merveille (`audio/cine/ep10_eveil_respiration_s3.mp3`)
+- **Dialogue** : « Non Zézé, l'air a sa propre route ! Il entre par le nez qui le filtre, passe par la trachée et les bronches, puis arrive dans les poumons. Là, dans les minuscules alvéoles, le sang prend le dioxygène et rejette le gaz carbonique que l'on expire ! »
+- **Mot-clé écran** : `NEZ → TRACHÉE → BRONCHES → POUMONS (ALVÉOLES)`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom with a clean colorful child-friendly anatomical illustration on a wooden easel showing a simple human respiratory system silhouette (nose, trachea, bronchi, lungs) with strictly no text, Merveille pointing cheerfully while Zézé looks amazed, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep10_eveil_respiration_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Quel gaz précieux le sang prend-il dans les alvéoles des poumons pour nourrir tout le corps ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom with the clean text-free lungs poster softly visible in the background, Merveille cupping one hand playfully behind her ear smiling at camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi du souffle ! — Zézé (`audio/cine/ep10_eveil_respiration_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Quel est le bon trajet de l'air quand on inspire par le nez ? »
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, cute baby elephant Zézé standing proudly on all four feet raising his trunk cheerfully toward camera beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep10_eveil_respiration_s6.mp3`)
+- **Dialogue** : « Félicitations ! Retiens ces trois secrets pour garder des poumons en pleine forme : respire par le nez, évite la fumée et fais du sport. À très bientôt avec Zézé ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard with fresh green trees and a soccer ball on the ground, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 11 — Le cœur et le grand voyage du sang (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep10_eveil_respiration_s1.jpg`
+- **Vidéo cible** : `./videos/cine/ep11_eveil_circulation.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep11_eveil_circulation_s1.mp3`)
+- **Dialogue** : « Salut les amis ! Pose ta main sur ta poitrine après avoir couru : tu sens ton cœur battre boum-boum sans jamais s'arrêter ? Aujourd'hui, découvrons comment le cœur et le sang nourrissent tout notre corps ! »
+- **Mot-clé écran** : `LA CIRCULATION DU SANG`
+- **Prompt vidéo 3D** : `Sunny Ivorian primary school courtyard sports field with green trees and soccer ball, Merveille placing one hand gently over her heart smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep11_eveil_circulation_s2.mp3`)
+- **Dialogue** : « Boum-boum, boum-boum ! Merveille, on dirait un petit djembé caché dans ma poitrine ! À quoi sert tout ce sang rouge qui court partout sous ma peau ? »
+- **Mot-clé écran** : `LE CŒUR, UNE VRAIE POMPE`
+- **Prompt vidéo 3D** : `Same sunny Ivorian school courtyard, playful baby elephant Zézé looking comically amazed while listening to his heartbeat beside smiling Merveille, stylized 3D cartoon style.`
+
+### 3 · Le cœur, les vaisseaux et le sang — Merveille (`audio/cine/ep11_eveil_circulation_s3.mp3`)
+- **Dialogue** : « Le cœur est une pompe formidable ! Il envoie le sang vers les organes par les artères, puis les veines le ramènent au cœur. Dans le sang, les globules rouges transportent le dioxygène, les globules blancs défendent notre corps contre les microbes, et les plaquettes arrêtent les saignements quand on se blesse ! »
+- **Mot-clé écran** : `ARTÈRES (départ) · VEINES (retour) · GLOBULES & PLAQUETTES`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom with a clean colorful child-friendly illustrated chart on a wooden easel showing a simple red heart with red arteries and blue veins (strictly no text), Merveille pointing cheerfully while Zézé looks amazed, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep11_eveil_circulation_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Dans notre sang, quelles cellules servent à transporter le dioxygène vers tous les organes ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi circulation ! — Zézé (`audio/cine/ep11_eveil_circulation_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Comment appelle-t-on les vaisseaux sanguins qui ramènent le sang des organes vers le cœur ? »
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, cute baby elephant Zézé standing proudly on all four feet asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep11_eveil_circulation_s6.mp3`)
+- **Dialogue** : « Génial ! Tu connais maintenant les secrets de la digestion, de la respiration et du sang ! Retiens ces trois repères essentiels et prends soin de ton cœur en faisant du sport. À très bientôt avec Zézé ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard with fresh green trees and a soccer ball, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 12 — Les accords magiques : sujet, verbe et participe passé (Français · CE2 – CM2)
+- **Image clé** : `./images_cine/ep03_francais.jpg`
+- **Vidéo cible** : `./videos/cine/ep12_fr_accords.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep12_fr_accords_s1.mp3`)
+- **Dialogue** : « Coucou les amis ! En dictée et en rédaction, une petite erreur d'accord peut vite coûter des points ! Prêts à découvrir le secret infaillible pour bien accorder le verbe et le participe passé avec Zézé ? »
+- **Mot-clé écran** : `LES ACCORDS EN FRANÇAIS`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille smiling warmly toward camera beside baby elephant Zézé near a blank green chalkboard, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep12_fr_accords_s2.mp3`)
+- **Dialogue** : « Aïe Merveille ! J'ai écrit : Les filles sont parti au stade, et Les élèves joue dans la cour ! Pourtant, à l'oreille, ça s'entend presque pareil ! Comment ne plus jamais oublier le E et le S ? »
+- **Mot-clé écran** : `QUI FAIT L'ACTION ?`
+- **Prompt vidéo 3D** : `Same sunny Ivorian classroom, baby elephant Zézé looking comically puzzled at his slate on the wooden desk while Merveille leans kindly over to help, stylized 3D cartoon style.`
+
+### 3 · Les 3 règles d'or des accords — Merveille (`audio/cine/ep12_fr_accords_s3.mp3`)
+- **Dialogue** : « C'est facile Zézé ! Première règle : le verbe s'accorde toujours avec son sujet. Les élèves jouent : on met E, N, T ! Deuxième règle : avec l'auxiliaire être, le participe passé s'accorde avec le sujet : Les filles sont parties, avec E, S ! Troisième règle : avec l'auxiliaire avoir, le participe passé ne s'accorde pas avec le sujet : Elles ont mangé, avec É tout simple ! »
+- **Mot-clé écran** : `SUJET → VERBE (-ent) | ÊTRE → ACCORD | AVOIR → PAS D'ACCORD SUJET`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille explaining cheerfully in front of a clean blank green chalkboard while Zézé smiles with an aha expression, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep12_fr_accords_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Dans la phrase : Les filles sont allées au stade. Pourquoi écrit-on allées avec E, S à la fin ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi dictée ! — Zézé (`audio/cine/ep12_fr_accords_s5.mp3`)
+- **Dialogue** : « Deuxième défi ! Complète cette phrase : Les danseurs préparent la fête. Quelle terminaison met-on à la fin du verbe préparer ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, cute baby elephant Zézé standing proudly on all four feet asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep12_fr_accords_s6.mp3`)
+- **Dialogue** : « Bravo ! Avec ces trois réflexes d'accord, tes dictées vont devenir impeccables ! Entraîne-toi dès maintenant sur Cap Sixième. À très bientôt avec Zézé ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 13 — Périmètres et aires au jardin de l'école (Mathématiques · CE2 – CM2)
+- **Image clé** : `./images_cine/ep04_edhc.jpg`
+- **Vidéo cible** : `./videos/cine/ep13_maths_perim_aires.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep13_maths_perim_aires_s1.mp3`)
+- **Dialogue** : « Bonjour les amis ! Aujourd'hui, notre classe veut clôturer son petit jardin potager et semer du gombo à l'intérieur. Mais comment savoir la longueur de la clôture et la taille de la surface ? Découvrons les périmètres et les aires ! »
+- **Mot-clé écran** : `PÉRIMÈTRE (TOUR) & AIRE (SURFACE)`
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard garden with green plants, Merveille smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep13_maths_perim_aires_s2.mp3`)
+- **Dialogue** : « Ouh là là Merveille ! Je mélange toujours le périmètre et l'aire ! Pour un jardin rectangulaire de 6 mètres sur 4 mètres, est-ce que la clôture fait 24 mètres ou 20 mètres ? »
+- **Mot-clé écran** : `NE PLUS CONFONDRE PÉRIMÈTRE & AIRE`
+- **Prompt vidéo 3D** : `Same sunny Ivorian school courtyard, playful baby elephant Zézé looking comically puzzled beside smiling Merveille, stylized 3D cartoon style.`
+
+### 3 · Les formules magiques — Merveille (`audio/cine/ep13_maths_perim_aires_s3.mp3`)
+- **Dialogue** : « Retiens cette image simple Zézé ! Le périmètre, c'est le tour de la figure : pour un rectangle, on fait longueur plus largeur, fois 2 : 6 plus 4 égale 10, fois 2 égale 20 mètres de clôture ! Et pour un carré, côté fois 4 ! L'aire, c'est la surface dedans : rectangle égale longueur fois largeur, soit 6 fois 4 égale 24 mètres carrés ; et carré égale côté fois côté ! »
+- **Mot-clé écran** : `PÉRIMÈTRE : (L+l)×2 · c×4 | AIRE : L×l · c×c`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille explaining cheerfully in front of a blank green chalkboard while Zézé smiles happily beside her, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep13_maths_perim_aires_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Un carré a un côté de 5 mètres. Quel est son périmètre, c'est-à-dire la longueur de son tour ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi du jardin ! — Zézé (`audio/cine/ep13_maths_perim_aires_s5.mp3`)
+- **Dialogue** : « Deuxième défi ! Un jardin rectangulaire mesure 8 mètres de long sur 3 mètres de large. Quelle est son aire, en mètres carrés ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, cute baby elephant Zézé standing proudly asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep13_maths_perim_aires_s6.mp3`)
+- **Dialogue** : « Félicitations ! Tu sais maintenant distinguer le tour et la surface sans jamais te tromper. Retiens ces trois formules magiques et entraîne-toi sur Cap Sixième ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 14 — Le tableau magique des conversions (Mathématiques · CE2 – CM2)
+- **Image clé** : `./images_cine/ep01_maths_s1.jpg`
+- **Vidéo cible** : `./videos/cine/ep14_maths_conversions.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep14_maths_conversions_s1.mp3`)
+- **Dialogue** : « Salut les amis ! Au marché comme à l'examen du CEPE, on doit souvent passer des mètres aux centimètres, des kilogrammes aux grammes ou des litres aux millilitres ! Prêts à maîtriser le tableau magique des conversions ? »
+- **Mot-clé écran** : `LES CONVERSIONS D'UNITÉS`
+- **Prompt vidéo 3D** : `Sunny Ivorian open-air market, Merveille smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep14_maths_conversions_s2.mp3`)
+- **Dialogue** : « Au secours Merveille ! Tantie m'a demandé de partager 5 kilogrammes de riz en petits sachets de 250 grammes, et j'ai aussi 2 litres de jus de bissap ! Mais je ne peux pas mélanger des kilogrammes et des grammes ! »
+- **Mot-clé écran** : `MÊME UNITÉ AVANT DE CALCULER !`
+- **Prompt vidéo 3D** : `Same sunny Ivorian market table, playful baby elephant Zézé looking comically puzzled beside Merveille, stylized 3D cartoon style.`
+
+### 3 · Le secret du tableau — Merveille (`audio/cine/ep14_maths_conversions_s3.mp3`)
+- **Dialogue** : « Exactement Zézé : avant de calculer, on convertit dans la même unité ! Retiens la règle d'or : chaque unité vaut 10 fois celle à sa droite ! Donc 1 kilomètre égale 1 000 mètres, 1 mètre égale 100 centimètres, 1 kilogramme égale 1 000 grammes, et 1 litre égale 100 centilitres ou 1 000 millilitres ! Et pour les aires en mètres carrés, attention : on met deux chiffres par colonne ! »
+- **Mot-clé écran** : `1 km = 1 000 m · 1 kg = 1 000 g · 1 L = 1 000 mL`
+- **Prompt vidéo 3D** : `Sunny Ivorian market wooden table, Merveille explaining clearly to baby elephant Zézé, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep14_maths_conversions_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Tantie pèse 3 kilogrammes d'attiéké. Combien cela fait-il en grammes ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian market, Merveille cupping one hand behind her ear beside baby elephant Zézé waiting for the answer, stylized 3D cartoon style.`
+
+### 5 · Défi du marché ! — Zézé (`audio/cine/ep14_maths_conversions_s5.mp3`)
+- **Dialogue** : « Deuxième défi ! Une bouteille contient 2 litres et demi de jus de bissap, soit 2,5 litres. Combien cela fait-il en centilitres ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian market, Zézé smiling proudly beside Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep14_maths_conversions_s6.mp3`)
+- **Dialogue** : « Bravo champion ! Avec le tableau de conversion, aucun problème de mesures ne peut plus te piéger. Retiens ces trois repères et entraîne-toi sur Cap Sixième ! »
+- **Prompt vidéo 3D** : `Sunny Ivorian market at golden hour, Merveille and Zézé waving goodbye cheerfully together, stylized 3D cartoon style.`
+
+## Épisode 15 — Les 4 temps champions de la conjugaison (Français · CE2 – CM2)
+- **Image clé** : `./images_cine/ep03_francais_s1.jpg`
+- **Vidéo cible** : `./videos/cine/ep15_fr_conjugaison.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep15_fr_conjugaison_s1.mp3`)
+- **Dialogue** : « Coucou les amis ! En conjugaison, connaître les terminaisons par cœur te fait gagner plein de points au CEPE ! Prêts à maîtriser les quatre temps champions : le présent, l'imparfait, le futur simple et le passé composé ? »
+- **Mot-clé écran** : `PRÉSENT · IMPARFAIT · FUTUR · PASSÉ COMPOSÉ`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille smiling warmly toward camera beside baby elephant Zézé near a blank green chalkboard, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep15_fr_conjugaison_s2.mp3`)
+- **Dialogue** : « Ouh là là Merveille ! À l'imparfait, je ne sais jamais quoi mettre à la fin, et au futur j'écris souvent nous jourons au lieu de nous jouerons ! Tu as une astuce simple pour ma petite tête d'éléphanteau ? »
+- **Mot-clé écran** : `LES TERMINAISONS MAGIQUES`
+- **Prompt vidéo 3D** : `Same sunny Ivorian classroom, baby elephant Zézé looking comically puzzled at his slate on the wooden desk while Merveille smiles kindly beside him, stylized 3D cartoon style.`
+
+### 3 · Les 4 clés de la conjugaison — Merveille (`audio/cine/ep15_fr_conjugaison_s3.mp3`)
+- **Dialogue** : « Écoute bien Zézé ! Première clé, au présent : les verbes du premier groupe prennent E, E-S, E, O-N-S, E-Z, E-N-T ; et au deuxième groupe comme finir, on ajoute I-S-S au pluriel : nous finissons ! Deuxième clé, à l'imparfait, c'est pareil pour tous les verbes : A-I-S, A-I-S, A-I-T, I-O-N-S, I-E-Z, A-I-E-N-T ! Troisième clé, au futur simple, on entend toujours la lettre R avec A-I, A-S, A, O-N-S, E-Z, O-N-T : demain nous jouerons ! Et quatrième clé, au passé composé, on combine avoir ou être au présent avec le participe passé : j'ai chanté, nous sommes allés ! »
+- **Mot-clé écran** : `IMPARFAIT : -ais/-ait/-ions/-aient | FUTUR : -r- + -ai/-ons/-ont`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille explaining cheerfully in front of a blank green chalkboard while Zézé smiles happily beside her, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep15_fr_conjugaison_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Conjugue le verbe jouer à l'imparfait dans la phrase : Autrefois, nous jouions au village. Quelle est la bonne écriture ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi conjugaison ! — Zézé (`audio/cine/ep15_fr_conjugaison_s5.mp3`)
+- **Dialogue** : « Deuxième défi ! Conjugue le verbe finir au présent avec nous : Nous finissons nos exercices. Comment écrit-on finissons ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, cute baby elephant Zézé standing proudly asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep15_fr_conjugaison_s6.mp3`)
+- **Dialogue** : « Félicitations ! Tu maîtrises les quatre temps essentiels de la conjugaison. Retiens bien ces trois repères et entraîne-toi dans l'atelier conjugaison de Cap Sixième ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 16 — De la colonie à l'indépendance de la Côte d'Ivoire (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep02_eveil_s1.jpg`
+- **Vidéo cible** : `./videos/cine/ep16_hist_independance.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep16_hist_independance_s1.mp3`)
+- **Dialogue** : « Salut les amis ! Chaque année, le 7 août, toute la Côte d'Ivoire célèbre sa fête nationale dans la joie ! Mais sais-tu comment notre pays est passé de colonie française à une République libre et indépendante ? »
+- **Mot-clé écran** : `HISTOIRE DE LA CÔTE D'IVOIRE`
+- **Prompt vidéo 3D** : `Sunny Ivorian primary school courtyard, Merveille smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep16_hist_independance_s2.mp3`)
+- **Dialogue** : « Attends Merveille ! Moi je mélange toutes les dates d'histoire : 1893, 1946, 1958 et 1960 ! Et pourquoi Grand-Bassam, Bingerville puis Abidjan ont-elles toutes été capitales ? »
+- **Mot-clé écran** : `LES GRANDES DATES CLÉS`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, baby elephant Zézé looking comically puzzled beside smiling Merveille, stylized 3D cartoon style.`
+
+### 3 · La grande frise de notre histoire — Merveille (`audio/cine/ep16_hist_independance_s3.mp3`)
+- **Dialogue** : « Suivons la frise du temps Zézé ! Le 10 mars 1893, la Côte d'Ivoire devient une colonie française, avec Grand-Bassam comme première capitale, puis Bingerville en 1900 et Abidjan en 1934. De courageux chefs comme Samory Touré résistent. En 1944, Félix Houphouët-Boigny crée le Syndicat agricole africain ; le 11 avril 1946, la loi Houphouët-Boigny supprime le travail forcé ! En décembre 1949, les femmes marchent sur Grand-Bassam avec Marie Koré. Puis la République est proclamée le 4 décembre 1958, et la Côte d'Ivoire devient indépendante le 7 août 1960 ! »
+- **Mot-clé écran** : `1893 (Colonie) · 1946 (Fin travail forcé) · 1958 (République) · 7 août 1960`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille explaining cheerfully in front of a blank green chalkboard while Zézé smiles happily beside her, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep16_hist_independance_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! À quelle date historique la Côte d'Ivoire est-elle devenue un pays indépendant ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi histoire ! — Zézé (`audio/cine/ep16_hist_independance_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Quelle loi votée le 11 avril 1946 a supprimé le travail forcé dans les colonies françaises ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, cute baby elephant Zézé standing proudly asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep16_hist_independance_s6.mp3`)
+- **Dialogue** : « Bravo jeune historien ! Tu connais maintenant les dates incontournables de notre pays. Retiens ces trois repères et entraîne-toi sur la frise de Cap Sixième ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
+
+## Épisode 17 — Les richesses économiques de la Côte d'Ivoire (Éveil au milieu · CE2 – CM2)
+- **Image clé** : `./images_cine/ep02_eveil.jpg`
+- **Vidéo cible** : `./videos/cine/ep17_geo_economie_ci.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep17_geo_economie_ci_s1.mp3`)
+- **Dialogue** : « Bonjour les amis ! Sais-tu que la Côte d'Ivoire est le premier producteur mondial de cacao et de noix de cajou ? Aujourd'hui, explorons toutes les richesses économiques de notre pays, des plantations jusqu'aux grands ports ! »
+- **Mot-clé écran** : `ÉCONOMIE DE LA CÔTE D'IVOIRE`
+- **Prompt vidéo 3D** : `Sunny scenic view of lush green Ivorian landscape, Merveille smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep17_geo_economie_ci_s2.mp3`)
+- **Dialogue** : « Waouh Merveille ! L'igname, le manioc, le cacao et le coton, tout ça c'est pareil ? Et où partent les gros bateaux chargés de cacao qui quittent le port d'Abidjan et de San-Pédro ? »
+- **Mot-clé écran** : `CULTURES VIVRIÈRES vs EXPORTATION`
+- **Prompt vidéo 3D** : `Sunny Ivorian open-air market, baby elephant Zézé looking comically curious beside smiling Merveille, stylized 3D cartoon style.`
+
+### 3 · Les piliers de l'économie — Merveille (`audio/cine/ep17_geo_economie_ci_s3.mp3`)
+- **Dialogue** : « Il y a deux grandes familles en agriculture Zézé ! Les cultures vivrières servent à nous nourrir : igname, manioc, riz, banane plantain et maïs. Les cultures d'exportation sont vendues à l'étranger : cacao, café, hévéa et palmier à huile surtout au sud en forêt ; coton et anacarde surtout au nord en savane ! Et n'oublions pas l'élevage au nord, la pêche en mer et en lagune, nos industries agroalimentaires, et nos deux grands ports d'Abidjan et de San-Pédro pour exporter et importer ! »
+- **Mot-clé écran** : `VIVRIÈRES · EXPORTATION (Cacao, Cajou) · PORTS : ABIDJAN & SAN-PÉDRO`
+- **Prompt vidéo 3D** : `Sunny Ivorian lagoon landscape, Merveille explaining cheerfully beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep17_geo_economie_ci_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! Parmi ces plantes cultivées en Côte d'Ivoire, laquelle est une culture vivrière qui sert d'abord à nourrir la population ? »
+- **Prompt vidéo 3D** : `Sunny classroom, Merveille cupping one hand behind her ear beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi géographie ! — Zézé (`audio/cine/ep17_geo_economie_ci_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Quels sont les deux grands ports maritimes par lesquels la Côte d'Ivoire fait son commerce extérieur ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, baby elephant Zézé standing proudly asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep17_geo_economie_ci_s6.mp3`)
+- **Dialogue** : « Félicitations ! Tu connais les piliers de l'économie ivoirienne. Retiens ces trois repères clés et protégeons nos forêts par le reboisement. À très bientôt avec Zézé ! »
+- **Prompt vidéo 3D** : `Sunny Ivorian landscape at golden hour, Merveille and Zézé waving goodbye cheerfully together toward camera, stylized 3D cartoon style.`
+
+## Épisode 18 — L'impôt et les institutions de Côte d'Ivoire (EDHC · CE2 – CM2)
+- **Image clé** : `./images_cine/ep04_edhc.jpg`
+- **Vidéo cible** : `./videos/cine/ep18_edhc_impots_instit.mp4`
+
+### 1 · Accroche — Merveille (`audio/cine/ep18_edhc_impots_instit_s1.mp3`)
+- **Dialogue** : « Bonjour les amis ! Qui paie pour construire nos écoles, nos hôpitaux et nos belles routes, et qui vote les lois en Côte d'Ivoire ? Aujourd'hui, découvrons l'impôt et les grandes institutions de notre République ! »
+- **Mot-clé écran** : `IMPÔTS & INSTITUTIONS DE CÔTE D'IVOIRE`
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian primary school courtyard, Merveille smiling warmly toward camera beside baby elephant Zézé, stylized 3D cartoon style.`
+
+### 2 · Mise en situation — Zézé (`audio/cine/ep18_edhc_impots_instit_s2.mp3`)
+- **Dialogue** : « Dis Merveille ! Au marché, j'ai vu Tantie payer une petite taxe à l'agent de la mairie ! Pourquoi les citoyens doivent-ils payer l'impôt, et qui décide comment cet argent est utilisé ? »
+- **Mot-clé écran** : `LE CIVISME FISCAL`
+- **Prompt vidéo 3D** : `Sunny Ivorian open-air market, baby elephant Zézé looking comically curious beside smiling Merveille, stylized 3D cartoon style.`
+
+### 3 · Impôts & Institutions de la République — Merveille (`audio/cine/ep18_edhc_impots_instit_s3.mp3`)
+- **Dialogue** : « C'est le civisme fiscal Zézé ! L'impôt, comme la TVA sur les achats, l'impôt foncier ou la taxe de marché, est versé à l'État pour construire les écoles, les hôpitaux, les routes et payer les enseignants et les médecins ! Et ce sont nos institutions qui organisent le pays : le Président de la République dirige le pouvoir exécutif, le Parlement — formé de l'Assemblée nationale avec les députés élus pour 5 ans et du Sénat créé en 2016 — vote les lois et le budget, et le Conseil constitutionnel veille au respect de la Constitution ! Sans oublier nos symboles : le drapeau Orange-Blanc-Vert, L'Abidjanaise et notre devise : Union, Discipline, Travail ! »
+- **Mot-clé écran** : `IMPÔTS (Écoles, Routes, Hôpitaux) · PARLEMENT · UNION – DISCIPLINE – TRAVAIL`
+- **Prompt vidéo 3D** : `Bright sunny Ivorian classroom, Merveille explaining cheerfully in front of a blank green chalkboard while Zézé smiles happily beside her, stylized 3D cartoon style.`
+
+### 4 · À toi de jouer ! — Merveille (`audio/cine/ep18_edhc_impots_instit_s4.mp3`)
+- **Dialogue** : « À toi de jouer ! À quoi sert principalement l'impôt payé par les citoyens et les entreprises en Côte d'Ivoire ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian classroom, Merveille cupping one hand behind her ear with a warm encouraging smile toward camera beside curious baby elephant Zézé, stylized 3D cartoon style.`
+
+### 5 · Défi citoyen ! — Zézé (`audio/cine/ep18_edhc_impots_instit_s5.mp3`)
+- **Dialogue** : « Deuxième question ! Quel est le rôle principal des députés élus pour 5 ans à l'Assemblée nationale ? »
+- **Prompt vidéo 3D** : `Sunny Ivorian school courtyard, cute baby elephant Zézé standing proudly asking the camera enthusiastically beside smiling Merveille, stylized 3D cartoon style.`
+
+### 6 · 3 choses à retenir — Merveille (`audio/cine/ep18_edhc_impots_instit_s6.mp3`)
+- **Dialogue** : « Félicitations ! Te voilà un vrai petit citoyen modèle de Côte d'Ivoire ! Retiens ces trois repères essentiels et entraîne-toi en EDHC sur Cap Sixième. À bientôt ! »
+- **Prompt vidéo 3D** : `Sunny blooming Ivorian school courtyard, Merveille and Zézé waving goodbye cheerfully together toward camera in warm golden sunlight, stylized 3D cartoon style.`
