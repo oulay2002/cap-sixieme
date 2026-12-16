@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v267';
+const CACHE_NAME = 'cap6-offline-v268';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=267"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=268"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -457,6 +457,21 @@ self.addEventListener('install', (event) => {
   })());
 });
 
+async function migrateLegacyStaticCache(oldName) {
+  const oldC = await caches.open(oldName);
+  const reqs = await oldC.keys();
+  const imgC = await caches.open(STATIC_IMG_CACHE);
+  const audC = await caches.open(STATIC_AUDIO_CACHE);
+  for (const r of reqs) {
+    try {
+      const target = isAudioUrl(r.url) ? audC : imgC;
+      if (await target.match(r)) continue;
+      const res = await oldC.match(r);
+      if (res && res.ok) await target.put(r, res).catch(() => {});
+    } catch (e) {}
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -464,6 +479,7 @@ self.addEventListener('activate', (event) => {
     const appUrl = OPTIONAL_HTML.find((u) => u.includes('app.js'));
     const mine = await caches.open(CACHE_NAME);
     if (appUrl && !(await mine.match(appUrl))) { await self.clients.claim(); return; }
+    if (keys.includes('cap6-static-v15')) await migrateLegacyStaticCache('cap6-static-v15').catch(() => {});
     await Promise.all(
       keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE).map((k) => caches.delete(k))
     );
