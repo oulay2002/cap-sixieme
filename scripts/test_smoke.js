@@ -320,4 +320,18 @@ test("21. Voix 64 kbps mono & zéro avertissement formulaire (v273)", () => {
   }
 });
 
+test("22. Atelier Sciences Explorateur du Corps Humain & Santé (v274)", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(html.includes("['sci','CORPS_HUMAIN','🫀'"), "Atelier CORPS_HUMAIN absent de ATELIERS");
+  assert(html.includes("CORPS_HUMAIN:'CE2'"), "CORPS_HUMAIN absent de AT_MIN");
+  assert(html.includes("onclick:openCorpsHumain"), "Bouton openCorpsHumain absent de sciAtelierCard()");
+  assert(html.includes("const CORPS_SYSTEMS="), "CORPS_SYSTEMS absent de cap-sixieme.html");
+  assert(html.includes("function corpsSvg("), "corpsSvg() absent de cap-sixieme.html");
+  assert(html.includes("function openCorpsHumain("), "openCorpsHumain() absent de cap-sixieme.html");
+  assert(html.includes("gameSave('CORPS_HUMAIN'"), "Sauvegarde gameSave('CORPS_HUMAIN') absente");
+  for (const sec of ["digestion", "respiration", "circulation", "hygiene"]) {
+    assert(html.includes(`${sec}:`), `Thème ${sec} absent de CORPS_SYSTEMS`);
+  }
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
