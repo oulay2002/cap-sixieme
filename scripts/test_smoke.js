@@ -296,4 +296,28 @@ test("20. Minification JS esbuild & purge cache SW obsolète (v272)", () => {
   assert(sw.includes("Math.min("), "Compteur CACHE_STATUS non borné dans sw.js");
 });
 
+test("21. Voix 64 kbps mono & zéro avertissement formulaire (v273)", () => {
+  const voiceDirs = ["audio/dict", "audio/dictee_jeu", "audio/lect_ce", "audio/lect_cm2", "audio/recit", "audio/zeze"];
+  let mp3Count = 0, mp3Bytes = 0;
+  for (const d of voiceDirs) {
+    for (const f of fs.readdirSync(path.join(ROOT, d))) {
+      if (!f.endsWith(".mp3")) continue;
+      const sz = fs.statSync(path.join(ROOT, d, f)).size;
+      assert(sz > 1000, `MP3 corrompu ou vide : ${d}/${f} (${sz} o)`);
+      mp3Count++;
+      mp3Bytes += sz;
+    }
+  }
+  assert(mp3Count >= 115, `Nombre de voix pédagogiques insuffisant (${mp3Count})`);
+  assert(mp3Bytes < 10.5 * 1024 * 1024, `Voix pédagogiques trop lourdes (${(mp3Bytes / 1048576).toFixed(2)} Mo >= 10.5 Mo)`);
+  const imgBlock = sw.match(/const IMAGE_ASSETS\s*=\s*\[([\s\S]*?)\];/)[1];
+  const urls = [...imgBlock.matchAll(/["'](\.\/[^"']+)["']/g)].map((m) => m[1]);
+  const swBytes = urls.reduce((s, u) => s + fs.statSync(path.join(ROOT, u.slice(2))).size, 0);
+  assert(swBytes < 19 * 1024 * 1024, `Pack IMAGE_ASSETS trop lourd (${(swBytes / 1048576).toFixed(2)} Mo >= 19 Mo)`);
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const nm of ["cap6_j_appris", "cap6_j_diff", "cap6_j_fier"]) {
+    assert(html.includes(nm), `Attribut name manquant sur journalCard : ${nm}`);
+  }
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
