@@ -4205,7 +4205,7 @@ function ecranMin(ds){return Math.round((ecranLog()[ds||today()]||0)/60)}
 function ecranBonus(){return (LS.get(ecranK('ecranBonus'))||{})[today()]||0}
 let ecranLast=Date.now(),ecranRun=0,ecranIdle=0,ecranOvOn=false;
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>{ecranLast=Date.now()},{passive:true,capture:true}));
-function ecranBusy(){try{return !!(S.quiz||S.redacOpen)}catch(e){return false}}
+function ecranBusy(){try{return !!(S.quiz||S.redacOpen||isCineVideoActive())}catch(e){return false}}
 function ecranTick(){try{if(typeof CL!=='undefined'&&CL)return;const actif=document.visibilityState==='visible'&&Date.now()-ecranLast<90000;
  if(actif){const L=ecranLog(),d=today();L[d]=(L[d]||0)+15;const keys=Object.keys(L).sort();while(keys.length>30)delete L[keys.shift()];LS.set(ecranK('ecran'),L);ecranRun+=15;ecranIdle=0}
  else{ecranIdle+=15;if(ecranIdle>=300)ecranRun=0}
@@ -14007,8 +14007,10 @@ function backGuard(){try{if(backNeed()&&!(history.state&&history.state.cap6))his
 try{window.addEventListener('popstate',()=>{try{const ov=[...document.querySelectorAll('.gameOv')].pop();
  if(ov){const b=ov.querySelector('[data-close]');if(b)b.click();else{try{ov._stop&&ov._stop()}catch(e){}ov.remove();render()}}
  else if(document.querySelector('dialog[open]'))document.querySelector('dialog[open]').close();
+ else if(document.fullscreenElement||document.webkitFullscreenElement){try{if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen()}catch(e){}}
  else if(S.quiz&&!S.result)pauseQuiz(true);
  else if(S.result&&!S.result.err){S.result=null;S.quiz=null;render()}
+ else if(S.route==='aujourdhui'&&S.todayTab==='cine'&&S.cineEp){S.cineAuto=false;cineStopAudio();S.cineEp=null;render()}
  else if(S.route!=='aujourdhui'||S.todayTab!=='jour'){S.todayTab='jour';go('aujourdhui')}
  else{history.back();return}
  setTimeout(backGuard,0)}catch(e){}})}catch(e){}
@@ -14343,6 +14345,16 @@ function cineStopAudio(){
  try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
 }
+function isCineVideoActive(){
+ try{
+  const fs=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fs&&(fs.tagName==='VIDEO'||(fs.querySelector&&fs.querySelector('.cine-stage video'))))return true;
+  const v=document.querySelector('.cine-stage video');
+  if(v&&(v.webkitDisplayingFullscreen||!v.paused||v.currentTime>0))return true;
+  if(S&&S.route==='aujourdhui'&&S.todayTab==='cine'&&S.cineEp&&S.cineMode==='video')return true;
+ }catch(e){}
+ return false;
+}
 function cinePlayVoice(ep,sc,onDone){
  cineStopAudio();
  if(isMuted()){toast('Le son est coupé (🔇 en haut).');S.cineAuto=false;return}
@@ -14399,7 +14411,7 @@ function cineCard(){
   const stage=h('div',{class:'cine-stage'});
   const scImg=sc.image||ep.image;
   if(mode==='video'){
-   const vid=h('video',{src:ep.videoUrl+'?v=260',controls:true,playsinline:true,poster:scImg,preload:'metadata'});
+   const vid=h('video',{src:ep.videoUrl+'?v=263',controls:true,playsinline:true,poster:scImg,preload:'metadata'});
    vid.setAttribute('webkit-playsinline','');
    vid.onended=()=>{const cur=cineDoneList();if(!cur.includes(ep.id)){LS.set(cineDoneKey(),[...cur,ep.id]);playSfx('combo');toast(`🎬 Épisode terminé ! Bravo ${prenom()} !`)}};
    vid.onerror=()=>{S.cineMode='capsule';toast('Mode Histoire ouvert !');render()};
@@ -16243,21 +16255,22 @@ function initDevoirFromUrl(){try{const saved=LS.get(devoirKey());if(saved&&Array
 function initPWA(){
  try{storagePersist()}catch(e){}
  try{setTimeout(()=>{try{compactStorage(false)}catch(e){}},4000)}catch(e){}
- window.addEventListener('online',()=>{S.offline=false;render()});
- window.addEventListener('offline',()=>{S.offline=true;render()});
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installPrompt=e;render()});
- window.addEventListener('appinstalled',()=>{S.installPrompt=null;toast('Cap Sixième installée !');render()});
+ const safeRender=()=>{if(isCineVideoActive()||S.quiz||S.redacOpen||document.querySelector('.gameOv'))return;render()};
+ window.addEventListener('online',()=>{S.offline=false;safeRender()});
+ window.addEventListener('offline',()=>{S.offline=true;safeRender()});
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installPrompt=e;safeRender()});
+ window.addEventListener('appinstalled',()=>{S.installPrompt=null;toast('Cap Sixième installée !');safeRender()});
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   let hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;S.updateReady=true;if(S.quiz||S.redacOpen||document.querySelector('.gameOv'))return;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;S.updateReady=true;if(S.quiz||S.redacOpen||isCineVideoActive()||document.querySelector('.gameOv'))return;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}});
   navigator.serviceWorker.register('./sw.js').then(reg=>{if(!reg)return;
    S.swReady=!!reg.active;S.swReg=reg;setTimeout(imgAuto,1500);
    try{reg.update()}catch(e){}
-   const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{if(ev.data)S.swCached=ev.data;render()};sw.postMessage({type:'CACHE_STATUS'},[mc.port2])}catch(e){}};
+   const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{const d=ev.data;if(!d)return;const prev=S.swCached;const ch=!prev||prev.cached!==d.cached||prev.total!==d.total;S.swCached=d;if(ch&&(S.route==='parent'||(S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour')))safeRender()};sw.postMessage({type:'CACHE_STATUS'},[mc.port2])}catch(e){}};
    if(reg.active)ping(reg.active);
    {let n=0;const iv=setInterval(()=>{n++;const sw=reg.active;if(sw){S.swReady=true;ping(sw)}if(n>40||(S.swCached&&S.swCached.cached>=S.swCached.total))clearInterval(iv)},15000)}
    reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='activated'){S.swReady=true;ping(nw);imgAuto()}})});
-   render();
+   safeRender();
   }).catch(()=>{});
  }
 }
@@ -16268,7 +16281,7 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
  await Store.init();S.booting=false;const slow=setTimeout(()=>{S.slow=true;render()},10000);
  const apply=(c,list)=>{if(c==='config'){kidApplyConfig(list)}else if(c==='jours')S.jours=list;else if(c==='entrainements')S.entr=list;else if(c==='aides')S.aides=list;else if(c==='redactions')S.redacs=list;else S.messages=list;
   S.loaded.add(c);if(S.loaded.size===COLS.length)clearTimeout(slow);if(S.quiz&&S.route==='aujourdhui'&&S.loaded.size===COLS.length&&S._rendered)return;S._rendered=S.loaded.size===COLS.length;
-  const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if(typing&&S._rendered){renderTop();return}if(S._rq)return;S._rq=1;setTimeout(()=>{S._rq=0;const t2=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if(t2&&S._rendered){renderTop();return}render()},0)};
+  const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if((typing||isCineVideoActive())&&S._rendered){renderTop();return}if(S._rq)return;S._rq=1;setTimeout(()=>{S._rq=0;const t2=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if((t2||isCineVideoActive())&&S._rendered){renderTop();return}render()},0)};
  COLS.forEach(c=>Store.watch(c,list=>apply(c,list),()=>{S.loaded.add(c);render()}));
  try{if(window.claude&&window.claude.use){const smp=await window.claude.use('sample');S.sample=smp;if(smp){const lim=await smp.limits().catch(()=>null);S.imgOK=!!(lim&&lim.images)}}else S.sample=null}catch(e){S.sample=null}
  
