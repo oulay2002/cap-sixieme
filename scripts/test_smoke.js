@@ -373,4 +373,24 @@ test("24. Atelier Chaînes alimentaires & Pyramide avec 3 croquis (v276)", () =>
   assert(html.includes("gameSave('CHAINES_ALIM'"), "Sauvegarde gameSave('CHAINES_ALIM') absente");
 });
 
+test("25. Atelier Plante, Fleur & Cycle de l'eau avec 3 croquis (v277)", () => {
+  const imgs = ["croquis/plante_structure.jpg", "croquis/fleur_coupe.jpg", "croquis/cycle_eau.jpg"];
+  for (const rel of imgs) {
+    for (const base of [ROOT, path.join(ROOT, "dist")]) {
+      const p = path.join(base, rel);
+      assert(fs.existsSync(p), `Croquis manquant : ${p}`);
+      const sz = fs.statSync(p).size;
+      assert(sz > 5 * 1024 && sz <= 120 * 1024, `Taille croquis invalide (${rel}: ${(sz / 1024).toFixed(1)} Ko)`);
+    }
+    assert(sw.includes(`./${rel}`), `Croquis absent de sw.js IMAGE_ASSETS : ./${rel}`);
+  }
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(html.includes("['sci','PLANTE_EAU','🌸'"), "Atelier PLANTE_EAU absent de ATELIERS");
+  assert(html.includes("onclick:openPlanteEau"), "Bouton openPlanteEau absent de sciAtelierCard()");
+  assert(html.includes("const PLANTE_EAU_DATA="), "PLANTE_EAU_DATA absent de cap-sixieme.html");
+  assert(html.includes("function planteEauSvg("), "planteEauSvg() absent de cap-sixieme.html");
+  assert(html.includes("function openPlanteEau("), "openPlanteEau() absent de cap-sixieme.html");
+  assert(html.includes("gameSave('PLANTE_EAU'"), "Sauvegarde gameSave('PLANTE_EAU') absente");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

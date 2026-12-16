@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v276';
+const CACHE_NAME = 'cap6-offline-v277';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=276"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=277"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -70,6 +70,7 @@ const IMAGE_ASSETS = [
   "./croquis/corps_circulation.jpg",
   "./croquis/corps_dent.jpg",
   "./croquis/corps_oeil.jpg",
+  "./croquis/cycle_eau.jpg",
   "./croquis/digestif.jpg",
   "./croquis/fcfa/bill_1000.jpg",
   "./croquis/fcfa/bill_2000.jpg",
@@ -81,6 +82,7 @@ const IMAGE_ASSETS = [
   "./croquis/fcfa/coin_25.jpg",
   "./croquis/fcfa/coin_50.jpg",
   "./croquis/feuilles.jpg",
+  "./croquis/fleur_coupe.jpg",
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
   "./croquis/jeux/boss_arena.jpg",
@@ -93,6 +95,7 @@ const IMAGE_ASSETS = [
   "./croquis/oiseau.jpg",
   "./croquis/panthere.jpg",
   "./croquis/petitpoisson.jpg",
+  "./croquis/plante_structure.jpg",
   "./croquis/pyramide_alim.jpg",
   "./croquis/rat.jpg",
   "./croquis/respiratoire.jpg",
