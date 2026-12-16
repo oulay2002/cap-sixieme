@@ -1,10 +1,11 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v271';
+const CACHE_NAME = 'cap6-offline-v272';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
 const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
+const isObsoleteCineFallback = (u) => /\/audio\/cine\/|\/images_cine\/[^/]+_s\d+\.jpg$/i.test(String(u || ''));
 
 const CORE_ASSETS = [
   "./manifest.webmanifest",
@@ -15,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=271"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=272"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -354,11 +355,22 @@ async function migrateLegacyStaticCache(oldName) {
   const audC = await caches.open(STATIC_AUDIO_CACHE);
   for (const r of reqs) {
     try {
+      if (isObsoleteCineFallback(r.url)) continue;
       const target = isAudioUrl(r.url) ? audC : imgC;
       if (await target.match(r)) continue;
       const res = await oldC.match(r);
       if (res && res.ok) await target.put(r, res).catch(() => {});
     } catch (e) {}
+  }
+}
+
+async function pruneObsoleteStaticMedia() {
+  for (const name of [STATIC_IMG_CACHE, STATIC_AUDIO_CACHE]) {
+    const c = await caches.open(name);
+    const reqs = await c.keys();
+    for (const r of reqs) {
+      if (isObsoleteCineFallback(r.url)) await c.delete(r).catch(() => {});
+    }
   }
 }
 
@@ -370,6 +382,7 @@ self.addEventListener('activate', (event) => {
     const mine = await caches.open(CACHE_NAME);
     if (appUrl && !(await mine.match(appUrl))) { await self.clients.claim(); return; }
     if (keys.includes('cap6-static-v15')) await migrateLegacyStaticCache('cap6-static-v15').catch(() => {});
+    await pruneObsoleteStaticMedia().catch(() => {});
     await Promise.all(
       keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE).map((k) => caches.delete(k))
     );
@@ -392,7 +405,8 @@ self.addEventListener('message', (event) => {
       const imgs = await (await caches.open(STATIC_IMG_CACHE)).keys();
       const auds = await (await caches.open(STATIC_AUDIO_CACHE)).keys();
       const port = event.ports && event.ports[0];
-      if (port) port.postMessage({ cached: core.length + imgs.length + auds.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length });
+      const total = CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length;
+      if (port) port.postMessage({ cached: Math.min(core.length + imgs.length + auds.length, total), total });
     })());
   }
 });

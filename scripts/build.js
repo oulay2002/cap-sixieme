@@ -8,6 +8,9 @@
  */
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
+let esbuild = null;
+try { esbuild = require("esbuild"); } catch (e) {}
 
 const ROOT = path.resolve(__dirname, "..");
 const htmlPath = path.join(ROOT, "cap-sixieme.html");
@@ -27,6 +30,10 @@ const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!scriptMatch) throw new Error("Bloc <script> introuvable dans cap-sixieme.html");
 const js = scriptMatch[1];
 new Function(js);
+const appJs = esbuild
+  ? esbuild.transformSync(js, { loader: "js", minify: true, target: "es2020", legalComments: "none", charset: "utf8" }).code
+  : js;
+if (esbuild) new Function(appJs);
 new Function(sw);
 
 // 3. Garde-fous qualité
@@ -73,7 +80,7 @@ function syncTree(srcDir, dstDir) {
 }
 
 fs.mkdirSync(distDir, { recursive: true });
-fs.writeFileSync(path.join(distDir, "app.js"), js, "utf8");
+fs.writeFileSync(path.join(distDir, "app.js"), appJs, "utf8");
 fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), html, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
 for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png"]) {
@@ -104,4 +111,5 @@ let idxHtml = html
   .replace("</head>", `<link rel="preload" href="./app.js?v=${ver}" as="script">\n</head>`);
 fs.writeFileSync(idxPath, idxHtml, "utf8");
 
-console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(js.length / 1024).toFixed(1)} Ko | confirm(): 0 | médias manquants: 0`);
+const gzKB = (zlib.gzipSync(appJs).length / 1024).toFixed(1);
+console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(Buffer.byteLength(appJs) / 1024).toFixed(1)} Ko (src ${(Buffer.byteLength(js) / 1024).toFixed(1)} Ko, gzip ${gzKB} Ko) | confirm(): 0 | médias manquants: 0`);

@@ -285,4 +285,15 @@ test("19. Optimisation mobile & performance (PNG-8, sw.js allégé, CSS minifié
   assert(js.includes("im.decoding='async'"), "decoding='async' absent de a11yFix()");
 });
 
+test("20. Minification JS esbuild & purge cache SW obsolète (v272)", () => {
+  const distApp = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  new Function(distApp);
+  assert(distApp.includes("__capBooted"), "__capBooted absent de dist/app.js minifié");
+  assert(distApp.length < js.length * 0.92, `dist/app.js pas assez minifié (${distApp.length} >= ${(js.length * 0.92).toFixed(0)})`);
+  assert(sw.includes("isObsoleteCineFallback"), "isObsoleteCineFallback absent de sw.js");
+  assert(sw.includes("async function pruneObsoleteStaticMedia("), "pruneObsoleteStaticMedia absent de sw.js");
+  assert(sw.includes("await pruneObsoleteStaticMedia()"), "Appel pruneObsoleteStaticMedia() absent dans activate");
+  assert(sw.includes("Math.min("), "Compteur CACHE_STATUS non borné dans sw.js");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
