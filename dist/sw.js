@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v275';
+const CACHE_NAME = 'cap6-offline-v276';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=275"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=276"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -64,6 +64,8 @@ const IMAGE_ASSETS = [
   "./croquis/algues.jpg",
   "./croquis/atlantique.jpg",
   "./croquis/carte_ci.jpg",
+  "./croquis/chaine_lagune.jpg",
+  "./croquis/chaine_savane.jpg",
   "./croquis/chenille.jpg",
   "./croquis/corps_circulation.jpg",
   "./croquis/corps_dent.jpg",
@@ -91,6 +93,7 @@ const IMAGE_ASSETS = [
   "./croquis/oiseau.jpg",
   "./croquis/panthere.jpg",
   "./croquis/petitpoisson.jpg",
+  "./croquis/pyramide_alim.jpg",
   "./croquis/rat.jpg",
   "./croquis/respiratoire.jpg",
   "./croquis/serpent.jpg",
