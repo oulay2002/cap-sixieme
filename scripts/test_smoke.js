@@ -264,4 +264,25 @@ test("18. Post-audit navigateur (#maitre hashchange, 0 localStorage nu, a11yFix 
   assert(html.includes("cap6_f_"), "Auto-nommage des champs sans id/name absent de a11yFix");
 });
 
+test("19. Optimisation mobile & performance (PNG-8, sw.js allégé, CSS minifié, preload)", () => {
+  const pngs = ["thumb.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png"];
+  const totalPng = pngs.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0);
+  assert(totalPng < 200 * 1024, `Total PNG CORE_ASSETS trop lourd (${(totalPng / 1024).toFixed(1)} Ko >= 200 Ko)`);
+  const swTxt = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const ver = swTxt.match(/const CACHE_NAME\s*=\s*['"]cap6-offline-v(\d+)['"]/)[1];
+  const imgBlock = swTxt.match(/const IMAGE_ASSETS\s*=\s*\[([\s\S]*?)\];/)[1];
+  const urls = [...imgBlock.matchAll(/["'](\.\/[^"']+)["']/g)].map((m) => m[1]);
+  assert(!urls.some((u) => u.startsWith("./audio/cine/")), "./audio/cine/ ne doit plus être préchargé dans IMAGE_ASSETS");
+  assert(!urls.some((u) => /^\.\/images_cine\/.*_s\d+\.jpg$/i.test(u)), "Scènes diaporama ./images_cine/*_s*.jpg encore dans IMAGE_ASSETS");
+  assert(urls.includes("./images_cine/ep01_maths.jpg") && urls.includes("./images_cine/ep09_eveil_digestion.jpg"), "Couvertures Ciné Zézé manquantes dans IMAGE_ASSETS");
+  const distIdxPath = path.join(ROOT, "dist", "index.html");
+  const distIdx = fs.readFileSync(distIdxPath, "utf8");
+  assert(distIdx.includes(`<link rel="preload" href="./app.js?v=${ver}" as="script">`), "Preload de app.js absent de dist/index.html");
+  assert(distIdx.includes('<link rel="preload" href="fonts/atkinson-700-latin.woff2"'), "Preload atkinson-700-latin.woff2 absent");
+  assert(fs.statSync(distIdxPath).size < 83 * 1024, `dist/index.html trop lourd après minification (${(fs.statSync(distIdxPath).size / 1024).toFixed(1)} Ko >= 83 Ko)`);
+  const cssBlocks = [...distIdx.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+  assert(cssBlocks.length >= 2 && cssBlocks.every((c) => !c.includes("/*") && !c.includes("\n")), "Blocs <style> non minifiés dans dist/index.html");
+  assert(js.includes("im.decoding='async'"), "decoding='async' absent de a11yFix()");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

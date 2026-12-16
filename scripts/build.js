@@ -86,9 +86,22 @@ for (const dir of [".well-known", "fonts", "icons", "logos", "worlds", "croquis"
   syncTree(path.join(ROOT, dir), path.join(distDir, dir));
 }
 
+function minifyCss(css) {
+  const strings = [];
+  let s = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(["'])(?:\\[\s\S]|(?!\1).)*\1/g, (m) => {
+    strings.push(m);
+    return `__CSSSTR_${strings.length - 1}__`;
+  });
+  s = s.replace(/\s+/g, " ").replace(/\s*([{}:;,>~])\s*/g, "$1").replace(/;}/g, "}").trim();
+  return s.replace(/__CSSSTR_(\d+)__/g, (_, i) => strings[Number(i)]);
+}
+
 const idxPath = path.join(distDir, "index.html");
 const loaderTag = `<script>function capFb(){var k='cap6fb';try{var t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000){var d=document.createElement('div');d.style.cssText='font:17px sans-serif;padding:28px;text-align:center;max-width:420px;margin:40px auto';d.innerHTML='<h2>Mise à jour incomplète</h2><p>Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.</p>';var b=document.createElement('button');b.textContent='Réessayer';b.style.cssText='font:inherit;padding:10px 18px;border-radius:12px';b.onclick=function(){sessionStorage.removeItem(k);location.reload()};d.appendChild(b);document.body.innerHTML='';document.body.appendChild(d);return}sessionStorage.setItem(k,String(Date.now()))}catch(e){}location.replace('./cap-sixieme.html'+location.search+location.hash)}</script><script src="./app.js?v=${ver}" onerror="capFb()" onload="setTimeout(function(){if(!window.__capBooted)capFb()},50)"></script>`;
-const idxHtml = html.replace(/<script>[\s\S]*?<\/script>/, loaderTag);
+let idxHtml = html
+  .replace(/<script>[\s\S]*?<\/script>/, loaderTag)
+  .replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => `<style>${minifyCss(css)}</style>`)
+  .replace("</head>", `<link rel="preload" href="./app.js?v=${ver}" as="script">\n</head>`);
 fs.writeFileSync(idxPath, idxHtml, "utf8");
 
-console.log(`BUILD OK — Cap Sixième v${ver} | JS: ${(js.length / 1024).toFixed(1)} Ko | confirm(): 0 | médias manquants: 0`);
+console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(js.length / 1024).toFixed(1)} Ko | confirm(): 0 | médias manquants: 0`);
