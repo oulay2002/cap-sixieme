@@ -2932,7 +2932,7 @@ function bilanWaText(){
 }
 function shareBilanWa(){
  const txt=bilanWaText();
- try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}
+ try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener,noreferrer')}
  catch(e){try{navigator.clipboard.writeText(txt);toast('Résumé copié ! Colle-le dans WhatsApp.')}catch(_){toast('Partage indisponible.')}}
 }
 {const _db=dashboard;dashboard=function(wrap){const w=_db(wrap);try{const card=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,`Bilan parent (${curClasse()})`),h('p',{class:'small muted'},'Imprime le bilan complet en PDF ou envoie le résumé hebdomadaire sur WhatsApp.')),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:openBilan},'🖨️ Voir le bilan'),h('button',{class:'btn ghost',onclick:shareBilanWa},'📲 Résumé WhatsApp'))));const ref=w.children[1]||null;w.insertBefore(card,ref)}catch(e){}return w}}
@@ -3163,19 +3163,43 @@ async function backupSave(msg){const data=JSON.stringify(backupObj());const name
  try{const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=h('a',{href:url,download:name,style:'display:none'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);
   msg.textContent=`Fichier « ${name} » téléchargé (dossier Téléchargements). Gardez-le précieusement : il permet de tout restaurer sur un autre appareil ou une autre adresse.`;return}catch(e){}
  const ta=h('textarea',{rows:6,readonly:true,style:'width:100%;font-size:.75rem'},data);msg.replaceChildren(h('span',null,'Le téléchargement n’est pas possible ici. Copiez ce texte et gardez-le dans un fichier ou un e-mail :'),ta);ta.select()}
-function backupRestoreLs(ls){let n=0;for(const k of Object.keys(ls)){if(k.indexOf('cap6:')!==0||k==='cap6:enfant')continue;const src=ls[k];let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=JSON.parse(src)}catch(e){}
+const BACKUP_SKIP_KEYS=/^cap6:(enfant|(m?pin:(lock|fail|reset)))$/;
+function cleanBackupStr(s,strict){s=String(s);if(strict)return s.replace(/[<>"'`]/g,'').slice(0,1200);return s.replace(/<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base|form)\b[^>]*>/gi,'').replace(/\bon[a-z]+\s*=/gi,'').replace(/javascript\s*:/gi,'').slice(0,4000)}
+function cleanBackupVal(val,depth,strict){
+ if(depth>5||val==null)return undefined;
+ if(typeof val==='boolean')return val;
+ if(typeof val==='number')return isFinite(val)?val:undefined;
+ if(typeof val==='string')return cleanBackupStr(val,strict);
+ if(Array.isArray(val))return val.slice(0,500).map(x=>cleanBackupVal(x,depth+1,strict)).filter(x=>x!==undefined);
+ if(typeof val==='object'){
+  const o={};
+  for(const k of Object.keys(val).slice(0,160)){
+   if(k==='__proto__'||k==='constructor'||k==='prototype'||k.length>80)continue;
+   const v=val[k];
+   if(k==='photo'){if(typeof v==='string'&&AV_PHOTO.test(v)&&v.length<=260000)o[k]=v;continue}
+   if(k==='dataUrl'){if(typeof v==='string'&&/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(v)&&v.length<=500000)o[k]=v;continue}
+   if(k==='pin'){if(typeof v==='string'&&/^[a-f0-9]{64}$|^d[a-f0-9]{1,8}$/i.test(v))o[k]=v;continue}
+   if(k==='salt'){if(typeof v==='string'&&/^[A-Za-z0-9_-]{4,32}$/.test(v))o[k]=v;continue}
+   const cv=cleanBackupVal(v,depth+1,strict);if(cv!==undefined)o[k]=cv;
+  }
+  return o;
+ }
+ return undefined;
+}
+function safeAssignClean(dst,src){for(const k of Object.keys(src)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;dst[k]=src[k]}return dst}
+function backupRestoreLs(ls){if(!ls||typeof ls!=='object'||Array.isArray(ls))return 0;let n=0;for(const k of Object.keys(ls).slice(0,80)){if(!/^cap6:[A-Za-z0-9_:@.\-]{1,64}$/.test(k)||BACKUP_SKIP_KEYS.test(k))continue;const src=ls[k];const strict=/^cap6:(config|classeSuivi|aser|ecole|tournoi|enfant)/.test(k);let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=cleanBackupVal(typeof src==='string'?JSON.parse(src):src,0,strict)}catch(e){continue}if(nv===undefined)continue;
   const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  try{localStorage.setItem(k,isMap(cur)&&isMap(nv)?JSON.stringify(Object.assign({},cur,nv)):src);n++}catch(e){throw new Error('quota')}}return n}
+  try{localStorage.setItem(k,isMap(cur)&&isMap(nv)?JSON.stringify(safeAssignClean(Object.assign({},cur),nv)):JSON.stringify(nv));n++}catch(e){throw new Error('quota')}}return n}
 async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const n=backupRestoreLs(obj.ls);msg.textContent=`Restauration terminée : ${n} ensembles de données rétablis. L’application redémarre…`;setTimeout(()=>location.reload(),1500)}catch(e){msg.textContent='Restauration impossible : l’espace de stockage du navigateur est plein.'}return}
- let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=Object.assign({},d);delete x.id;await Store.put(c,String(id),x);n++};
+ let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=cleanBackupVal(d,0,c==='config')||{};delete x.id;await Store.put(c,String(id),x);n++};
  try{if(obj.profil)await put('config','profil',obj.profil);if(obj.recompenses)await put('config','recompenses',obj.recompenses);
   for(const [k,c] of [['jours','jours'],['entrainements','entrainements'],['aides','aides'],['messages','messages'],['redactions','redactions']])for(const d of (obj[k]||[]))await put(c,d.id,d);
   msg.textContent=`Restauration terminée : ${n} éléments rétablis.`}catch(e){msg.textContent=`Restauration interrompue après ${n} éléments. Vérifiez la connexion et réessayez.`}}
 function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
  const confirmBox=h('div',{style:'margin-top:8px'});
- file.onchange=async()=>{const f=file.files&&file.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!obj||obj.app!=='cap-sixieme')throw new Error('x');pending=obj;
-   confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séance${(obj.jours||[]).length>1?'s':''}, ${(obj.entrainements||[]).length} entraînement${(obj.entrainements||[]).length>1?'s':''}${obj.profil&&obj.profil.prenom?` — profil de ${obj.profil.prenom}${obj.profil.classe?' ('+obj.profil.classe+')':''}`:''}. Ces progrès seront ajoutés sur ce téléphone. Attention : le prénom, la classe, l’avatar et le code parent de la sauvegarde remplaceront ceux de ce téléphone.`),
-    h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{confirmBox.replaceChildren();await backupRestore(pending,msg)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>{pending=null;confirmBox.replaceChildren()}},'Annuler'))))}
+ file.onchange=async()=>{const f=file.files&&file.files[0];if(!f)return;if(f.size>3*1024*1024){msg.textContent='Fichier trop volumineux (max 3 Mo).';file.value='';return}try{const obj=JSON.parse(await f.text());if(!obj||obj.app!=='cap-sixieme')throw new Error('x');pending=obj;
+   confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séance${(obj.jours||[]).length>1?'s':''}, ${(obj.entrainements||[]).length} entraînement${(obj.entrainements||[]).length>1?'s':''}${obj.profil&&obj.profil.prenom?` — profil de ${String(obj.profil.prenom).slice(0,30)}${obj.profil.classe?' ('+String(obj.profil.classe).slice(0,10)+')':''}`:''}. Ces progrès seront ajoutés sur ce téléphone. Attention : le prénom, la classe, l’avatar et le code parent de la sauvegarde remplaceront ceux de ce téléphone.`),
+    h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{if(S.profil&&S.profil.pin&&!S.parentOk&&!(await parentGate('Confirmez votre code parent pour restaurer cette sauvegarde.')))return;confirmBox.replaceChildren();await backupRestore(pending,msg)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>{pending=null;confirmBox.replaceChildren()}},'Annuler'))))}
   catch(e){msg.textContent='Ce fichier n’est pas une sauvegarde Cap Sixième.'}file.value=''};
  return h('section',{class:'card'},h('h3',null,ro?'Vous avez déjà une sauvegarde ?':'Sauvegarde des données'),h('p',{class:'small muted'},ro?'Si votre enfant utilisait Cap Sixième sur un autre appareil ou à une autre adresse, choisissez ici le fichier de sauvegarde (.json) : sa progression, ses notes, son avatar et votre code parent seront repris.':'Téléchargez tout l’historique (séances, notes, erreurs, rédactions, messages, récompenses, avatar, records) dans un fichier, pour le garder en sécurité ou le restaurer sur un autre appareil ou une autre adresse.'),
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},ro?null:h('button',{class:'btn',onclick:()=>backupSave(msg)},'Télécharger la sauvegarde'),h('button',{class:ro?'btn':'btn ghost',onclick:()=>file.click()},'Restaurer une sauvegarde'),file),confirmBox,msg)}
@@ -3280,7 +3304,8 @@ function ecranCheck(){if(ecranOvOn||ecranBusy()||!S||S.booting)return;const c=ec
  if(c.pause&&ecranRun>=c.pause*60){ecranOverlay('pause')}}
 function ecranOverlay(kind){ecranOvOn=true;const c=ecranCfg();const st=(()=>{try{return zezeStade(stats())}catch(e){return ZEZE_STADES[0]}})();
  const ov=h('div',{id:'ecranOv',class:'ecran-ov',role:'dialog','aria-modal':'true'});const box=h('div',{class:'ecran-box'});ov.append(box);
- const close=()=>{ecranOvOn=false;ov.remove()};
+ let iv=null;
+ const close=()=>{if(iv){clearInterval(iv);iv=null}ecranOvOn=false;ov.remove()};
  const pinZone=(onOk,lab)=>{const hasPin=S.profil&&S.profil.pin;const z=h('div',{style:'margin-top:10px'});
   if(!hasPin){z.append(h('button',{class:'btn ghost small',onclick:()=>{onOk();close()}},lab+' (aucun code parent configuré)'));return z}
   const inp=h('input',{type:'password',inputmode:'numeric',maxlength:4,placeholder:'Code parent',style:'width:130px;text-align:center','aria-label':'Code parent'});const err=h('span',{class:'small',style:'color:var(--bad-ink);margin-left:6px'});
@@ -3289,7 +3314,7 @@ function ecranOverlay(kind){ecranOvOn=true;const c=ecranCfg();const st=(()=>{try
  if(kind==='pause'){let left=120;const t=h('div',{class:'ecran-count'},'2:00');const go=h('button',{class:'btn',disabled:true,onclick:()=>{ecranRun=0;close()}},'Je reprends');
   box.append(zz,h('h2',null,'🧠 Pause du cerveau !'),h('p',null,`Tu travailles depuis ${c.pause} minutes, bravo ${prenom()} ! Ton cerveau retient mieux après une petite pause.`),
    h('ul',{class:'ecran-tips'},h('li',null,'🧍 Lève-toi et étire les bras vers le ciel'),h('li',null,'💧 Bois un verre d’eau'),h('li',null,'👀 Regarde au loin, par la fenêtre, pendant 20 secondes')),t,go);
-  const iv=setInterval(()=>{left--;t.textContent=`${Math.floor(Math.max(0,left)/60)}:${String(Math.max(0,left)%60).padStart(2,'0')}`;if(left<=0){clearInterval(iv);go.disabled=false;t.textContent='C’est reparti !';try{playSfx('good')}catch(e){}}},1000)}
+  iv=setInterval(()=>{left--;t.textContent=`${Math.floor(Math.max(0,left)/60)}:${String(Math.max(0,left)%60).padStart(2,'0')}`;if(left<=0){clearInterval(iv);iv=null;go.disabled=false;t.textContent='C’est reparti !';try{playSfx('good')}catch(e){}}},1000)}
  else if(kind==='max'){box.append(zz,h('h2',null,'🌙 C’est tout pour aujourd’hui !'),h('p',null,`Tu as travaillé ${ecranMin()} minutes aujourd’hui. Super ! Maintenant, ton cerveau range tout ce que tu as appris : va jouer dehors, aider à la maison ou lire un livre.`),
    h('p',{style:'font-weight:700'},'À demain ! Je t’attends avec la suite du feuilleton 📖'),
    pinZone(()=>{const B=LS.get(ecranK('ecranBonus'))||{};B[today()]=(B[today()]||0)+15;LS.set(ecranK('ecranBonus'),B)},'ajouter 15 minutes'))}
@@ -3831,6 +3856,31 @@ function uiConfirm(msg,okLab,cancelLab){
   document.addEventListener('keydown',onKey);
   row.append(bNo,bYes);box.append(p,row);ov.append(box);document.body.append(ov);
   setTimeout(()=>bYes.focus(),20);
+ });
+}
+function uiPrompt(msg,defVal,placeholder,maxLen){
+ return new Promise(resolve=>{
+  const old=document.getElementById('capPromptOv');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='capPromptOv';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Saisie');
+  ov.style.cssText='position:fixed;inset:0;z-index:20000;background:rgba(15,23,42,.56);display:flex;align-items:center;justify-content:center;padding:16px';
+  const box=document.createElement('div');
+  box.style.cssText='background:var(--surface,#fff);color:var(--ink,#111);border:1.5px solid var(--line,#ddd);border-radius:18px;max-width:420px;width:100%;padding:18px 20px;box-shadow:0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px';
+  const p=document.createElement('p');p.style.cssText='margin:0;font-size:1rem;line-height:1.45;white-space:pre-line';p.textContent=String(msg||'');
+  const inp=document.createElement('input');inp.type='text';inp.value=defVal!=null?String(defVal):'';
+  if(placeholder)inp.placeholder=String(placeholder);
+  if(maxLen)inp.maxLength=maxLen;
+  inp.style.cssText='font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:2px solid var(--line,#ccc);background:var(--surface-2,#F8FAFC);color:var(--ink,#111);width:100%;box-sizing:border-box';
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+  const bNo=document.createElement('button');bNo.type='button';bNo.className='btn ghost small';bNo.style.minHeight='44px';bNo.textContent='Annuler';
+  const bYes=document.createElement('button');bYes.type='button';bYes.className='btn orange small';bYes.style.minHeight='44px';bYes.textContent='Valider';
+  const close=val=>{document.removeEventListener('keydown',onKey);ov.remove();resolve(val)};
+  const onKey=e=>{if(e.key==='Escape')close(null);else if(e.key==='Enter'){e.preventDefault();close(inp.value)}};
+  bNo.onclick=()=>close(null);bYes.onclick=()=>close(inp.value);
+  ov.onclick=e=>{if(e.target===ov)close(null)};
+  document.addEventListener('keydown',onKey);
+  row.append(bNo,bYes);box.append(p,inp,row);ov.append(box);document.body.append(ov);
+  setTimeout(()=>{inp.focus();inp.select&&inp.select()},20);
  });
 }
 function getThemePref(){const saved=LS.get('cap6:theme');if(saved==='dark'||saved==='light')return saved;try{return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
@@ -6655,7 +6705,7 @@ function deN(n){n=String(n==null?'':n);return /^[aeiouyhâàäéèêëîïôöû
 const AV_TOK=/^[#A-Za-z0-9_-]{0,40}$/;
 const AV_PHOTO=/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
 function avTok(v,def){return typeof v==='string'&&AV_TOK.test(v)?v:def}
-function avSafe(a){a=a||{};const o=Object.assign({},a);for(const k of ['teint','tenue','tete','acc','bg'])o[k]=avTok(a[k],'');if(!o.teint)o.teint='#8d5524';if(!o.tenue)o.tenue='#0D7A4D';o.photo=typeof a.photo==='string'&&AV_PHOTO.test(a.photo)?a.photo:'';return o}
+function avSafe(a){a=a||{};const o=Object.assign({},a);for(const k of ['teint','tenue','tete','acc','bg'])o[k]=avTok(a[k],'');if(!o.teint)o.teint='#8d5524';if(!o.tenue)o.tenue='#0D7A4D';o.photo=typeof a.photo==='string'&&AV_PHOTO.test(a.photo)&&a.photo.length<=260000?a.photo:'';return o}
 function cleanImported(obj,depth){if(depth>3||obj==null)return undefined;if(typeof obj==='number')return isFinite(obj)?obj:undefined;if(typeof obj==='boolean')return obj;
  if(typeof obj==='string')return obj.replace(/[<>"'`]/g,'').slice(0,300);if(Array.isArray(obj))return obj.slice(0,200).map(x=>cleanImported(x,depth+1)).filter(x=>x!==undefined);
  if(typeof obj==='object'){const o={};for(const k of Object.keys(obj).slice(0,80)){if(!/^[A-Za-z0-9_]{1,40}$/.test(k))continue;const v=cleanImported(obj[k],depth+1);if(v!==undefined)o[k]=v}return o}return undefined}
@@ -6666,13 +6716,13 @@ function transferProfil(){const p=Object.assign({},S.profil||{prenom:prenom(),cl
 function parentGate(msg,ttl){return new Promise(res=>{const hasPin=!!(S.profil&&S.profil.pin);const gR=newRng();const gN=gR.int(1,9)*1000+gR.int(1,9)*100+gR.int(11,98);const ov=h('div',{role:'dialog','aria-modal':'true',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:center;justify-content:center;padding:16px'});
  const inp=h('input',{type:'password',inputmode:'numeric',autocomplete:'off',maxlength:8,'aria-label':'Code parent',style:'font-size:1.3rem;padding:8px 10px;width:100%;border-radius:10px;border:2px solid var(--line,#ccc);margin-top:6px'});const err=h('p',{class:'small',style:'color:var(--bad,#C9413C);min-height:1.2em;margin:6px 0 0'});const done=v=>{ov.remove();res(v)};
  if(!hasPin){inp.type='text';inp.setAttribute('aria-label','Nombre en chiffres')}
- const ok=async()=>{if(!hasPin){if(inp.value.replace(/\D/g,'')===String(gN))return done(true);err.textContent='Ce n’est pas le bon nombre.';inp.value='';inp.focus();return}if(await sha((S.profil.salt||'')+inp.value)===S.profil.pin)done(true);else{err.textContent='Code incorrect.';inp.value='';inp.focus()}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+ const ok=async()=>{if(!hasPin){if(inp.value.replace(/\D/g,'')===String(gN))return done(true);err.textContent='Ce n’est pas le bon nombre.';inp.value='';inp.focus();return}if(pinLk('cap6:pin')){err.textContent='Trois essais ratés : patientez une minute.';inp.value='';return}if(await sha((S.profil.salt||'')+inp.value)===S.profil.pin){pinGood('cap6:pin');done(true)}else{err.textContent=pinBad('cap6:pin')?'Trois essais ratés : patientez une minute.':'Code incorrect.';inp.value='';inp.focus()}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
  const box=h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{style:'margin:0 0 6px'},ttl||'🔐 Restaurer une sauvegarde'),h('p',{class:'small',style:'margin:0'},msg),
   hasPin?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700'},'Code parent :'):h('div',null,h('p',{class:'small',style:'margin:8px 0 0'},'Aucun code parent n’est créé sur ce téléphone. Pour continuer, un adulte écrit ce nombre en chiffres :'),h('p',{style:'font-weight:800;margin:4px 0'},nbLettres(gN))),inp,err,
   h('div',{class:'row',style:'gap:8px;margin-top:12px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',onclick:ok},ttl?'Confirmer':'Restaurer'),h('button',{type:'button',class:'btn ghost',onclick:()=>done(false)},'Annuler')));
  ov.append(box);document.body.appendChild(ov);setTimeout(()=>inp.focus(),30)})}
 const AV_ITEMS=[{id:'teint',lab:'Teint',opts:[['#8d5524','Brun'],['#c68642','Caramel'],['#5c3317','Ébène']]},{id:'tenue',lab:'Tenue',opts:[['#0D7A4D','Vert',0],['#E8800F','Orange',0],['#1C76AE','Bleu',3],['#9b2c6e','Pagne violet',5],['#D9A714','Or',15]]},{id:'tete',lab:'Sur la tête',opts:[['','Rien',0],['noeud','Nœud',0],['foulard','Foulard',3],['casquette','Casquette',5],['couronne','Couronne',30]]},{id:'acc',lab:'Accessoire',opts:[['','Rien',0],['lunettes','Lunettes',0],['livre','Livre',300],['medaille','Médaille',1000],['trophee','Trophée',3000]]}];
-function avGet(){const d=S.avatar||{};const ph=typeof d.photo==='string'&&AV_PHOTO.test(d.photo)?d.photo:'';
+function avGet(){const d=S.avatar||{};const ph=typeof d.photo==='string'&&AV_PHOTO.test(d.photo)&&d.photo.length<=260000?d.photo:'';
  return{teint:avTok(d.teint,'')||'#8d5524',tenue:avTok(d.tenue,'')||'#0D7A4D',tete:avTok(d.tete,''),acc:avTok(d.acc,''),bg:avTok(d.bg,''),achats:Array.isArray(d.achats)?d.achats.filter(x=>typeof x==='string'&&AV_TOK.test(x)):[],photo:ph,usePhoto:ph?(d.usePhoto!==false):false}}
 function avUnlocked(it,o){const st=stats();const need=o[2]||0;if(it.id==='tenue'||it.id==='tete')return st.best>=need;if(it.id==='acc')return st.xp>=need;return true}
 function avNeed(it,o){return it.id==='acc'?`dès ${o[2]} ⭐ gagnées`:`série de ${o[2]} jours`}
@@ -6860,7 +6910,7 @@ function rapportHTML(){const st=stats();const nom=esc(prenom());const date=new D
  const ann=ANNALES.map(A=>({t:A.t,l:S.entr.filter(e=>e.lecon==='ANNALE_'+A.id)})).filter(x=>x.l.length);
  const lessons=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=4).map(([id,b])=>({t:LBY[id].t,m:SUBJ[LBY[id].m]||'',a:Math.round(b.s/b.n*100),n:b.n}));
  const faibles=lessons.filter(x=>x.a<60).sort((a,b)=>a.a-b.a).slice(0,6),forts=lessons.filter(x=>x.a>=80).sort((a,b)=>b.a-a.a).slice(0,5);
- return `<div class="rp"><h1>${isCepeCl()?'Rapport d’entraînement au CEPE':'Rapport d’entraînement — '+curClasse()}</h1><p class="sub">Élève : <b>${nom}</b> · ${curClasse()} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE ${(()=>{try{return String(cepeDate()).slice(0,4)}catch(e){return new Date().getFullYear()+1}})()}).</p>
+ return `<div class="rp"><h1>${isCepeCl()?'Rapport d’entraînement au CEPE':'Rapport d’entraînement — '+esc(curClasse())}</h1><p class="sub">Élève : <b>${nom}</b> · ${esc(curClasse())} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE ${(()=>{try{return String(cepeDate()).slice(0,4)}catch(e){return new Date().getFullYear()+1}})()}).</p>
  <h2>CEPE blanc chronométré</h2><table><tr><th>Épreuve</th><th>Dernière note</th><th></th></tr>${cbRows}</table>${moy!=null?`<p><b>Moyenne : ${nf(Math.round(moy*10)/10)}/20</b> (environ ${Math.round(moy*8.5)}/170 ; seuil d’admission : 85/170). Total sur 170 indicatif : chaque épreuve est notée sur 20.</p>`:''}
  ${mini.length?`<h2>Mini-CEPE</h2><table>${mini.map(x=>row(x.t,nf(x.l.note)+'/20',`record ${nf(x.l.best)}/20 · ${x.l.n} passage${x.l.n>1?'s':''}`)).join('')}</table>`:''}
  ${ann.length?`<h2>Annales</h2><table>${ann.map(x=>row(esc(x.t),nf(Math.max(...x.l.map(e=>Math.round(e.score/e.total*40)/2)))+'/20','meilleure note')).join('')}</table>`:''}
@@ -7008,7 +7058,7 @@ function suiviClasseCard(){
    h('button',{type:'button',class:'btn small',onclick:()=>{const nm=nomIn.value.trim(),nt=parseFloat(noteIn.value);if(!nm||isNaN(nt)||nt<0||nt>20){toast('Indiquez le prénom et une note entre 0 et 20.');return}S.mLastMat=matIn.value.trim();addRec(nm,matIn.value.trim()||'Général',Math.round(nt*2)/2)}},'+ Ajouter')),
   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
    waIn,
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{const p=parseWaNote(waIn.value);if(!p){toast(/Bilan hebdomadaire|Niveau estimé/i.test(waIn.value)?'Ce message est un bilan de la semaine, pas une note : seules les notes de mini-CEPE ou de CEPE blanc s’importent.':'Aucune note /20 détectée dans ce message.');return}if(p.nom==='Élève'){const n=prompt('Prénom de l’élève pour cette note ('+p.note+'/20) ?');if(!n||!n.trim())return;p.nom=n.trim().slice(0,24)}addRecWa(p.nom,p.mat,p.note)}},'📲 Importer WhatsApp')),
+   h('button',{type:'button',class:'btn ghost small',onclick:async()=>{const p=parseWaNote(waIn.value);if(!p){toast(/Bilan hebdomadaire|Niveau estimé/i.test(waIn.value)?'Ce message est un bilan de la semaine, pas une note : seules les notes de mini-CEPE ou de CEPE blanc s’importent.':'Aucune note /20 détectée dans ce message.');return}if(p.nom==='Élève'){const n=await uiPrompt('Prénom de l’élève pour cette note ('+p.note+'/20) ?','','Ex : Koffi',24);if(!n||!n.trim())return;p.nom=n.trim().slice(0,24)}addRecWa(p.nom,p.mat,p.note)}},'📲 Importer WhatsApp')),
   L.length?h('div',{class:'list',style:'max-height:320px;overflow:auto'},Ls.map(x=>
    h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
     h('span',{class:'small'},h('b',null,x.nom),' · ',x.mat,' ',h('span',{class:'pill '+(x.note>=14?'good':x.note>=10?'warn':'bad')+' num'},`${nf(x.note)}/20`)),
@@ -7451,7 +7501,7 @@ function openRouteCepe(startTwoP){
    h('button',{type:'button',class:'rt-mbtn'+(!twoP?' on':''),onclick:()=>switchMode(false)},'👤 Solo (Zézé)'),
    h('button',{type:'button',class:'rt-mbtn'+(twoP?' on':''),onclick:()=>switchMode(true)},'👥 À deux'),
    twoP?h('button',{type:'button',class:'rt-mbtn',onclick:()=>{const ic=['🦁','🐢','🦒'];const ix=(ic.indexOf(p2Ico)+1)%ic.length;p2Ico=ic[ix];playSfx('tap');draw()}},`Pion J2 : ${p2Ico}`):null,
-   twoP?h('button',{type:'button',class:'rt-mbtn',onclick:()=>{const nv=prompt('Nom du Joueur 2 (ex. Maman, Papa, Kofi…) :',p2Name);if(nv&&nv.trim()){p2Name=nv.trim().slice(0,18);draw()}}},`✏️ ${p2Name}`):null
+   twoP?h('button',{type:'button',class:'rt-mbtn',onclick:async()=>{const nv=await uiPrompt('Nom du Joueur 2 (ex. Maman, Papa, Kofi…) :',p2Name,'Prénom',18);if(nv&&nv.trim()){p2Name=nv.trim().slice(0,18);draw()}}},`✏️ ${p2Name}`):null
   );
   const pBar=twoP?h('div',{class:'rt-pbar'},
    h('span',{class:'rt-pchip'+(turn===0?' act1':'')},`🐘 ${prenom()} : ${p1}/20`),
@@ -8718,7 +8768,7 @@ function openAserClasse(){
  };
  const printSheet=()=>{
   const st=computeStats();
-  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rows=data.eleves.map((el,i)=>`<tr><td>${i+1}</td><td>${esc(el.nom)}</td><td style="text-align:center">${esc(el.sexe)}</td><td>${esc(el.fr)}</td><td>${esc(el.maths)}</td></tr>`).join('');
   const frRows=ASER_FR_NIV.map(k=>`<tr><td>${k}</td><td style="text-align:center">${st.fr[k].G}</td><td style="text-align:center">${st.fr[k].F}</td><td style="text-align:center"><b>${st.fr[k].T}</b></td></tr>`).join('');
   const maRows=ASER_MA_NIV.map(k=>`<tr><td>${k}</td><td style="text-align:center">${st.ma[k].G}</td><td style="text-align:center">${st.ma[k].F}</td><td style="text-align:center"><b>${st.ma[k].T}</b></td></tr>`).join('');
@@ -9377,7 +9427,7 @@ function openProgressionAser(){
   aserProgSave(logs);playSfx('ok',2);toast(`⬆️ ${el.nom} migré(e) : ${curN} → ${nextN} !`);draw();
  };
  const printProg=()=>{
-  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const escH=s=>esc(s);
   const rows=logs.map((g,i)=>`<tr><td>${i+1}</td><td>${escH(g.date)}</td><td>${escH(g.nom)}</td><td>${escH(g.dom)}</td><td>${escH(g.de)}</td><td><b>${escH(g.vers)}</b></td><td>${escH(g.act)}</td><td style="text-align:center">☐ Oui / ☐ Non</td></tr>`).join('');
   const pov=document.createElement('div');pov.id='aserProgPrint';
   pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
@@ -9706,7 +9756,7 @@ function openPlanSessionPnapas(){
   ];
  };
  const printPlan=()=>{
-  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const escH=s=>esc(s);
   const rows=getRows().map(r=>`<tr>${r.map(c=>`<td>${escH(c)}</td>`).join('')}</tr>`).join('');
   const pov=document.createElement('div');pov.id='planHebdoPrint';
   pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
@@ -9791,13 +9841,13 @@ function openAserEvolution(){
  const printReport=()=>{
   const keys=CAMPS.map(c=>c[0]).filter(k=>camps[k]);
   if(!keys.length){toast('Enregistre au moins une campagne (T1, T2 ou T3).');return}
-  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const escH=s=>esc(s);
   const last=camps[keys[keys.length-1]];
   const first=camps[keys[0]];
   const dLect=keys.length>1?(last.stats.pctLect-first.stats.pctLect):null;
   const dMa=keys.length>1?(last.stats.pctMa-first.stats.pctMa):null;
-  const frRows=ASER_FR_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?camps[k].stats.fr[n]:'—'}</td>`).join('')}</tr>`).join('');
-  const maRows=ASER_MA_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?camps[k].stats.ma[n]:'—'}</td>`).join('')}</tr>`).join('');
+  const frRows=ASER_FR_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?Number(camps[k].stats.fr[n])||0:'—'}</td>`).join('')}</tr>`).join('');
+  const maRows=ASER_MA_NIV.map(n=>`<tr><td>${n}</td>${CAMPS.map(([k])=>`<td style="text-align:center">${camps[k]?Number(camps[k].stats.ma[n])||0:'—'}</td>`).join('')}</tr>`).join('');
   const pov=document.createElement('div');
   pov.id='aserEvoPrint';
   pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
@@ -9816,9 +9866,9 @@ function openAserEvolution(){
      <div style="border:1.5px solid #1D4ED8;border-radius:8px;padding:10px;background:#EFF6FF"><b>🔢 Maîtrise Maths (≥ Soustraction)</b><div style="font-size:20px;font-weight:800;margin-top:4px">${last.stats.pctMa} % ${dMa!=null?`(${dMa>=0?'+':''}${dMa} pts)`:''}</div></div>
     </div>
     <h3 style="font-size:13px;margin:10px 0 4px">1. Évolution Lecture par niveau</h3>
-    <table><thead><tr><th>Niveau Lecture</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+camps[k].date+' · n='+camps[k].stats.tot+')</small>':''}</th>`).join('')}</tr></thead><tbody>${frRows}</tbody></table>
+    <table><thead><tr><th>Niveau Lecture</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+escH(camps[k].date)+' · n='+(Number(camps[k].stats.tot)||0)+')</small>':''}</th>`).join('')}</tr></thead><tbody>${frRows}</tbody></table>
     <h3 style="font-size:13px;margin:10px 0 4px">2. Évolution Mathématiques par niveau</h3>
-    <table><thead><tr><th>Niveau Maths</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+camps[k].date+' · n='+camps[k].stats.tot+')</small>':''}</th>`).join('')}</tr></thead><tbody>${maRows}</tbody></table>
+    <table><thead><tr><th>Niveau Maths</th>${CAMPS.map(([k,lb])=>`<th style="text-align:center">${lb}${camps[k]?'<br><small>('+escH(camps[k].date)+' · n='+(Number(camps[k].stats.tot)||0)+')</small>':''}</th>`).join('')}</tr></thead><tbody>${maRows}</tbody></table>
     <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:12px;gap:12px;flex-wrap:wrap">
      <div><b>L’Enseignant(e)</b><br><br>______________________</div>
      <div><b>Le Directeur / La Directrice</b><br><br>______________________</div>
@@ -10238,7 +10288,7 @@ function openFichePrepPnapas(lessonId, ecole){
  const discMap={maths:'Mathématiques',fr:'Français',sci:'Sciences et Technologie',hg:'Histoire-Géographie',histoire:'Histoire',geo:'Géographie',edhc:'EDHC'};
  const disc=discMap[l.m]||'Enseignement Primaire';
  const isPnapas=((cl==='CE1'||cl==='CE2')&&(l.m==='maths'||l.m==='fr'));
- const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const escH=s=>esc(s);
  const pts=(Array.isArray(l.cours)&&l.cours.length)?l.cours:['Notions clés du programme officiel MENAET.'];
  const evals=[];
  if(Array.isArray(l.q)&&l.q.length){l.q.slice(0,3).forEach(it=>evals.push({q:it[0],a:it[1][0],e:it[2]||''}))}
@@ -10305,7 +10355,7 @@ function openAserGroupes(){
  const printGroupes=()=>{
   const grps=curGrps();
   const field=mode==='fr'?'fr':'maths';
-  const escH=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const escH=s=>esc(s);
   const blocks=grps.map(g=>{
    const els=data.eleves.filter(e=>g.niv.includes(e[field]));
    return `<div style="border:1.5px solid #222;border-radius:8px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid">
@@ -10429,11 +10479,13 @@ function parentVoiceCard(){
  const status=h('span',{class:'small muted'},cur?`Message enregistré le ${shortDate(cur.date)} (${cur.heard?'écouté par l’enfant':'en attente d’écoute'}).`:'Aucun message vocal enregistré.');
  let rec=null,stream=null,chunks=[],tm=null,sec=0;
  const recBtn=h('button',{type:'button',class:'btn orange small'},'🎙️ Enregistrer (max 25 s)');
- const stopRec=()=>{if(tm){clearInterval(tm);tm=null}if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+ const stopRec=()=>{if(tm){clearInterval(tm);tm=null}if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(S._stopParentVoice===stopRec)S._stopParentVoice=null};
  recBtn.onclick=async()=>{
   if(!canRec){toast('L’enregistrement micro n’est pas disponible sur ce navigateur.');return}
   if(rec&&rec.state==='recording'){stopRec();return}
   try{
+   try{S._stopParentVoice&&S._stopParentVoice()}catch(e){}
+   S._stopParentVoice=stopRec;
    stream=await openMicStream();chunks=[];sec=0;
    rec=makeRecorder(stream,64000);
    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
@@ -11991,14 +12043,14 @@ async function listenToday(btn){const ls=lessonsOfToday();if(!ls.length){toast('
 
 /* ===== Calcul mental à l'oral : l'application dicte, l'élève écrit sur l'ardoise ===== */
 function oralText(p){return speakable(stripHtml(String(p)).replace(/\s*=\s*\?\s*$/,'').replace(/\?/g,' combien ').replace(/\+/g,' plus ').replace(/Complète\s*:/i,'Complète :'))}
-function openCalculOral(){const R=newRng();const N=10,SEC=12;const qs=[];for(let g=0;g<40&&qs.length<N;g++){const q=G.CMT(R);if(!qs.some(x=>x.p===q.p))qs.push(q)}let k=0,ok=0;const reps=[];const t0=Date.now();let timer=null;
- const ov=gameOverlay('oralView','🗣️ Calcul mental à l’oral','Comme en classe : écoute le calcul, écris seulement le résultat sur ton ardoise. Tu as '+SEC+' secondes par calcul.');const body=ov.querySelector('.gbody');ov._stop=()=>{clearInterval(timer);try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
+function openCalculOral(){const R=newRng();const N=10,SEC=12;const qs=[];for(let g=0;g<40&&qs.length<N;g++){const q=G.CMT(R);if(!qs.some(x=>x.p===q.p))qs.push(q)}let k=0,ok=0;const reps=[];const t0=Date.now();let timer=null,nextTm=null,closed=false;
+ const ov=gameOverlay('oralView','🗣️ Calcul mental à l’oral','Comme en classe : écoute le calcul, écris seulement le résultat sur ton ardoise. Tu as '+SEC+' secondes par calcul.');const body=ov.querySelector('.gbody');ov._stop=()=>{closed=true;clearInterval(timer);if(nextTm){clearTimeout(nextTm);nextTm=null}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
  body.insertAdjacentHTML('beforebegin','<style>#oralView .ard{background:#24402F;border:8px solid #8B5A2B;border-radius:14px;padding:18px;text-align:center;color:#F4F1E6;margin:10px 0}#oralView .ard input{background:transparent;border:0;border-bottom:3px dashed #F4F1E6;color:#fff;font:700 2.2rem "Segoe Print","Comic Sans MS",cursive;width:200px;text-align:center;outline:none}#oralView .ard .q{font-size:1.3rem;min-height:1.6em;opacity:.9}#oralView .tb{height:8px;border-radius:99px;background:var(--line,#ddd);overflow:hidden;margin:6px 0}#oralView .tb i{display:block;height:100%;background:var(--orange,#E8800F);transition:width .25s linear}#oralView .res{min-height:1.4em;font-weight:700;margin-top:8px}</style>');
  if(!S.tts)body.insertAdjacentHTML('afterbegin','<p class="small" style="background:var(--warn-soft,#FBF0CF);padding:8px;border-radius:10px">La voix n’est pas disponible sur cet appareil : le calcul sera écrit au tableau.</p>');
- const finish=()=>{ov._stop();body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${N} !`),h('p',{class:'small'},ok>=8?'Excellent, tu calcules vite et bien dans ta tête !':ok>=5?'Bien ! Refais une série pour aller plus vite.':'Entraîne-toi : récite tes tables et refais une série.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openCalculOral},'Une autre série'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('CALCUL_ORAL',reps,Math.round((Date.now()-t0)/1000),2)};
- const show=()=>{if(k>=N){finish();return}const q=qs[k];let left=SEC*4,done=false;const inp=h('input',{inputmode:'decimal',autocomplete:'off','aria-label':'Ton résultat'});const qEl=h('div',{class:'q'},S.tts?'🔊 Écoute…':stripHtml(q.p));const bar=h('i',{style:'width:100%'});const res=h('div',{class:'res'});
-  const end=(val)=>{if(done)return;done=true;clearInterval(timer);inp.disabled=true;const good=val!==''&&isRight(q,val);if(good)ok++;reps.push({l:'CMT',m:'maths',ok:good?1:0,q:stripHtml(q.p).slice(0,170),r:val||'(temps écoulé)',c:String(q.at)});
-   qEl.textContent=stripHtml(q.p).replace(/\?\s*$/,'')+(String(q.p).includes('?')?'':' ');res.replaceChildren(good?h('span',{style:'color:var(--good-ink)'},'✅ Juste !'):h('span',{style:'color:var(--bad-ink)'},`${val===''?'⏰ Temps écoulé. ':'❌ '}La réponse était ${q.at}.`));k++;setTimeout(show,good?900:2200)};
+ const finish=()=>{if(closed)return;ov._stop();body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${N} !`),h('p',{class:'small'},ok>=8?'Excellent, tu calcules vite et bien dans ta tête !':ok>=5?'Bien ! Refais une série pour aller plus vite.':'Entraîne-toi : récite tes tables et refais une série.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openCalculOral},'Une autre série'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('CALCUL_ORAL',reps,Math.round((Date.now()-t0)/1000),2)};
+ const show=()=>{if(closed)return;if(k>=N){finish();return}const q=qs[k];let left=SEC*4,done=false;const inp=h('input',{inputmode:'decimal',autocomplete:'off','aria-label':'Ton résultat'});const qEl=h('div',{class:'q'},S.tts?'🔊 Écoute…':stripHtml(q.p));const bar=h('i',{style:'width:100%'});const res=h('div',{class:'res'});
+  const end=(val)=>{if(done||closed)return;done=true;clearInterval(timer);inp.disabled=true;const good=val!==''&&isRight(q,val);if(good)ok++;reps.push({l:'CMT',m:'maths',ok:good?1:0,q:stripHtml(q.p).slice(0,170),r:val||'(temps écoulé)',c:String(q.at)});
+   qEl.textContent=stripHtml(q.p).replace(/\?\s*$/,'')+(String(q.p).includes('?')?'':' ');res.replaceChildren(good?h('span',{style:'color:var(--good-ink)'},'✅ Juste !'):h('span',{style:'color:var(--bad-ink)'},`${val===''?'⏰ Temps écoulé. ':'❌ '}La réponse était ${q.at}.`));k++;nextTm=setTimeout(show,good?900:2200)};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&inp.value.trim())end(inp.value.trim())});
   body.replaceChildren(h('p',{class:'small muted'},`Calcul ${k+1} sur ${N} · ${ok} juste${ok>1?'s':''}`),h('div',{class:'ard'},qEl,inp),h('div',{class:'tb'},bar),h('div',{class:'row',style:'gap:8px'},h('button',{class:'go',onclick:()=>{if(inp.value.trim())end(inp.value.trim())}},'Valider'),S.tts?h('button',{class:'cl',onclick:()=>say(oralText(q.p),0.85)},'🔁 Répéter'):null),res);
   setTimeout(()=>inp.focus(),30);if(S.tts)say(oralText(q.p),0.85);clearInterval(timer);timer=setInterval(()=>{if(window.__gRead)return;left--;bar.style.width=(left/(SEC*4)*100)+'%';if(left<=0)end(inp.value.trim())},250)};
@@ -13078,7 +13130,7 @@ try{window.addEventListener('popstate',()=>{try{const ov=[...document.querySelec
  else if(S.route!=='aujourdhui'||S.todayTab!=='jour'){S.todayTab='jour';go('aujourdhui')}
  else{history.back();return}
  setTimeout(backGuard,0)}catch(e){}})}catch(e){}
-function go(r){if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}if(r!=='parent'){S.parentOk=false;S.adultOk=false}if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'&&S.route==='aujourdhui'&&S.todayTab==='revisions')S.todayTab='jour';if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(history.state,'','#'+r);render();window.scrollTo(0,0)}
+function go(r){if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}if(r!=='parent'){S.parentOk=false;S.adultOk=false;try{S._stopParentVoice&&S._stopParentVoice()}catch(e){}}if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'&&S.route==='aujourdhui'&&S.todayTab==='revisions')S.todayTab='jour';if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(history.state,'','#'+r);render();window.scrollTo(0,0)}
 function render(){setTimeout(backGuard,0);try{document.body.classList.toggle('in-quiz',!!S.quiz&&!S.result&&S.route==='aujourdhui');document.body.classList.toggle('in-onb',!S.booting&&needOnboard())}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
  if(S.booting||(S.loaded.size<COLS.length&&Store.mode==='db'))node=h('div',{class:'skeleton'},h('p',{class:'muted'},S.slow?'La connexion est lente… tes données arrivent.':'Chargement de tes progrès…'),h('div'),h('div'));
  else if(needOnboard())node=viewOnboard();
@@ -14080,10 +14132,10 @@ function zezeMaisonCard(){
 
 /* ===== Atelier Lecture à voix haute / Fluidité CM2 ===== */
 function openLectureFluide(){
- const old=document.getElementById('lectFluideView');if(old)old.remove();
+ const old=document.getElementById('lectFluideView');if(old){try{old._stop&&old._stop()}catch(e){}old.remove()}
  let idx=['CE1','CE2'].includes(curClasse())?Math.floor(Math.random()*LECT_CE.length):Math.floor(Math.random()*lectPool().length),running=false,t0=0,iv=null,sec=0,done=false;
  let rec=null,stream=null,chunks=[],audioUrl=null,micOn=false,micErr='',spokenTxt='',sr=null;
- const ov=document.createElement('div');ov.id='lectFluideView';
+ const ov=document.createElement('div');ov.id='lectFluideView';ov.className='gameOv';
  ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);color:var(--ink);overflow:auto;padding:max(14px,env(safe-area-inset-top,14px)) max(14px,env(safe-area-inset-right,14px)) max(20px,env(safe-area-inset-bottom,20px)) max(14px,env(safe-area-inset-left,14px))';
  const box=h('div',{class:'wrap'});ov.append(box);
  const stopMedia=()=>{
@@ -14094,8 +14146,9 @@ function openLectureFluide(){
  };
  const stopTimer=()=>{running=false;if(iv){clearInterval(iv);iv=null}};
  const close=()=>{stopTimer();stopMedia();if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}}stopDictAudio();ov.remove()};
+ ov._stop=close;
  const startReading=async(useMic)=>{
-  stopDictAudio();stopMedia();
+  stopTimer();stopDictAudio();stopMedia();
   if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}audioUrl=null}
   sec=0;done=false;running=true;micErr='';spokenTxt='';t0=Date.now();
   if(useMic&&typeof MediaRecorder!=='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
@@ -14152,7 +14205,7 @@ function openLectureFluide(){
   box.replaceChildren(
    h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
     h('h2',null,`🎙️ Lecture à voix haute (Fluidité ${cls})`),
-    h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Quitter')),
+    h('button',{type:'button',class:'btn ghost small','data-close':'1',onclick:close},'✕ Quitter')),
    h('section',{class:'card'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:6px'},
      h('b',null,L.t),
@@ -15046,6 +15099,7 @@ async function askTutor(isFirst){const c=S.chat;c.busy=true;c.err=null;const bub
 async function resolveChat(){const c=S.chat;c.resolu=true;try{await Store.patch('aides',c.id,{resolu:true})}catch(e){}toast('Bravo ! +15 ⭐ pour avoir compris par toi-même.');render()}
 
 /* ----- Vue : Espace parent ----- */
+function genSalt(){try{const a=new Uint8Array(8);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return Math.random().toString(36).slice(2,10)}}
 async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h1=5381;for(const ch of s)h1=(h1*33^ch.charCodeAt(0))>>>0;return 'd'+h1.toString(16)}}
 function viewParent(){const wrap=h('div',{class:'wrap'});
  if(!S.profil||!S.profil.pin||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);
@@ -15065,7 +15119,7 @@ function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p
  const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink)'});
  wrap.append(h('section',{class:'card'},h('div',{class:'grid2'},fld('Prénom de l’enfant','sPrenom',f.prenom),fld('Genre de l’enfant (pour Zézé)','sGenre',f.genre),fld('Signature de vos messages','sDe',f.de),fld('Classe de l’enfant','sClasse',f.classe),h('div',null,fld('Date de la rentrée scolaire','sRent',f.rentree),h('p',{class:'small muted',id:'sRentH',style:'margin:4px 0 0'},'Gardez cette date si vous ne la connaissez pas : elle sert à suivre le programme semaine après semaine.')),fld('Code parent','sPin',f.pin),fld('Confirmer le code','sPin2',f.pin2)),err,
   h('button',{class:'btn',onclick:async()=>{if(!/\p{L}/u.test(f.prenom.value)){err.textContent='Indiquez le prénom (en lettres).';return}if(!f.classe.value){err.textContent='Choisissez la classe de l’enfant.';return}if(!/^\d{4}$/.test(f.pin.value)){err.textContent='Le code doit faire 4 chiffres.';return}if(f.pin.value!==f.pin2.value){err.textContent='Les deux codes sont différents.';return}
-   const salt=Math.random().toString(36).slice(2,10);const doc=Object.assign({},S.profil||{},{prenom:f.prenom.value.trim().slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,classe:f.classe.value||(S.profil&&S.profil.classe)||'CM2',anneeClasse:syStart(),salt,pin:await sha(salt+f.pin.value),cree:Date.now()});
+   const salt=genSalt();const doc=Object.assign({},S.profil||{},{prenom:f.prenom.value.trim().slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,classe:f.classe.value||(S.profil&&S.profil.classe)||'CM2',anneeClasse:syStart(),salt,pin:await sha(salt+f.pin.value),cree:Date.now()});
    try{await Store.put('config','profil',doc);S.parentOk=true;S.adultOk=true;S.pReset=false;try{localStorage.removeItem('cap6:pin:reset')}catch(e){}toast('Code enregistré. Bienvenue dans l’espace adulte.');render()}catch(e){err.textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}}},'Enregistrer')));try{wrap.append(backupCard({restoreOnly:true}))}catch(e){}return wrap}
 function fld(l,id,inp){return h('div',{class:'field'},h('label',{for:id},l),inp)}
 function pinView(wrap){wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Entrez votre code à 4 chiffres.')));
@@ -15137,7 +15191,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    ...(curClasse()==='CM2'?[fld('Leçon de maths en classe','pOvM',f.ovM),fld('Leçon de français en classe','pOvF',f.ovF),fld('Leçon d’EDHC en classe','pOvE',f.ovE),fld('Leçon de sciences en classe','pOvS',f.ovS),fld('Leçon d’histoire-géo en classe','pOvH',f.ovH)]:[]),fld('Nouveau code parent','pPin',f.pin)),
   curClasse()==='CM2'?h('p',{class:'small muted'},'Si la classe avance plus vite ou moins vite que la progression officielle, choisissez la leçon en cours : les séances suivront.'):h('p',{class:'small muted'},'Les séances suivent la progression de l’année à partir de la date de rentrée.'),
   h('button',{class:'btn',onclick:async()=>{const d={prenom:f.prenom.value.trim().slice(0,30)||p.prenom,genre:f.genre.value,de:f.de.value.trim().slice(0,30),rentree:f.rentree.value||DEFAULT_RENTREE,email:'',ovM:f.ovM.value,ovF:f.ovF.value,ovE:f.ovE.value,ovS:f.ovS.value,ovH:f.ovH.value};
-   if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=Math.random().toString(36).slice(2,10);d.pin=await sha(d.salt+f.pin.value)}
+   if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=genSalt();d.pin=await sha(d.salt+f.pin.value)}
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
    h('b',{class:'small ico-h'},ico('vol'),'Voix & Audio'),
@@ -15168,7 +15222,7 @@ function buildDefiQs(mode,seed,cl){cl=cl||curClasse();const R=makeRng((seed||1)>
 const PUBLIC_URL='https://oulay2002.github.io/cap-sixieme/';
 function publicBaseUrl(){try{if(!/^https?:$/i.test(location.protocol)||/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname))return PUBLIC_URL;return location.href.split(/[?#]/)[0]}catch(e){return PUBLIC_URL}}
 function defiShareUrl(payload){return `${publicBaseUrl()}#defi=${b64uEnc(payload)}`}
-function openWhatsApp(text){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}
+function openWhatsApp(text){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')}
 async function copyShare(text,okMsg){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast(okMsg||'Lien copié !');return}}catch(e){}
  try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Lien copié !')}catch(e){toast('Copie impossible sur cet appareil.')}}
 function wrapCanvasText(ctx,text,x,y,maxW,lh,maxLines){const words=String(text||'').split(/\s+/);let line='',lines=[];
@@ -15423,10 +15477,12 @@ function initPWA(){
   }).catch(()=>{});
  }
 }
+/* ----- Filet de sécurité global (erreurs runtime & promesses) ----- */
+(function(){let shown=false;const guard=()=>{try{const v=document.getElementById('view');if(shown||(v&&v.childNodes&&v.childNodes.length))return;shown=true;const b=document.createElement('div');b.style.cssText='max-width:440px;margin:32px auto;padding:20px;border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--line,#ddd);text-align:center;font-family:system-ui,sans-serif';b.innerHTML='<h3>Oups, petit souci technique</h3><p style="font-size:.95rem;opacity:.85">Tes progrès et tes étoiles sont bien sauvegardés. Touche le bouton ci-dessous pour recharger.</p>';const btn=document.createElement('button');btn.className='btn orange';btn.textContent='🔄 Recharger Cap Sixième';btn.onclick=()=>location.reload();b.appendChild(btn);if(v)v.replaceChildren(b)}catch(e){}};window.addEventListener('error',ev=>{if(ev&&ev.target&&ev.target!==window)return;setTimeout(guard,250)});window.addEventListener('unhandledrejection',()=>{setTimeout(guard,250)})})();
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  (async()=>{try{if(window.claude&&window.claude.use){const t=await Promise.race([window.claude.use('tts'),new Promise(res=>setTimeout(()=>res(null),6000))]);if(t){S.tts=t;if(S.quiz)render()}}}catch(e){}})();
- window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(r2==='cine'){S.route='aujourdhui';S.todayTab='cine';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
+ window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
  await Store.init();S.booting=false;const slow=setTimeout(()=>{S.slow=true;render()},10000);
  const apply=(c,list)=>{if(c==='config'){kidApplyConfig(list)}else if(c==='jours')S.jours=list;else if(c==='entrainements')S.entr=list;else if(c==='aides')S.aides=list;else if(c==='redactions')S.redacs=list;else S.messages=list;
   S.loaded.add(c);if(S.loaded.size===COLS.length)clearTimeout(slow);if(S.quiz&&S.route==='aujourdhui'&&S.loaded.size===COLS.length&&S._rendered)return;S._rendered=S.loaded.size===COLS.length;
@@ -15522,7 +15578,7 @@ function mSetupView(wrap){const c=mCfg();const nom=h('input',{placeholder:'Ex. M
  wrap.append(h('h1',null,c.pin?'Nouveau code enseignant':'Créer votre espace enseignant'),h('p',{class:'muted'},'Cet espace est séparé de celui des parents : il a son propre code et sa propre classe.'),
   h('section',{class:'card'},h('div',{class:'grid2'},lab('Votre classe',cl),lab('Votre nom (facultatif)',nom),lab('Votre école (facultatif)',ecole),lab('Code enseignant',p1),lab('Confirmer le code',p2)),err,
    h('button',{class:'btn',onclick:async()=>{if(!cl.value){err.textContent='Choisissez votre classe.';return}if(!/^\d{4}$/.test(p1.value)){err.textContent='Le code doit faire 4 chiffres.';return}if(p1.value!==p2.value){err.textContent='Les deux codes sont différents.';return}
-    const salt=Math.random().toString(36).slice(2,10);mSave({classe:cl.value,nom:nom.value.trim().slice(0,40),ecole:ecole.value.trim().slice(0,60),salt,pin:await sha(salt+p1.value)});if(!S.profil){try{LS.set('cap6:mode','maitre')}catch(e){}}S.mReset=false;try{localStorage.removeItem('cap6:mpin:reset')}catch(e){}S.maitreOk=true;S.mTab='classe';render();try{toast('Espace enseignant prêt.')}catch(e){}}},c.pin?'Enregistrer le nouveau code':'Créer mon espace')));return wrap}
+    const salt=genSalt();mSave({classe:cl.value,nom:nom.value.trim().slice(0,40),ecole:ecole.value.trim().slice(0,60),salt,pin:await sha(salt+p1.value)});if(!S.profil){try{LS.set('cap6:mode','maitre')}catch(e){}}S.mReset=false;try{localStorage.removeItem('cap6:mpin:reset')}catch(e){}S.maitreOk=true;S.mTab='classe';render();try{toast('Espace enseignant prêt.')}catch(e){}}},c.pin?'Enregistrer le nouveau code':'Créer mon espace')));return wrap}
 function viewMaitre(){const wrap=h('div',{class:'wrap'});const c=mCfg();
  if(!c.pin||S.mReset){if(!S.adultOk)return adultGate(wrap);return mSetupView(wrap)}
  if(!S.maitreOk)return mPinView(wrap);
