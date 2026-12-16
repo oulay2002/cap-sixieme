@@ -233,4 +233,26 @@ test("16. Anti-prototype-pollution, limites Base64, upgrade PIN & migration cach
   assert(sw.includes("async function migrateLegacyStaticCache("), "migrateLegacyStaticCache absent de sw.js");
 });
 
+test("17. Lot 4 (téléchargements navigateur, propreté window.claude et intégrité dist/)", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const swTxt = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const verM = swTxt.match(/const CACHE_NAME\s*=\s*['"]cap6-offline-v(\d+)['"]/);
+  assert(verM, "CACHE_NAME introuvable dans sw.js");
+  const ver = verM[1];
+  assert(!html.includes("window.claude"), "Code mort window.claude encore présent dans cap-sixieme.html");
+  assert(!html.includes("dlReady("), "Ancien dlReady() encore présent dans cap-sixieme.html");
+  assert(html.includes("function downloadFile("), "Fonction downloadFile() absente de cap-sixieme.html");
+  const dlCalls = (html.match(/\bdownloadFile\(/g) || []).length;
+  assert(dlCalls >= 4, `downloadFile() attendu >= 4 occurrences (définition + 3 appels), trouvé ${dlCalls}`);
+  const distDir = path.join(ROOT, "dist");
+  const distApp = fs.readFileSync(path.join(distDir, "app.js"), "utf8");
+  new Function(distApp);
+  const distIdx = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+  assert(distIdx.includes(`./app.js?v=${ver}`), `dist/index.html ne référence pas ./app.js?v=${ver}`);
+  const distSw = fs.readFileSync(path.join(distDir, "sw.js"), "utf8");
+  assert(distSw === swTxt, "dist/sw.js diffère de sw.js");
+  const distMf = JSON.parse(fs.readFileSync(path.join(distDir, "manifest.webmanifest"), "utf8"));
+  assert(distMf.name && Array.isArray(distMf.icons) && distMf.icons.length > 0, "dist/manifest.webmanifest invalide");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

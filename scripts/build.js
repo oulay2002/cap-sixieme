@@ -30,8 +30,16 @@ new Function(js);
 new Function(sw);
 
 // 3. Garde-fous qualité
-const confirms = (js.match(/\bconfirm\s*\(/g) || []).length;
-if (confirms > 0) throw new Error(`Alerte qualité : ${confirms} appel(s) confirm() natif détecté(s).`);
+const nativeDialogs = (js.match(/(?<![.\w])(?:confirm|alert|prompt)\s*\(/g) || []).length;
+if (nativeDialogs > 0) throw new Error(`Alerte qualité : ${nativeDialogs} appel(s) confirm()/alert()/prompt() natif détecté(s).`);
+
+// 3b. Validation de manifest.webmanifest
+const mfPath = path.join(ROOT, "manifest.webmanifest");
+if (!fs.existsSync(mfPath)) throw new Error("manifest.webmanifest introuvable à la racine.");
+const mf = JSON.parse(fs.readFileSync(mfPath, "utf8"));
+if (!mf.name || !Array.isArray(mf.icons) || !mf.icons.length) {
+  throw new Error("manifest.webmanifest invalide (name ou icons manquant).");
+}
 
 // 4. Vérification que tous les médias listés dans IMAGE_ASSETS existent sur disque
 const imgBlock = sw.match(/const IMAGE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
@@ -68,10 +76,13 @@ fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "app.js"), js, "utf8");
 fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), html, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
-for (const f of ["manifest.webmanifest", "privacy.html"]) {
+for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(distDir, f));
 }
-for (const dir of ["croquis", "images_cine", "videos", "audio"]) {
+const imgDirs = fs.readdirSync(ROOT, { withFileTypes: true })
+  .filter((e) => e.isDirectory() && e.name.startsWith("images_"))
+  .map((e) => e.name);
+for (const dir of [".well-known", "fonts", "icons", "logos", "worlds", "croquis", "audio", "videos", ...imgDirs]) {
   syncTree(path.join(ROOT, dir), path.join(distDir, dir));
 }
 

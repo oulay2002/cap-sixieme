@@ -4093,14 +4093,12 @@ function progChart(){const weeks=progWeeks();const G=['Mathématiques','Françai
 {const _vp=viewProgress;viewProgress=function(){const w=_vp();try{if(stats().sessions>0)w.insertBefore(progChart(),w.children[2]||null)}catch(e){}return w}}
 
 /* ===== Sauvegarde et restauration des données (espace parent) ===== */
-let DLNS;let DLP=null;function dlReady(){if(!DLP)DLP=(async()=>{try{DLNS=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null}catch(e){DLNS=null}return DLNS})();return DLP}
+function downloadFile(name,data,mime){try{const url=URL.createObjectURL(new Blob([data],{type:mime||'application/octet-stream'}));const a=h('a',{href:url,download:name,style:'display:none'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);return true}catch(e){return false}}
 /* Copie complète du stockage de l’appareil (tous les enfants, avatar, records, brouillons) : sert à transférer l’app d’une adresse à une autre */
 function backupLsDump(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('cap6:')===0&&k!=='cap6:enfant')o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function backupObj(){const o={app:'cap-sixieme',version:2,date:new Date().toISOString(),profil:S.profil,recompenses:S.recomp||null,jours:S.jours,entrainements:S.entr,aides:S.aides,messages:S.messages,redactions:S.redacs};if(Store.mode==='local')o.ls=backupLsDump();return o}
 async function backupSave(msg){const data=JSON.stringify(backupObj());const name=`cap-sixieme-sauvegarde-${String(prenom()||'enfant').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase()}-${today()}.json`;
- const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:name,data});msg.textContent='Sauvegarde enregistrée sur votre appareil.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Sauvegarde annulée.';return}}}
- try{const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=h('a',{href:url,download:name,style:'display:none'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000);
-  msg.textContent=`Fichier « ${name} » téléchargé (dossier Téléchargements). Gardez-le précieusement : il permet de tout restaurer sur un autre appareil ou une autre adresse.`;return}catch(e){}
+ if(downloadFile(name,data,'application/json')){msg.textContent=`Fichier « ${name} » téléchargé (dossier Téléchargements). Gardez-le précieusement : il permet de tout restaurer sur un autre appareil ou une autre adresse.`;return}
  const ta=h('textarea',{rows:6,readonly:true,style:'width:100%;font-size:.75rem'},data);msg.replaceChildren(h('span',null,'Le téléchargement n’est pas possible ici. Copiez ce texte et gardez-le dans un fichier ou un e-mail :'),ta);ta.select()}
 const BACKUP_SKIP_KEYS=/^cap6:(enfant|(m?pin:(lock|fail|reset)))$/;
 function cleanBackupStr(s,strict){s=String(s);if(strict)return s.replace(/[<>"'`]/g,'').slice(0,1200);return s.replace(/<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base|form)\b[^>]*>/gi,'').replace(/\bon[a-z]+\s*=/gi,'').replace(/javascript\s*:/gi,'').slice(0,4000)}
@@ -4134,7 +4132,7 @@ async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const
  try{if(obj.profil)await put('config','profil',obj.profil);if(obj.recompenses)await put('config','recompenses',obj.recompenses);
   for(const [k,c] of [['jours','jours'],['entrainements','entrainements'],['aides','aides'],['messages','messages'],['redactions','redactions']])for(const d of (obj[k]||[]))await put(c,d.id,d);
   msg.textContent=`Restauration terminée : ${n} éléments rétablis.`}catch(e){msg.textContent=`Restauration interrompue après ${n} éléments. Vérifiez la connexion et réessayez.`}}
-function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);dlReady();const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
+function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);const msg=h('div',{class:'small muted',style:'margin-top:6px'});const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});let pending=null;
  const confirmBox=h('div',{style:'margin-top:8px'});
  file.onchange=async()=>{const f=file.files&&file.files[0];if(!f)return;if(f.size>3*1024*1024){msg.textContent='Fichier trop volumineux (max 3 Mo).';file.value='';return}try{const obj=JSON.parse(await f.text());if(!obj||obj.app!=='cap-sixieme')throw new Error('x');pending=obj;
    confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde du ${new Date(obj.date).toLocaleDateString('fr-FR')} : ${(obj.jours||[]).length} séance${(obj.jours||[]).length>1?'s':''}, ${(obj.entrainements||[]).length} entraînement${(obj.entrainements||[]).length>1?'s':''}${obj.profil&&obj.profil.prenom?` — profil de ${String(obj.profil.prenom).slice(0,30)}${obj.profil.classe?' ('+String(obj.profil.classe).slice(0,10)+')':''}`:''}. Ces progrès seront ajoutés sur ce téléphone. Attention : le prénom, la classe, l’avatar et le code parent de la sauvegarde remplaceront ceux de ce téléphone.`),
@@ -4444,7 +4442,7 @@ function openDefiTables(){
  const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,early?`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 et de 5 ; les autres viendront avec la leçon de multiplication) !`:`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
  const body=ov.querySelector('.gbody');
  let left=TT,pts=0,okN=0,tot=0,combo=0,done=false,cur=null,tm=null;const reps=[];
- const stop=()=>{if(tm){clearInterval(tm);tm=null}};ov._stop=stop;
+ const stop=()=>{if(tm){clearInterval(tm);tm=null}};ov._stop=()=>{done=true;stop()};
  const mkQ=()=>{
   const a=early?R.pick([2,5]):R.int(2,maxT),b=R.int(2,10),prod=a*b;
   const isDiv=allowDiv&&R.f()<.25;
@@ -4958,7 +4956,7 @@ function openBlitz60(){markArcadePlay();playSfx('tap');
  const body=ov.querySelector('.gbody');
  const pool=arcadePool('ALL');const used=new Set();
  let pts=0,combo=0,bestCombo=0,right=0,tot=0,timeLeft=T0,tick=null,done=false;
- ov._stop=()=>{if(tick)clearInterval(tick)};
+ ov._stop=()=>{done=true;if(tick){clearInterval(tick);tick=null}};
  const clkEl=h('span',{class:'pill warn num'},`⏱️ ${T0} s`);
  const ptsEl=h('span',{class:'pill good num'},'0 pts');
  const cmbEl=h('span',{class:'combo-pill'},'🔥 x1');
@@ -5067,7 +5065,7 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
     best?h('p',{class:'small'},h('b',null,`🏆 Ton record : ${best} pts`)):h('p',{class:'small muted'},`Aucun record encore : fais le meilleur score en ${CS} secondes !`),
     h('div',{class:'field'},h('label',null,'Temps travaillés'),sel),goBtn))};
  const run=()=>{const R=newRng();let pts=0,combo=0,bestC=0,right=0,tot=0,left=CS,done=false,tick=null;
-  ov._stop=()=>{if(tick)clearInterval(tick)};
+  ov._stop=()=>{done=true;if(tick){clearInterval(tick);tick=null}};
   const clk=h('span',{class:'pill warn num'},`⏱️ ${CS} s`),cmb=h('span',{class:'combo-pill'},'🔥 ×1'),ptsEl=h('span',{class:'pill good num'},'0 pts'),stage=h('div',{class:'zg-stage'});
   const nextVerb=()=>{if(done)return;const it=conjSprintItem(R,mode);const mult=Math.min(4,1+Math.floor(combo/3));
    cmb.textContent=`🔥 Série ${combo} (×${mult})`;
@@ -5416,7 +5414,7 @@ function openVraiFaux(){
  let deck=R.shuffle(vfBank().slice()),idx=0;
  const ov=gameOverlay('vfView',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),`${L0} secondes chrono ! Enchaîne les bonnes réponses pour monter ton combo jusqu’à ×3.`);
  const body=ov.querySelector('.gbody');
- ov._stop=()=>{if(iv){clearInterval(iv);iv=null}};
+ ov._stop=()=>{over=true;if(iv){clearInterval(iv);iv=null}};
  const fb=h('div',{style:'margin-top:10px'});const tPill=h('span',{class:'pill warn num'},`⏱️ ${L0} s`);
  const sPill=h('span',{class:'pill good num'},'0 pts');const cPill=h('span',{class:'pill info num'},'🔥 Combo ×1');
  const qEl=h('p',{style:'text-align:center;font-weight:900;font-size:1.18rem;line-height:1.4;margin:6px 0 16px'});
@@ -11856,7 +11854,7 @@ function openFicheImp(){const {qs,weak}=ficheBuild();if(!qs.length){toast('Pas a
  document.body.appendChild(ov);const fi=ov.querySelector('.fiche');fi.innerHTML=F.inner;const msg=ov.querySelector('.msg');
  ov.querySelector('[data-close]').onclick=()=>ov.remove();ov.querySelector('[data-new]').onclick=()=>openFicheImp();
  ov.querySelector('[data-print]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilisez « Télécharger », puis imprimez le fichier.'};
- ov.querySelector('[data-dl]').onclick=async()=>{const name=`fiche-exercices-${today()}.html`;const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:name,data:F.doc});msg.textContent='Fiche enregistrée : ouvre-la puis imprime-la.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise le bouton « Imprimer ».'}}
+ ov.querySelector('[data-dl]').onclick=()=>{const name=`fiche-exercices-${today()}.html`;if(downloadFile(name,F.doc,'text/html;charset=utf-8')){msg.textContent='Fiche enregistrée : ouvre-la puis imprime-la.';return}msg.textContent='Le téléchargement n’est pas possible ici : utilise le bouton « Imprimer ».'}}
 function ficheImpCard(){return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('div',null,h('h3',null,'Fiche d’exercices à imprimer'),h('p',{class:'small muted'},'Jusqu’à 10 exercices sur les points faibles de votre enfant, à faire sur papier. Le corrigé est sur une page à part.')),h('button',{class:'btn ghost',onclick:openFicheImp},'🖨️ Créer la fiche')))}
 {const _db9=dashboard;dashboard=function(wrap){const w=_db9(wrap);try{w.append(ficheImpCard())}catch(e){}return w}}
 
@@ -13162,7 +13160,7 @@ function openDiplome(d){const D=diplomaHTML(d);const old=document.getElementById
  ov.innerHTML=`<style>#dipView{position:fixed;inset:0;z-index:10000;background:#fff;overflow:auto;padding:12px}#dipView .bar{max-width:760px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}#dipView .bar button{font:inherit;cursor:pointer;border-radius:10px;padding:8px 14px}#dipView .go{background:#0D7A4D;color:#fff;border:0}#dipView .cl{background:transparent;border:1px solid #0D7A4D;color:#0D7A4D}#dipView .msg{max-width:760px;margin:6px auto;font-size:.9rem}${D.css.replace(/body\{[^}]*\}/,'').replace(/\.dip/g,'#dipView .dip')}@media print{body>*:not(#dipView){display:none!important}#dipView{position:static;padding:0}#dipView .bar,#dipView .msg{display:none}}</style><div class="bar"><button class="go" data-p>🖨️ Imprimer</button><button class="go" style="background:#E8800F;color:#1E1306" data-s>📲 Partager</button><button class="go" data-d>Télécharger</button><button class="cl" data-c>Fermer</button></div><p class="msg"></p>${D.inner}`;
  document.body.appendChild(ov);const msg=ov.querySelector('.msg');ov.querySelector('[data-c]').onclick=()=>ov.remove();ov.querySelector('[data-p]').onclick=()=>{try{window.print()}catch(e){}msg.textContent='Si l’impression ne s’ouvre pas, utilisez « Télécharger », puis imprimez le fichier.'};
  ov.querySelector('[data-s]').onclick=()=>{const url=publicBaseUrl();shareCardPng({title:d.t,big:'🎓 '+prenom(),sub:d.why,badgeText:'Diplôme obtenu · Cap Sixième',footer:'Rejoins-moi pour préparer le CEPE sur Cap Sixième !',filename:`diplome-${d.id}-${today()}.png`,gold:true,waText:`🎓 *Cap Sixième — ${d.t} !*\n${prenom()} vient d’obtenir son diplôme (${d.why}).\nPrépare le CEPE gratuitement ici 👇\n${url}`})};
- ov.querySelector('[data-d]').onclick=async()=>{const dl=DLNS!==undefined?DLNS:await dlReady();if(dl){try{await dl.save({filename:`diplome-${d.id}-${today()}.html`,data:D.doc});msg.textContent='Diplôme enregistré : ouvre-le puis imprime-le.';return}catch(e){if(e&&e.code==='declined'){msg.textContent='Téléchargement annulé.';return}}}msg.textContent='Le téléchargement n’est pas possible ici : utilise « Imprimer ».'}}
+ ov.querySelector('[data-d]').onclick=()=>{if(downloadFile(`diplome-${d.id}-${today()}.html`,D.doc,'text/html;charset=utf-8')){msg.textContent='Diplôme enregistré : ouvre-le puis imprime-le.';return}msg.textContent='Le téléchargement n’est pas possible ici : utilise « Imprimer ».'}}
 function openDiplomes(){const ov=gameOverlay('dipsView','🎓 Mes diplômes','Gagne des diplômes en travaillant bien. Touche un diplôme gagné pour l’afficher et l’imprimer.');const body=ov.querySelector('.gbody');const L=diplomas();
  body.replaceChildren(h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px'},L.map(d=>{const b=h('button',{style:`text-align:left;border:2px ${d.ok?'solid #B8860B':'dashed var(--line,#ccc)'};background:${d.ok?'#FFF6DA':'var(--surface,#fff)'};color:var(--ink,#111);border-radius:14px;padding:12px;cursor:${d.ok?'pointer':'default'}`},h('div',{style:'font-size:1.8rem'},d.ok?'🎓':'🔒'),h('b',null,d.t),h('div',{class:'small muted'},d.ok?'Gagné ! Touche pour l’imprimer.':`À gagner : ${d.prog}`));if(d.ok)b.onclick=()=>openDiplome(d);return b})))}
 function newDiplomaCard(){const got=diplomas().filter(d=>d.ok);let seenD=[];try{seenD=JSON.parse(localStorage.getItem('cap6:dips:'+(KID||''))||'[]')}catch(e){}const nw=got.filter(d=>!seenD.includes(d.id));if(!nw.length)return null;const d=nw[0];
@@ -13919,7 +13917,7 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 /* ----- Stockage : base partagée de l'artifact, sinon navigateur ----- */
 const Store={mode:'local',db:null,subs:{},
- async init(){try{if(window.claude&&window.claude.use){const db=await window.claude.use('db');if(db){this.db=db;this.mode='db'}}}catch(e){}},
+ async init(){},
  _m(c){return LS.get('cap6:'+c)||{}},
  _emit(c){const m=this._m(c);(this.subs[c]||[]).forEach(cb=>cb(Object.keys(m).map(id=>Object.assign({},m[id],{id}))))},
  watch(c,cb,onErr){if(this.mode==='db'){return this.db.collection(c).onSnapshot(s=>cb(s.docs.map(d=>Object.assign({id:d.id},d.data()))),e=>onErr&&onErr(e))}
@@ -13931,7 +13929,7 @@ const KID=(()=>{try{return localStorage.getItem('cap6:enfant')||''}catch(e){retu
 const kidKey=k=>KID?k+'@'+KID:k;
 const kidCol=c=>(KID&&c!=='config')?c+'-'+KID:c;const kidDoc=(c,id)=>(KID&&c==='config'&&(id==='profil'||id==='recompenses'||id==='avatar'))?id+'-'+KID:id;
 {const _w=Store.watch.bind(Store),_p=Store.put.bind(Store),_pa=Store.patch.bind(Store);Store.watch=(c,cb,e)=>_w(kidCol(c),cb,e);Store.put=(c,id,d)=>_p(kidCol(c),kidDoc(c,id),d);Store.patch=(c,id,d)=>_pa(kidCol(c),kidDoc(c,id),d)}
-const S={profil:null,mainProfil:null,enfants:[],jours:[],entr:[],aides:[],messages:[],redacs:[],loaded:new Set(),route:'aujourdhui',todayTab:'jour',quiz:null,result:null,parentOk:false,chat:null,sample:undefined,imgOK:false,slow:false,booting:true,offline:!navigator.onLine,installPrompt:null,swReady:false,swCached:null,pendingDefi:null,pendingDevoir:null,redacStep:1,redacId:null};
+const S={profil:null,mainProfil:null,enfants:[],jours:[],entr:[],aides:[],messages:[],redacs:[],loaded:new Set(),route:'aujourdhui',todayTab:'jour',quiz:null,result:null,parentOk:false,chat:null,sample:null,dict:null,imgOK:false,slow:false,booting:true,offline:!navigator.onLine,installPrompt:null,swReady:false,swCached:null,pendingDefi:null,pendingDevoir:null,redacStep:1,redacId:null};
 const COLS=['config','jours','entrainements','aides','messages','redactions'];
 const today=()=>ymd();
 function curGenre(){const g=S.profil&&S.profil.genre;return g==='F'||g==='G'?g:''}
@@ -14000,8 +13998,6 @@ const BADGES=[
  {id:'cepeedhc',cm:1,nom:'Citoyen modèle',desc:'16/20 ou plus à un mini-CEPE d’EDHC',ic:'heart',t:s=>s.cepeC16},
  {id:'cepecomplet',cm:1,nom:'Mention au CEPE blanc',desc:'14/20 ou plus au mini-CEPE complet',ic:'medal',t:s=>s.cepeX14},
  {id:'citoyen',nom:'Bon citoyen',desc:'20 bonnes réponses en EDHC',ic:'heart',t:s=>s.ok.edhc>=20},
- ...(window.claude?[{id:'detective',nom:'Détective',desc:'Utiliser l’aide photo',ic:'camera',t:s=>s.aides>=1},
- {id:'compris',nom:'J’ai compris !',desc:'5 exercices compris avec l’aide photo',ic:'check',t:s=>s.aidesResolues>=5}]:[]),
  {id:'entraineur',nom:'Entraîneur',desc:'5 entraînements libres',ic:'bolt',t:s=>s.entr>=5},
  {id:'matinal',nom:'Lève-tôt',desc:'Une séance terminée avant 8 h',ic:'sun',t:s=>s.matinal},
  {id:'fierte',nom:'Fierté des parents',desc:'Recevoir un message de félicitations',ic:'heart',t:s=>s.msgs>=1}];
@@ -16424,16 +16420,13 @@ function initPWA(){
 (function(){let shown=false;const guard=()=>{try{const v=document.getElementById('view');if(shown||(v&&v.childNodes&&v.childNodes.length))return;shown=true;const b=document.createElement('div');b.style.cssText='max-width:440px;margin:32px auto;padding:20px;border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--line,#ddd);text-align:center;font-family:system-ui,sans-serif';b.innerHTML='<h3>Oups, petit souci technique</h3><p style="font-size:.95rem;opacity:.85">Tes progrès et tes étoiles sont bien sauvegardés. Touche le bouton ci-dessous pour recharger.</p>';const btn=document.createElement('button');btn.className='btn orange';btn.textContent='🔄 Recharger Cap Sixième';btn.onclick=()=>location.reload();b.appendChild(btn);if(v)v.replaceChildren(b)}catch(e){}};window.addEventListener('error',ev=>{if(ev&&ev.target&&ev.target!==window)return;setTimeout(guard,250)});window.addEventListener('unhandledrejection',()=>{setTimeout(guard,250)})})();
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
- (async()=>{try{if(window.claude&&window.claude.use){const t=await Promise.race([window.claude.use('tts'),new Promise(res=>setTimeout(()=>res(null),6000))]);if(t){S.tts=t;if(S.quiz)render()}}}catch(e){}})();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
  await Store.init();S.booting=false;const slow=setTimeout(()=>{S.slow=true;render()},10000);
  const apply=(c,list)=>{if(c==='config'){kidApplyConfig(list)}else if(c==='jours')S.jours=list;else if(c==='entrainements')S.entr=list;else if(c==='aides')S.aides=list;else if(c==='redactions')S.redacs=list;else S.messages=list;
   S.loaded.add(c);if(S.loaded.size===COLS.length)clearTimeout(slow);if(S.quiz&&S.route==='aujourdhui'&&S.loaded.size===COLS.length&&S._rendered)return;S._rendered=S.loaded.size===COLS.length;
   const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if((typing||isCineVideoActive())&&S._rendered){renderTop();return}if(S._rq)return;S._rq=1;setTimeout(()=>{S._rq=0;const t2=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&(S.route==='parent'||S.redacOpen||S.route==='aide');if((t2||isCineVideoActive())&&S._rendered){renderTop();return}render()},0)};
  COLS.forEach(c=>Store.watch(c,list=>apply(c,list),()=>{S.loaded.add(c);render()}));
- try{if(window.claude&&window.claude.use){const smp=await window.claude.use('sample');S.sample=smp;if(smp){const lim=await smp.limits().catch(()=>null);S.imgOK=!!(lim&&lim.images)}}else S.sample=null}catch(e){S.sample=null}
- 
- try{if(window.claude&&window.claude.use){S.dict=await window.claude.use('dictation');if(S.dict){S.dict.onFinal(e=>{if(S.rec)S.rec.tx+=' '+e.text});S.dict.onPartial(e=>{const n=document.getElementById('lectLive');if(n&&S.rec&&S.rec.on)n.textContent='… '+String(e.text).slice(-90)});S.dict.onState(e=>{if(!S.rec)return;if(e.state==='listening'&&!S.rec.t0)S.rec.t0=Date.now();if(e.state==='idle'&&S.rec.on){S.rec.on=false;S.rec.t1=Date.now();S.recDone&&S.recDone()}})}}}catch(e){S.dict=null}
+ S.sample=null;S.dict=null;
  if(S.route==='aide'||S.quiz)render()}
 {const _vbF=viewBadges;viewBadges=function(){const w=_vbF();try{const k=id=>w.querySelector(':scope>[data-k="'+id+'"]');
  const med=k('medailles');let medF=null;if(med){const t=med.querySelector('h3');const sub=med.querySelector('p');if(t)t.remove();if(sub)sub.remove();med.classList.remove('card');medF=foldBox('medailles','🏅 Médailles des ateliers',sub?sub.textContent:null,[med])}
