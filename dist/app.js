@@ -4490,7 +4490,7 @@ function openVraiFaux(){
   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'×3 MAX'));
  const finish=()=>{
   if(over)return;over=true;if(iv){clearInterval(iv);iv=null}
-  const prev=+(localStorage.getItem(kidKey('cap6:vfBest'))||0);const isRec=score>prev;
+  let prev=0;try{prev=+(localStorage.getItem(kidKey('cap6:vfBest'))||0)}catch(e){}const isRec=score>prev;
   if(isRec)try{localStorage.setItem(kidKey('cap6:vfBest'),String(score))}catch(e){}
   const vXp=Math.min(15,good);if(good>0&&good>=tot/2){playSfx('win');burstConfetti(75)}floatPop('+'+vXp+' ⭐ Vrai/Faux !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:Math.min(15,good),duree:['CE1','CE2'].includes(curClasse())?90:60,reponses:[],ts:Date.now()}).catch(()=>{});
@@ -5143,13 +5143,13 @@ function openMotMystereZeze(){
 
 function openDefiChrono3(){markArcadePlay();playSfx('tap');
  const cl=curClasse(),T0=180,recKey=kidKey('cap6:chrono3Best:'+cl);
- const prevBest=+(localStorage.getItem(recKey)||0);
+ let prevBest=0;try{prevBest=+(localStorage.getItem(recKey)||0)}catch(e){}
  const ov=gameOverlay('chrono3View',`⚡ Défi Chrono 3 min — ${cl}`,`Enchaîne un maximum de bonnes réponses de ${cl} en 3 minutes ! Chaque série de 5 bonnes réponses d’affilée offre +5 s bonus.`);
  const body=ov.querySelector('.gbody');
  const pool=arcadePool('ALL');const used=new Set();
  let right=0,tot=0,combo=0,bestCombo=0,timeLeft=T0,tick=null,done=false;
  const bySubj={};
- ov._stop=()=>{if(tick){clearInterval(tick);tick=null}};
+ ov._stop=()=>{done=true;if(tick){clearInterval(tick);tick=null}};
  const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
  const clkEl=h('span',{class:'pill warn num'},`⏱️ ${fmt(T0)}`);
  const scEl=h('span',{class:'pill good num'},'✅ 0');
@@ -15481,7 +15481,7 @@ function initPWA(){
 (function(){let shown=false;const guard=()=>{try{const v=document.getElementById('view');if(shown||(v&&v.childNodes&&v.childNodes.length))return;shown=true;const b=document.createElement('div');b.style.cssText='max-width:440px;margin:32px auto;padding:20px;border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--line,#ddd);text-align:center;font-family:system-ui,sans-serif';b.innerHTML='<h3>Oups, petit souci technique</h3><p style="font-size:.95rem;opacity:.85">Tes progrès et tes étoiles sont bien sauvegardés. Touche le bouton ci-dessous pour recharger.</p>';const btn=document.createElement('button');btn.className='btn orange';btn.textContent='🔄 Recharger Cap Sixième';btn.onclick=()=>location.reload();b.appendChild(btn);if(v)v.replaceChildren(b)}catch(e){}};window.addEventListener('error',ev=>{if(ev&&ev.target&&ev.target!==window)return;setTimeout(guard,250)});window.addEventListener('unhandledrejection',()=>{setTimeout(guard,250)})})();
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
- window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
+ window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
  await Store.init();S.booting=false;const slow=setTimeout(()=>{S.slow=true;render()},10000);
  const apply=(c,list)=>{if(c==='config'){kidApplyConfig(list)}else if(c==='jours')S.jours=list;else if(c==='entrainements')S.entr=list;else if(c==='aides')S.aides=list;else if(c==='redactions')S.redacs=list;else S.messages=list;
   S.loaded.add(c);if(S.loaded.size===COLS.length)clearTimeout(slow);if(S.quiz&&S.route==='aujourdhui'&&S.loaded.size===COLS.length&&S._rendered)return;S._rendered=S.loaded.size===COLS.length;
@@ -15515,7 +15515,7 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.quiz=d;S.route='aujourdhui';render();window.scrollTo(0,0)}},'Reprendre mon épreuve'),h('button',{class:'btn ghost',onclick:async()=>{if(await uiConfirm('Abandonner cette épreuve ? Tes réponses seront perdues.','Abandonner')){LS.del(kidKey('cap6:draft:cepe'));render()}}},'Abandonner')));
  const hero=w.querySelector('.hero');if(hero)hero.after(card);else w.prepend(card)}}}catch(e){}return w}}
 /* v161 · critique 12 : focus de la question, boutons 🔊 nommés, stockage */
-function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(b.textContent.trim()==='🔊')b.setAttribute('aria-label','Écouter')})}catch(e){}}
+function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(b.textContent.trim()==='🔊')b.setAttribute('aria-label','Écouter')});let fi=0;document.querySelectorAll('input:not([id]):not([name]),select:not([id]):not([name]),textarea:not([id]):not([name])').forEach(el=>{el.name='cap6_f_'+(++fi)})}catch(e){}}
 {const _rdA=render;render=function(){const r=_rdA.apply(this,arguments);setTimeout(a11yFix,0);return r}}
 {const _vqF=viewQuiz;viewQuiz=function(){const w=_vqF();try{setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body){const t=document.querySelector('#view .qtext');if(t){t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}},80)}catch(e){}return w}}
 {const _vrF=viewResult;viewResult=function(){const w=_vrF();try{if(S.storageFull){const c=storageFullCard();if(c)w.insertBefore(c,w.firstChild)}}catch(e){}return w}}

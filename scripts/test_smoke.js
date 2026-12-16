@@ -255,4 +255,13 @@ test("17. Lot 4 (téléchargements navigateur, propreté window.claude et intég
   assert(distMf.name && Array.isArray(distMf.icons) && distMf.icons.length > 0, "dist/manifest.webmanifest invalide");
 });
 
+test("18. Post-audit navigateur (#maitre hashchange, 0 localStorage nu, a11yFix formulaires)", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const scriptJs = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const bareLs = scriptJs.split(/\r?\n/).filter((l) => /localStorage\.(get|set|remove)Item\(/.test(l) && !/try\s*\{/.test(l) && !/catch/.test(l));
+  assert(bareLs.length === 0, "Appels localStorage sans try/catch restants : " + bareLs.join(" | "));
+  assert(html.includes("r2==='maitre'&&S.route!=='maitre'"), "Routage hashchange #maitre manquant");
+  assert(html.includes("cap6_f_"), "Auto-nommage des champs sans id/name absent de a11yFix");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
