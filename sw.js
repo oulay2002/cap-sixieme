@@ -1,10 +1,10 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v266';
-/* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
-   téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
-   existante est remplacée par une autre portant le même nom de fichier. */
-const STATIC_CACHE = 'cap6-static-v15';
-const FONTS_CACHE = 'cap6-fonts-v1';
+const CACHE_NAME = 'cap6-offline-v267';
+/* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
+   pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
+const STATIC_IMG_CACHE = 'cap6-img-v1';
+const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
+const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
 
 const CORE_ASSETS = [
   "./manifest.webmanifest",
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=266"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=267"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -402,28 +402,37 @@ async function cacheBatch(cache, urls, reload) {
   return okCount;
 }
 
-/* Récupère dans les anciens caches versionnés les images déjà téléchargées (migration). */
-async function reuseOld(staticCache, urls) {
+/* Récupère dans les anciens caches versionnés les médias déjà téléchargés (migration sans data). */
+async function reuseOld(targetCache, urls) {
   const missing = [];
-  const olds = (await caches.keys()).filter((k) => k.startsWith('cap6-offline-') && k !== CACHE_NAME);
+  const olds = (await caches.keys()).filter((k) => (k.startsWith('cap6-offline-') && k !== CACHE_NAME) || k === 'cap6-static-v15');
   for (const url of urls) {
-    if (await staticCache.match(url, { ignoreSearch: true })) continue;
+    if (await targetCache.match(url, { ignoreSearch: true })) continue;
     let found = null;
     for (const k of olds) {
       const c = await caches.open(k);
       found = await c.match(url, { ignoreSearch: true });
       if (found) break;
     }
-    if (found) await staticCache.put(url, found.clone());
+    if (found) await targetCache.put(url, found.clone()).catch(() => {});
     else missing.push(url);
   }
   return missing;
 }
 
 async function cacheStatic(urls) {
-  const staticCache = await caches.open(STATIC_CACHE);
-  const missing = await reuseOld(staticCache, urls);
-  if (missing.length) await cacheBatch(staticCache, missing, false);
+  const imgUrls = urls.filter((u) => !isAudioUrl(u));
+  const audUrls = urls.filter((u) => isAudioUrl(u));
+  if (imgUrls.length) {
+    const imgCache = await caches.open(STATIC_IMG_CACHE);
+    const missingImg = await reuseOld(imgCache, imgUrls);
+    if (missingImg.length) await cacheBatch(imgCache, missingImg, false);
+  }
+  if (audUrls.length) {
+    const audCache = await caches.open(STATIC_AUDIO_CACHE);
+    const missingAud = await reuseOld(audCache, audUrls);
+    if (missingAud.length) await cacheBatch(audCache, missingAud, false);
+  }
 }
 
 self.addEventListener('install', (event) => {
@@ -456,7 +465,7 @@ self.addEventListener('activate', (event) => {
     const mine = await caches.open(CACHE_NAME);
     if (appUrl && !(await mine.match(appUrl))) { await self.clients.claim(); return; }
     await Promise.all(
-      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_CACHE && k !== FONTS_CACHE).map((k) => caches.delete(k))
+      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -474,9 +483,10 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'CACHE_STATUS') {
     event.waitUntil((async () => {
       const core = await (await caches.open(CACHE_NAME)).keys();
-      const stat = await (await caches.open(STATIC_CACHE)).keys();
+      const imgs = await (await caches.open(STATIC_IMG_CACHE)).keys();
+      const auds = await (await caches.open(STATIC_AUDIO_CACHE)).keys();
       const port = event.ports && event.ports[0];
-      if (port) port.postMessage({ cached: core.length + stat.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length });
+      if (port) port.postMessage({ cached: core.length + imgs.length + auds.length, total: CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length });
     })());
   }
 });
@@ -550,12 +560,12 @@ self.addEventListener('fetch', (event) => {
 
   // Images et ressources statiques locales : cache d'abord pour zéro consommation de data
   event.respondWith((async () => {
-    const staticCache = await caches.open(STATIC_CACHE);
-    const cached = (await staticCache.match(req, { ignoreSearch: true })) || (await (await caches.open(CACHE_NAME)).match(req, { ignoreSearch: true }));
+    const targetCache = await caches.open(isAudioUrl(url.pathname) ? STATIC_AUDIO_CACHE : STATIC_IMG_CACHE);
+    const cached = (await targetCache.match(req, { ignoreSearch: true })) || (await (await caches.open(CACHE_NAME)).match(req, { ignoreSearch: true }));
     if (cached) return cached;
     try {
       const net = await fetch(req);
-      if (net && net.status === 200) staticCache.put(req, net.clone()).catch(() => {});
+      if (net && net.status === 200) targetCache.put(req, net.clone()).catch(() => {});
       return net;
     } catch (e) {
       return new Response('', { status: 404 });

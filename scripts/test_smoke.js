@@ -197,4 +197,15 @@ test("14. Sécurité (CSP) & Cohérence dist/ (manifest, vidéos MP4, audios)", 
   }
 });
 
+test("15. Lot 2 (PBKDF2 PIN, caches SW séparés & script deploy_gh_pages)", () => {
+  for (const fn of ["constEq", "hashPin", "verifyPin"]) {
+    assert(js.includes(`function ${fn}(`), `Fonction manquante : ${fn}`);
+  }
+  assert(js.includes("(?:p2:)?[a-f0-9]{64}"), "cleanBackupVal doit accepter les hash PIN PBKDF2 p2:");
+  assert(sw.includes("STATIC_IMG_CACHE") && sw.includes("STATIC_AUDIO_CACHE"), "Caches SW séparés manquants");
+  assert(!sw.includes("fonts.googleapis.com"), "Route morte fonts.googleapis.com encore présente dans sw.js");
+  const depSrc = fs.readFileSync(path.join(ROOT, "scripts", "deploy_gh_pages.js"), "utf8").replace(/^#!.*\r?\n/, "");
+  new Function("require", "__dirname", depSrc);
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
