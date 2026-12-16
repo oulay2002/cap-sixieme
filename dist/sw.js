@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v265';
+const CACHE_NAME = 'cap6-offline-v266';
 /* Images, sons et cartes : cache STABLE, conservé d'une version à l'autre (pas de nouveau
    téléchargement de ~13 Mo à chaque mise à jour). Changer ce nom uniquement si une image
    existante est remplacée par une autre portant le même nom de fichier. */
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=265"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=266"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -487,20 +487,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Polices Google en runtime cache (meilleur effort, jamais bloquant hors-ligne)
-  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
-    event.respondWith((async () => {
-      const cache = await caches.open(FONTS_CACHE);
-      const cached = await cache.match(req);
-      const fetchPromise = fetch(req).then((res) => {
-        if (res && res.ok) cache.put(req, res.clone());
-        return res;
-      }).catch(() => null);
-      return cached || (await fetchPromise) || new Response('', { status: 504 });
-    })());
-    return;
-  }
-
   if (url.origin !== self.location.origin) return;
 
   // Pages HTML / navigation : réseau d'abord avec repli immédiat sur le cache hors-ligne
@@ -511,7 +497,7 @@ self.addEventListener('fetch', (event) => {
       /* v213 · la page n’est jamais mise en cache ici (sauf le fichier complet cap-sixieme.html) : sinon une page neuve
          pourrait être gardée sans son app.js. Page et code sont mis à jour ensemble par l’installation. */
       const single = url.pathname.endsWith('cap-sixieme.html');
-      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (single && net && net.ok) cache.put(new Request(url.origin + url.pathname), net.clone()); return net; }).catch(() => null);
+      const netP = fetch(req, { cache: 'no-cache' }).then((net) => { if (single && net && net.ok) cache.put(new Request(url.origin + url.pathname), net.clone()).catch(() => {}); return net; }).catch(() => null);
       if (single) {
         event.waitUntil(netP.then(() => null));
         const own = await cache.match(new Request(url.origin + url.pathname));
@@ -548,7 +534,7 @@ self.addEventListener('fetch', (event) => {
       if (hit) return hit;
       try {
         const net = await fetch(req);
-        if (net && net.ok) cache.put(req, net.clone());
+        if (net && net.ok) cache.put(req, net.clone()).catch(() => {});
         return net;
       } catch (e) {
         return new Response('', { status: 404 });
@@ -569,7 +555,7 @@ self.addEventListener('fetch', (event) => {
     if (cached) return cached;
     try {
       const net = await fetch(req);
-      if (net && net.status === 200) staticCache.put(req, net.clone());
+      if (net && net.status === 200) staticCache.put(req, net.clone()).catch(() => {});
       return net;
     } catch (e) {
       return new Response('', { status: 404 });

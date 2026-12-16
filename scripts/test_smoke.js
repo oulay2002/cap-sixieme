@@ -31,11 +31,13 @@ test("1. Syntaxe JS & SW", () => {
   new Function(sw);
 });
 
-test("2. Aucun confirm() ni alert() natif", () => {
+test("2. Aucun confirm(), alert() ni prompt() natif", () => {
   const c = (js.match(/\bconfirm\s*\(/g) || []).length;
   const a = (js.match(/\balert\s*\(/g) || []).length;
+  const p = (js.match(/(?<!\.)\bprompt\s*\(/g) || []).length;
   assert.strictEqual(c, 0, `${c} appel(s) confirm() natif`);
   assert.strictEqual(a, 0, `${a} appel(s) alert() natif`);
+  assert.strictEqual(p, 0, `${p} appel(s) prompt() natif`);
 });
 
 test("3. Aucune fonction globale dupliquée", () => {
@@ -164,6 +166,35 @@ test("13. Modules v226–v240 (Ciné Zézé, Fiches Mémo, Rédaction guidée, P
   }
   const rm = js.match(/const ROUTES=\[(\['aujourdhui'[\s\S]*?)\];/);
   assert(rm && (rm[1].match(/\[/g) || []).length === 5, "La barre de navigation doit compter exactement 5 onglets");
+});
+
+test("14. Sécurité (CSP) & Cohérence dist/ (manifest, vidéos MP4, audios)", () => {
+  assert(html.includes('http-equiv="Content-Security-Policy"'), "CSP manquante dans cap-sixieme.html");
+  assert(html.includes('name="referrer" content="no-referrer"'), "Referrer-Policy manquante");
+  const distIdx = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf8");
+  assert(distIdx.includes('http-equiv="Content-Security-Policy"'), "CSP manquante dans dist/index.html");
+  const mfRoot = fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8");
+  const mfDist = fs.readFileSync(path.join(ROOT, "dist", "manifest.webmanifest"), "utf8");
+  assert.strictEqual(mfDist, mfRoot, "dist/manifest.webmanifest désynchronisé");
+  assert(fs.existsSync(path.join(ROOT, "dist", "croquis", "fcfa", "coin_500.svg")), "dist/croquis/fcfa/coin_500.svg manquant");
+  const cm = js.match(/const CINE_EPISODES=(\[[\s\S]*?\n\]);/);
+  const eps = Function("return " + cm[1])();
+  for (const ep of eps) {
+    if (ep.hasVideo) {
+      const rel = ep.videoUrl.replace(/^\.\//, "");
+      const s = fs.statSync(path.join(ROOT, rel)).size;
+      const dp = path.join(ROOT, "dist", rel);
+      assert(fs.existsSync(dp), `MP4 manquant dans dist/: ${rel}`);
+      assert.strictEqual(fs.statSync(dp).size, s, `Taille MP4 différente dans dist/: ${rel}`);
+    }
+  }
+  for (const d of ["audio/zeze", "audio/dict", "audio/dictee_jeu", "audio/recit", "audio/lect_ce", "audio/lect_cm2"]) {
+    for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith(".mp3"))) {
+      const s = fs.statSync(path.join(ROOT, d, f)).size;
+      const dp = path.join(ROOT, "dist", d, f);
+      assert(fs.existsSync(dp) && fs.statSync(dp).size === s, `MP3 désynchronisé dans dist/: ${d}/${f}`);
+    }
+  }
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

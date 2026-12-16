@@ -46,11 +46,34 @@ if (missing.length) {
   throw new Error(`Médias manquants sur disque (${missing.length}) : ${missing.slice(0, 5).join(", ")}`);
 }
 
-// 5. Génération de dist/
+// 5. Génération et synchronisation de dist/
+function syncTree(srcDir, dstDir) {
+  if (!fs.existsSync(srcDir)) return;
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const ent of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const s = path.join(srcDir, ent.name);
+    const d = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) syncTree(s, d);
+    else {
+      const ss = fs.statSync(s);
+      const ds = fs.existsSync(d) ? fs.statSync(d) : null;
+      if (!ds || ds.size !== ss.size || ss.mtimeMs > ds.mtimeMs + 500) {
+        fs.copyFileSync(s, d);
+      }
+    }
+  }
+}
+
 fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "app.js"), js, "utf8");
 fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), html, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
+for (const f of ["manifest.webmanifest", "privacy.html"]) {
+  if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(distDir, f));
+}
+for (const dir of ["croquis", "images_cine", "videos", "audio"]) {
+  syncTree(path.join(ROOT, dir), path.join(distDir, dir));
+}
 
 const idxPath = path.join(distDir, "index.html");
 const loaderTag = `<script>function capFb(){var k='cap6fb';try{var t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000){var d=document.createElement('div');d.style.cssText='font:17px sans-serif;padding:28px;text-align:center;max-width:420px;margin:40px auto';d.innerHTML='<h2>Mise à jour incomplète</h2><p>Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.</p>';var b=document.createElement('button');b.textContent='Réessayer';b.style.cssText='font:inherit;padding:10px 18px;border-radius:12px';b.onclick=function(){sessionStorage.removeItem(k);location.reload()};d.appendChild(b);document.body.innerHTML='';document.body.appendChild(d);return}sessionStorage.setItem(k,String(Date.now()))}catch(e){}location.replace('./cap-sixieme.html'+location.search+location.hash)}</script><script src="./app.js?v=${ver}" onerror="capFb()" onload="setTimeout(function(){if(!window.__capBooted)capFb()},50)"></script>`;
