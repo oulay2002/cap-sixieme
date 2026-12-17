@@ -514,7 +514,7 @@ test("27. Référencement SEO & IA (robots, sitemap, llms.txt, a-propos, Open Gr
   const apLd = ap.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert(apLd, "JSON-LD absent de a-propos.html");
   const apJson = JSON.parse(apLd[1]);
-  assert(Array.isArray(apJson["@graph"]) && apJson["@graph"].some((x) => x["@type"] === "EducationalApplication") && apJson["@graph"].some((x) => x["@type"] === "FAQPage"), "JSON-LD incomplet dans a-propos.html");
+  assert(Array.isArray(apJson["@graph"]) && apJson["@graph"].some((x) => x["@type"] === "SoftwareApplication" && x.applicationCategory === "EducationalApplication") && apJson["@graph"].some((x) => x["@type"] === "FAQPage") && apJson["@graph"].some((x) => x["@type"] === "BreadcrumbList"), "JSON-LD incomplet dans a-propos.html");
 
   const distIdx = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf8");
   for (const doc of [html, distIdx]) {
@@ -524,7 +524,8 @@ test("27. Référencement SEO & IA (robots, sitemap, llms.txt, a-propos, Open Gr
     const ld = doc.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert(ld, "JSON-LD absent");
     const parsed = JSON.parse(ld[1]);
-    assert.strictEqual(parsed["@type"], "EducationalApplication", "Type JSON-LD invalide");
+    assert.strictEqual(parsed["@type"], "SoftwareApplication", "Type JSON-LD invalide");
+    assert.strictEqual(parsed.applicationCategory, "EducationalApplication", "applicationCategory JSON-LD invalide");
   }
   assert(fs.existsSync(path.join(ROOT, "SEO_IA_GUIDE.md")), "SEO_IA_GUIDE.md manquant");
   const idxKey = "c6a9f4e2b81d4a7093e5c1f6d28b04a7";
