@@ -81,7 +81,12 @@ function syncTree(srcDir, dstDir) {
 
 fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "app.js"), appJs, "utf8");
-fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), html, "utf8");
+// v284 · page de secours : le script intégré n'est autorisé que par son empreinte SHA-256
+// (plus de 'unsafe-inline'). Les navigateurs ramènent CRLF/CR à LF avant de calculer l'empreinte.
+const inlineHash = require("crypto").createHash("sha256").update(js.replace(/\r\n?/g, "\n"), "utf8").digest("base64");
+const fallbackHtml = html.replace(/script-src 'self' 'unsafe-inline'/, `script-src 'self' 'sha256-${inlineHash}'`);
+if (fallbackHtml === html) throw new Error("CSP de cap-sixieme.html : script-src 'self' 'unsafe-inline' introuvable");
+fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), fallbackHtml, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
 for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html", "c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt", "google0b1d40b99c1de48e.html"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(distDir, f));

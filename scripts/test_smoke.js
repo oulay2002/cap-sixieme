@@ -602,4 +602,21 @@ test("29. Durcissement sécurité v283 (CSP stricte sans unsafe-inline, boot.js,
   assert(priv.includes("cap6_content") && priv.includes("24 heures"), "privacy.html doit documenter la vérification anonyme cap6_content");
 });
 
+test("30. Page de secours v284 (CSP par empreinte, sans unsafe-inline) et droit d'appel rls_auto_enable", () => {
+  const fb = fs.readFileSync(path.join(ROOT, "dist", "cap-sixieme.html"), "utf8");
+  const csp = (fb.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+  assert(csp, "CSP absente de dist/cap-sixieme.html");
+  assert(!/script-src[^;]*'unsafe-inline'/.test(csp), "dist/cap-sixieme.html autorise encore les scripts en ligne");
+  const m = csp.match(/script-src 'self' 'sha256-([A-Za-z0-9+/=]+)'/);
+  assert(m, "Empreinte sha256 absente de la CSP de dist/cap-sixieme.html");
+  const inl = fb.match(/<script>([\s\S]*?)<\/script>/);
+  assert(inl, "Script intégré absent de dist/cap-sixieme.html");
+  const h = require("crypto").createHash("sha256").update(inl[1].replace(/\r\n?/g, "\n"), "utf8").digest("base64");
+  assert.strictEqual(m[1], h, "L'empreinte de la CSP ne correspond pas au script intégré");
+  assert.strictEqual((fb.match(/<script>/g) || []).length, 1, "Un seul script intégré attendu dans dist/cap-sixieme.html");
+  const sql = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261217170000_revoke_rls_auto_enable.sql"), "utf8");
+  assert(sql.includes("REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated"), "REVOKE rls_auto_enable manquant");
+  assert(sql.includes("to_regprocedure('public.rls_auto_enable()')"), "Garde d'existence rls_auto_enable manquante");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
