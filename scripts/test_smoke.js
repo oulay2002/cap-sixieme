@@ -668,7 +668,7 @@ test("34. v290 : reprise de la séance complète, sans rejouer une épreuve fini
 
 test("35. v288 : suivi des plantages sans donnée d'enfant", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'", "app:'cap-sixieme'"]) {
+  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'", "app:'cap-sixieme'", "#test-plantage"]) {
     assert(src.includes(tok), `Marqueur v288 manquant : ${tok}`);
   }
   const blk = src.slice(src.indexOf("async function v288Envoie("), src.indexOf("function v288Card("));
