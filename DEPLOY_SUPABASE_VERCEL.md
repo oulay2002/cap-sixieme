@@ -82,3 +82,25 @@ Ouvrez dans votre navigateur (en remplaçant par votre domaine Vercel) :
   - Si vous activez la sauvegarde cloud Supabase en production sur l’URL publiée sur le Play Store, mettez à jour [`privacy.html`](./privacy.html) et le formulaire *Sécurité des données* de la Play Console pour mentionner la synchronisation cloud facultative protégée par compte adulte (e-mail parent + données de progression chiffrées en transit HTTPS, supprimables à tout moment).
 - **Digital Asset Links & TWA :**
   - Si vous basculez l’application Play Store de `oulay2002.github.io` vers votre domaine Vercel, mettez à jour `host`, `startUrl`, `iconUrl`, `maskableIconUrl` et `webManifestUrl` dans [`twa-manifest.json`](./twa-manifest.json) et remplacez l’empreinte SHA-256 dans [`.well-known/assetlinks.json`](./.well-known/assetlinks.json) (copiée dans `dist/.well-known/assetlinks.json` lors du build).
+
+## Contenus dynamiques (v282)
+
+Les textes des cours, sujets et quiz (62 blocs, ~0,9 Mo) peuvent être modifiés dans Supabase sans redéployer.
+
+- Table `cap6_content` (migration `20261217132447_cap6_content.sql`) : lecture publique, **aucune écriture depuis l'appli**.
+- Les textes intégrés dans `cap-sixieme.html` restent la référence. L'appli ne télécharge que les blocs **modifiés** (`rev > 0`) et les utilise **à l'ouverture suivante**, après contrôle (même forme, aucune leçon ni clé supprimée).
+- Hors ligne, Supabase en panne ou donnée douteuse : l'appli garde ses textes intégrés. Si un lancement plante après une mise à jour, elle revient seule aux textes intégrés et met cette version de côté.
+- Sons, vidéos et images restent sur Vercel.
+
+Remplir la table (une fois, puis après chaque nouvelle version de l'appli), sur ton ordinateur :
+
+```bash
+npm i --no-save jsdom
+SUPABASE_URL=https://ewhhvjrqrvzjxvwhqnrf.supabase.co SUPABASE_SERVICE_ROLE_KEY=ta_cle_secrete npm run content:push
+```
+
+Les blocs que tu as modifiés dans Supabase sont gardés (ajoute `--force` pour les écraser). La clé `service_role` ne va jamais dans Vercel, GitHub ou le code.
+
+Modifier un texte : tableau de bord Supabase > Table Editor > `cap6_content` > la ligne du bloc > colonne `data`. `rev` augmente tout seul. Pour annuler, remets `rev` à 0 : les téléphones oublient leur copie.
+
+Limite connue : une leçon **ajoutée** apparaît dans sa liste, mais pas forcément dans les index construits au démarrage (par ex. `ALL`). Modifier une leçon existante fonctionne partout.
