@@ -640,9 +640,32 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v286") && sw.includes("app.js?v=286"), "sw.js doit être en v286");
+  assert(/cap6-offline-v2\d\d/.test(sw) && /app\.js\?v=2\d\d/.test(sw), "sw.js doit avoir une version");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
+});
+
+test("33. v289 : abonnement GeniusPay en mode test, éteint par défaut, validé côté serveur seulement", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["function cap6PremiumOK(", "function aboCard(", "async function aboPayer(", "async function aboVerifier(", "function aboLireRetour(", "/rest/v1/rpc/cap6_mon_abonnement", "'geniuspay-paiement'", "'geniuspay-verifier'", "if(!st||!st.paywall_actif)return true", "ABO_CHECKOUT_RE.test(url)", "Number(o.timeout)||10000"]) {
+    assert(src.includes(tok), `Marqueur v289 manquant : ${tok}`);
+  }
+  for (const interdit of ["GENIUSPAY_API_SECRET", "service_role", "sk_live", "cap6_confirmer_paiement"]) {
+    assert(!src.includes(interdit), `Le navigateur ne doit pas contenir ${interdit}`);
+  }
+  const sql = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261218000001_cap6_abonnement_geniuspay.sql"), "utf8");
+  for (const tok of ["paiement_actif boolean NOT NULL DEFAULT false", "paywall_actif boolean NOT NULL DEFAULT false", "ENABLE ROW LEVEL SECURITY", "GRANT EXECUTE ON FUNCTION %s TO service_role", "cap6_admins"]) {
+    assert(sql.includes(tok), `Migration v289 : ${tok} manquant`);
+  }
+  const cfg = fs.readFileSync(path.join(ROOT, "supabase", "config.toml"), "utf8");
+  for (const f of ["geniuspay-paiement", "geniuspay-verifier", "geniuspay-webhook"]) {
+    assert(cfg.includes(`[functions.${f}]`), `config.toml : ${f} manquant`);
+    assert(fs.existsSync(path.join(ROOT, "supabase", "functions", f, "index.ts")), `Fonction ${f} absente`);
+  }
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v289") && sw.includes("app.js?v=289"), "sw.js doit être en v289");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Abonnement Cap Sixième") && app.includes("cap6:abo:essai") && app.includes("/rest/v1/rpc/cap6_mon_abonnement"), "dist/app.js n'a pas été reconstruit en v289");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

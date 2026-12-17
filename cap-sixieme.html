@@ -18342,7 +18342,7 @@ async function cloudReq(path,opts){
  const cfg=await cloudLoadCfg();if(!cfg||!cfg.enabled)throw {code:'not_configured',msg:'Cloud non configuré.'};
  const o=opts||{};const headers=Object.assign({'apikey':cfg.anonKey,'Content-Type':'application/json'},o.headers||{});
  if(o.token)headers['Authorization']='Bearer '+o.token;
- const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const tm=ctrl?setTimeout(()=>ctrl.abort(),10000):0;
+ const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const tm=ctrl?setTimeout(()=>ctrl.abort(),Number(o.timeout)||10000):0;
  let res;
  try{res=await fetch(cfg.url+path,{method:o.method||'GET',headers,body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:ctrl?ctrl.signal:undefined})}
  finally{if(tm)clearTimeout(tm)}
@@ -18373,7 +18373,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v286'}catch(e){return 'v286'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v289'}catch(e){return 'v289'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18801,6 +18801,99 @@ function v286ProgresCard(){const p=v286Progres();const up=p.kind==='up'||p.kind=
   h('p',{class:'small muted',style:'margin:0'},p.detail))}
 {const _dbProg=dashboard;dashboard=function(wrap){const w=_dbProg.apply(this,arguments);try{if(w&&w.insertBefore)w.insertBefore(v286ProgresCard(),w.children[1]||null)}catch(e){}return w}}
 {const _wps=weeklyParentSummary;weeklyParentSummary=function(){const s=_wps.apply(this,arguments);try{const p=v286Progres();if(p.kind==='up'||p.kind==='ok'){const L=s.wa.split('\n');L.splice(1,0,'📈 '+p.text);s.wa=L.join('\n')}s.progres=p}catch(e){}return s}}
+/* ===== v289 : abonnement Cap Sixième (GeniusPay, Mobile Money). Tout est éteint par défaut :
+   tant que l'interrupteur paywall_actif est faux en base, rien ne change pour les familles.
+   Le navigateur ne valide jamais un paiement : il lit seulement son état (cap6_mon_abonnement),
+   ouvre la page GeniusPay et demande au serveur de relire le paiement au retour. ===== */
+const ABO_KEY='cap6:abo';
+const ABO_ESSAI_KEY='cap6:abo:essai';
+const ABO_RETOUR_KEY='cap6:abo:retour';
+const ABO_REFRESH_MS=12*3600*1000;
+const ABO_CHECKOUT_RE=/^https:\/\/([a-z0-9-]+\.)*genius\.ci\//i;
+const ABO_UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function aboEtat(){return LS.get(ABO_KEY)||null}
+function aboEssaiDebut(){let d=LS.get(ABO_ESSAI_KEY);if(!d||typeof d!=='number'){d=Date.now();LS.set(ABO_ESSAI_KEY,d)}return d}
+function aboEssaiRestant(st){const j=Math.max(0,Number((st&&st.essai_jours)||0));const fin=aboEssaiDebut()+j*86400000;return Math.max(0,Math.ceil((fin-Date.now())/86400000))}
+function aboPremiumActif(st){return !!(st&&st.premium&&st.fin_premium&&new Date(st.fin_premium).getTime()>Date.now())}
+/* Contenu réservé aux abonnés quand l'interrupteur est allumé : épreuves d'examen (CEPE blanc, annales, sujets). */
+function cap6PremiumOK(){const st=aboEtat();if(!st||!st.paywall_actif)return true;if(aboPremiumActif(st))return true;return aboEssaiRestant(st)>0}
+function aboBloque(){toast('Cette épreuve fait partie de l’abonnement Cap Sixième. Demande à un adulte d’ouvrir l’Espace Parent.');return false}
+async function aboCharger(force){
+ const cfg=await cloudLoadCfg();if(!cfg||!cfg.enabled)return null;
+ const old=aboEtat();if(!force&&old&&old._lu&&Date.now()-old._lu<ABO_REFRESH_MS)return old;
+ let tok=null;const s=cloudSess();if(s&&s.access_token){try{tok=(await cloudRefreshIfNeeded()).access_token}catch(e){tok=null}}
+ const d=await cloudReq('/rest/v1/rpc/cap6_mon_abonnement',{method:'POST',token:tok||undefined,body:{}});
+ if(!d||typeof d!=='object')return old;
+ const st={connecte:!!d.connecte,paywall_actif:!!d.paywall_actif,essai_jours:Number(d.essai_jours)||0,paiement_disponible:!!d.paiement_disponible,mode_test:!!d.mode_test,premium:!!d.premium,fin_premium:d.fin_premium||null,paiement_en_cours:d.paiement_en_cours||null,formules:Array.isArray(d.formules)?d.formules.slice(0,6):[],_lu:Date.now()};
+ LS.set(ABO_KEY,st);return st
+}
+async function aboFonction(nom,body){const s=await cloudRefreshIfNeeded();return cloudReq('/functions/v1/'+nom,{method:'POST',token:s.access_token,body:body||{},timeout:50000})}
+async function aboPayer(code,msg,btn){
+ if(btn)btn.disabled=true;if(msg)msg.textContent='Ouverture de la page de paiement…';
+ try{const r=await aboFonction('geniuspay-paiement',{formule:String(code)});
+  const url=String((r&&r.checkout_url)||'');
+  if(!ABO_CHECKOUT_RE.test(url))throw {msg:'Adresse de paiement inattendue : rien n’a été ouvert.'};
+  if(r.paiement_id&&ABO_UUID_RE.test(r.paiement_id))LS.set(ABO_RETOUR_KEY,{demande:r.paiement_id,ts:Date.now()});
+  location.href=url
+ }catch(e){if(msg)msg.textContent=cloudErrFr(e);if(btn)btn.disabled=false}
+}
+function aboMessageEtat(r){const e=r&&r.etat;
+ if(e==='confirme')return 'Paiement confirmé : l’abonnement est actif'+(r.fin_premium?' jusqu’au '+new Date(r.fin_premium).toLocaleDateString('fr-FR'):'')+'.';
+ if(e==='en_cours')return 'Paiement pas encore confirmé par l’opérateur. Réessayez dans une minute.';
+ if(e==='echec')return 'Le paiement n’a pas abouti. Aucun montant n’a été validé.';
+ if(e==='verification')return 'Paiement reçu mais à vérifier (montant inattendu). Contactez-nous avant de repayer.';
+ if(e==='aucun')return 'Aucun paiement trouvé pour ce compte.';
+ return 'État du paiement inconnu.'}
+async function aboVerifier(demande,msg){
+ if(msg)msg.textContent='Vérification du paiement…';
+ try{const r=await aboFonction('geniuspay-verifier',demande&&ABO_UUID_RE.test(demande)?{demande}:{});
+  if(r&&(r.etat==='confirme'||r.etat==='echec'))LS.del(ABO_RETOUR_KEY);
+  try{await aboCharger(true)}catch(e){}
+  const t=aboMessageEtat(r);if(msg)msg.textContent=t;return {r,t}
+ }catch(e){const t=cloudErrFr(e);if(msg)msg.textContent=t;return {err:e,t}}
+}
+function aboCard(){
+ const card=h('section',{class:'card','data-cap6abo':'1',style:'border:1.5px solid var(--gold,#e0a800);display:none'});
+ const draw=async(force)=>{
+  let st=null;try{st=await aboCharger(force)}catch(e){st=aboEtat()}
+  const prem=aboPremiumActif(st);
+  if(!st||!(st.paiement_disponible||st.paywall_actif||prem)){card.style.display='none';card.replaceChildren();return}
+  card.style.display='';
+  const msg=h('div',{class:'small muted',style:'min-height:1.2em'});
+  const kids=[h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'⭐ Abonnement Cap Sixième'),st.mode_test&&st.paiement_disponible?h('span',{class:'pill warn'},'Mode test'):null)];
+  if(prem)kids.push(h('p',{style:'margin:0'},'Abonnement actif jusqu’au '+new Date(st.fin_premium).toLocaleDateString('fr-FR')+'.'));
+  else if(st.paywall_actif){const r=aboEssaiRestant(st);kids.push(h('p',{style:'margin:0'},r>0?`Essai gratuit : ${r} jour${r>1?'s':''} restant${r>1?'s':''}. Les épreuves d’examen restent ouvertes pendant l’essai.`:'Essai gratuit terminé. Les séances du jour restent gratuites ; les épreuves d’examen (CEPE blanc, annales, sujets) demandent l’abonnement.'))}
+  else kids.push(h('p',{class:'small muted',style:'margin:0'},'Toutes les épreuves sont ouvertes pour le moment.'));
+  if(!st.connecte){kids.push(h('p',{class:'small muted',style:'margin:0'},'Pour vous abonner, connectez d’abord votre compte parent (Sauvegarde cloud famille).'))}
+  else if(st.paiement_disponible){
+   if(st.mode_test)kids.push(h('p',{class:'small muted',style:'margin:0'},'Mode test GeniusPay : aucun argent réel n’est débité, et ce mode n’est visible que par les administrateurs.'));
+   const row=h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'});
+   (st.formules||[]).forEach(f=>{const b=h('button',{type:'button',class:'btn small',onclick:()=>aboPayer(f.code,msg,b)},`${String(f.libelle||f.code)} · ${nf(Number(f.prix_fcfa)||0)} F`);row.append(b)});
+   kids.push(row,h('p',{class:'small muted',style:'margin:0'},'Paiement par Mobile Money (Wave, Orange Money, MTN, Moov) sur la page sécurisée de GeniusPay. Le Premium s’ajoute à la fin de l’abonnement en cours.'));
+  }
+  if(st.connecte){const bv=h('button',{type:'button',class:'btn ghost small',onclick:async()=>{bv.disabled=true;const ret=LS.get(ABO_RETOUR_KEY);await aboVerifier(ret&&ret.demande,msg);bv.disabled=false;setTimeout(()=>draw(false),50)}},'Vérifier mon paiement');kids.push(h('div',{class:'row'},bv))}
+  kids.push(msg);card.replaceChildren(...kids.filter(Boolean))
+ };
+ draw(true);return card
+}
+/* Retour depuis la page GeniusPay : /?paiement=retour|echec&demande=<id> */
+function aboLireRetour(){try{const p=new URLSearchParams(location.search);const iss=p.get('paiement');const dem=p.get('demande')||'';if(iss!=='retour'&&iss!=='echec')return null;
+ const u=new URL(location.href);u.searchParams.delete('paiement');u.searchParams.delete('demande');history.replaceState(history.state,'',u.pathname+(u.search||'')+u.hash);
+ return {issue:iss,demande:ABO_UUID_RE.test(dem)?dem:null}}catch(e){return null}}
+async function aboTraiterRetour(){const ret=aboLireRetour();if(!ret)return;
+ const dem=ret.demande||((LS.get(ABO_RETOUR_KEY)||{}).demande)||null;
+ if(!cloudSess()){toast('Connectez votre compte parent pour vérifier le paiement.');return}
+ const {t}=await aboVerifier(dem,null);toast(t)}
+/* Portes : seulement les lancements d'épreuves d'examen. */
+{const _sCB=startCB;startCB=function(){if(!cap6PremiumOK())return aboBloque();return _sCB.apply(this,arguments)}}
+{const _sAn=startAnnale;startAnnale=function(){if(!cap6PremiumOK())return aboBloque();return _sAn.apply(this,arguments)}}
+{const _sSF=startSujetFr;startSujetFr=function(){if(!cap6PremiumOK())return aboBloque();return _sSF.apply(this,arguments)}}
+{const _sSM=startSujetMaths;startSujetMaths=function(){if(!cap6PremiumOK())return aboBloque();return _sSM.apply(this,arguments)}}
+{const _vPAbo=viewParent;viewParent=function(){const w=_vPAbo.apply(this,arguments);try{if(S.parentOk&&w&&w.querySelector&&w.querySelector('section'))w.insertBefore(aboCard(),w.children[1]||null)}catch(e){}return w}}
+{const _soAbo=cloudSignOut;cloudSignOut=async function(){const r=await _soAbo.apply(this,arguments);LS.del(ABO_KEY);return r}}
+{const _siAbo=cloudSignIn;cloudSignIn=async function(){const r=await _siAbo.apply(this,arguments);LS.del(ABO_KEY);return r}}
+setTimeout(()=>{aboTraiterRetour().catch(()=>{});aboCharger(false).catch(()=>{})},1200);
+
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
