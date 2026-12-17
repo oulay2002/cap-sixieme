@@ -496,4 +496,37 @@ test("26. Préparation déploiement Vercel & Supabase (config, API, SQL RLS, SW,
   assert(privHtml.includes("https://www.capsixieme.app/") && privHtml.includes("Supabase"), "privacy.html doit mentionner www.capsixieme.app et Supabase");
 });
 
+test("27. Référencement SEO & IA (robots, sitemap, llms.txt, a-propos, Open Graph, JSON-LD)", () => {
+  const seoFiles = ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html"];
+  for (const f of seoFiles) {
+    assert(fs.existsSync(path.join(ROOT, f)), `Fichier SEO manquant à la racine : ${f}`);
+    assert(fs.existsSync(path.join(ROOT, "dist", f)), `Fichier SEO manquant dans dist/ : ${f}`);
+  }
+  const robots = fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8");
+  for (const tok of ["OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Disallow: /api/", "Sitemap: https://www.capsixieme.app/sitemap.xml"]) {
+    assert(robots.includes(tok), `Directive manquante dans robots.txt : ${tok}`);
+  }
+  const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
+  for (const loc of ["https://www.capsixieme.app/", "https://www.capsixieme.app/a-propos.html", "https://www.capsixieme.app/privacy.html"]) {
+    assert(sm.includes(`<loc>${loc}</loc>`), `URL manquante dans sitemap.xml : ${loc}`);
+  }
+  const ap = fs.readFileSync(path.join(ROOT, "a-propos.html"), "utf8");
+  const apLd = ap.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert(apLd, "JSON-LD absent de a-propos.html");
+  const apJson = JSON.parse(apLd[1]);
+  assert(Array.isArray(apJson["@graph"]) && apJson["@graph"].some((x) => x["@type"] === "EducationalApplication") && apJson["@graph"].some((x) => x["@type"] === "FAQPage"), "JSON-LD incomplet dans a-propos.html");
+
+  const distIdx = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf8");
+  for (const doc of [html, distIdx]) {
+    assert(doc.includes('<meta name="description"'), "Meta description absente");
+    assert(doc.includes('<link rel="canonical" href="https://www.capsixieme.app/">'), "Canonical absent");
+    assert(doc.includes('property="og:image" content="https://www.capsixieme.app/thumb.png"'), "og:image absent");
+    const ld = doc.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert(ld, "JSON-LD absent");
+    const parsed = JSON.parse(ld[1]);
+    assert.strictEqual(parsed["@type"], "EducationalApplication", "Type JSON-LD invalide");
+  }
+  assert(fs.existsSync(path.join(ROOT, "SEO_IA_GUIDE.md")), "SEO_IA_GUIDE.md manquant");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
