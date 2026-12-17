@@ -529,4 +529,25 @@ test("27. Référencement SEO & IA (robots, sitemap, llms.txt, a-propos, Open Gr
   assert(fs.existsSync(path.join(ROOT, "SEO_IA_GUIDE.md")), "SEO_IA_GUIDE.md manquant");
 });
 
+test("28. Contenus dynamiques Supabase (lecture seule, repli sur les textes intégrés)", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const js = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  for (const fn of ["ccApplyStored", "ccSync", "ccCheck", "ccMerge", "ccBootOk"]) {
+    assert(js.includes(`function ${fn}(`), `Fonction contenus manquante : ${fn}`);
+  }
+  const names = (js.match(/const CC_NAMES='([A-Z0-9_,]+)'\.split/) || [])[1];
+  assert(names, "CC_NAMES introuvable");
+  const list = names.split(",");
+  for (const bad of ["ALL", "LBY", "FEUILLETON", "ICONS"]) assert(!list.includes(bad), `Bloc dérivé ${bad} ne doit pas venir de Supabase`);
+  for (const n of list) assert(new RegExp(`case "${n}":return ${n};`).test(js), `Accès au bloc ${n} manquant`);
+  assert(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\s*boot\(\);window\.__capBooted=1;ccBootOk\(\);/.test(js), "ccApplyStored doit passer avant boot() et être protégé");
+  assert(js.includes("setTimeout(()=>{ccSync().catch(()=>{})},4000)"), "ccSync doit tourner en arrière-plan après le démarrage");
+  assert(js.includes("rev=gt.0"), "Seuls les blocs modifiés (rev > 0) doivent être téléchargés");
+  const sql = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261217132447_cap6_content.sql"), "utf8");
+  assert(/enable row level security/i.test(sql), "RLS absente sur cap6_content");
+  assert(/for select to anon, authenticated using \(true\)/.test(sql), "Lecture publique absente");
+  assert(!/for (insert|update|delete|all)/i.test(sql), "Aucune écriture ne doit être permise depuis l'appli");
+  assert(fs.existsSync(path.join(ROOT, "scripts", "content_push.js")), "scripts/content_push.js manquant");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
