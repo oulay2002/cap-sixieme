@@ -393,4 +393,23 @@ test("25. Atelier Plante, Fleur & Cycle de l'eau avec 3 croquis (v277)", () => {
   assert(html.includes("gameSave('PLANTE_EAU'"), "Sauvegarde gameSave('PLANTE_EAU') absente");
 });
 
+test("26. Sauvegarde en ligne Supabase facultative (v278)", () => {
+  const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const host = "https://ewhhvjrqrvzjxvwhqnrf.supabase.co";
+  const csp = (html.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
+  assert(csp.includes(`connect-src 'self' blob: data: ${host}`), "Supabase absent de connect-src (CSP)");
+  assert(html.includes(`const CLOUD_URL='${host}'`), "CLOUD_URL absent");
+  assert(/const CLOUD_KEY='sb_publishable_[A-Za-z0-9_-]+'/.test(html), "Clé publique sb_publishable_ absente");
+  assert(!/service_role|sb_secret_/.test(html), "Clé secrète présente dans le code public !");
+  assert(html.includes("const CLOUD_SESS='cap6cloud:session'"), "La session doit rester hors du préfixe cap6: (exclue des sauvegardes)");
+  for (const fn of ["cloudSendCode", "cloudVerify", "cloudUpload", "cloudDownload", "cloudDeleteAll", "cloudLogout", "cloudBox", "cloudCatchLink"]) {
+    assert(html.includes(`function ${fn}(`), `${fn}() absent`);
+  }
+  assert(html.includes("cloudBox(ro,confirmBox,o=>backupRestore(o,msg))"), "cloudBox non branché dans backupCard()");
+  assert(html.includes("/rest/v1/rpc/delete_my_cloud_backups"), "Effacement en ligne absent");
+  assert(sw.includes("if (url.origin !== self.location.origin) return;"), "Le SW ne doit pas intercepter Supabase");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("Sauvegarde en ligne (facultative)"), "privacy.html non mise à jour");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

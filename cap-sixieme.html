@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://ewhhvjrqrvzjxvwhqnrf.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4140,7 +4140,71 @@ function backupCard(opt){const ro=!!(opt&&opt.restoreOnly);const msg=h('div',{cl
     h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{if(S.profil&&S.profil.pin&&!S.parentOk&&!(await parentGate('Confirmez votre code parent pour restaurer cette sauvegarde.')))return;confirmBox.replaceChildren();await backupRestore(pending,msg)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>{pending=null;confirmBox.replaceChildren()}},'Annuler'))))}
   catch(e){msg.textContent='Ce fichier n’est pas une sauvegarde Cap Sixième.'}file.value=''};
  return h('section',{class:'card'},h('h3',null,ro?'Vous avez déjà une sauvegarde ?':'Sauvegarde des données'),h('p',{class:'small muted'},ro?'Si votre enfant utilisait Cap Sixième sur un autre appareil ou à une autre adresse, choisissez ici le fichier de sauvegarde (.json) : sa progression, ses notes, son avatar et votre code parent seront repris.':'Téléchargez tout l’historique (séances, notes, erreurs, rédactions, messages, récompenses, avatar, records) dans un fichier, pour le garder en sécurité ou le restaurer sur un autre appareil ou une autre adresse.'),
-  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},ro?null:h('button',{class:'btn',onclick:()=>backupSave(msg)},'Télécharger la sauvegarde'),h('button',{class:ro?'btn':'btn ghost',onclick:()=>file.click()},'Restaurer une sauvegarde'),file),confirmBox,msg)}
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},ro?null:h('button',{class:'btn',onclick:()=>backupSave(msg)},'Télécharger la sauvegarde'),h('button',{class:ro?'btn':'btn ghost',onclick:()=>file.click()},'Restaurer une sauvegarde'),file),confirmBox,msg,cloudBox(ro,confirmBox,o=>backupRestore(o,msg)))}
+/* ===== v278 · Sauvegarde en ligne (Supabase) — facultative, réservée à l’espace parent =====
+   Rien ne part en ligne sans un geste du parent. Connexion par e-mail (code à 6 chiffres ou lien).
+   Clé publique uniquement (protégée par la RLS de Supabase) ; la session est gardée hors du préfixe cap6: pour ne jamais entrer dans les sauvegardes. */
+const CLOUD_URL='https://ewhhvjrqrvzjxvwhqnrf.supabase.co';
+const CLOUD_KEY='sb_publishable_hV42AVHzlaXY56fAU4LAhQ_lsCoyGYo';
+const CLOUD_SESS='cap6cloud:session';
+const CLOUD_APP_VERSION='v278';
+const CLOUD_MAX_BYTES=2600000;
+function cloudGetSess(){try{const s=JSON.parse(localStorage.getItem(CLOUD_SESS)||'null');return s&&s.access_token&&s.refresh_token?s:null}catch(e){return null}}
+function cloudSetSess(d){if(!d||!d.access_token||!d.refresh_token)return null;const s={access_token:String(d.access_token),refresh_token:String(d.refresh_token),expires_at:+d.expires_at||(Math.floor(Date.now()/1000)+(+d.expires_in||3600)),email:String((d.user&&d.user.email)||d.email||'').slice(0,120),uid:String((d.user&&d.user.id)||d.uid||'')};try{localStorage.setItem(CLOUD_SESS,JSON.stringify(s))}catch(e){}return s}
+function cloudClear(){try{localStorage.removeItem(CLOUD_SESS)}catch(e){}}
+function cloudJwtSub(t){try{const p=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'==='.slice((p.length+3)%4))))).sub||''}catch(e){return ''}}
+async function cloudFetch(path,opt){opt=opt||{};const headers=Object.assign({apikey:CLOUD_KEY},opt.headers||{});if(opt.body!==undefined&&!headers['Content-Type'])headers['Content-Type']='application/json';
+ let r;try{r=await fetch(CLOUD_URL+path,{method:opt.method||'GET',headers,body:opt.body===undefined?undefined:(typeof opt.body==='string'?opt.body:JSON.stringify(opt.body)),cache:'no-store',credentials:'omit'})}catch(e){throw new Error('Pas de connexion Internet. Réessayez quand le téléphone est connecté.')}
+ const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+ if(!r.ok){const m=(data&&(data.msg||data.message||data.error_description||data.error))||('Erreur '+r.status);const err=new Error(cloudErrFr(String(m),r.status));err.status=r.status;throw err}
+ return data}
+function cloudErrFr(m,st){if(st===429||/rate limit/i.test(m))return 'Trop de demandes d’e-mail pour le moment. Patientez quelques minutes avant de redemander un code.';
+ if(/expired|invalid/i.test(m)&&/otp|token|code/i.test(m))return 'Ce code n’est pas valable ou a expiré. Demandez un nouveau code.';
+ if(/signups? not allowed/i.test(m))return 'Les nouvelles inscriptions sont fermées sur le serveur.';
+ if(/email/i.test(m)&&/invalid/i.test(m))return 'Adresse e-mail non valable.';
+ if(st===401||st===403)return 'Session expirée : reconnectez-vous.';
+ return 'Le serveur a répondu : '+m.slice(0,140)}
+async function cloudToken(){let s=cloudGetSess();if(!s)return null;if(s.expires_at-60>Date.now()/1000)return s;
+ try{const d=await cloudFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}});return cloudSetSess(d)}catch(e){if(e.status===400||e.status===401||e.status===403)cloudClear();throw e}}
+async function cloudSendCode(email){email=String(email||'').trim().toLowerCase();if(!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email))throw new Error('Adresse e-mail non valable.');
+ const back=encodeURIComponent(location.origin+location.pathname);
+ await cloudFetch('/auth/v1/otp?redirect_to='+back,{method:'POST',body:{email,create_user:true,data:{role:'parent'}}});return email}
+async function cloudVerify(email,code){code=String(code||'').replace(/\D/g,'');if(code.length<6||code.length>10)throw new Error('Le code reçu par e-mail compte 6 chiffres.');
+ const d=await cloudFetch('/auth/v1/verify',{method:'POST',body:{type:'email',email,token:code}});const s=cloudSetSess(d);if(!s)throw new Error('Connexion incomplète. Réessayez.');return s}
+/* Retour d’un lien de connexion reçu par e-mail : #access_token=…&refresh_token=… */
+function cloudCatchLink(){try{const hs=location.hash||'';if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return;const p=new URLSearchParams(hs.slice(1));history.replaceState(null,'',location.pathname+location.search);
+ if(p.get('access_token')&&p.get('refresh_token')){cloudSetSess({access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_in:p.get('expires_in'),uid:cloudJwtSub(p.get('access_token'))});window.__cap6CloudMsg='Connexion à la sauvegarde en ligne réussie.'}
+ else window.__cap6CloudMsg='Le lien de connexion n’est plus valable. Demandez un nouveau code dans l’espace Parent.'}catch(e){}}
+function cloudChildren(){const out=[];try{const p=S.profil||{};if(p.prenom)out.push({prenom:String(p.prenom).slice(0,30),classe:String(p.classe||'').slice(0,10)})}catch(e){}return out}
+function cloudDevice(){const u=navigator.userAgent||'';return (/android/i.test(u)?'Android':/iphone|ipad/i.test(u)?'iPhone / iPad':/windows/i.test(u)?'Ordinateur Windows':/mac os/i.test(u)?'Mac':'Autre appareil')}
+async function cloudUpload(){const s=await cloudToken();if(!s)throw new Error('Connectez-vous d’abord.');const uid=s.uid||cloudJwtSub(s.access_token);if(!uid)throw new Error('Session incomplète : reconnectez-vous.');
+ const payload=backupObj();const bytes=new Blob([JSON.stringify(payload)]).size;if(bytes>CLOUD_MAX_BYTES)throw new Error('Sauvegarde trop lourde pour l’envoi en ligne ('+Math.round(bytes/1024)+' Ko). Utilisez le fichier de sauvegarde.');
+ const row={app_version:CLOUD_APP_VERSION,device_label:cloudDevice(),children_summary:cloudChildren(),payload};const H={Authorization:'Bearer '+s.access_token,Prefer:'return=representation'};
+ const upd=await cloudFetch('/rest/v1/family_backups?user_id=eq.'+encodeURIComponent(uid)+'&select=revision,updated_at',{method:'PATCH',headers:H,body:row});
+ if(Array.isArray(upd)&&upd.length)return upd[0];
+ const ins=await cloudFetch('/rest/v1/family_backups?select=revision,updated_at',{method:'POST',headers:H,body:Object.assign({user_id:uid},row)});return Array.isArray(ins)?ins[0]:ins}
+async function cloudDownload(){const s=await cloudToken();if(!s)throw new Error('Connectez-vous d’abord.');const uid=s.uid||cloudJwtSub(s.access_token);
+ const rows=await cloudFetch('/rest/v1/family_backups?user_id=eq.'+encodeURIComponent(uid)+'&select=payload,updated_at,revision,device_label',{headers:{Authorization:'Bearer '+s.access_token}});
+ const r=Array.isArray(rows)&&rows[0];if(!r)return null;if(!r.payload||r.payload.app!=='cap-sixieme')throw new Error('La sauvegarde en ligne n’est pas lisible.');return r}
+async function cloudDeleteAll(){const s=await cloudToken();if(!s)throw new Error('Connectez-vous d’abord.');await cloudFetch('/rest/v1/rpc/delete_my_cloud_backups',{method:'POST',headers:{Authorization:'Bearer '+s.access_token},body:{}})}
+async function cloudLogout(){const s=cloudGetSess();cloudClear();if(s)try{await fetch(CLOUD_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:CLOUD_KEY,Authorization:'Bearer '+s.access_token},credentials:'omit'})}catch(e){}}
+function cloudBox(ro,confirmBox,restoreFn){const box=h('div',{class:'cloud-box',style:'margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)'});const msg=h('div',{class:'small muted',style:'margin-top:6px'});
+ const busy=async(fn)=>{msg.textContent='Un instant…';try{await fn()}catch(e){msg.textContent=(e&&e.message)||'Erreur inattendue.'}};
+ function draw(){const s=cloudGetSess();if(window.__cap6CloudMsg){msg.textContent=window.__cap6CloudMsg;window.__cap6CloudMsg=''}
+  if(!s){const em=h('input',{type:'email',placeholder:'E-mail du parent',autocomplete:'email',style:'width:100%;max-width:320px'});const code=h('input',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',placeholder:'Code à 6 chiffres',style:'width:160px'});let sent='';
+   const step2=h('div',{style:'display:none;margin-top:8px'},h('p',{class:'small'},'Entrez le code reçu par e-mail (ou touchez le lien du message sur ce téléphone).'),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},code,h('button',{class:'btn small',onclick:()=>busy(async()=>{await cloudVerify(sent,code.value);msg.textContent='Connecté.';draw()})},'Se connecter')));
+   box.replaceChildren(h('h4',{style:'margin:0 0 4px'},'☁️ Sauvegarde en ligne (facultatif)'),h('p',{class:'small muted'},ro?'Si vous aviez enregistré la progression en ligne, connectez-vous avec le même e-mail pour la récupérer.':'Gardez une copie en ligne, liée à votre e-mail, pour la retrouver sur un autre téléphone. Rien n’est envoyé tant que vous ne touchez pas « Envoyer ».'),
+    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},em,h('button',{class:'btn small',onclick:()=>busy(async()=>{sent=await cloudSendCode(em.value);step2.style.display='';msg.textContent='Code envoyé à '+sent+'. Pensez à regarder dans les courriers indésirables.'})},'Recevoir un code')),step2,msg);return}
+  box.replaceChildren(h('h4',{style:'margin:0 0 4px'},'☁️ Sauvegarde en ligne'),h('p',{class:'small muted'},'Connecté'+(s.email?' : '+s.email:'')+'.'),
+   h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
+    ro?null:h('button',{class:'btn small',onclick:()=>busy(async()=>{const r=await cloudUpload();msg.textContent='Sauvegarde envoyée'+(r&&r.revision?' (version '+r.revision+')':'')+'.';try{localStorage.setItem('cap6:lastBackup',today())}catch(e){}})},'Envoyer la sauvegarde'),
+    h('button',{class:ro?'btn small':'btn small ghost',onclick:()=>busy(async()=>{const r=await cloudDownload();if(!r){msg.textContent='Aucune sauvegarde en ligne pour ce compte.';return}msg.textContent='';const obj=r.payload;
+      confirmBox.replaceChildren(h('div',{class:'fb hint'},h('p',null,`Sauvegarde en ligne du ${new Date(r.updated_at).toLocaleDateString('fr-FR')}${r.device_label?' ('+String(r.device_label).slice(0,40)+')':''} : ${(obj.jours||[]).length} séance(s), ${(obj.entrainements||[]).length} entraînement(s)${obj.profil&&obj.profil.prenom?` — profil de ${String(obj.profil.prenom).slice(0,30)}`:''}. Attention : le prénom, la classe, l’avatar et le code parent de la sauvegarde remplaceront ceux de ce téléphone.`),
+       h('div',{class:'row',style:'gap:6px'},h('button',{class:'btn small',onclick:async()=>{if(S.profil&&S.profil.pin&&!S.parentOk&&!(await parentGate('Confirmez votre code parent pour restaurer cette sauvegarde.')))return;confirmBox.replaceChildren();await restoreFn(obj)}},'Confirmer la restauration'),h('button',{class:'btn small ghost',onclick:()=>confirmBox.replaceChildren()},'Annuler'))))})},'Récupérer la sauvegarde en ligne'),
+    ro?null:h('button',{class:'btn small ghost',onclick:()=>{msg.replaceChildren(h('span',null,'Effacer définitivement toutes les copies en ligne de ce compte ? '),h('button',{class:'btn small',onclick:()=>busy(async()=>{await cloudDeleteAll();msg.textContent='Copies en ligne effacées.'})},'Oui, effacer'))}},'Effacer mes copies en ligne'),
+    h('button',{class:'btn small ghost',onclick:()=>busy(async()=>{await cloudLogout();msg.textContent='Déconnecté.';draw()})},'Se déconnecter')),msg)}
+ draw();return box}
+cloudCatchLink();
 
 /* ===== Félicitations automatiques après une séance ===== */
 function bravoMsgs(r){const d=r.doc,p=d.score/d.total,n=prenom(),out=[];const pick=a=>a[hashStr(today()+d.lecon+d.score)%a.length];
