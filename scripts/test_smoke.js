@@ -559,4 +559,46 @@ test("28. Contenus dynamiques Supabase (lecture seule, repli sur les textes int�
   assert(fs.existsSync(path.join(ROOT, "scripts", "content_push.js")), "scripts/content_push.js manquant");
 });
 
+test("29. Durcissement sécurité v283 (CSP stricte sans unsafe-inline, boot.js, ccMerge/cleanBackupStr, SQL)", () => {
+  const bootPath = path.join(ROOT, "dist", "boot.js");
+  assert(fs.existsSync(bootPath), "dist/boot.js manquant");
+  const bootSrc = fs.readFileSync(bootPath, "utf8");
+  new Function(bootSrc);
+  assert(bootSrc.includes("capFb"), "capFb() absent de dist/boot.js");
+
+  const swTxt = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const ver = swTxt.match(/const CACHE_NAME\s*=\s*['"]cap6-offline-v(\d+)['"]/)[1];
+  assert(swTxt.includes(`./boot.js?v=${ver}`), `boot.js?v=${ver} absent de sw.js OPTIONAL_HTML`);
+  assert(swTxt.includes("url.pathname.endsWith('/boot.js')"), "Route /boot.js absente de sw.js");
+
+  const distIdx = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf8");
+  assert(distIdx.includes(`<script src="./boot.js?v=${ver}"></script>`), `Balise ./boot.js?v=${ver} absente de dist/index.html`);
+  assert(!/\son(?:error|load)\s*=/.test(distIdx), "Attribut inline onerror/onload encore présent dans dist/index.html");
+  assert(distIdx.includes("script-src 'self';"), "script-src 'self' strict absent de la CSP de dist/index.html");
+
+  const vc = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  const globalCsp = (vc.headers.find((h) => h.source === "/(.*)") || { headers: [] }).headers.find((x) => x.key === "Content-Security-Policy");
+  assert(globalCsp && globalCsp.value.includes("script-src 'self';") && globalCsp.value.includes("frame-ancestors 'none'"), "En-tête HTTP CSP strict absent de vercel.json");
+  assert(vc.headers.some((h) => h.source === "/(app.js|boot.js)"), "Cache immutable boot.js absent de vercel.json");
+
+  for (const tok of ["CC_BAD_KEYS", "ccSafeStr", "CC_LAST", "864e5"]) {
+    assert(js.includes(tok), `Garde-fou contenu manquant : ${tok}`);
+  }
+  const cbsStart = js.indexOf("function cleanBackupStr(");
+  const cbsEnd = js.indexOf("function cleanBackupVal(");
+  assert(cbsStart > 0 && cbsEnd > cbsStart, "cleanBackupStr introuvable");
+  const cleanBackupStr = new Function(js.slice(cbsStart, cbsEnd) + "\nreturn cleanBackupStr;")();
+  const dirty = "<img src=x onerror=alert(1)><details>ok</details> 3 < 5";
+  const cleaned = cleanBackupStr(dirty, false);
+  assert(!cleaned.includes("<img") && !cleaned.includes("<details") && !cleaned.includes("onerror="), "Balise dangereuse non supprimée par cleanBackupStr: " + cleaned);
+  assert(cleaned.includes("ok 3 < 5"), "Inégalité mathématique altérée par cleanBackupStr: " + cleaned);
+
+  const hardSql = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261217160000_security_hardening.sql"), "utf8");
+  for (const tok of ["SET search_path = ''", "REVOKE EXECUTE ON FUNCTION public.cap6_set_updated_at()", "ALTER TABLE public.cap6_content FORCE ROW LEVEL SECURITY"]) {
+    assert(hardSql.includes(tok), `Durcissement SQL manquant : ${tok}`);
+  }
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("cap6_content") && priv.includes("24 heures"), "privacy.html doit documenter la vérification anonyme cap6_content");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

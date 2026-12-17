@@ -4115,7 +4115,7 @@ async function backupSave(msg){const data=JSON.stringify(backupObj());const name
  if(downloadFile(name,data,'application/json')){msg.textContent=`Fichier « ${name} » téléchargé (dossier Téléchargements). Gardez-le précieusement : il permet de tout restaurer sur un autre appareil ou une autre adresse.`;return}
  const ta=h('textarea',{rows:6,readonly:true,style:'width:100%;font-size:.75rem'},data);msg.replaceChildren(h('span',null,'Le téléchargement n’est pas possible ici. Copiez ce texte et gardez-le dans un fichier ou un e-mail :'),ta);ta.select()}
 const BACKUP_SKIP_KEYS=/^cap6:(enfant|(m?pin:(lock|fail|reset)))$/;
-function cleanBackupStr(s,strict){s=String(s);if(strict)return s.replace(/[<>"'`]/g,'').slice(0,1200);return s.replace(/<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base|form)\b[^>]*>/gi,'').replace(/\bon[a-z]+\s*=/gi,'').replace(/javascript\s*:/gi,'').slice(0,4000)}
+function cleanBackupStr(s,strict){s=String(s);if(strict)return s.replace(/[<>"'`]/g,'').slice(0,1200);for(let i=0;i<4;i++){const nx=s.replace(/<!--[\s\S]*?-->/g,'').replace(/<\/?[a-z][^>]*>/gi,'').replace(/\bon[a-z]+\s*=/gi,'').replace(/(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi,'');if(nx===s)break;s=nx}return s.slice(0,4000)}
 function cleanBackupVal(val,depth,strict){
  if(depth>5||val==null)return undefined;
  if(typeof val==='boolean')return val;
@@ -18373,7 +18373,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v282'}catch(e){return 'v282'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v283'}catch(e){return 'v283'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18502,23 +18502,37 @@ function cloudSyncCard(opt){
 const CC_STORE='cap6content:v1';
 const CC_GUARD='cap6content:guard';
 const CC_BAD='cap6content:bad';
+const CC_LAST='cap6content:lastCheck';
+const CC_BAD_KEYS=new Set(['__proto__','constructor','prototype']);
 const CC_MAX_CHARS=1500000;
 const CC_NAMES='MATHS,SCI,EDHC,DATES,HG_PLUS,SCI_PLUS,EDHC_PLUS,FR_PLUS,FR_LECT_COURS,FR_LECT,SCI_PROG,EDHC_PROG,CJ_IRR,OR_H,OR_ACC,LECT_PIC,ECR,ECRL,GAME_DATES,PAIRES_BANK,GEO_CI_SPOTS,FLASH_DECK,FLASH_BY_CLASSE,VF_CM1,VF_BANK,MOTS,SUJETS_FR,AEM_CEPE,SUJETS_AEM,SUJETS_EDHC,SUJETS_DICT,AV_SHOP,CM1_LESSONS,TRESORS_CI,CE1_LESSONS,CE2_LESSONS,PNAPAS_ERREURS,DICTEES_VOC,GRT,PLAN_G,QFT,CORPS_SYSTEMS,CORPS_QUIZ,CHAINES_DATA,CHAINES_QUIZ,PLANTE_EAU_DATA,PLANTE_EAU_QUIZ,MOT_JOUR,PROV,BAM,POEMES,SECOURS,CW_THEMES,FLASHCARDS_BANK,ALBUM,FEUILLETON_CE,FEUILLETON_CM,CINE_EPISODES,DICT,LECT_CE,LECT,COURS_KID'.split(',');
 const CC_GET=k=>{switch(k){case "MATHS":return MATHS;case "SCI":return SCI;case "EDHC":return EDHC;case "DATES":return DATES;case "HG_PLUS":return HG_PLUS;case "SCI_PLUS":return SCI_PLUS;case "EDHC_PLUS":return EDHC_PLUS;case "FR_PLUS":return FR_PLUS;case "FR_LECT_COURS":return FR_LECT_COURS;case "FR_LECT":return FR_LECT;case "SCI_PROG":return SCI_PROG;case "EDHC_PROG":return EDHC_PROG;case "CJ_IRR":return CJ_IRR;case "OR_H":return OR_H;case "OR_ACC":return OR_ACC;case "LECT_PIC":return LECT_PIC;case "ECR":return ECR;case "ECRL":return ECRL;case "GAME_DATES":return GAME_DATES;case "PAIRES_BANK":return PAIRES_BANK;case "GEO_CI_SPOTS":return GEO_CI_SPOTS;case "FLASH_DECK":return FLASH_DECK;case "FLASH_BY_CLASSE":return FLASH_BY_CLASSE;case "VF_CM1":return VF_CM1;case "VF_BANK":return VF_BANK;case "MOTS":return MOTS;case "SUJETS_FR":return SUJETS_FR;case "AEM_CEPE":return AEM_CEPE;case "SUJETS_AEM":return SUJETS_AEM;case "SUJETS_EDHC":return SUJETS_EDHC;case "SUJETS_DICT":return SUJETS_DICT;case "AV_SHOP":return AV_SHOP;case "CM1_LESSONS":return CM1_LESSONS;case "TRESORS_CI":return TRESORS_CI;case "CE1_LESSONS":return CE1_LESSONS;case "CE2_LESSONS":return CE2_LESSONS;case "PNAPAS_ERREURS":return PNAPAS_ERREURS;case "DICTEES_VOC":return DICTEES_VOC;case "GRT":return GRT;case "PLAN_G":return PLAN_G;case "QFT":return QFT;case "CORPS_SYSTEMS":return CORPS_SYSTEMS;case "CORPS_QUIZ":return CORPS_QUIZ;case "CHAINES_DATA":return CHAINES_DATA;case "CHAINES_QUIZ":return CHAINES_QUIZ;case "PLANTE_EAU_DATA":return PLANTE_EAU_DATA;case "PLANTE_EAU_QUIZ":return PLANTE_EAU_QUIZ;case "MOT_JOUR":return MOT_JOUR;case "PROV":return PROV;case "BAM":return BAM;case "POEMES":return POEMES;case "SECOURS":return SECOURS;case "CW_THEMES":return CW_THEMES;case "FLASHCARDS_BANK":return FLASHCARDS_BANK;case "ALBUM":return ALBUM;case "FEUILLETON_CE":return FEUILLETON_CE;case "FEUILLETON_CM":return FEUILLETON_CM;case "CINE_EPISODES":return CINE_EPISODES;case "DICT":return DICT;case "LECT_CE":return LECT_CE;case "LECT":return LECT;case "COURS_KID":return COURS_KID;default:return undefined}};
 function ccKind(v){return v===null?'null':Array.isArray(v)?'array':typeof v}
 function ccPlain(v){if(v===null||typeof v!=='object')return false;const p=Object.getPrototypeOf(v);return p===Object.prototype||p===Array.prototype||p===null}
 function ccHasIds(a){return Array.isArray(a)&&a.length>0&&a.every(e=>e&&typeof e==='object'&&!Array.isArray(e)&&e.id!=null)}
-/* Contrôle prudent : même forme, rien de supprimé (clés et identifiants conservés). */
-function ccCheck(t,s,depth){
+function ccSafeStr(v,k){if(typeof v!=='string'||v.length>12000)return false;if(/<\s*\/?\s*(script|iframe|object|embed|svg|form|meta|link|base)\b|\bon[a-z]+\s*=|(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(v))return false;if(k&&/^(videoUrl|img|src|audio|cover)$/i.test(k)&&v!==''&&(!/^(?:\.\/)?[A-Za-z0-9_.\-\/]+$/.test(v)||v.includes('..')))return false;return true}
+function ccCheckExtra(s,depth,key){
+ if(depth>8)return false;
+ const ks=ccKind(s);
+ if(ks==='string')return ccSafeStr(s,key);
+ if(ks==='array')return s.every(e=>ccCheckExtra(e,depth+1,key));
+ if(ks==='object'){for(const k of Object.keys(s)){if(CC_BAD_KEYS.has(k)||!ccCheckExtra(s[k],depth+1,k))return false}return true}
+ return true
+}
+/* Contrôle prudent : même forme, rien de supprimé (clés et identifiants conservés), sans contenu actif. */
+function ccCheck(t,s,depth,key){
+ if(depth>8)return false;
  const kt=ccKind(t),ks=ccKind(s);if(kt!==ks)return false;
+ if(kt==='string')return ccSafeStr(s,key);
  if(kt!=='array'&&kt!=='object')return true;
- if(depth>2)return true;
  if(kt==='array'){
   if(!s.length&&t.length)return false;
-  if(ccHasIds(t)){if(!ccHasIds(s))return false;const ids=new Set(s.map(e=>String(e.id)));if(!t.every(e=>ids.has(String(e.id))))return false;const byId=new Map(t.map(e=>[String(e.id),e]));return s.every(e=>{const o=byId.get(String(e.id));return !o||ccCheck(o,e,depth+1)})}
-  const k0=t.length?ccKind(t[0]):null;return s.every((e,i)=>i<t.length?ccCheck(t[i],e,depth+1):(k0===null||ccKind(e)===k0))
+  if(ccHasIds(t)){if(!ccHasIds(s))return false;const ids=new Set(s.map(e=>String(e.id)));if(!t.every(e=>ids.has(String(e.id))))return false;const byId=new Map(t.map(e=>[String(e.id),e]));return s.every(e=>{const o=byId.get(String(e.id));return o?ccCheck(o,e,depth+1):ccCheckExtra(e,depth+1)})}
+  const k0=t.length?ccKind(t[0]):null;return s.every((e,i)=>i<t.length?ccCheck(t[i],e,depth+1,key):(k0===null?ccCheckExtra(e,depth+1,key):(ccKind(e)===k0&&ccCheckExtra(e,depth+1,key))))
  }
- for(const k of Object.keys(t)){if(!(k in s))return false;if(!ccCheck(t[k],s[k],depth+1))return false}
+ for(const k of Object.keys(s)){if(CC_BAD_KEYS.has(k))return false}
+ for(const k of Object.keys(t)){if(!(k in s))return false;if(!ccCheck(t[k],s[k],depth+1,k))return false}
+ for(const k of Object.keys(s)){if(!(k in t)&&!ccCheckExtra(s[k],depth+1,k))return false}
  return true
 }
 /* Remplacement EN PLACE : les autres listes qui pointent vers les mêmes objets voient la mise à jour. */
@@ -18529,7 +18543,7 @@ function ccMerge(t,s){
   t.length=s.length;return
  }
  for(const k of Object.keys(t))if(!(k in s))delete t[k];
- for(const k of Object.keys(s)){if(ccPlain(t[k])&&ccPlain(s[k])&&Array.isArray(t[k])===Array.isArray(s[k]))ccMerge(t[k],s[k]);else t[k]=s[k]}
+ for(const k of Object.keys(s)){if(CC_BAD_KEYS.has(k))continue;if(ccPlain(t[k])&&ccPlain(s[k])&&Array.isArray(t[k])===Array.isArray(s[k]))ccMerge(t[k],s[k]);else t[k]=s[k]}
 }
 function ccRead(){try{const st=JSON.parse(localStorage.getItem(CC_STORE)||'null');if(st&&typeof st==='object'&&st.rev&&st.data)return st}catch(e){}return {rev:{},data:{}}}
 function ccWrite(st){try{const txt=JSON.stringify(st);if(txt.length>CC_MAX_CHARS)return false;localStorage.setItem(CC_STORE,txt);return true}catch(e){return false}}
@@ -18544,13 +18558,15 @@ function ccApplyStored(){
  window.__cap6ContentApplied=n;return n
 }
 function ccBootOk(){try{localStorage.removeItem(CC_GUARD)}catch(e){}}
-/* Après le lancement, en arrière-plan : regarde ce qui a changé dans Supabase (pour la prochaine ouverture). */
+/* Après le lancement, en arrière-plan : regarde ce qui a changé dans Supabase (max 1 fois / 24 h). */
 async function ccFetchJson(cfg,path){const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const tm=ctrl?setTimeout(()=>ctrl.abort(),8000):0;try{const r=await fetch(cfg.url+path,{headers:{apikey:cfg.anonKey,Accept:'application/json'},cache:'no-store',signal:ctrl?ctrl.signal:undefined});if(!r||!r.ok)return null;return await r.json()}catch(e){return null}finally{if(tm)clearTimeout(tm)}}
-async function ccSync(){
+async function ccSync(force){
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return 'offline';
+ if(!force){let last=0;try{last=+(localStorage.getItem(CC_LAST)||0)}catch(e){}if(last&&Date.now()-last<864e5)return 'throttled'}
  const cfg=await cloudLoadCfg();if(!cfg||!cfg.enabled)return 'off';
  const rows=await ccFetchJson(cfg,'/rest/v1/cap6_content?select=key,rev&rev=gt.0');
  if(!Array.isArray(rows))return 'error';
+ try{localStorage.setItem(CC_LAST,String(Date.now()))}catch(e){}
  const st=ccRead();const live=new Map();for(const r of rows){if(r&&CC_NAMES.includes(r.key)&&Number.isInteger(r.rev))live.set(r.key,r.rev)}
  let changed=false;
  for(const k of Object.keys(st.data)){if(!live.has(k)){delete st.data[k];delete st.rev[k];changed=true}}
