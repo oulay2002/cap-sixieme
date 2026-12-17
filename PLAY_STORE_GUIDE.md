@@ -1,6 +1,6 @@
 # 📱 Publier Cap Sixième sur le Google Play Store (APK / AAB TWA)
 
-Cap Sixième (`v246`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://oulay2002.github.io/cap-sixieme/privacy.html`).
+Cap Sixième (`v279`) est prête pour Google Play : **PWA 100 % hors-ligne**, manifeste conforme (`manifest.webmanifest`), icônes `any` + `maskable` 192/512 px, et **politique de confidentialité en ligne** (`https://cap-sixieme.vercel.app/privacy.html`).
 
 ---
 
@@ -8,11 +8,11 @@ Cap Sixième (`v246`) est prête pour Google Play : **PWA 100 % hors-ligne**, ma
 
 ### Option A (recommandée, 2 minutes, sans SDK Android) : PWABuilder
 1. Ouvre **https://www.pwabuilder.com/** et colle l’URL :  
-   `https://oulay2002.github.io/cap-sixieme/`
+   `https://cap-sixieme.vercel.app/`
 2. Clique sur **Package for Stores → Android (Google Play)** :
    - **Package ID** : `ci.capsixieme.app`
    - **Nom** : `Cap Sixième`
-   - **Version** : `2.4.6` (versionCode `246`)
+   - **Version** : `2.7.9` (versionCode `279`)
 3. Télécharge le `.zip` : il contient **`app-release-bundle.aab`** (à téléverser sur Google Play Console), ta clé de signature **`signing.keystore`** (à garder précieusement !) et **`assetlinks.json`**.
 
 ### Option B (développeur local) : Bubblewrap CLI
@@ -37,23 +37,21 @@ Cela lit directement [`twa-manifest.json`](./twa-manifest.json) et produit `app-
   > • **Préparation CEPE complète** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés, plan de révision automatique sur 7 jours, rédaction guidée en 3 étapes et fiches mémo illustrées imprimables.  
   > • **Voix claire hors-ligne** : dictées, récitations, lectures CE/CM2, fiches mémo et mode Jeunes Lecteurs (CE1) + ardoise de brouillon tactile en Maths.  
   > • **Jeux éducatifs** : Calcul mental en FCFA gradué par classe, Défi Chrono 3 min, Zézé Dash, Détective Zézé, Marché d’Adjamé, Lecture Karaoké…  
-  > • **Espace Parent protégé par PIN** : suivi 14 jours, Bilan du dimanche écoutable et partageable sur WhatsApp en 1 clic, bilan imprimable PDF, mode confort de lecture (dyslexie) et mode Jour/Nuit.
+  > • **Espace Parent protégé par PIN** : suivi 14 jours, Bilan du dimanche écoutable et partageable sur WhatsApp en 1 clic, bilan imprimable PDF, sauvegarde cloud familiale facultative, mode confort de lecture (dyslexie) et mode Jour/Nuit.
 - **URL de la politique de confidentialité (obligatoire)** :  
-  `https://oulay2002.github.io/cap-sixieme/privacy.html`
+  `https://cap-sixieme.vercel.app/privacy.html`
 - **Formulaire « Sécurité des données »** :  
-  *L’application collecte-t-elle ou partage-t-elle des données utilisateur ?* → **Non** (tout est stocké localement sur l’appareil).
-- **Public cible** : Enfants & Familles (6–12 ans) — conforme au programme *Conçu pour les familles* (0 pub, 0 achat intégré, 0 collecte).
+  - *Utilisation par défaut (hors-ligne) :* aucune donnée collectée ni partagée.
+  - *Si la sauvegarde cloud parentale (Supabase) est activée :* déclarer la collecte facultative et initiée par l’adulte (e-mail parent + données d’avancement de l’application, chiffrées en transit HTTPS, non partagées avec des tiers, avec possibilité de suppression en 1 clic dans l’Espace Parent).
+- **Public cible** : Enfants & Familles (6–12 ans) — conforme au programme *Conçu pour les familles* (0 pub, 0 achat intégré).
 
 ---
 
 ## Étape 3 — Supprimer la barre d’adresse Chrome (Digital Asset Links)
 
 ⚠️ Android lit ce fichier **à la racine du domaine** :  
-`https://oulay2002.github.io/.well-known/assetlinks.json`
+`https://cap-sixieme.vercel.app/.well-known/assetlinks.json`
 
 1. Dans **Google Play Console → Configuration → Intégrité de l’application → Signature d’application**, copie l’empreinte **SHA-256**.
-2. Crée sur GitHub un dépôt nommé exactement **`oulay2002.github.io`** (GitHub Pages activé sur `main`).
-3. Ajoute à la racine de ce dépôt :
-   - un fichier vide **`.nojekyll`** ;
-   - **`.well-known/assetlinks.json`** (copié depuis ce projet en remplaçant `REMPLACER_PAR_EMPREINTE_SHA256_GOOGLE_PLAY_SIGNING` par ton empreinte SHA-256).
-4. Vérifie `https://oulay2002.github.io/.well-known/assetlinks.json` : l’app s’ouvrira en **plein écran natif** sans barre d’adresse, et toutes tes futures mises à jour GitHub Pages arriveront automatiquement sans republier d’APK !
+2. Remplace `REMPLACER_PAR_EMPREINTE_SHA256_GOOGLE_PLAY_SIGNING` dans [`.well-known/assetlinks.json`](./.well-known/assetlinks.json) (copié automatiquement dans `dist/.well-known/assetlinks.json` lors du build Vercel), puis pousse sur `main`.
+3. Vérifie `https://cap-sixieme.vercel.app/.well-known/assetlinks.json` : l’app s’ouvrira en **plein écran natif** sans barre d’adresse, et toutes tes futures mises à jour Vercel arriveront automatiquement sans republier d’APK !
