@@ -37,8 +37,8 @@ Ce script crée :
 
 ### 3. Configurer l’authentification Supabase
 Dans **Authentication → URL Configuration** :
-- **Site URL** : votre URL Vercel de production (ex. `https://cap-sixieme.vercel.app`)
-- **Redirect URLs** : ajoutez `https://*.vercel.app/**` (pour les aperçus) et votre domaine personnalisé si applicable.
+- **Site URL** : votre URL de production (`https://www.capsixieme.app`)
+- **Redirect URLs** : ajoutez `https://www.capsixieme.app/**`, `https://capsixieme.app/**` et `https://*.vercel.app/**` (pour les aperçus).
 - Dans **Authentication → Providers → Email** : vérifiez que **Enable Email provider** est activé (confirmation par e-mail activée recommandée pour les parents).
 
 ---

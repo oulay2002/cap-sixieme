@@ -488,12 +488,12 @@ test("26. Préparation déploiement Vercel & Supabase (config, API, SQL RLS, SW,
     assert(js.includes(`function ${fn}(`), `Fonction cloud manquante : ${fn}`);
   }
   assert(js.includes("'cap6cloud:session'") && !js.includes("'cap6:cloudSession'"), "Clé session cloud doit être isolée hors préfixe cap6:");
-  assert(js.includes("const PUBLIC_URL='https://cap-sixieme.vercel.app/'"), "PUBLIC_URL doit pointer vers cap-sixieme.vercel.app");
+  assert(js.includes("const PUBLIC_URL='https://www.capsixieme.app/'"), "PUBLIC_URL doit pointer vers www.capsixieme.app");
   const twaProd = JSON.parse(fs.readFileSync(path.join(ROOT, "twa-manifest.json"), "utf8"));
-  assert.strictEqual(twaProd.host, "cap-sixieme.vercel.app", "twa-manifest.json host invalide");
+  assert.strictEqual(twaProd.host, "www.capsixieme.app", "twa-manifest.json host invalide");
   assert.strictEqual(twaProd.startUrl, "/", "twa-manifest.json startUrl invalide");
   const privHtml = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
-  assert(privHtml.includes("https://cap-sixieme.vercel.app/") && privHtml.includes("Supabase"), "privacy.html doit mentionner cap-sixieme.vercel.app et Supabase");
+  assert(privHtml.includes("https://www.capsixieme.app/") && privHtml.includes("Supabase"), "privacy.html doit mentionner www.capsixieme.app et Supabase");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
