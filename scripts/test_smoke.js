@@ -628,7 +628,7 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v28") && /app\.js\?v=28[5-9]/.test(sw), "sw.js doit être en v285 ou plus");
+  assert(/cap6-offline-v2[89]\d/.test(sw) && /app\.js\?v=2(8[5-9]|9\d)/.test(sw), "sw.js doit être en v285 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
 });
@@ -640,9 +640,33 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v286") && sw.includes("app.js?v=286"), "sw.js doit être en v286");
+  assert(/cap6-offline-v2(8[6-9]|9\d)/.test(sw) && /app\.js\?v=2(8[6-9]|9\d)/.test(sw), "sw.js doit être en v286 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
+});
+
+test("33. v288 : suivi des plantages sans donnée d'enfant", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'"]) {
+    assert(src.includes(tok), `Marqueur v288 manquant : ${tok}`);
+  }
+  const blk = src.slice(src.indexOf("async function v288Envoie("), src.indexOf("function v288Card("));
+  for (const bad of ["S.quiz.qs", ".reponses", "res:", "prenom()"]) assert(!blk.includes(bad), `Le rapport ne doit pas contenir ${bad}`);
+  assert(!/phx_[A-Za-z0-9]/.test(src) && !/phc_[A-Za-z0-9]{10}/.test(src), "Aucune clé PostHog ne doit être écrite dans le code");
+  for (const f of ["vercel.json", "cap-sixieme.html"]) {
+    const c = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert(c.includes("https://eu.i.posthog.com"), `CSP connect-src sans PostHog dans ${f}`);
+  }
+  const { readObsConfig } = require(path.join(ROOT, "api", "obs-config.js"));
+  assert(readObsConfig({}).enabled === false, "Sans clé, le suivi doit rester coupé");
+  assert(readObsConfig({ POSTHOG_KEY: "phx_" + "a".repeat(30) }).enabled === false, "Une clé personnelle phx_ doit être refusée");
+  const ok = readObsConfig({ POSTHOG_KEY: "phc_" + "b".repeat(30) });
+  assert(ok.enabled === true && ok.host === "https://eu.i.posthog.com", "La clé projet phc_ doit être acceptée (hôte UE par défaut)");
+  assert(readObsConfig({ POSTHOG_KEY: "phc_" + "b".repeat(30), POSTHOG_HOST: "https://evil.example.com" }).enabled === false, "Hôte non PostHog refusé");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("Rapports de plantage"), "L’avis de confidentialité doit parler des rapports de plantage");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Signaler les plantages"), "dist/app.js n'a pas été reconstruit en v288");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
