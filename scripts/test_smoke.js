@@ -628,7 +628,7 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v2[89]\d/.test(sw) && /app\.js\?v=2(8[5-9]|9\d)/.test(sw), "sw.js doit être en v285 ou plus");
+  assert(/cap6-offline-v(28[5-9]|29\d)/.test(sw) && /app\.js\?v=(28[5-9]|29\d)/.test(sw), "sw.js doit être en v285 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
 });
@@ -640,14 +640,35 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v2(8[6-9]|9\d)/.test(sw) && /app\.js\?v=2(8[6-9]|9\d)/.test(sw), "sw.js doit être en v286 ou plus");
+  assert(/cap6-offline-v(28[6-9]|29\d)/.test(sw) && /app\.js\?v=(28[6-9]|29\d)/.test(sw), "sw.js doit être en v286 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
 });
 
-test("33. v288 : suivi des plantages sans donnée d'enfant", () => {
+test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaînée", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'"]) {
+  for (const tok of ["{id:'CEPEB_T',t:'Exploitation de texte',min:75,max:50}", "{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60,max:50}", "{id:'CEPEB_O',t:'Orthographe (dictée)',min:45,max:20}", "{id:'CEPEB_M',t:'Mathématiques',min:60,max:50}", "function cbTot170(", "function cbMoyPond(", "function cbSeqStart(", "function cbSeqCard(", "Commencer la séance complète", "const CB_PAUSE_MIN=10"]) {
+    assert(src.includes(tok), `Marqueur v290 manquant : ${tok}`);
+  }
+  assert(!src.includes("' / 42,5'") && !src.includes("note*2.125"), "L’ancien barème 4 × 42,5 doit avoir disparu");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v29\d/.test(sw) && /app\.js\?v=29\d/.test(sw), "sw.js doit être en v290 ou plus");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Commencer la séance complète") && app.includes("dictée sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
+});
+
+test("34. v290 : reprise de la séance complète, sans rejouer une épreuve finie", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["function cbSeqDraft(", "function cbSeqFrozen(", "Reprendre l’épreuve en cours", "Cette épreuve est déjà finie dans ta séance", "Le chrono est arrêté : tu reprendras à la même question.", "q.seeds[id]"]) {
+    assert(src.includes(tok), `Marqueur reprise v290 manquant : ${tok}`);
+  }
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Reprendre l’épreuve en cours") && app.includes("Cette épreuve est déjà finie dans ta séance"), "dist/app.js n'a pas la reprise v290");
+});
+
+test("35. v288 : suivi des plantages sans donnée d'enfant", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'", "app:'cap-sixieme'"]) {
     assert(src.includes(tok), `Marqueur v288 manquant : ${tok}`);
   }
   const blk = src.slice(src.indexOf("async function v288Envoie("), src.indexOf("function v288Card("));
@@ -666,7 +687,7 @@ test("33. v288 : suivi des plantages sans donnée d'enfant", () => {
   const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
   assert(priv.includes("Rapports de plantage"), "L’avis de confidentialité doit parler des rapports de plantage");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
-  assert(app.includes("Signaler les plantages"), "dist/app.js n'a pas été reconstruit en v288");
+  assert(app.includes("Signaler les plantages"), "dist/app.js n'a pas été reconstruit en v288/v291");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
