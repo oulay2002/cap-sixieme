@@ -691,4 +691,17 @@ test("35. v288 : suivi des plantages sans donnée d'enfant", () => {
   assert(app.includes("Signaler les plantages"), "dist/app.js n'a pas été reconstruit en v288/v291");
 });
 
+test("36. v294 : copie d’examen (texte ouvert, en-tête CEPE blanc)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["function v294Fixe(", "function v294Entete(", "CEPE blanc · Cap Sixième", "Copie d’entraînement", "details.ltext.v294fixe"]) assert(src.includes(tok), `Marqueur v294 manquant : ${tok}`);
+  const blk = src.slice(src.indexOf("function v294Fixe("), src.indexOf("function v294Entete("));
+  assert(/CEPEB_O\|SUJETDICT_/.test(blk), "La dictée doit rester exclue");
+  const head = src.slice(src.indexOf("function v294Entete("), src.indexOf("{const _vq294"));
+  for (const bad of ["MINIST", "DIRECTION DES EXAMENS", "SESSION 20", "Numéro de table"]) assert(!head.toUpperCase().includes(bad.toUpperCase()), `L’en-tête ne doit pas imiter le sujet officiel : ${bad}`);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v294"), "sw.js doit passer en v294");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("CEPE blanc · Cap Sixième"), "dist/app.js n'a pas été reconstruit en v294");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

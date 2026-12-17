@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+U1qjjPUoNj7BEGrbhs1F7iNgBlSNPUIF2uyvEhQ+/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Kph6ff1TFtZ/HasIDXCQ6B/3B0lWq9eB17l8awq7+Ko='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18377,7 +18377,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v293'}catch(e){return 'v293'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v294'}catch(e){return 'v294'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18874,6 +18874,28 @@ window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;v288
 function v288Card(){const cb=h('input',{type:'checkbox',id:'v288Chk'});cb.checked=v288On();cb.onchange=()=>{try{if(cb.checked)localStorage.removeItem('cap6obs:off');else localStorage.setItem('cap6obs:off','1')}catch(e){}toast(cb.checked?'Signalement des plantages activé.':'Signalement des plantages désactivé sur cet appareil.')};
  return h('section',{class:'card'},h('h3',null,'🛠️ Signaler les plantages automatiquement'),h('p',{class:'small muted'},'Si l’appli plante, elle envoie un rapport technique pour qu’on puisse corriger : la page, le type de téléphone, le navigateur et le message d’erreur. Aucun prénom, aucune réponse de l’enfant, aucun code famille n’est envoyé.'),h('label',{class:'row',style:'gap:8px;align-items:center'},cb,h('span',null,'Envoyer les rapports de plantage')))}
 {const _d288=dashboard;dashboard=function(wrap){const w=_d288(wrap);try{w.append(v288Card())}catch(e){}return w}}
+/* ===== v294 · CEPE blanc façon copie d’examen (demande de Jean Paul, 17/12) =====
+   1) Épreuves écrites (CEPE blanc, mini-CEPE, sujets type, annales ; pas la dictée) : le texte reste ouvert
+      au-dessus des questions, comme sur la feuille. L’enfant peut le replier ; il reste replié jusqu’à la fin.
+      Les énoncés de problème, les situations d’EDHC et les croquis étaient déjà affichés avec leurs questions.
+   2) En-tête de copie « CEPE blanc · Cap Sixième » sur les 4 épreuves du CEPE blanc (prénom, épreuve, durée, note).
+      Aucun nom de ministère ni rien d’officiel : c’est une copie d’entraînement. */
+function v294Fixe(lecon){const l=String(lecon||'');if(/^(CEPEB_O|SUJETDICT_)/.test(l))return false;return /^(CEPEB_|CEPE[XMFEC]$|SUJET(FR|AEM|MATHS|EDHC)_|ANNALE_)/.test(l)}
+function v294Ep(lecon){return CB.find(c=>c.id===lecon)||null}
+function v294Entete(ep,noteTxt){const pr=(S.profil&&String(S.profil.prenom||'').trim())||'';
+ return h('section',{class:'card v294copie','aria-label':'En-tête de la copie'},
+  h('div',{class:'v294h'},h('b',null,'CEPE blanc · Cap Sixième'),h('span',{class:'small muted'},'Copie d’entraînement')),
+  h('div',{class:'v294g'},
+   h('div',null,h('span',{class:'small muted'},'Élève'),h('b',null,pr||'……………………')),
+   h('div',null,h('span',{class:'small muted'},'Classe'),h('b',null,curClasse())),
+   h('div',null,h('span',{class:'small muted'},'Épreuve'),h('b',null,ep.t)),
+   h('div',null,h('span',{class:'small muted'},'Durée'),h('b',null,cbDurLab(ep.min)))),
+  h('div',{class:'v294n'},'Note : ',h('b',{class:'num'},noteTxt),` / ${ep.max}`))}
+{const _vq294=viewQuiz;viewQuiz=function(){const w=_vq294.apply(this,arguments);try{const Q=S.quiz;if(Q&&w){
+ if(v294Fixe(Q.lecon)){w.querySelectorAll('details.ltext').forEach(d=>{const s=d.querySelector('summary');if(s&&/dictée/i.test(s.textContent))return;d.classList.add('v294fixe');if(!Q.v294plie)d.open=true;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)';d.addEventListener('toggle',()=>{Q.v294plie=!d.open;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)'})})}
+ const ep=v294Ep(Q.lecon);if(ep&&Q.i===0&&!Q.preview)w.insertBefore(v294Entete(ep,'……'),w.firstChild)}}catch(e){}return w}}
+{const _vr294=viewResult;viewResult=function(){const w=_vr294.apply(this,arguments);try{const d=S.result&&S.result.doc;const ep=d&&v294Ep(d.lecon);if(ep&&d.total&&w){const n20=Math.round(d.score/d.total*40)/2;w.insertBefore(v294Entete(ep,nf(cbPtsOf(ep,n20))),w.firstChild)}}catch(e){}return w}}
+try{document.head.insertAdjacentHTML('beforeend','<style>.v294copie{border:2px solid var(--ink,#1d2b22);border-radius:10px;padding:10px 14px;margin:8px 0}.v294copie .v294h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line,#ccc);padding-bottom:6px;margin-bottom:6px;font-size:1.05rem;letter-spacing:.02em}.v294copie .v294g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.v294copie .v294g>div{display:flex;flex-direction:column}.v294copie .v294n{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#ccc);text-align:right;font-size:1.1rem}details.ltext.v294fixe{border:2px solid var(--green,#1A9356)}details.ltext.v294fixe[open] p{max-height:46vh;overflow:auto}@media (min-height:820px){details.ltext.v294fixe[open] p{max-height:none}}</style>')}catch(e){}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
