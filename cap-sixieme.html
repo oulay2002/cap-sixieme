@@ -18817,8 +18817,9 @@ function aboEssaiRestant(st){const j=Math.max(0,Number((st&&st.essai_jours)||0))
 function aboPremiumActif(st){return !!(st&&st.premium&&st.fin_premium&&new Date(st.fin_premium).getTime()>Date.now())}
 /* Quand l'interrupteur est allumé, presque toute l'appli est réservée aux abonnés après l'essai
    (choix du 17/12). Restent libres : choix de l'enfant, Espace Parent (bilan, diplômes, sauvegarde,
-   export, abonnement), Progrès, Badges, Aide. */
-function cap6PremiumOK(){const st=aboEtat();if(!st||!st.paywall_actif)return true;if(aboPremiumActif(st))return true;return aboEssaiRestant(st)>0}
+   export, abonnement), Progrès, Badges, Aide, et l'espace enseignant (route maitre) avec ce qu'il lance. */
+function aboEspaceMaitre(){try{if(S.route==='maitre')return true;if(S._aboM&&(S.quiz||S.result))return true;S._aboM=false}catch(e){}return false}
+function cap6PremiumOK(){const st=aboEtat();if(!st||!st.paywall_actif)return true;if(aboEspaceMaitre())return true;if(aboPremiumActif(st))return true;return aboEssaiRestant(st)>0}
 function aboBloque(){toast('Cette activité fait partie de l’abonnement Cap Sixième. Demande à un adulte d’ouvrir l’Espace Parent.');return false}
 async function aboCharger(force){
  const cfg=await cloudLoadCfg();if(!cfg||!cfg.enabled)return null;
@@ -18894,9 +18895,9 @@ function aboEcranBloque(){return h('div',{class:'wrap','data-cap6paywall':'1'},h
  h('p',{class:'small muted'},'Tes progrès, tes badges et tes diplômes restent à toi : rien n’est effacé.'),
  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',onclick:()=>go('parent')},'Ouvrir l’Espace Parent'),h('button',{type:'button',class:'btn ghost',onclick:()=>go('progres')},'Voir mes progrès'))))}
 {const _vTAbo=viewToday;viewToday=function(){if(!cap6PremiumOK())return aboEcranBloque();return _vTAbo.apply(this,arguments)}}
-{const _lqAbo=launchQuiz;launchQuiz=function(){if(!cap6PremiumOK())return aboBloque();return _lqAbo.apply(this,arguments)}}
+{const _lqAbo=launchQuiz;launchQuiz=function(){if(!cap6PremiumOK())return aboBloque();const m=S.route==='maitre';const r=_lqAbo.apply(this,arguments);if(m&&S.quiz)S._aboM=true;return r}}
 {const _sdAbo=startDaily;startDaily=function(){if(!cap6PremiumOK())return aboBloque();return _sdAbo.apply(this,arguments)}}
-{const _spAbo=startPractice;startPractice=function(){if(!cap6PremiumOK())return aboBloque();return _spAbo.apply(this,arguments)}}
+{const _spAbo=startPractice;startPractice=function(){if(!cap6PremiumOK())return aboBloque();const m=S.route==='maitre';const r=_spAbo.apply(this,arguments);if(m&&S.quiz)S._aboM=true;return r}}
 {const _sCB=startCB;startCB=function(){if(!cap6PremiumOK())return aboBloque();return _sCB.apply(this,arguments)}}
 {const _sAn=startAnnale;startAnnale=function(){if(!cap6PremiumOK())return aboBloque();return _sAn.apply(this,arguments)}}
 {const _sSF=startSujetFr;startSujetFr=function(){if(!cap6PremiumOK())return aboBloque();return _sSF.apply(this,arguments)}}

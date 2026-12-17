@@ -647,7 +647,7 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
 
 test("33. v289 : abonnement GeniusPay en mode test, éteint par défaut, validé côté serveur seulement", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["function cap6PremiumOK(", "function aboCard(", "async function aboPayer(", "async function aboVerifier(", "function aboLireRetour(", "/rest/v1/rpc/cap6_mon_abonnement", "'geniuspay-paiement'", "'geniuspay-verifier'", "if(!st||!st.paywall_actif)return true", "ABO_CHECKOUT_RE.test(url)", "Number(o.timeout)||10000", "data-cap6paywall", "const ABO_LIBRES=new Set(['kidPick','dipsView','progView'])", "viewToday=function(){if(!cap6PremiumOK())return aboEcranBloque()", "launchQuiz=function(){if(!cap6PremiumOK())return aboBloque()", "startDaily=function(){if(!cap6PremiumOK())return aboBloque()"]) {
+  for (const tok of ["function cap6PremiumOK(", "function aboCard(", "async function aboPayer(", "async function aboVerifier(", "function aboLireRetour(", "/rest/v1/rpc/cap6_mon_abonnement", "'geniuspay-paiement'", "'geniuspay-verifier'", "if(!st||!st.paywall_actif)return true", "ABO_CHECKOUT_RE.test(url)", "Number(o.timeout)||10000", "data-cap6paywall", "if(aboEspaceMaitre())return true", "function aboEspaceMaitre()", "const ABO_LIBRES=new Set(['kidPick','dipsView','progView'])", "viewToday=function(){if(!cap6PremiumOK())return aboEcranBloque()", "launchQuiz=function(){if(!cap6PremiumOK())return aboBloque()", "startDaily=function(){if(!cap6PremiumOK())return aboBloque()"]) {
     assert(src.includes(tok), `Marqueur v289 manquant : ${tok}`);
   }
   for (const interdit of ["GENIUSPAY_API_SECRET", "service_role", "sk_live", "cap6_confirmer_paiement"]) {

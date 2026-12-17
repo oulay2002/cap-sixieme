@@ -55,5 +55,6 @@ bouton et peuvent payer ; un paiement de test n’ouvre jamais l’abonnement à
   Après 7 jours d’essai, tout ce que l’enfant lance demande l’abonnement : séance du jour,
   leçons, jeux et dessins animés, mini-CEPE, CEPE blanc, annales et sujets.
   Restent gratuits : le choix de l’enfant, l’Espace Parent (bilan, diplômes déjà gagnés,
-  sauvegarde, export, abonnement), les pages Progrès, Badges et Aide. Rien n’est jamais effacé.
+  sauvegarde, export, abonnement), les pages Progrès, Badges et Aide, et l’espace enseignant.
+  Rien n’est jamais effacé.
 - Pour tout couper d’un coup : `update public.cap6_reglages set paiement_actif = false, paywall_actif = false where id = 1;`
