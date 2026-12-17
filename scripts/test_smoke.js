@@ -619,4 +619,18 @@ test("30. Page de secours v284 (CSP par empreinte, sans unsafe-inline) et droit 
   assert(sql.includes("to_regprocedure('public.rls_auto_enable()')"), "Garde d'existence rls_auto_enable manquante");
 });
 
+test("31. v285 : questions séparées par classe, croquis communs, indices propres, accueil simplifié", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["PORTEE_BLOCS", "function pourClasse(", "REVOIR_CLASSE_PRECEDENTE=false", "function indiceSpecifique(", "function mathsDessin(", "function v285SeriePill(", "Commencer ma journée", "Plus d’activités", "SEANCE_NB", "function v285LettresSeules(", "Les mots qui se ressemblent et le pluriel", "environ 20 minutes en tout"]) {
+    assert(src.includes(tok), `Marqueur v285 manquant : ${tok}`);
+  }
+  assert(!src.includes("'5 à 10':'15 à 20'"), "L’accueil annonce encore 5 à 10 minutes");
+  assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
+  assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v285") && sw.includes("app.js?v=285"), "sw.js doit être en v285");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
