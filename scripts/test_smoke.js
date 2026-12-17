@@ -699,9 +699,23 @@ test("36. v294 : copie d’examen (texte ouvert, en-tête CEPE blanc)", () => {
   const head = src.slice(src.indexOf("function v294Entete("), src.indexOf("{const _vq294"));
   for (const bad of ["MINIST", "DIRECTION DES EXAMENS", "SESSION 20", "Numéro de table"]) assert(!head.toUpperCase().includes(bad.toUpperCase()), `L’en-tête ne doit pas imiter le sujet officiel : ${bad}`);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v294"), "sw.js doit passer en v294");
+  assert(/cap6-offline-v29[4-9]/.test(sw), "sw.js doit être en v294 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("CEPE blanc · Cap Sixième"), "dist/app.js n'a pas été reconstruit en v294");
+});
+
+test("37. v295 : rien ne déborde de l’écran (boutons longs)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const i = src.indexOf("v295-debord");
+  assert(i > 0, "Bloc v295 manquant");
+  const blk = src.slice(i, i + 900);
+  assert(blk.includes(".btn,.btn.small,.card.hero .hero-cta{white-space:normal;max-width:100%"), "Les boutons doivent pouvoir passer à la ligne");
+  assert(blk.includes(".row>*{min-width:0;max-width:100%}"), "Les éléments d’une rangée ne doivent pas dépasser");
+  assert(src.indexOf("v295-debord") > src.indexOf(".btn.small{white-space:nowrap}"), "Le bloc v295 doit venir après l’ancienne règle nowrap");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v295"), "sw.js doit passer en v295");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("v295-debord"), "dist/app.js n'a pas été reconstruit en v295");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
