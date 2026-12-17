@@ -50,9 +50,10 @@ bouton et peuvent payer ; un paiement de test n’ouvre jamais l’abonnement à
 ## Plus tard, pour passer en vrai (rien à faire maintenant)
 
 - Remplacer les clés par celles de production (`pk_live_…`) dans les secrets Supabase.
-- Décider ce qui reste gratuit, puis allumer le blocage :
+- Allumer le blocage :
   `update public.cap6_reglages set paywall_actif = true where id = 1;`
-  Aujourd’hui, l’appli réserve seulement les épreuves d’examen (CEPE blanc, annales, sujets de
-  français et de maths) après 7 jours d’essai ; les séances du jour et les mini-CEPE restent
-  gratuits.
+  Après 7 jours d’essai, tout ce que l’enfant lance demande l’abonnement : séance du jour,
+  leçons, jeux et dessins animés, mini-CEPE, CEPE blanc, annales et sujets.
+  Restent gratuits : le choix de l’enfant, l’Espace Parent (bilan, diplômes déjà gagnés,
+  sauvegarde, export, abonnement), les pages Progrès, Badges et Aide. Rien n’est jamais effacé.
 - Pour tout couper d’un coup : `update public.cap6_reglages set paiement_actif = false, paywall_actif = false where id = 1;`

@@ -18815,9 +18815,11 @@ function aboEtat(){return LS.get(ABO_KEY)||null}
 function aboEssaiDebut(){let d=LS.get(ABO_ESSAI_KEY);if(!d||typeof d!=='number'){d=Date.now();LS.set(ABO_ESSAI_KEY,d)}return d}
 function aboEssaiRestant(st){const j=Math.max(0,Number((st&&st.essai_jours)||0));const fin=aboEssaiDebut()+j*86400000;return Math.max(0,Math.ceil((fin-Date.now())/86400000))}
 function aboPremiumActif(st){return !!(st&&st.premium&&st.fin_premium&&new Date(st.fin_premium).getTime()>Date.now())}
-/* Contenu réservé aux abonnés quand l'interrupteur est allumé : épreuves d'examen (CEPE blanc, annales, sujets). */
+/* Quand l'interrupteur est allumé, presque toute l'appli est réservée aux abonnés après l'essai
+   (choix du 17/12). Restent libres : choix de l'enfant, Espace Parent (bilan, diplômes, sauvegarde,
+   export, abonnement), Progrès, Badges, Aide. */
 function cap6PremiumOK(){const st=aboEtat();if(!st||!st.paywall_actif)return true;if(aboPremiumActif(st))return true;return aboEssaiRestant(st)>0}
-function aboBloque(){toast('Cette épreuve fait partie de l’abonnement Cap Sixième. Demande à un adulte d’ouvrir l’Espace Parent.');return false}
+function aboBloque(){toast('Cette activité fait partie de l’abonnement Cap Sixième. Demande à un adulte d’ouvrir l’Espace Parent.');return false}
 async function aboCharger(force){
  const cfg=await cloudLoadCfg();if(!cfg||!cfg.enabled)return null;
  const old=aboEtat();if(!force&&old&&old._lu&&Date.now()-old._lu<ABO_REFRESH_MS)return old;
@@ -18862,7 +18864,7 @@ function aboCard(){
   const msg=h('div',{class:'small muted',style:'min-height:1.2em'});
   const kids=[h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('h3',null,'⭐ Abonnement Cap Sixième'),st.mode_test&&st.paiement_disponible?h('span',{class:'pill warn'},'Mode test'):null)];
   if(prem)kids.push(h('p',{style:'margin:0'},'Abonnement actif jusqu’au '+new Date(st.fin_premium).toLocaleDateString('fr-FR')+'.'));
-  else if(st.paywall_actif){const r=aboEssaiRestant(st);kids.push(h('p',{style:'margin:0'},r>0?`Essai gratuit : ${r} jour${r>1?'s':''} restant${r>1?'s':''}. Les épreuves d’examen restent ouvertes pendant l’essai.`:'Essai gratuit terminé. Les séances du jour restent gratuites ; les épreuves d’examen (CEPE blanc, annales, sujets) demandent l’abonnement.'))}
+  else if(st.paywall_actif){const r=aboEssaiRestant(st);kids.push(h('p',{style:'margin:0'},r>0?`Essai gratuit : ${r} jour${r>1?'s':''} restant${r>1?'s':''}. Tout reste ouvert pendant l’essai.`:'Essai gratuit terminé. Les séances, leçons, jeux et examens demandent l’abonnement. Le bilan, les diplômes et la sauvegarde restent gratuits.'))}
   else kids.push(h('p',{class:'small muted',style:'margin:0'},'Toutes les épreuves sont ouvertes pour le moment.'));
   if(!st.connecte){kids.push(h('p',{class:'small muted',style:'margin:0'},'Pour vous abonner, connectez d’abord votre compte parent (Sauvegarde cloud famille).'))}
   else if(st.paiement_disponible){
@@ -18884,11 +18886,22 @@ async function aboTraiterRetour(){const ret=aboLireRetour();if(!ret)return;
  const dem=ret.demande||((LS.get(ABO_RETOUR_KEY)||{}).demande)||null;
  if(!cloudSess()){toast('Connectez votre compte parent pour vérifier le paiement.');return}
  const {t}=await aboVerifier(dem,null);toast(t)}
-/* Portes : seulement les lancements d'épreuves d'examen. */
+/* Portes : tout ce que l'enfant lance (séances, leçons, jeux, mini-CEPE, examens). */
+const ABO_LIBRES=new Set(['kidPick','dipsView','progView']);
+function aboEcranBloque(){return h('div',{class:'wrap','data-cap6paywall':'1'},h('section',{class:'card',style:'border:1.5px solid var(--gold,#e0a800)'},
+ h('h2',null,'⭐ Ton essai gratuit est terminé'),
+ h('p',null,'Pour continuer les séances, les leçons, les jeux et les examens, demande à un adulte d’ouvrir l’Espace Parent.'),
+ h('p',{class:'small muted'},'Tes progrès, tes badges et tes diplômes restent à toi : rien n’est effacé.'),
+ h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',onclick:()=>go('parent')},'Ouvrir l’Espace Parent'),h('button',{type:'button',class:'btn ghost',onclick:()=>go('progres')},'Voir mes progrès'))))}
+{const _vTAbo=viewToday;viewToday=function(){if(!cap6PremiumOK())return aboEcranBloque();return _vTAbo.apply(this,arguments)}}
+{const _lqAbo=launchQuiz;launchQuiz=function(){if(!cap6PremiumOK())return aboBloque();return _lqAbo.apply(this,arguments)}}
+{const _sdAbo=startDaily;startDaily=function(){if(!cap6PremiumOK())return aboBloque();return _sdAbo.apply(this,arguments)}}
+{const _spAbo=startPractice;startPractice=function(){if(!cap6PremiumOK())return aboBloque();return _spAbo.apply(this,arguments)}}
 {const _sCB=startCB;startCB=function(){if(!cap6PremiumOK())return aboBloque();return _sCB.apply(this,arguments)}}
 {const _sAn=startAnnale;startAnnale=function(){if(!cap6PremiumOK())return aboBloque();return _sAn.apply(this,arguments)}}
 {const _sSF=startSujetFr;startSujetFr=function(){if(!cap6PremiumOK())return aboBloque();return _sSF.apply(this,arguments)}}
 {const _sSM=startSujetMaths;startSujetMaths=function(){if(!cap6PremiumOK())return aboBloque();return _sSM.apply(this,arguments)}}
+{const _goAbo=gameOverlay;gameOverlay=function(id){const ov=_goAbo.apply(this,arguments);if(!ABO_LIBRES.has(id)&&!cap6PremiumOK()){setTimeout(()=>{try{ov._stop&&ov._stop()}catch(e){}try{ov.remove()}catch(e){}aboBloque()},0)}return ov}}
 {const _vPAbo=viewParent;viewParent=function(){const w=_vPAbo.apply(this,arguments);try{if(S.parentOk&&w&&w.querySelector&&w.querySelector('section'))w.insertBefore(aboCard(),w.children[1]||null)}catch(e){}return w}}
 {const _soAbo=cloudSignOut;cloudSignOut=async function(){const r=await _soAbo.apply(this,arguments);LS.del(ABO_KEY);return r}}
 {const _siAbo=cloudSignIn;cloudSignIn=async function(){const r=await _siAbo.apply(this,arguments);LS.del(ABO_KEY);return r}}
