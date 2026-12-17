@@ -635,7 +635,7 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
 
 test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Parent", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["async function v286DrawDiplome(", "function v286ShareDip(", "function v286DipFinCard(", "Envoyer à ma famille sur WhatsApp", "const V286_SITE='capsixieme.app'", "function v286Progres(", "LE PROGRÈS DE LA SEMAINE", "sans valeur officielle"]) {
+  for (const tok of ["async function v286DrawDiplome(", "function v286ShareDip(", "function v286DipFinCard(", "Envoyer à ma famille sur WhatsApp", "const V286_SITE='capsixieme.app'", "function v286Progres(", "LE PROGRÈS DE LA SEMAINE", "sans valeur officielle", "function v286Court(", "dans les quatre opérations"]) {
     assert(src.includes(tok), `Marqueur v286 manquant : ${tok}`);
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
