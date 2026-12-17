@@ -393,4 +393,101 @@ test("25. Atelier Plante, Fleur & Cycle de l'eau avec 3 croquis (v277)", () => {
   assert(html.includes("gameSave('PLANTE_EAU'"), "Sauvegarde gameSave('PLANTE_EAU') absente");
 });
 
+test("26. Préparation déploiement Vercel & Supabase (config, API, SQL RLS, SW, pont app)", () => {
+  const vc = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  assert.strictEqual(vc.buildCommand, "npm run build", "vercel.json buildCommand invalide");
+  assert.strictEqual(vc.outputDirectory, "dist", "vercel.json outputDirectory invalide");
+  assert(Array.isArray(vc.headers) && vc.headers.some((h) => h.source === "/sw.js"), "Header /sw.js absent de vercel.json");
+  assert(vc.headers.some((h) => h.source === "/.well-known/assetlinks.json"), "Header assetlinks.json absent de vercel.json");
+  assert(vc.headers.some((h) => h.source === "/(.*)" && JSON.stringify(h.headers).includes("X-Content-Type-Options")), "Headers de sécurité absents de vercel.json");
+
+  const vi = fs.readFileSync(path.join(ROOT, ".vercelignore"), "utf8");
+  assert(vi.includes("*_src/") && vi.includes("*.mp4") && vi.includes("!videos/cine/*.mp4"), ".vercelignore incomplet");
+
+  const envEx = fs.readFileSync(path.join(ROOT, ".env.example"), "utf8");
+  assert(envEx.includes("SUPABASE_URL=") && envEx.includes("SUPABASE_ANON_KEY="), ".env.example incomplet");
+  assert(!/eyJ[A-Za-z0-9_-]{20,}/.test(envEx), "Clé JWT réelle détectée dans .env.example");
+
+  const gi = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
+  assert(gi.includes("!.env.example"), "!.env.example absent de .gitignore");
+
+  // Tester api/cloud-config.js et api/health.js avec un mock (req, res)
+  const cloudConfigFn = require(path.join(ROOT, "api", "cloud-config.js"));
+  const healthFn = require(path.join(ROOT, "api", "health.js"));
+  const callApi = (fn, method = "GET") => {
+    const out = { statusCode: 0, headers: {}, body: "" };
+    const req = { method };
+    const res = {
+      set statusCode(v) { out.statusCode = v; },
+      get statusCode() { return out.statusCode; },
+      status(v) { out.statusCode = v; return this; },
+      setHeader(k, v) { out.headers[String(k).toLowerCase()] = v; },
+      end(chunk) { out.body = chunk ? String(chunk) : ""; }
+    };
+    fn(req, res);
+    return out;
+  };
+  const prevEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  };
+  try {
+    for (const k of Object.keys(prevEnv)) delete process.env[k];
+    const rOff = callApi(cloudConfigFn);
+    assert.strictEqual(rOff.statusCode, 200);
+    assert.deepStrictEqual(JSON.parse(rOff.body), { enabled: false, url: "", anonKey: "" });
+
+    const rHealthOff = callApi(healthFn);
+    assert.strictEqual(rHealthOff.statusCode, 200);
+    assert.strictEqual(JSON.parse(rHealthOff.body).supabaseConfigured, false);
+
+    process.env.SUPABASE_URL = "https://exemple-cap6.supabase.co/";
+    process.env.SUPABASE_ANON_KEY = "sb_publishable_demo_key_1234567890";
+    const rOn = callApi(cloudConfigFn);
+    assert.strictEqual(rOn.statusCode, 200);
+    assert.deepStrictEqual(JSON.parse(rOn.body), {
+      enabled: true,
+      url: "https://exemple-cap6.supabase.co",
+      anonKey: "sb_publishable_demo_key_1234567890"
+    });
+
+    const rHealthOn = callApi(healthFn);
+    assert.strictEqual(JSON.parse(rHealthOn.body).supabaseConfigured, true);
+
+    process.env.SUPABASE_ANON_KEY = "sb_secret_forbidden_key_1234567890";
+    const rSec = callApi(cloudConfigFn);
+    assert.strictEqual(JSON.parse(rSec.body).enabled, false, "Une clé sb_secret_ ne doit jamais être exposée");
+
+    const r405 = callApi(cloudConfigFn, "POST");
+    assert.strictEqual(r405.statusCode, 405);
+  } finally {
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+
+  const supaCfg = fs.readFileSync(path.join(ROOT, "supabase", "config.toml"), "utf8");
+  assert(supaCfg.includes('project_id = "cap-sixieme"'), "supabase/config.toml invalide");
+
+  const sql = fs.readFileSync(path.join(ROOT, "supabase", "migrations", "20261217000001_init_family_cloud_sync.sql"), "utf8");
+  for (const tok of ["ENABLE ROW LEVEL SECURITY", "FORCE ROW LEVEL SECURITY", "family_backups", "family_backup_revisions", "auth.uid()", "delete_my_cloud_backups"]) {
+    assert(sql.includes(tok), `Élément SQL manquant : ${tok}`);
+  }
+
+  assert(fs.existsSync(path.join(ROOT, "DEPLOY_SUPABASE_VERCEL.md")), "DEPLOY_SUPABASE_VERCEL.md manquant");
+  assert(sw.includes("url.pathname.startsWith('/api/')"), "Exclusion /api/ absente de sw.js");
+
+  const cspLine = html.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/);
+  assert(cspLine && cspLine[0].includes("https://*.supabase.co"), "https://*.supabase.co absent de la CSP");
+  for (const fn of ["cloudLoadCfg", "cloudPush", "cloudRestoreLatest", "cloudSyncCard"]) {
+    assert(js.includes(`function ${fn}(`), `Fonction cloud manquante : ${fn}`);
+  }
+  assert(js.includes("'cap6cloud:session'") && !js.includes("'cap6:cloudSession'"), "Clé session cloud doit être isolée hors préfixe cap6:");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
