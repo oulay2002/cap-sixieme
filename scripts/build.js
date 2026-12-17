@@ -81,7 +81,7 @@ function syncTree(srcDir, dstDir) {
 
 fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "app.js"), appJs, "utf8");
-// v284 · page de secours : le script intégré n'est autorisé que par son empreinte SHA-256
+// v284/v285 · page de secours : le script intégré n'est autorisé que par son empreinte SHA-256
 // (plus de 'unsafe-inline'). Les navigateurs ramènent CRLF/CR à LF avant de calculer l'empreinte.
 const inlineHash = require("crypto").createHash("sha256").update(js.replace(/\r\n?/g, "\n"), "utf8").digest("base64");
 const fallbackHtml = html.replace(/script-src 'self' 'unsafe-inline'/, `script-src 'self' 'sha256-${inlineHash}'`);

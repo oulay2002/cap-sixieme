@@ -15568,9 +15568,9 @@ function ce1GuideCard(){
  const cl=curClasse();
  if(!['CE1','CE2','CM1'].includes(cl))return null;
  const cfg={
-  CE1:{tit:'Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta petite séance de 5 minutes, puis regarde un dessin animé avec Zézé et Merveille, ou joue au jeu du marché.',b1:'1 · Ma séance (5 min)',b2:'2 · Dessin animé',b3:'3 · Jeu du marché'},
-  CE2:{tit:'Ton chemin du jour · Cap sur le CM1 !',txt:'Bravo pour le CE2 ! Fais d’abord ta séance du jour, puis regarde un épisode de Ciné Zézé ou joue au jeu du marché pour compter ta monnaie.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'},
-  CM1:{tit:'Ton chemin du jour · Cap sur le CM2 !',txt:'En route vers le CM2 ! Fais ta séance du jour, regarde Ciné Zézé et entraîne-toi au jeu du marché.',b1:'1 · Ma séance (10 min)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'}
+  CE1:{tit:'Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta séance de 10 questions, puis regarde un dessin animé avec Zézé et Merveille, et joue au jeu du marché. En tout, environ 20 minutes.',b1:'1 · Ma séance (10 questions)',b2:'2 · Dessin animé',b3:'3 · Jeu du marché'},
+  CE2:{tit:'Ton chemin du jour · Cap sur le CM1 !',txt:'Bravo pour le CE2 ! Fais d’abord ta séance de 12 questions, puis regarde un épisode de Ciné Zézé et joue au jeu du marché pour compter ta monnaie. En tout, environ 20 minutes.',b1:'1 · Ma séance (12 questions)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'},
+  CM1:{tit:'Ton chemin du jour · Cap sur le CM2 !',txt:'En route vers le CM2 ! Fais ta séance de 12 questions, regarde Ciné Zézé et entraîne-toi au jeu du marché. En tout, environ 20 minutes.',b1:'1 · Ma séance (12 questions)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'}
  }[cl];
  return h('section',{class:'card',style:'border-color:var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
@@ -16021,8 +16021,8 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
  const fb=h('div',{'aria-live':'polite'});let locked=Q.locked||false;
  function finishQ(ok,given){Q.res.push({l:q.l,m:q.m,ok,croq:q.croq||undefined,q:stripHtml(String(q.p).replace(/<details class="ltext">[\s\S]*?<\/details>/,'')).slice(0,170),u:([...String(q.p).matchAll(/<u>(.*?)<\/u>/gi)].map(m=>stripHtml(m[1])).filter(Boolean)[0])||undefined,ch:q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5?q.ch.map(x=>stripHtml(String(x)).slice(0,90)):undefined,r:String(Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?Q.firstWrong:given).slice(0,160),r1:Q.tries&&ok>0&&ok<1&&Q.firstWrong!=null?1:undefined,c:String(q.at),exp:q.e||undefined,pts:q.pts!=null?q.pts:undefined,srk:q.srk||undefined,qd:(ok<1&&!q.pb&&!q.croq&&(q.type==='num'||(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length<=5)))?{t:q.type,p:String(q.p).slice(0,700),a:q.a,ch:q.type==='qcm'?q.ch.map(x=>String(x).slice(0,160)):undefined,un:q.u||undefined,h:q.h?String(q.h).slice(0,200):undefined,m:q.m,pic:typeof q.pic==='string'&&q.pic.length<300?q.pic:undefined}:undefined});
   if(Q.examMode){playSfx('tap');nextQ();return}
-  if(ok>=1){Q.combo=(Q.combo||0)+1;playSfx('ok',Q.combo);if(Q.combo>=3&&Q.combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${Q.combo} !`)}else floatPop(Q.mode==='jour'?'+10 ⭐':'+5 ⭐')}
-  else{Q.combo=0;if(ok>0)playSfx('ok',1);else playSfx('ko')}
+  if(ok>=1){Q.combo=(Q.combo||0)+1;v285SeriePill(Q.combo);playSfx('ok',Q.combo);if(Q.combo>=3&&Q.combo%3===0){playSfx('combo');floatPop(`🔥 Série ×${Q.combo} !`)}else floatPop(Q.mode==='jour'?'+10 ⭐':'+5 ⭐')}
+  else{Q.combo=0;v285SeriePill(0);if(ok>0)playSfx('ok',1);else playSfx('ko')}
   Q.locked=true;saveDraft();showFb(ok);lockValider(card)}
  function showFb(ok){fb.replaceChildren(h('div',{class:'fb '+(ok>0?'good':'bad')},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
@@ -16652,7 +16652,7 @@ function adultGate(wrap){const R=newRng();const gN=R.int(1,9)*1000+R.int(1,9)*10
  const ok=()=>{if(S.gateLock&&Date.now()<S.gateLock){err.textContent='Patientez une minute avant de réessayer.';return}if(String(gN)===inp.value.replace(/\D/g,'')){S.adultOk=true;S.gateFail=0;render()}else{S.gateFail=(S.gateFail||0)+1;inp.value='';if(S.gateFail>=3){S.gateFail=0;S.gateLock=Date.now()+60000;err.textContent='Trois essais ratés : patientez une minute.'}else err.textContent='Ce n’est pas la bonne réponse.'}};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
  wrap.append(h('section',{class:'card center'},h('h2',null,S.route==='maitre'?'Espace enseignant':'Espace parent'),h('p',{class:'muted'},'Cet espace est réservé aux adultes. Pour continuer, écrivez ce nombre en chiffres :'),h('p',{style:'font:800 1.3rem var(--f-display);margin:6px 0'},nbLettres(gN)),h('div',{class:'row',style:'justify-content:center;gap:8px'},inp,h('button',{class:'btn',onclick:ok},'Continuer')),err,h('details',{class:'small',style:'margin:4px 0 8px;text-align:left'},h('summary',{style:'cursor:pointer;font-weight:700'},'Je n’y arrive pas'),h('p',{style:'margin:6px 0 0'},'Écrivez le nombre avec des chiffres, sans espace. Exemple : « deux mille trois cent quinze » s’écrit 2315. Le clavier du téléphone affiche des chiffres.')),h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap'},S.route==='parent'?h('button',{class:'btn ghost small',onclick:()=>go('maitre')},'👩‍🏫 Je suis enseignant'):null,h('button',{class:'btn ghost small',onclick:()=>go('aujourdhui')},'Retour à ma journée'))));return wrap}
-function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p',{class:'muted'},'Cap Sixième propose chaque jour à votre enfant une séance de 5 à 10 minutes du CE1 au CM1 (15 à 20 minutes en CM2), qui suit le programme de sa classe semaine après semaine. Ici, vous suivrez ses progrès, changerez sa classe et ferez une sauvegarde.'),h('p',{class:'small muted'},'Ces réglages sont partagés avec l’espace de votre enfant. Le code parent protège cet onglet.'));
+function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p',{class:'muted'},'Cap Sixième propose chaque jour à votre enfant environ 20 minutes : une séance de questions de sa classe (10 à 12 questions du CE1 au CM1, 15 à 20 minutes en CM2), un dessin animé et un jeu, en suivant le programme de sa classe semaine après semaine. Ici, vous suivrez ses progrès, changerez sa classe et ferez une sauvegarde.'),h('p',{class:'small muted'},'Ces réglages sont partagés avec l’espace de votre enfant. Le code parent protège cet onglet.'));
  const f={prenom:h('input',{id:'sPrenom',placeholder:'Ex : Yao',value:(S.profil&&S.profil.prenom)||''}),genre:h('select',{id:'sGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G',selected:(S.profil&&S.profil.genre==='G')||null},'👦 Garçon'),h('option',{value:'F',selected:(S.profil&&S.profil.genre==='F')||null},'👧 Fille')),de:h('input',{id:'sDe',placeholder:'Ex : Papa, Maman',value:(S.profil&&S.profil.de)||'Tes parents'}),classe:h('select',{id:'sClasse'},h('option',{value:''},'Choisir…'),...CLASSES_NIVEAUX.map(x=>h('option',{value:x.id,selected:(S.profil&&S.profil.classe===x.id)||null},x.lab))),rentree:h('input',{id:'sRent',type:'date','aria-describedby':'sRentH',value:(S.profil&&S.profil.rentree)||DEFAULT_RENTREE}),pin:h('input',{id:'sPin',inputmode:'numeric',maxlength:4,placeholder:'4 chiffres',type:'password'}),pin2:h('input',{id:'sPin2',inputmode:'numeric',maxlength:4,placeholder:'Répéter',type:'password'})};
  const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink)'});
  wrap.append(h('section',{class:'card'},h('div',{class:'grid2'},fld('Prénom de l’enfant','sPrenom',f.prenom),fld('Genre de l’enfant (pour Zézé)','sGenre',f.genre),fld('Signature de vos messages','sDe',f.de),fld('Classe de l’enfant','sClasse',f.classe),h('div',null,fld('Date de la rentrée scolaire','sRent',f.rentree),h('p',{class:'small muted',id:'sRentH',style:'margin:4px 0 0'},'Gardez cette date si vous ne la connaissez pas : elle sert à suivre le programme semaine après semaine.')),fld('Code parent','sPin',f.pin),fld('Confirmer le code','sPin2',f.pin2)),err,
@@ -18373,7 +18373,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v284'}catch(e){return 'v284'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v285'}catch(e){return 'v285'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18579,8 +18579,103 @@ async function ccSync(force){
  if(changed&&!ccWrite(st))return 'full';
  return changed?'updated':'same'
 }
-try{ccApplyStored()}catch(e){}
 
+
+/* ===== v285 · Questions rangées par classe, vidéos et croquis communs ; retours du test « enfant de 8 ans » ===== */
+/* 1. Portée : chaque contenu appartient à UNE classe (CE1, CE2, CM1, CM2) ou est COMMUN à toutes les classes.
+   Les questions d'une classe ne sont proposées qu'aux élèves de cette classe ; les vidéos Ciné Zézé et les croquis
+   sont communs : chaque classe y accède par ses propres leçons (lien ce1Id / ce2Id / cm1Id des épisodes). */
+const PORTEE_CLASSES=['CE1','CE2','CM1','CM2'];
+const REVOIR_CLASSE_PRECEDENTE=false;/* true : remettre 2 questions de la classe d'avant dans la séance du jour */
+const SEANCE_NB={CE1:10,CE2:12,CM1:12};
+const PORTEE_BLOCS={
+ CE1_LESSONS:'CE1',CE2_LESSONS:'CE2',CM1_LESSONS:'CM1',VF_CM1:'CM1',
+ MATHS:'CM2',SCI:'CM2',EDHC:'CM2',DATES:'CM2',HG_PLUS:'CM2',SCI_PLUS:'CM2',EDHC_PLUS:'CM2',FR_PLUS:'CM2',FR_LECT_COURS:'CM2',FR_LECT:'CM2',SCI_PROG:'CM2',EDHC_PROG:'CM2',
+ OR_H:'CM2',OR_ACC:'CM2',LECT_PIC:'CM2',ECR:'CM2',ECRL:'CM2',GAME_DATES:'CM2',SUJETS_FR:'CM2',AEM_CEPE:'CM2',SUJETS_AEM:'CM2',SUJETS_EDHC:'CM2',SUJETS_DICT:'CM2',
+ LECT:'CM2',DICT:'CM2',GRT:'CM2',PLAN_G:'CM2',BAM:'CM2',FEUILLETON_CM:'CM2',VF_BANK:'CM2',FLASH_DECK:'CM2',
+ PAIRES_BANK:'par-classe',FLASH_BY_CLASSE:'par-classe',DICTEES_VOC:'par-classe',COURS_KID:'par-classe',FLASHCARDS_BANK:'par-classe',CW_THEMES:'par-classe',LECT_CE:'par-classe',FEUILLETON_CE:'par-classe',
+ CINE_EPISODES:'commun',CORPS_SYSTEMS:'commun',CORPS_QUIZ:'commun',CHAINES_DATA:'commun',CHAINES_QUIZ:'commun',PLANTE_EAU_DATA:'commun',PLANTE_EAU_QUIZ:'commun',GEO_CI_SPOTS:'commun',
+ MOTS:'commun',MOT_JOUR:'commun',PROV:'commun',POEMES:'commun',SECOURS:'commun',ALBUM:'commun',TRESORS_CI:'commun',QFT:'commun',AV_SHOP:'commun',CJ_IRR:'commun',PNAPAS_ERREURS:'commun',LECT_PIC_CE:'commun'
+};
+function porteeBloc(k){return PORTEE_BLOCS[k]||'commun'}
+function porteeLecon(id){const s=String(id||'');const m=s.match(/^(CE1|CE2|CM1)_/);if(m)return m[1];return (typeof LBY!=='undefined'&&LBY[s])?'CM2':null}
+function porteeQ(q,cl){if(!q)return null;if(q.croq||q.cine||q.commun)return 'commun';if(q.l==='CALC')return cl||curClasse();return porteeLecon(q.l)}
+function pourClasse(q,cl){cl=cl||curClasse();const p=porteeQ(q,cl);return !p||p==='commun'||p===cl||(cl==='6e'&&p==='CM2')}
+/* Leçons CM2 dont les croquis et vidéos sont ouverts à une classe, via les épisodes Ciné Zézé liés à ses leçons vues */
+function communsPourClasse(cl,lecons){const key={CE1:'ce1Id',CE2:'ce2Id',CM1:'cm1Id'}[cl];const out=new Set();if(!key||typeof CINE_EPISODES==='undefined')return out;const ids=new Set((lecons||[]).map(l=>l.id));CINE_EPISODES.forEach(ep=>{if(ep&&ep.leconId&&ids.has(ep[key]))out.add(ep.leconId)});return out}
+function croqCommunQ(cl,R,lecons){try{if(typeof CROQ==='undefined'||typeof croqQ!=='function')return null;const vus=communsPourClasse(cl,lecons);if(!vus.size)return null;if(!CROQ.some(c=>vus.has(c.l)&&(!c.need||c.need(vus))))return null;const q=croqQ(R,vus);if(q&&vus.has(q.l)){q.commun=1;return q}}catch(e){}return null}
+{const _pcV=prevClasse;prevClasse=function(cl){if(window.__v285Strict&&!REVOIR_CLASSE_PRECEDENTE)return null;return _pcV.apply(this,arguments)}}
+{const _bdV=buildDaily;buildDaily=function(ds){const cl=curClasse();window.__v285Strict=1;let r;try{r=_bdV.apply(this,arguments)}finally{window.__v285Strict=0}
+ try{if(r&&Array.isArray(r.qs)){r.qs=r.qs.filter(q=>pourClasse(q,cl));
+  if(SEANCE_NB[cl]){const R=makeRng(hashStr(ds+'|v285|'+prenom()+'|'+cl));const curL=classLessonsToDate(cl,ds);const nb=SEANCE_NB[cl];
+   if(Math.round(pYmd(ds)/864e5)%2===0&&!r.qs.some(q=>q.croq)){const cq=croqCommunQ(cl,R,curL);if(cq&&!r.qs.some(x=>x.p===cq.p))r.qs.splice(Math.min(5,r.qs.length),0,cq)}
+   let g=0;while(r.qs.length<nb&&g++<60&&curL.length){const n0=r.qs.length;addQ(r.qs,R.pick(curL),R);if(r.qs.length>n0&&!pourClasse(r.qs[r.qs.length-1],cl))r.qs.pop()}}
+  r.qs.forEach(q=>{try{q.portee=porteeQ(q,cl)}catch(e){}})}}catch(e){}
+ return r}}
+/* S'entraîner, défis : jamais de questions d'une autre classe */
+function leconsDeClasse(cl,sub){const L=classLessonsToDate(cl);const M={maths:['maths'],fr:['fr'],eveil:['sci','hg'],edhc:['edhc']}[sub];return M?L.filter(l=>M.includes(l.m)):L}
+{const _cpV=classePool;classePool=function(sub){const cl=curClasse();if(['CE1','CE2','CM1'].includes(cl)){const L=leconsDeClasse(cl,sub);if(L.length)return L}return _cpV.apply(this,arguments)}}
+{const _bqV=buildDefiQs;buildDefiQs=function(mode,seed,cl){cl=cl||curClasse();let qs=_bqV.apply(this,arguments)||[];if(!['CE1','CE2','CM1'].includes(cl))return qs;qs=qs.filter(q=>pourClasse(q,cl));
+ if(qs.length<8){const R=makeRng(((seed||1)^0x2851)>>>0);const sub={MATHS:'maths',FR:'fr',EVEIL:'eveil'}[mode];const L=leconsDeClasse(cl,sub);let g=0;while(qs.length<8&&g++<40&&L.length)addQ(qs,R.pick(L),R)}
+ return qs}}
+
+/* 2. Indices : un indice propre à chaque question (tiré de son explication ou de sa leçon, réponse cachée) */
+function v285Norm(x){return stripHtml(String(x==null?'':x)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ')}
+function v285Cache(txt,q){let t=stripHtml(String(txt||'')).replace(/\s+/g,' ').trim();if(!t)return null;const ans=stripHtml(String(q.at!=null?q.at:q.a));if(!ans)return null;
+ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const mots=x=>v285Norm(x).split(/[^a-z0-9]+/).filter(Boolean);
+ t=t.replace(new RegExp(esc(ans),'gi'),'…');
+ const numA=ans.replace(/\s/g,'').match(/^-?\d+([.,]\d+)?/);if(numA){const n=numA[0];t=t.replace(new RegExp('(^|[^\\d])'+esc(n).replace(/\d(?=(\d{3})+\b)/g,'$&\\s?')+'(?![\\d])','g'),'$1…')}
+ /* mots qui distinguent la bonne réponse : absents de la question et des mauvais choix */
+ const autres=new Set();if(Array.isArray(q.ch))q.ch.forEach(c=>{if(v285Norm(c)!==v285Norm(ans))mots(c).forEach(w=>autres.add(w))});
+ const dist=mots(ans).filter(w=>w.length>=3&&!autres.has(w)&&!/^(les|des|une|est|sont|dans|pour|avec|par|sur|qui|que|aux|son|ses|leur)$/.test(w));
+ let masked=0;t=t.replace(/[A-Za-zÀ-ÿ0-9œŒ]+/g,tok=>{const n=v285Norm(tok);if(dist.some(w=>n===w||(n.length>=5&&w.length>=5&&n.slice(0,5)===w.slice(0,5)))){masked++;return '…'}return tok}).replace(/…([\s’'-]*…)+/g,'…');
+ const words=t.split(/\s+/).filter(Boolean);const nbTrou=(t.match(/…/g)||[]).length;if(words.length<5||masked>Math.max(2,words.length*.25)||nbTrou>2)return null;
+ const nt=v285Norm(t);if(v285Norm(ans).length>=3&&nt.includes(v285Norm(ans)))return null;{const aw=mots(ans).filter(w=>w.length>=4);if(aw.length>=2&&aw.every(w=>nt.split(/[^a-z0-9]+/).includes(w)))return null}
+ /* réponse très courte (« la », « a », « 9 ») : on refuse tout texte qui la cite entre guillemets */
+ {const courts=mots(ans).filter(w=>w.length<=3&&!autres.has(w));const cites=(t.match(/«[^»]{1,12}»/g)||[]).map(x=>v285Norm(x).replace(/[^a-z0-9 ]/g,' ').trim());if(cites.some(c=>c.split(/\s+/).some(w=>courts.includes(w))))return null}
+ if(Array.isArray(q.ch)){const good=v285Norm(ans);for(const c of q.ch){const nc=v285Norm(c);if(nc&&nc!==good&&nc.length>=4&&nt.includes(nc))return null}}
+ if(!t.includes('…')&&q.type!=='qcm')return null;
+ if(t.length>200){const cut=t.slice(0,200);const k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf(' ; '));t=(k>60?cut.slice(0,k+1):cut.replace(/\s+\S*$/,'')+' …')}
+ return t}
+function indiceSpecifique(q){if(!q)return null;try{
+ const cands=[];if(q.h)cands.push(q.h);
+ const L=LBY[q.l];if(L&&Array.isArray(L.cours)){const vide=/^(dans|pour|avec|sont|plus|moins|quel|quelle|quels|quelles|cette|comment|combien|pourquoi|entre|chaque|faut|fait|peut|leur|leurs|nous|vous|elle|elles)$/;const qw=new Set(v285Norm(q.p).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!vide.test(w)));
+  const sc=L.cours.map(s=>{const sw=new Set(v285Norm(s).split(/[^a-z0-9]+/));return [[...qw].filter(w=>sw.has(w)).length,s]}).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]);sc.slice(0,3).forEach(x=>cands.push(x[1]))}
+ if(q.e)cands.push(q.e);
+ for(const c of cands){const t=v285Cache(c,q);if(t)return 'Souviens-toi : '+t}}catch(e){}return null}
+{const _hfV=hintFor;hintFor=function(q){const ht=_hfV.apply(this,arguments);try{if(/^(Relis la question|Repense à la leçon|Attention au mot)/.test(String(ht||''))){const s=indiceSpecifique(q);if(s)return s}}catch(e){}return ht}}
+
+/* 3. Maths : un dessin pour voir le problème (tableau, bande de fraction, paquets) — jamais la réponse */
+function v285Tab(top,bot,op){const cell=(v,hl)=>`<td style="border:2px solid #0F766E;padding:6px 12px;min-width:34px;text-align:center;font-weight:800;${hl?'background:#FEF3C7':''}">${v}</td>`;
+ return `<table style="border-collapse:collapse;margin:6px auto;font-size:1.05rem" aria-label="Tableau de proportionnalité"><tr>${top.map(v=>cell(v,v==='?')).join('')}<td rowspan="2" style="padding-left:10px;font-weight:900;color:#0F766E">${op}</td></tr><tr>${bot.map(v=>cell(v,v==='?')).join('')}</tr></table>`}
+function v285Bande(a,b){if(!(b>=2&&b<=12&&a>=0&&a<=b))return '';const w=Math.min(36,Math.floor(300/b));let s='';for(let i=0;i<b;i++)s+=`<rect x="${2+i*w}" y="2" width="${w}" height="34" fill="${i<a?'#F59E0B':'#FFFFFF'}" stroke="#0F172A" stroke-width="2"/>`;return `<svg viewBox="0 0 ${4+b*w} 38" width="${4+b*w}" height="38" role="img" aria-label="Bande coupée en ${b} parts égales">${s}</svg>`}
+function v285Paquets(a,b){if(!(a>=2&&a<=10&&b>=2&&b<=10))return '';let s='';const gw=Math.ceil(Math.sqrt(a)),cw=gw*14+10;for(let g=0;g<b;g++){const ox=4+g*(cw+6);s+=`<rect x="${ox}" y="2" width="${cw}" height="${Math.ceil(a/gw)*14+10}" rx="8" fill="#ECFDF5" stroke="#0F766E" stroke-width="2"/>`;for(let i=0;i<a;i++)s+=`<circle cx="${ox+12+(i%gw)*14}" cy="${14+Math.floor(i/gw)*14}" r="5" fill="#F59E0B"/>`}const W=4+b*(cw+6),H=Math.ceil(a/gw)*14+14;return `<svg viewBox="0 0 ${W} ${H}" width="${Math.min(W,340)}" role="img" aria-label="${b} paquets de ${a}">${s}</svg>`}
+function mathsDessin(q){const p=stripHtml(String(q.p||''));let m;
+ if((m=p.match(/proportionnalit[ée] « × (\d+) » : quel nombre correspond à (\d+)/))){const k=+m[1],x=+m[2];return v285Tab([1,2,x],[k,2*k,'?'],'× '+k)}
+ if((m=p.match(/proportionnalit[ée] « × (\d+) » : quel nombre donne (\d+)/))){const k=+m[1],y=+m[2];return v285Tab([1,2,'?'],[k,2*k,y],'× '+k)}
+ if((m=p.match(/bande a (\d+) parts égales ; on en colorie (\d+)/))){return v285Bande(+m[2],+m[1])}
+ if((m=p.match(/fraction (\d+)\s*\/\s*(\d+)/))){return v285Bande(+m[1],+m[2])}
+ if((m=p.match(/(?:^|\s)(\d)\s*×\s*(\d{1,2})\s*=\s*\?/))&&['CE1','CE2'].includes(curClasse())){return v285Paquets(+m[2],+m[1])}
+ return ''}
+{const _mqV=makeQ;makeQ=function(){const q=_mqV.apply(this,arguments);try{if(q&&q.m==='maths'&&!q.pic){const d=mathsDessin(q);if(d)q.pic=d}}catch(e){}return q}}
+{const _cnV=ceNumQ;ceNumQ=function(cl,R){const q=_cnV.apply(this,arguments);try{if(q&&!q.pic){const d=mathsDessin(q);if(d)q.pic=d}}catch(e){}return q}}
+
+/* 4. Étiquettes : la notion affichée reste celle de la leçon de la classe ; série et combo = un seul compteur */
+function v285Libelles(){try{if(LBY.CE2_M3&&/Les fractions$/.test(LBY.CE2_M3.t))LBY.CE2_M3.t='CE2 · Les fractions et la proportionnalité'}catch(e){}}
+{const _bV=boot;boot=function(){v285Libelles();return _bV.apply(this,arguments)}}
+{const _qnV=qNotion;qNotion=function(q){const r=_qnV.apply(this,arguments);try{const L=q&&LBY[q.l];if(r&&r.t&&L&&/^(CE1|CE2|CM1)_/.test(L.id||'')){const txt=v285Norm(L.t+' '+(L.cours||[]).join(' '));const kw=v285Norm(r.t).split(/[^a-z0-9]+/).filter(w=>w.length>=5);if(kw.length&&!kw.some(w=>txt.includes(w.slice(0,6))))return {t:shortLesson(L.t),det:true}}}catch(e){}return r}}
+function v285SeriePill(n){try{document.querySelectorAll('.combo-pill').forEach(p=>{if(n>=2){p.textContent='🔥 Série ×'+n;p.hidden=false}else p.hidden=true})}catch(e){}}
+
+/* 5. Accueil simplifié : un grand bouton « Commencer ma journée », le reste plié dans « Plus d'activités » */
+{const _vtV=viewToday;viewToday=function(){const w=_vtV.apply(this,arguments);try{if((S.todayTab||'jour')!=='jour'||!w)return w;
+  const cta=w.querySelector('.hero-cta');if(cta&&/C’est parti/.test(cta.textContent)){const ic=cta.querySelector('svg');cta.replaceChildren();if(ic)cta.append(ic);cta.append(document.createTextNode('Commencer ma journée'));cta.style.fontSize='1.18rem';cta.style.padding='14px 26px'}
+  const tabs=w.querySelector('.subtabs');let host=tabs;while(host&&host.parentElement!==w)host=host.parentElement;if(!host)return w;
+  const kids=[...w.children];const after=kids.slice(kids.indexOf(host)+1).filter(e=>e.tagName!=='H2');
+  const before=kids.slice(0,kids.indexOf(host));const inst=before.find(e=>/Installer Cap Sixième/.test(e.textContent||''));
+  const keep=after.slice(0,1);const fold=[...after.slice(1)];if(inst)fold.push(inst);
+  if(fold.length>=2){const det=h('details',{class:'card v285-plus'},h('summary',{style:'cursor:pointer;font-weight:800;font-size:1.02rem;min-height:44px;display:flex;align-items:center'},'➕ Plus d’activités'));const box=h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:10px'});fold.forEach(e=>box.append(e));det.append(box);(keep[0]||host).after(det)}
+ }catch(e){}return w}}
+try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
 </script>
