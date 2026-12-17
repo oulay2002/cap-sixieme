@@ -628,9 +628,21 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v285") && sw.includes("app.js?v=285"), "sw.js doit être en v285");
+  assert(sw.includes("cap6-offline-v28") && /app\.js\?v=28[5-9]/.test(sw), "sw.js doit être en v285 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
+});
+
+test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Parent", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["async function v286DrawDiplome(", "function v286ShareDip(", "function v286DipFinCard(", "Envoyer à ma famille sur WhatsApp", "const V286_SITE='capsixieme.app'", "function v286Progres(", "LE PROGRÈS DE LA SEMAINE", "sans valeur officielle", "function v286Court(", "dans les quatre opérations"]) {
+    assert(src.includes(tok), `Marqueur v286 manquant : ${tok}`);
+  }
+  assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v286") && sw.includes("app.js?v=286"), "sw.js doit être en v286");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
