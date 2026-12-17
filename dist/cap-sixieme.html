@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-doPssaqhxeH/3AiQnLzRlr+S17UVdYJ3WuffUFps+uQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3ztX5A/yHrRrYb1txaELfmv8tRSeuA2BagF6nqZih4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18377,7 +18377,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v290'}catch(e){return 'v290'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v291'}catch(e){return 'v291'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18849,6 +18849,31 @@ function cbSeqFrozen(Q){const c=Object.assign({},Q);if(c.deadline){c.cbRemain=Ma
 {const _vt=viewToday;viewToday=function(){const w=_vt.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const q=cbSeqGet();if(q&&q.i<q.ids.length){const d=cbSeqDraft();
   if(d){w.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Abandonner')b.remove()})}
   else{const c=cbSeqCard();if(c){const hero=w.querySelector('.hero');if(hero)hero.after(c);else w.prepend(c)}}}}}catch(e){}return w}}
+/* ===== v288 · Suivi des plantages (PostHog, sans prénom ni réponse d'élève) ===== */
+const V288_MAX_PAGE=5,V288_MAX_JOUR=30;let v288Cfg=null,v288Sent=0;const v288Seen=new Set();
+function v288On(){try{return localStorage.getItem('cap6obs:off')!=='1'}catch(e){return false}}
+function v288Id(){try{let i=localStorage.getItem('cap6obs:id');if(!i){i='a'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('cap6obs:id',i)}return i}catch(e){return 'anon'}}
+function v288Compte(){try{const j=new Date().toISOString().slice(0,10);const o=JSON.parse(localStorage.getItem('cap6obs:n')||'{}');const n=o.j===j?(o.n||0):0;if(n>=V288_MAX_JOUR)return false;localStorage.setItem('cap6obs:n',JSON.stringify({j,n:n+1}));return true}catch(e){return false}}
+function v288Noms(){const out=[];const add=v=>{v=String(v||'').trim();if(v.length>=2)out.push(v)};try{const p=S.profil||{};['prenom','nom','parent','de','ecole','email'].forEach(k=>add(p[k]));const m=S.mainProfil||{};['prenom','nom','parent','ecole','email'].forEach(k=>add(m[k]));(S.enfants||[]).forEach(e=>add(e&&e.prenom))}catch(e){}return out.sort((a,b)=>b.length-a.length)}
+function v288Nettoie(txt){let s=String(txt==null?'':txt).slice(0,600);try{v288Noms().forEach(n=>{const re=new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');s=s.replace(re,'[nom]')})}catch(e){}
+ return s.replace(/CAP6[A-Z]?-[A-Z0-9-]{4,}/gi,'[code]').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[email]').replace(/#[^\s'")]*/g,'#[…]').replace(/\d{6,}/g,'[nombre]')}
+function v288Pile(err){const st=String((err&&err.stack)||'');const frames=[];st.split('\n').slice(0,30).forEach(line=>{const m=line.match(/^\s*at (?:(.*?) \()?(.*?):(\d+):(\d+)\)?\s*$/)||line.match(/^(.*?)@(.*?):(\d+):(\d+)\s*$/);if(!m)return;let f=String(m[2]||'');try{const u=new URL(f,location.href);f=u.origin===location.origin?u.pathname:'[externe]'}catch(e){f=f.split(/[?#]/)[0]}
+ frames.push({platform:'web:javascript',filename:f,function:v288Nettoie(m[1]||'?').slice(0,120),lineno:+m[3],colno:+m[4],in_app:f!=='[externe]'})});return frames.reverse()}
+function v288Appareil(){const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac OS/i.test(ua)?'Mac OS X':/Linux/i.test(ua)?'Linux':'Autre';
+ const b=ua.match(/(SamsungBrowser|OPR|Edg|Firefox|Chrome|Version)\/(\d+)/);const nm=b?({SamsungBrowser:'Samsung Internet',OPR:'Opera',Edg:'Edge',Firefox:'Firefox',Chrome:'Chrome',Version:'Safari'})[b[1]]:'Autre';
+ let standalone=false;try{standalone=!!(matchMedia&&matchMedia('(display-mode: standalone)').matches)}catch(e){}
+ return{$os:os,$browser:nm,$browser_version:b?+b[2]:null,$device_type:/Mobi|Android|iPhone/i.test(ua)?'Mobile':'Desktop',$screen_width:screen.width,$screen_height:screen.height,device_memory:navigator.deviceMemory||null,standalone,online:navigator.onLine}}
+async function v288Config(){if(v288Cfg)return v288Cfg;try{const r=await fetch('./api/obs-config',{cache:'no-store',credentials:'omit'});v288Cfg=r.ok?await r.json():{enabled:false}}catch(e){v288Cfg={enabled:false}}return v288Cfg}
+async function v288Envoie(err,meca){try{if(!v288On()||!navigator.onLine||v288Sent>=V288_MAX_PAGE)return;const msg=v288Nettoie((err&&err.message)||String(err||'Erreur inconnue'));const type=String((err&&err.name)||'Error').slice(0,60);
+ const cle=type+'|'+msg.slice(0,120);if(v288Seen.has(cle))return;v288Seen.add(cle);const cfg=await v288Config();if(!cfg||!cfg.enabled||!cfg.key||!cfg.host)return;if(!v288Compte())return;v288Sent++;
+ let ecran='';try{ecran=String(S.route||'')+(S.quiz?' · quiz':'')+(S.result?' · résultat':'')}catch(e){}let classe='';try{classe=curClasse()}catch(e){}
+ const body={api_key:cfg.key,event:'$exception',distinct_id:v288Id(),timestamp:new Date().toISOString(),properties:Object.assign({$exception_list:[{type,value:msg,mechanism:{type:meca,handled:false},stacktrace:{type:'raw',frames:v288Pile(err)}}],$exception_level:'error',$process_person_profile:false,$current_url:location.origin+location.pathname,$pathname:location.pathname,$lib:'cap6-mini',app:'cap-sixieme',app_version:cloudAppVersion(),ecran,classe},v288Appareil())};
+ await fetch(cfg.host+'/i/v0/e/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'})}catch(e){}}
+window.addEventListener('error',ev=>{try{if(!ev||ev.target&&ev.target!==window&&ev.target.tagName)return;v288Envoie(ev.error||{name:'Error',message:ev.message,stack:''},'onerror')}catch(e){}});
+window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;v288Envoie(r instanceof Error?r:{name:'UnhandledRejection',message:String(r),stack:''},'onunhandledrejection')}catch(e){}});
+function v288Card(){const cb=h('input',{type:'checkbox',id:'v288Chk'});cb.checked=v288On();cb.onchange=()=>{try{if(cb.checked)localStorage.removeItem('cap6obs:off');else localStorage.setItem('cap6obs:off','1')}catch(e){}toast(cb.checked?'Signalement des plantages activé.':'Signalement des plantages désactivé sur cet appareil.')};
+ return h('section',{class:'card'},h('h3',null,'🛠️ Signaler les plantages automatiquement'),h('p',{class:'small muted'},'Si l’appli plante, elle envoie un rapport technique pour qu’on puisse corriger : la page, le type de téléphone, le navigateur et le message d’erreur. Aucun prénom, aucune réponse de l’enfant, aucun code famille n’est envoyé.'),h('label',{class:'row',style:'gap:8px;align-items:center'},cb,h('span',null,'Envoyer les rapports de plantage')))}
+{const _d288=dashboard;dashboard=function(wrap){const w=_d288(wrap);try{w.append(v288Card())}catch(e){}return w}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

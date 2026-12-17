@@ -652,7 +652,7 @@ test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaî
   }
   assert(!src.includes("' / 42,5'") && !src.includes("note*2.125"), "L’ancien barème 4 × 42,5 doit avoir disparu");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v290") && sw.includes("app.js?v=290"), "sw.js doit être en v290");
+  assert(/cap6-offline-v29\d/.test(sw) && /app\.js\?v=29\d/.test(sw), "sw.js doit être en v290 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("Commencer la séance complète") && app.includes("dictée sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
 });
@@ -664,6 +664,30 @@ test("34. v290 : reprise de la séance complète, sans rejouer une épreuve fini
   }
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("Reprendre l’épreuve en cours") && app.includes("Cette épreuve est déjà finie dans ta séance"), "dist/app.js n'a pas la reprise v290");
+});
+
+test("35. v288 : suivi des plantages sans donnée d'enfant", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["async function v288Envoie(", "function v288Nettoie(", "Signaler les plantages", "./api/obs-config", "$process_person_profile:false", "credentials:'omit'", "app:'cap-sixieme'"]) {
+    assert(src.includes(tok), `Marqueur v288 manquant : ${tok}`);
+  }
+  const blk = src.slice(src.indexOf("async function v288Envoie("), src.indexOf("function v288Card("));
+  for (const bad of ["S.quiz.qs", ".reponses", "res:", "prenom()"]) assert(!blk.includes(bad), `Le rapport ne doit pas contenir ${bad}`);
+  assert(!/phx_[A-Za-z0-9]/.test(src) && !/phc_[A-Za-z0-9]{10}/.test(src), "Aucune clé PostHog ne doit être écrite dans le code");
+  for (const f of ["vercel.json", "cap-sixieme.html"]) {
+    const c = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert(c.includes("https://eu.i.posthog.com"), `CSP connect-src sans PostHog dans ${f}`);
+  }
+  const { readObsConfig } = require(path.join(ROOT, "api", "obs-config.js"));
+  assert(readObsConfig({}).enabled === false, "Sans clé, le suivi doit rester coupé");
+  assert(readObsConfig({ POSTHOG_KEY: "phx_" + "a".repeat(30) }).enabled === false, "Une clé personnelle phx_ doit être refusée");
+  const ok = readObsConfig({ POSTHOG_KEY: "phc_" + "b".repeat(30) });
+  assert(ok.enabled === true && ok.host === "https://eu.i.posthog.com", "La clé projet phc_ doit être acceptée (hôte UE par défaut)");
+  assert(readObsConfig({ POSTHOG_KEY: "phc_" + "b".repeat(30), POSTHOG_HOST: "https://evil.example.com" }).enabled === false, "Hôte non PostHog refusé");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("Rapports de plantage"), "L’avis de confidentialité doit parler des rapports de plantage");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Signaler les plantages"), "dist/app.js n'a pas été reconstruit en v288/v291");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
