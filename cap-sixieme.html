@@ -3623,8 +3623,12 @@ function srCard(){let due=[],all=[];try{all=srState();due=srDue()}catch(e){retur
   h('p',{class:'small muted'},'Chaque question ratée revient 1 jour, puis 3 jours plus tard. Réussie 2 fois de suite, elle est maîtrisée. Les erreurs plus anciennes restent dans ton cahier d’erreurs.'),
   h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} reviendr${waiting>1?'ont':'a'} dans les prochains jours`),
   due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),`Revoir mes erreurs (${Math.min(8,due.length)})`):null)}
-/* ===== CEPE blanc chronométré (format officiel : 4 épreuves, total sur 170, admission à 85) ===== */
-const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75},{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60},{id:'CEPEB_O',t:'Orthographe (dictée)',min:45},{id:'CEPEB_M',t:'Mathématiques',min:60}];
+/* ===== CEPE blanc chronométré (format officiel : 4 épreuves, total sur 170, admission à 85) =====
+   v290 : barème des feuilles officielles (MENA 2017) : texte, éveil et maths sur 50 ; dictée sur 20 (confirmé par Jean Paul, enseignant). */
+const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75,max:50},{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60,max:50},{id:'CEPEB_O',t:'Orthographe (dictée)',min:45,max:20},{id:'CEPEB_M',t:'Mathématiques',min:60,max:50}];
+function cbPtsOf(c,note){return note==null?null:Math.round(note/20*(c.max||42.5)*10)/10}
+function cbTot170(list){return Math.round(list.reduce((a,r)=>a+r.note/20*(r.c.max||42.5),0)*10)/10}
+function cbMoyPond(list){return Math.round(cbTot170(list)/8.5*10)/10}
 function cepeMention(n){if(n>=16)return 'Très Bien';if(n>=14)return 'Bien';if(n>=12)return 'Assez Bien';if(n>=10)return 'Passable';return 'À consolider'}
 function cbExamMode(){const v=LS.get('cap6:cbExam');return v==null||v===''?true:!!v}
 function cbQs(id,R){const P=plan(today());const fs=seen(FR,P.f);const fids=new Set(fs.map(l=>l.id));const qs=[];const add=f=>{for(let k=0;k<8;k++){let q=null;try{q=f()}catch(e){}if(q&&!qs.some(x=>x.p===q.p)){qs.push(q);return}}};
@@ -3646,13 +3650,13 @@ function cbFmt(ms){const t=Math.max(0,Math.round(ms/1000));return `${Math.floor(
  if(S.cbTick)clearInterval(S.cbTick);S.cbTick=setInterval(()=>{const Q2=S.quiz;if(!Q2||!Q2.deadline){clearInterval(S.cbTick);S.cbTick=null;return}const left=Q2.deadline-Date.now();{const mL=Math.ceil(left/60000);[10,5,1].forEach(m=>{if(left>0&&mL===m&&!Q2['warn'+m]){Q2['warn'+m]=1;try{toast(m===1?'Plus qu’une minute ! Relis et termine.':'Plus que '+m+' minutes.');playSfx('tap')}catch(e){}}});const c0=document.getElementById('cbClock');if(c0&&left<=5*60000)c0.style.color='var(--bad-ink)'}const c=document.getElementById('cbClock');if(c)c.textContent='Temps restant : '+cbFmt(left);
   if(left<=0){clearInterval(S.cbTick);S.cbTick=null;Q2.deadline=null;toast('Temps écoulé ! L’épreuve est terminée.');finishQuiz()}},1000)}}catch(e){}return w}}
 function bulletinStats(){const rows=CB.map(c=>{const l=S.entr.filter(e=>e.lecon===c.id).sort((a,b)=>(b.ts||0)-(a.ts||0));const last=l[0]||null;
-  const note=last?cepeNote(last):null;const best=l.length?Math.max(...l.map(cepeNote)):null;const pts=note!=null?Math.round(note*2.125*10)/10:null;
+  const note=last?cepeNote(last):null;const best=l.length?Math.max(...l.map(cepeNote)):null;const pts=cbPtsOf(c,note);
   return{c,last,note,best,pts}});
  const done=rows.filter(r=>r.note!=null);
  const fullL=S.entr.filter(e=>e.lecon==='CEPEB_FULL').sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
  const compL=S.entr.filter(e=>e.lecon==='CEPEX').sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
- const moy4=done.length===4?Math.round(done.reduce((a,r)=>a+r.note,0)/4*10)/10:null;
- const pts170=moy4!=null?Math.round(moy4*8.5):null;
+ const pts170=done.length===4?Math.round(cbTot170(done)):null;
+ const moy4=done.length===4?cbMoyPond(done):null;
  const fullNote=fullL?cepeNote(fullL):null;
  const refMoy=moy4!=null?moy4:(fullNote!=null?fullNote:null);const provMoy=done.length?Math.round(done.reduce((a,r)=>a+r.note,0)/done.length*10)/10:null;
  const admis=refMoy!=null&&refMoy>=10;
@@ -3688,7 +3692,7 @@ function shareBulletinPng(bs){try{const W=800,H=520,cv=document.createElement('c
   const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Bulletin PNG enregistré ! Tu peux l’envoyer sur WhatsApp.')},'image/png')}catch(e){toast('Impossible de générer l’image du bulletin.')}}
 function bulletinHTML(bs){const cls=curClasse();const nom=esc(prenom()||`Élève ${cls}`);const dt=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
  const dec=bs.refMoy==null?`Épreuves en cours (${bs.doneN}/4) : la décision viendra quand les 4 épreuves seront passées`:bs.admis?`${gForm('ADMIS','ADMISE','ADMIS(E)')} AU CEPE BLANC — Mention ${bs.mention}`:`À CONSOLIDER (seuil : 10/20 ou 85/170)`;
- const rowsH=bs.rows.map(r=>`<tr><td><strong>${esc(r.c.t)}</strong><br><span class="sm">Durée réelle : ${r.c.min} min</span></td><td style="text-align:center">${r.pts!=null?nf(r.pts)+' / 42,5':'—'}</td><td style="text-align:right;font-weight:800;color:${r.note==null?'#777':r.note>=10?'#0D7A4D':'#C9413C'}">${r.note!=null?nf(r.note)+' / 20':'Non passée'}</td></tr>`).join('');
+ const rowsH=bs.rows.map(r=>`<tr><td><strong>${esc(r.c.t)}</strong><br><span class="sm">Durée réelle : ${r.c.min} min</span></td><td style="text-align:center">${r.pts!=null?nf(r.pts)+' / '+(r.c.max||42.5):'—'}</td><td style="text-align:right;font-weight:800;color:${r.note==null?'#777':r.note>=10?'#0D7A4D':'#C9413C'}">${r.note!=null?nf(r.note)+' / 20':'Non passée'}</td></tr>`).join('');
  const extra=[];
  if(bs.fullL)extra.push(`<tr><td>Simulation CEPE complet (${shortDate(bs.fullL.date)})</td><td style="text-align:center">${Math.round(bs.fullNote*8.5)} / 170 est.</td><td style="text-align:right;font-weight:800">${nf(bs.fullNote)} / 20</td></tr>`);
  if(bs.compL){const n=cepeNote(bs.compL);extra.push(`<tr><td>Dernier mini-CEPE complet (${shortDate(bs.compL.date)})</td><td style="text-align:center">—</td><td style="text-align:right;font-weight:800">${nf(n)} / 20</td></tr>`)}
@@ -3715,7 +3719,7 @@ function openBulletinCepe(){const old=document.getElementById('bulletinView');if
  ov.querySelector('[data-pr]').onclick=()=>{try{window.print()}catch(e){toast('Utilise « Imprimer » dans le menu du navigateur.')}};
  ov.querySelector('[data-png]').onclick=()=>shareBulletinPng(bs);
  ov.querySelector('[data-wa]').onclick=()=>openWhatsApp(bulletinWaText(bs))}
-function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=rows.filter(r=>r.last);const moy=done.length===4?done.reduce((a,r)=>a+r.last.note,0)/4:null;
+function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=rows.filter(r=>r.last);const moy=done.length===4?cbMoyPond(done.map(r=>({c:r.c,note:r.last.note}))):null;
  const fullLast=lastCepeOf('CEPEB_FULL');
  const chk=h('input',{type:'checkbox',id:'cbExamChk',checked:cbExamMode()||null});
  chk.onchange=()=>{LS.set('cap6:cbExam',chk.checked?1:0)};
@@ -3727,16 +3731,16 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
   h('div',{class:'list'},rows.map(r=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('span',null,h('b',null,r.c.t),h('span',{class:'small muted'},` · ${r.c.min>=60?Math.floor(r.c.min/60)+' h'+(r.c.min%60?' '+(r.c.min%60)+' min':''):r.c.min+' min'}`)),
    h('span',{class:'row',style:'gap:6px;align-items:center'},r.last?h('span',{class:'pill '+(r.last.note>=10?'good':'bad')+' num'},nf(r.last.note)+'/20'):null,h('button',{class:'btn small '+(r.last?'ghost':'orange'),onclick:()=>startCB(r.c.id)},r.last?'Refaire':'Commencer')))))),
-  moy!=null?h('div',{class:'fb '+(moy>=10?'good':'bad'),style:'margin-top:10px'},h('strong',null,`Moyenne : ${nf(Math.round(moy*10)/10)}/20 · environ ${Math.round(moy*8.5)}/170 (${cepeMention(moy)})`),h('p',null,moy>=10?'Au-dessus du seuil d’admission (85 points sur 170). Continue comme ça !':'En dessous du seuil d’admission (85 points sur 170). Revois tes erreurs et réessaie.')):h('p',{class:'small'},`${done.length}/4 épreuves passées. Le total sur 170 et le bulletin complet s’afficheront quand les 4 seront faites.`),
+  moy!=null?h('div',{class:'fb '+(moy>=10?'good':'bad'),style:'margin-top:10px'},h('strong',null,`Moyenne : ${nf(Math.round(moy*10)/10)}/20 · ${Math.round(moy*8.5)}/170 (${cepeMention(moy)})`),h('p',null,moy>=10?'Au-dessus du seuil d’admission (85 points sur 170). Continue comme ça !':'En dessous du seuil d’admission (85 points sur 170). Revois tes erreurs et réessaie.')):h('p',{class:'small'},`${done.length}/4 épreuves passées. Le total sur 170 et le bulletin complet s’afficheront quand les 4 seront faites.`),
   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},
    h('button',{class:'btn small',onclick:openBulletinCepe},'📜 Ouvrir / Imprimer le bulletin CEPE'),
    h('button',{class:'btn ghost small',onclick:()=>shareBulletinPng(bulletinStats())},'📲 Partager mon bulletin (PNG)')),
-  h('p',{class:'small muted'},'Le barème détaillé par épreuve n’est pas publié : chaque épreuve est notée sur 20 et le total sur 170 est une estimation (seuil d’admission : 85 points).'))}
+  h('p',{class:'small muted'},'Barème du CEPE : exploitation de texte, éveil au milieu et mathématiques sur 50 points chacune, dictée sur 20, soit 170 points. Admission à 85 points. Chaque note sur 20 est convertie à ce barème.'))}
 
 /* ===== Simulateur Entrée en 6e & Guide pratique CM2 -> 6e ===== */
 const SIXIEME_CHK=['Maîtriser les 4 opérations (+, −, ×, ÷) et les décimaux','Connaître les tableaux de conversion (m, g, L, m², h/min)','Connaître les temps essentiels (présent, futur, imparfait, passé composé)','Vérifier les accords sujet–verbe et nom–adjectif','Résoudre un problème difficile avec un schéma en barres','Tenir une épreuve blanche complète de 45 à 60 min sans stress'];
 function sim6eCalc(v){const t=+v.t||0,e=+v.e||0,o=+v.o||0,m=+v.m||0,cls=v.cls!=null?+v.cls:null;
- const moy=Math.round((t+e+o+m)/4*10)/10;const pts170=Math.round(moy*8.5);const admis=pts170>=85;
+ const pts170=Math.round(t/20*50+e/20*50+o/20*20+m/20*50);const moy=Math.round(pts170/8.5*10)/10;const admis=pts170>=85;
  const needPts=Math.max(0,85-pts170);const mention=cepeMention(moy);
  const subs=[{k:'t',lab:'Exploitation de texte',n:t},{k:'e',lab:'Éveil au milieu',n:e},{k:'o',lab:'Orthographe',n:o},{k:'m',lab:'Mathématiques',n:m}];
  const weak=subs.slice().sort((a,b)=>a.n-b.n)[0];
@@ -3894,7 +3898,7 @@ const CEPE_DEFAULT='2027-05-17';
 function cepeDate(){return (S.profil&&S.profil.cepeDate)||CEPE_DEFAULT}
 function cepeObj(){return +(S.profil&&S.profil.cepeObj)||12}
 function cepeLevel(){const notes=[];const x=lastCepeOf('CEPEX');if(x)notes.push({src:'dernier mini-CEPE complet',n:x.note});
- const cb=CB.map(c=>lastCepeOf(c.id)).filter(Boolean);if(cb.length)notes.push({src:cb.length===4?'CEPE blanc (4 épreuves)':`CEPE blanc (${cb.length}/4 épreuves)`,n:cb.reduce((a,b)=>a+b.note,0)/cb.length});
+ const cbl=CB.map(c=>({c,l:lastCepeOf(c.id)})).filter(x=>x.l);const cb=cbl.map(x=>x.l);if(cb.length)notes.push({src:cb.length===4?'CEPE blanc (4 épreuves)':`CEPE blanc (${cb.length}/4 épreuves)`,n:cb.length===4?cbMoyPond(cbl.map(x=>({c:x.c,note:x.l.note}))):cb.reduce((a,b)=>a+b.note,0)/cb.length});
  if(!notes.length){const m=['CEPEM','CEPEF','CEPEE','CEPEC'].map(lastCepeOf).filter(Boolean);if(m.length>=2)notes.push({src:'moyenne des mini-CEPE',n:m.reduce((a,b)=>a+b.note,0)/m.length})}
  return notes.length?notes[notes.length-1]:null}
 function goalCard(){const t=pYmd(today()),c=pYmd(cepeDate());const days=Math.round((c-t)/864e5);if(isNaN(days)||days<0)return null;
@@ -7856,13 +7860,13 @@ function famCard(){const d=famDoc();const inp=h('input',{placeholder:'Autre pré
 function rapportHTML(){const st=stats();const nom=esc(prenom());const date=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});const row=(a,b,c)=>`<tr><td>${a}</td><td>${b}</td><td>${c||''}</td></tr>`;
  const cb=CB.map(c=>{const l=S.entr.filter(e=>e.lecon===c.id).sort((a,b)=>(b.ts||0)-(a.ts||0));return{c,l}});
  const cbRows=cb.map(({c,l})=>row(esc(c.t)+` (${c.min} min)`,l.length?`${nf(Math.round(l[0].score/l[0].total*40)/2)}/20 le ${shortDate(l[0].date)}`:'non passée',l.length>1?`meilleure : ${nf(Math.max(...l.map(e=>Math.round(e.score/e.total*40)/2)))}/20`:'')).join('');
- const done=cb.filter(x=>x.l.length);const moy=done.length===4?done.reduce((a,x)=>a+Math.round(x.l[0].score/x.l[0].total*40)/2,0)/4:null;
+ const done=cb.filter(x=>x.l.length);const moy=done.length===4?cbMoyPond(done.map(x=>({c:x.c,note:Math.round(x.l[0].score/x.l[0].total*40)/2}))):null;
  const mini=[['CEPEM','Mini-CEPE de maths'],['CEPEF','Mini-CEPE de français'],['CEPEE','Mini-CEPE d’éveil'],['CEPEC','Mini-CEPE d’EDHC'],['CEPEX','Mini-CEPE complet']].map(([id,t])=>({t,l:lastCepeOf(id)})).filter(x=>x.l);
  const ann=ANNALES.map(A=>({t:A.t,l:S.entr.filter(e=>e.lecon==='ANNALE_'+A.id)})).filter(x=>x.l.length);
  const lessons=Object.entries(st.by).filter(([id,b])=>LBY[id]&&b.n>=4).map(([id,b])=>({t:LBY[id].t,m:SUBJ[LBY[id].m]||'',a:Math.round(b.s/b.n*100),n:b.n}));
  const faibles=lessons.filter(x=>x.a<60).sort((a,b)=>a.a-b.a).slice(0,6),forts=lessons.filter(x=>x.a>=80).sort((a,b)=>b.a-a.a).slice(0,5);
  return `<div class="rp"><h1>${isCepeCl()?'Rapport d’entraînement au CEPE':'Rapport d’entraînement — '+esc(curClasse())}</h1><p class="sub">Élève : <b>${nom}</b> · ${esc(curClasse())} · ${date}</p><p>Ce rapport résume les épreuves d’entraînement passées sur l’application Cap Sixième (format des épreuves du CEPE ${(()=>{try{return String(cepeDate()).slice(0,4)}catch(e){return new Date().getFullYear()+1}})()}).</p>
- <h2>CEPE blanc chronométré</h2><table><tr><th>Épreuve</th><th>Dernière note</th><th></th></tr>${cbRows}</table>${moy!=null?`<p><b>Moyenne : ${nf(Math.round(moy*10)/10)}/20</b> (environ ${Math.round(moy*8.5)}/170 ; seuil d’admission : 85/170). Total sur 170 indicatif : chaque épreuve est notée sur 20.</p>`:''}
+ <h2>CEPE blanc chronométré</h2><table><tr><th>Épreuve</th><th>Dernière note</th><th></th></tr>${cbRows}</table>${moy!=null?`<p><b>Moyenne : ${nf(Math.round(moy*10)/10)}/20</b> (${Math.round(moy*8.5)}/170 ; seuil d’admission : 85/170). Barème : texte, éveil et maths sur 50, dictée sur 20.</p>`:''}
  ${mini.length?`<h2>Mini-CEPE</h2><table>${mini.map(x=>row(x.t,nf(x.l.note)+'/20',`record ${nf(x.l.best)}/20 · ${x.l.n} passage${x.l.n>1?'s':''}`)).join('')}</table>`:''}
  ${ann.length?`<h2>Annales</h2><table>${ann.map(x=>row(esc(x.t),nf(Math.max(...x.l.map(e=>Math.round(e.score/e.total*40)/2)))+'/20','meilleure note')).join('')}</table>`:''}
  <h2>Difficultés repérées</h2>${faibles.length?'<ul>'+faibles.map(x=>`<li>${esc(x.t)} (${esc(x.m)}) — ${x.a} % de réussite sur ${x.n} questions</li>`).join('')+'</ul>':'<p>Aucune difficulté marquée.</p>'}
@@ -18373,7 +18377,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v286'}catch(e){return 'v286'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v290'}catch(e){return 'v290'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18801,6 +18805,50 @@ function v286ProgresCard(){const p=v286Progres();const up=p.kind==='up'||p.kind=
   h('p',{class:'small muted',style:'margin:0'},p.detail))}
 {const _dbProg=dashboard;dashboard=function(wrap){const w=_dbProg.apply(this,arguments);try{if(w&&w.insertBefore)w.insertBefore(v286ProgresCard(),w.children[1]||null)}catch(e){}return w}}
 {const _wps=weeklyParentSummary;weeklyParentSummary=function(){const s=_wps.apply(this,arguments);try{const p=v286Progres();if(p.kind==='up'||p.kind==='ok'){const L=s.wa.split('\n');L.splice(1,0,'📈 '+p.text);s.wa=L.join('\n')}s.progres=p}catch(e){}return s}}
+/* ===== v290 : CEPE blanc en une seule séance (4 épreuves enchaînées, vraies durées, pause entre les épreuves) ===== */
+const CB_PAUSE_MIN=10;
+function cbSeqGet(){try{const v=LS.get(kidKey('cap6:cbSeq'));return v&&Array.isArray(v.ids)&&typeof v.i==='number'?v:null}catch(e){return null}}
+function cbSeqSet(v){try{if(v)LS.set(kidKey('cap6:cbSeq'),v);else LS.del(kidKey('cap6:cbSeq'))}catch(e){}}
+function cbSeqStart(){cbSeqSet({ids:CB.map(c=>c.id),i:0,start:Date.now(),notes:{},seeds:{}});startCB(CB[0].id)}
+function cbSeqNext(){const q=cbSeqGet();if(!q)return;if(q.i>=q.ids.length){cbSeqSet(null);render();return}q.pauseEnd=null;cbSeqSet(q);startCB(q.ids[q.i])}
+function cbSeqStop(){Promise.resolve(typeof uiConfirm==='function'?uiConfirm('Arrêter la séance complète ? Les épreuves déjà finies gardent leur note, mais tu ne pourras pas reprendre cette séance.','Arrêter'):true).then(ok=>{if(!ok)return;const d=cbSeqDraft();if(d)try{LS.del(kidKey('cap6:draft:cepe'))}catch(e){}cbSeqSet(null);toast('Séance arrêtée. Les épreuves déjà passées sont gardées.');render()})}
+function cbDurLab(m){return m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'}
+{const _fq=finishQuiz;finishQuiz=async function(){const lec=S.quiz&&S.quiz.lecon;const w=await _fq.apply(this,arguments);try{const q=cbSeqGet();if(q&&lec&&q.ids[q.i]===lec){const d=S.result&&S.result.doc;if(d&&d.lecon===lec&&d.total)q.notes[lec]=Math.round(d.score/d.total*40)/2;q.i++;q.pauseEnd=q.i<q.ids.length?Date.now()+CB_PAUSE_MIN*60000:null;cbSeqSet(q);render()}}catch(e){}return w}}
+function cbSeqCard(){const q=cbSeqGet();if(!q)return null;
+ const doneL=q.ids.slice(0,q.i).map(id=>{const c=CB.find(x=>x.id===id);return c?`${c.t} : ${q.notes[id]!=null?nf(q.notes[id])+'/20':'faite'}`:''}).filter(Boolean);
+ if(q.i>=q.ids.length){const list=CB.map(c=>({c,note:q.notes[c.id]})).filter(r=>r.note!=null);const tot=list.length===4?Math.round(cbTot170(list)):null;
+  return h('div',{class:'fb '+(tot!=null&&tot>=85?'good':'hint'),style:'margin:8px 0'},h('strong',null,'🎓 Séance CEPE blanc terminée'+(tot!=null?` : ${tot}/170 (${tot>=85?'au-dessus':'en dessous'} du seuil de 85)`:'')),h('p',{class:'small'},doneL.join(' · ')),
+   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn small',onclick:()=>{cbSeqSet(null);openBulletinCepe()}},'📜 Voir le bulletin'),h('button',{class:'btn ghost small',onclick:()=>{cbSeqSet(null);render()}},'Fermer')))}
+ const nx=CB.find(c=>c.id===q.ids[q.i]);const left=q.pauseEnd?q.pauseEnd-Date.now():0;
+ const clock=h('span',{class:'pill info num',id:'cbPauseClock'},left>0?'Pause : '+cbFmt(left):'Pause terminée');
+ if(left>0){if(S.cbPauseTick)clearInterval(S.cbPauseTick);S.cbPauseTick=setInterval(()=>{const el=document.getElementById('cbPauseClock');const q2=cbSeqGet();if(!el||!q2||!q2.pauseEnd){clearInterval(S.cbPauseTick);S.cbPauseTick=null;return}const l2=q2.pauseEnd-Date.now();el.textContent=l2>0?'Pause : '+cbFmt(l2):'Pause terminée';if(l2<=0){clearInterval(S.cbPauseTick);S.cbPauseTick=null;try{toast('La pause est finie : prêt pour l’épreuve suivante ?')}catch(e){}}},1000)}
+ return h('div',{class:'fb hint',style:'margin:8px 0'},h('strong',null,q.i>0?`📝 Séance CEPE blanc : épreuve ${q.i}/4 terminée`:'📝 Séance CEPE blanc en cours'),(()=>{const d=cbSeqDraft();if(!d)return null;const n=Array.isArray(d.res)?d.res.length:0;const rm=Math.max(0,d.cbRemain!=null?d.cbRemain:(d.deadline?d.deadline-Date.now():0));return h('p',{class:'small'},`Épreuve en cours : ${n} réponse${n>1?'s':''} sur ${(d.qs||[]).length} déjà données. Le chrono est arrêté, il reste ${cbDurLab(Math.max(1,Math.round(rm/60000)))}.`)})(),
+  doneL.length?h('p',{class:'small'},doneL.join(' · ')):null,
+  h('p',{class:'small'},q.i>0?'Bois de l’eau, lève-toi, respire. ':'',h('b',null,`${cbSeqDraft()?'Épreuve à reprendre':'Prochaine épreuve'} : ${nx.t} (${cbDurLab(nx.min)})`)),
+  h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},q.i>0?clock:null,(()=>{const d=cbSeqDraft();return h('button',{class:'btn small orange',onclick:cbSeqNext},d?'Reprendre l’épreuve en cours':q.i>0?'Commencer l’épreuve suivante':'Commencer')})(),h('button',{class:'btn ghost small',onclick:cbSeqStop},'Arrêter la séance')))}
+{const _vr=viewResult;viewResult=function(){const w=_vr.apply(this,arguments);try{const q=cbSeqGet();const lec=S.result&&S.result.doc&&S.result.doc.lecon;if(q&&lec&&q.ids.indexOf(lec)>-1&&q.i>0&&q.ids[q.i-1]===lec){const c=cbSeqCard();if(c)w.insertBefore(c,w.firstChild)}}catch(e){}return w}}
+{const _cbc=cbCard;cbCard=function(){const w=_cbc.apply(this,arguments);try{const q=cbSeqGet();const box=q?cbSeqCard():h('div',{class:'fb',style:'margin:0 0 10px'},h('strong',null,'🎓 Le jour J en vrai : les 4 épreuves à la suite'),
+   h('p',{class:'small'},`Texte (1 h 15), éveil (1 h), dictée (45 min) puis maths (1 h), avec ${CB_PAUSE_MIN} min de pause entre chaque épreuve. Prévois environ 4 h 30.`),
+   h('button',{class:'btn small orange',onclick:cbSeqStart},'Commencer la séance complète'));
+  if(box)w.insertBefore(box,w.children[2]||null)}catch(e){}return w}}
+
+/* ===== v290 : reprise de la séance complète (quitter entre deux épreuves ou pendant une épreuve) ===== */
+function cbSeqDraft(){try{const q=cbSeqGet();const d=LS.get(kidKey('cap6:draft:cepe'));if(q&&d&&d.cbSeq&&q.i<q.ids.length&&d.lecon===q.ids[q.i]&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length)return d}catch(e){}return null}
+function cbSeqFrozen(Q){const c=Object.assign({},Q);if(c.deadline){c.cbRemain=Math.max(0,c.deadline-Date.now());c.deadline=null}return c}
+{const _sd=saveDraft;saveDraft=function(){const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.preview){try{LS.set(kidKey('cap6:draft:cepe'),cbSeqFrozen(Q))}catch(e){}return}return _sd.apply(this,arguments)}}
+{const _sc=startCB;startCB=function(id){const q=cbSeqGet();if(q&&q.ids.indexOf(id)>-1){
+  const cur=q.i<q.ids.length?q.ids[q.i]:null;
+  if(q.notes&&q.notes[id]!=null||id!==cur){const nx=CB.find(c=>c.id===cur);toast(q.notes&&q.notes[id]!=null?'Cette épreuve est déjà finie dans ta séance : sa note est gardée.':'Termine d’abord ta séance CEPE blanc'+(nx?' (prochaine épreuve : '+nx.t+')':'')+'.');return}
+  const d=cbSeqDraft();if(d){S.quiz=d;S.route='aujourdhui';render();try{window.scrollTo(0,0)}catch(e){}return}
+  q.seeds=q.seeds||{};if(q.seeds[id]==null){q.seeds[id]=(Date.now()^Math.floor(Math.random()*1e9))>>>0;cbSeqSet(q)}
+  const seed=q.seeds[id];const _nr=newRng;newRng=function(){return makeRng(seed)};try{_sc.apply(this,arguments)}finally{newRng=_nr}
+  if(S.quiz&&S.quiz.lecon===id){S.quiz.cbSeq=1;saveDraft()}return}
+ return _sc.apply(this,arguments)}}
+{const _vq=viewQuiz;viewQuiz=function(){try{const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.deadline&&Q.cbRemain!=null){Q.deadline=Date.now()+Math.max(1000,Q.cbRemain);delete Q.cbRemain}}catch(e){}return _vq.apply(this,arguments)}}
+{const _pq=pauseQuiz;pauseQuiz=async function(){const Q=S.quiz;const seq=!!(Q&&Q.cbSeq);if(seq&&Q.deadline){Q.cbRemain=Math.max(0,Q.deadline-Date.now());Q.deadline=null}const w=await _pq.apply(this,arguments);if(seq&&!S.quiz)try{toast('Ta séance est gardée. Le chrono est arrêté : tu reprendras à la même question.')}catch(e){}return w}}
+{const _vt=viewToday;viewToday=function(){const w=_vt.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const q=cbSeqGet();if(q&&q.i<q.ids.length){const d=cbSeqDraft();
+  if(d){w.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Abandonner')b.remove()})}
+  else{const c=cbSeqCard();if(c){const hero=w.querySelector('.hero');if(hero)hero.after(c);else w.prepend(c)}}}}}catch(e){}return w}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
