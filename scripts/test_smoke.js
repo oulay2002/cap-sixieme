@@ -621,9 +621,10 @@ test("30. Page de secours v284 (CSP par empreinte, sans unsafe-inline) et droit 
 
 test("31. v285 : questions séparées par classe, croquis communs, indices propres, accueil simplifié", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["PORTEE_BLOCS", "function pourClasse(", "REVOIR_CLASSE_PRECEDENTE=false", "function indiceSpecifique(", "function mathsDessin(", "function v285SeriePill(", "Commencer ma journée", "Plus d’activités", "SEANCE_NB"]) {
+  for (const tok of ["PORTEE_BLOCS", "function pourClasse(", "REVOIR_CLASSE_PRECEDENTE=false", "function indiceSpecifique(", "function mathsDessin(", "function v285SeriePill(", "Commencer ma journée", "Plus d’activités", "SEANCE_NB", "function v285LettresSeules(", "Les mots qui se ressemblent et le pluriel", "d’environ 20 minutes sur les leçons"]) {
     assert(src.includes(tok), `Marqueur v285 manquant : ${tok}`);
   }
+  assert(!src.includes("'5 à 10':'15 à 20'"), "L’accueil annonce encore 5 à 10 minutes");
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
