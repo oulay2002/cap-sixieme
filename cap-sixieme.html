@@ -18809,9 +18809,9 @@ function v286ProgresCard(){const p=v286Progres();const up=p.kind==='up'||p.kind=
 const CB_PAUSE_MIN=10;
 function cbSeqGet(){try{const v=LS.get(kidKey('cap6:cbSeq'));return v&&Array.isArray(v.ids)&&typeof v.i==='number'?v:null}catch(e){return null}}
 function cbSeqSet(v){try{if(v)LS.set(kidKey('cap6:cbSeq'),v);else LS.del(kidKey('cap6:cbSeq'))}catch(e){}}
-function cbSeqStart(){cbSeqSet({ids:CB.map(c=>c.id),i:0,start:Date.now(),notes:{}});startCB(CB[0].id)}
+function cbSeqStart(){cbSeqSet({ids:CB.map(c=>c.id),i:0,start:Date.now(),notes:{},seeds:{}});startCB(CB[0].id)}
 function cbSeqNext(){const q=cbSeqGet();if(!q)return;if(q.i>=q.ids.length){cbSeqSet(null);render();return}q.pauseEnd=null;cbSeqSet(q);startCB(q.ids[q.i])}
-function cbSeqStop(){cbSeqSet(null);toast('Séance arrêtée. Les épreuves déjà passées sont gardées.');render()}
+function cbSeqStop(){Promise.resolve(typeof uiConfirm==='function'?uiConfirm('Arrêter la séance complète ? Les épreuves déjà finies gardent leur note, mais tu ne pourras pas reprendre cette séance.','Arrêter'):true).then(ok=>{if(!ok)return;const d=cbSeqDraft();if(d)try{LS.del(kidKey('cap6:draft:cepe'))}catch(e){}cbSeqSet(null);toast('Séance arrêtée. Les épreuves déjà passées sont gardées.');render()})}
 function cbDurLab(m){return m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'}
 {const _fq=finishQuiz;finishQuiz=async function(){const lec=S.quiz&&S.quiz.lecon;const w=await _fq.apply(this,arguments);try{const q=cbSeqGet();if(q&&lec&&q.ids[q.i]===lec){const d=S.result&&S.result.doc;if(d&&d.lecon===lec&&d.total)q.notes[lec]=Math.round(d.score/d.total*40)/2;q.i++;q.pauseEnd=q.i<q.ids.length?Date.now()+CB_PAUSE_MIN*60000:null;cbSeqSet(q);render()}}catch(e){}return w}}
 function cbSeqCard(){const q=cbSeqGet();if(!q)return null;
@@ -18822,16 +18822,33 @@ function cbSeqCard(){const q=cbSeqGet();if(!q)return null;
  const nx=CB.find(c=>c.id===q.ids[q.i]);const left=q.pauseEnd?q.pauseEnd-Date.now():0;
  const clock=h('span',{class:'pill info num',id:'cbPauseClock'},left>0?'Pause : '+cbFmt(left):'Pause terminée');
  if(left>0){if(S.cbPauseTick)clearInterval(S.cbPauseTick);S.cbPauseTick=setInterval(()=>{const el=document.getElementById('cbPauseClock');const q2=cbSeqGet();if(!el||!q2||!q2.pauseEnd){clearInterval(S.cbPauseTick);S.cbPauseTick=null;return}const l2=q2.pauseEnd-Date.now();el.textContent=l2>0?'Pause : '+cbFmt(l2):'Pause terminée';if(l2<=0){clearInterval(S.cbPauseTick);S.cbPauseTick=null;try{toast('La pause est finie : prêt pour l’épreuve suivante ?')}catch(e){}}},1000)}
- return h('div',{class:'fb hint',style:'margin:8px 0'},h('strong',null,`📝 Séance CEPE blanc : épreuve ${q.i}/4 terminée`),
+ return h('div',{class:'fb hint',style:'margin:8px 0'},h('strong',null,q.i>0?`📝 Séance CEPE blanc : épreuve ${q.i}/4 terminée`:'📝 Séance CEPE blanc en cours'),(()=>{const d=cbSeqDraft();if(!d)return null;const n=Array.isArray(d.res)?d.res.length:0;const rm=Math.max(0,d.cbRemain!=null?d.cbRemain:(d.deadline?d.deadline-Date.now():0));return h('p',{class:'small'},`Épreuve en cours : ${n} réponse${n>1?'s':''} sur ${(d.qs||[]).length} déjà données. Le chrono est arrêté, il reste ${cbDurLab(Math.max(1,Math.round(rm/60000)))}.`)})(),
   doneL.length?h('p',{class:'small'},doneL.join(' · ')):null,
-  h('p',{class:'small'},q.i>0?'Bois de l’eau, lève-toi, respire. ':'',h('b',null,`Prochaine épreuve : ${nx.t} (${cbDurLab(nx.min)})`)),
-  h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},q.i>0?clock:null,h('button',{class:'btn small orange',onclick:cbSeqNext},q.i>0?'Commencer l’épreuve suivante':'Commencer'),h('button',{class:'btn ghost small',onclick:cbSeqStop},'Arrêter la séance')))}
+  h('p',{class:'small'},q.i>0?'Bois de l’eau, lève-toi, respire. ':'',h('b',null,`${cbSeqDraft()?'Épreuve à reprendre':'Prochaine épreuve'} : ${nx.t} (${cbDurLab(nx.min)})`)),
+  h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},q.i>0?clock:null,(()=>{const d=cbSeqDraft();return h('button',{class:'btn small orange',onclick:cbSeqNext},d?'Reprendre l’épreuve en cours':q.i>0?'Commencer l’épreuve suivante':'Commencer')})(),h('button',{class:'btn ghost small',onclick:cbSeqStop},'Arrêter la séance')))}
 {const _vr=viewResult;viewResult=function(){const w=_vr.apply(this,arguments);try{const q=cbSeqGet();const lec=S.result&&S.result.doc&&S.result.doc.lecon;if(q&&lec&&q.ids.indexOf(lec)>-1&&q.i>0&&q.ids[q.i-1]===lec){const c=cbSeqCard();if(c)w.insertBefore(c,w.firstChild)}}catch(e){}return w}}
 {const _cbc=cbCard;cbCard=function(){const w=_cbc.apply(this,arguments);try{const q=cbSeqGet();const box=q?cbSeqCard():h('div',{class:'fb',style:'margin:0 0 10px'},h('strong',null,'🎓 Le jour J en vrai : les 4 épreuves à la suite'),
    h('p',{class:'small'},`Texte (1 h 15), éveil (1 h), dictée (45 min) puis maths (1 h), avec ${CB_PAUSE_MIN} min de pause entre chaque épreuve. Prévois environ 4 h 30.`),
    h('button',{class:'btn small orange',onclick:cbSeqStart},'Commencer la séance complète'));
   if(box)w.insertBefore(box,w.children[2]||null)}catch(e){}return w}}
 
+/* ===== v290 : reprise de la séance complète (quitter entre deux épreuves ou pendant une épreuve) ===== */
+function cbSeqDraft(){try{const q=cbSeqGet();const d=LS.get(kidKey('cap6:draft:cepe'));if(q&&d&&d.cbSeq&&q.i<q.ids.length&&d.lecon===q.ids[q.i]&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length)return d}catch(e){}return null}
+function cbSeqFrozen(Q){const c=Object.assign({},Q);if(c.deadline){c.cbRemain=Math.max(0,c.deadline-Date.now());c.deadline=null}return c}
+{const _sd=saveDraft;saveDraft=function(){const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.preview){try{LS.set(kidKey('cap6:draft:cepe'),cbSeqFrozen(Q))}catch(e){}return}return _sd.apply(this,arguments)}}
+{const _sc=startCB;startCB=function(id){const q=cbSeqGet();if(q&&q.ids.indexOf(id)>-1){
+  const cur=q.i<q.ids.length?q.ids[q.i]:null;
+  if(q.notes&&q.notes[id]!=null||id!==cur){const nx=CB.find(c=>c.id===cur);toast(q.notes&&q.notes[id]!=null?'Cette épreuve est déjà finie dans ta séance : sa note est gardée.':'Termine d’abord ta séance CEPE blanc'+(nx?' (prochaine épreuve : '+nx.t+')':'')+'.');return}
+  const d=cbSeqDraft();if(d){S.quiz=d;S.route='aujourdhui';render();try{window.scrollTo(0,0)}catch(e){}return}
+  q.seeds=q.seeds||{};if(q.seeds[id]==null){q.seeds[id]=(Date.now()^Math.floor(Math.random()*1e9))>>>0;cbSeqSet(q)}
+  const seed=q.seeds[id];const _nr=newRng;newRng=function(){return makeRng(seed)};try{_sc.apply(this,arguments)}finally{newRng=_nr}
+  if(S.quiz&&S.quiz.lecon===id){S.quiz.cbSeq=1;saveDraft()}return}
+ return _sc.apply(this,arguments)}}
+{const _vq=viewQuiz;viewQuiz=function(){try{const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.deadline&&Q.cbRemain!=null){Q.deadline=Date.now()+Math.max(1000,Q.cbRemain);delete Q.cbRemain}}catch(e){}return _vq.apply(this,arguments)}}
+{const _pq=pauseQuiz;pauseQuiz=async function(){const Q=S.quiz;const seq=!!(Q&&Q.cbSeq);if(seq&&Q.deadline){Q.cbRemain=Math.max(0,Q.deadline-Date.now());Q.deadline=null}const w=await _pq.apply(this,arguments);if(seq&&!S.quiz)try{toast('Ta séance est gardée. Le chrono est arrêté : tu reprendras à la même question.')}catch(e){}return w}}
+{const _vt=viewToday;viewToday=function(){const w=_vt.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const q=cbSeqGet();if(q&&q.i<q.ids.length){const d=cbSeqDraft();
+  if(d){w.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Abandonner')b.remove()})}
+  else{const c=cbSeqCard();if(c){const hero=w.querySelector('.hero');if(hero)hero.after(c);else w.prepend(c)}}}}}catch(e){}return w}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

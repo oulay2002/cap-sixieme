@@ -657,4 +657,13 @@ test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaî
   assert(app.includes("Commencer la séance complète") && app.includes("dictée sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
 });
 
+test("34. v290 : reprise de la séance complète, sans rejouer une épreuve finie", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  for (const tok of ["function cbSeqDraft(", "function cbSeqFrozen(", "Reprendre l’épreuve en cours", "Cette épreuve est déjà finie dans ta séance", "Le chrono est arrêté : tu reprendras à la même question.", "q.seeds[id]"]) {
+    assert(src.includes(tok), `Marqueur reprise v290 manquant : ${tok}`);
+  }
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("Reprendre l’épreuve en cours") && app.includes("Cette épreuve est déjà finie dans ta séance"), "dist/app.js n'a pas la reprise v290");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
