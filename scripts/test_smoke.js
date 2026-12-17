@@ -527,6 +527,15 @@ test("27. Référencement SEO & IA (robots, sitemap, llms.txt, a-propos, Open Gr
     assert.strictEqual(parsed["@type"], "EducationalApplication", "Type JSON-LD invalide");
   }
   assert(fs.existsSync(path.join(ROOT, "SEO_IA_GUIDE.md")), "SEO_IA_GUIDE.md manquant");
+  const idxKey = "c6a9f4e2b81d4a7093e5c1f6d28b04a7";
+  for (const base of [ROOT, path.join(ROOT, "dist")]) {
+    const kp = path.join(base, `${idxKey}.txt`);
+    assert(fs.existsSync(kp) && fs.readFileSync(kp, "utf8").trim() === idxKey, `Clé IndexNow invalide : ${kp}`);
+  }
+  const pingSrc = fs.readFileSync(path.join(ROOT, "scripts", "ping_indexnow.js"), "utf8").replace(/^#!.*\r?\n/, "");
+  new Function("require", "process", pingSrc);
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert(readme.includes("https://www.capsixieme.app/"), "README.md doit contenir https://www.capsixieme.app/");
 });
 
 test("28. Contenus dynamiques Supabase (lecture seule, repli sur les textes intégrés)", () => {

@@ -40,3 +40,10 @@ Tout l’aspect technique est déjà en place dans le dépôt :
 ### 4. Gagner en autorité dans les réponses IA et Google
 - Ajoutez le lien `https://www.capsixieme.app/` sur vos pages publiques (dépôt GitHub `oulay2002/cap-sixieme` — champ *Website* du repo, TikTok, page Facebook, fiche Google Play Store quand elle sera publiée).
 - Les moteurs IA citent prioritairement les sites présents à la fois dans **Google/Bing**, reliés par des liens externes réels, et offrant une page claire sans JavaScript comme [`a-propos.html`](./a-propos.html) et [`llms.txt`](./llms.txt).
+
+### 5. Ping instantané IndexNow (Bing / ChatGPT Search / DuckDuckGo)
+Après toute mise à jour de contenu sur `www.capsixieme.app`, exécutez simplement :
+```powershell
+npm run seo:ping
+```
+Le fichier clé [`c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt`](./c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt) est déjà servi à la racine et copié dans `dist/`.

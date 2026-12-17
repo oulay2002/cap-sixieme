@@ -83,7 +83,7 @@ fs.mkdirSync(distDir, { recursive: true });
 fs.writeFileSync(path.join(distDir, "app.js"), appJs, "utf8");
 fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), html, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
-for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html"]) {
+for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html", "c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(distDir, f));
 }
 const imgDirs = fs.readdirSync(ROOT, { withFileTypes: true })
