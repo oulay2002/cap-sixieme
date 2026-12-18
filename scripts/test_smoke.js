@@ -802,12 +802,12 @@ test("44. v301 : la ligne « Cette semaine » compte aussi les entraînements", 
   const i = src.indexOf("function v299WeekStats("); const f = src.slice(i, src.indexOf("\nfunction ", i + 10));
   assert(f.includes("S.entr") && f.includes("COFFRE_"), "les entraînements (hors coffre) doivent compter");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[1-9]/.test(sw), "sw.js doit être en v301 ou plus");
+  assert(/cap6-offline-v3(0[1-9]|[1-9]\d)/.test(sw), "sw.js doit être en v301 ou plus");
 });
 
 test("45. v302 : version 302", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[2-9]/.test(sw), "sw.js doit être en v302 ou plus");
+  assert(/cap6-offline-v3(0[2-9]|[1-9]\d)/.test(sw), "sw.js doit être en v302 ou plus");
 });
 
 test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
@@ -820,7 +820,7 @@ test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
   assert(src.includes("une leçon ne peut pas être à la fois point fort et notion à revoir"), "bilan du dimanche cohérent");
   assert(src.includes("st3.id='v303titres'"), "titre lisible sur les décors photo");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[3-9]/.test(sw), "sw.js doit être en v303 ou plus");
+  assert(/cap6-offline-v3(0[3-9]|[1-9]\d)/.test(sw), "sw.js doit être en v303 ou plus");
 });
 
 test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison, sans texte d'auteur)", () => {
@@ -831,7 +831,7 @@ test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison,
   assert(!/fomesoutra/i.test(src.slice(src.indexOf("const SO_SVG"), src.indexOf("function sujetsOfficielsCard"))), "aucune reprise de Fomesoutra");
   assert(!src.includes("BIGTOGO") && !src.includes("Bictogo"), "pas de nom qui change avec le temps");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[4-9]/.test(sw), "sw.js doit être en v304 ou plus");
+  assert(/cap6-offline-v3(0[4-9]|[1-9]\d)/.test(sw), "sw.js doit être en v304 ou plus");
 });
 
 test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, textes maison)", () => {
@@ -840,7 +840,7 @@ test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, tex
   for (const n of [1, 2, 3]) for (const e of ["M", "E", "T", "D"]) assert(src.includes("{id:'S" + n + e + "',mat:"), "épreuve S" + n + e + " manquante");
   assert(src.includes("ce n’est pas un sujet officiel"), "présentés comme sujets d'entraînement");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[5-9]/.test(sw), "sw.js doit être en v305 ou plus");
+  assert(/cap6-offline-v3(0[5-9]|[1-9]\d)/.test(sw), "sw.js doit être en v305 ou plus");
 });
 
 test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validation, note dans l'Espace Parent", () => {
@@ -851,7 +851,7 @@ test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validati
   assert(src.includes("lecon:'SUJET_'+sid"), "la note est enregistrée comme un entraînement");
   assert(src.includes("function soParentCard("), "carte des notes dans l'Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[6-9]/.test(sw), "sw.js doit être en v306 ou plus");
+  assert(/cap6-offline-v3(0[6-9]|[1-9]\d)/.test(sw), "sw.js doit être en v306 ou plus");
 });
 
 test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insertion seule)", () => {
@@ -864,7 +864,7 @@ test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insert
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   assert((v.rewrites || []).some((r) => r.source === "/avis"), "adresse courte /avis");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v30[7-9]/.test(sw), "sw.js doit être en v307 ou plus");
+  assert(/cap6-offline-v3(0[7-9]|[1-9]\d)/.test(sw), "sw.js doit être en v307 ou plus");
 });
 
 test("51. v308 : « Mon petit ciné » partout en CE1-CE2, opérations posées adaptées au CE1", () => {
@@ -881,7 +881,29 @@ test("52. v309 : noms officiels des épreuves du CEPE (Éveil au milieu, Orthogr
   assert(!html.includes("'AEM : Histoire-Géo") && !html.includes("'Sujets d’AEM type CEPE'") && !html.includes("cbTitle='AEM · '"), "plus de « AEM » affiché");
   assert(["S1D","S2D","S3D"].every((id) => html.includes(`{id:'${id}',mat:'Orthographe',`)), "sujets d'entraînement : Orthographe");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v309") && sw.includes("?v=309"), "sw.js doit passer en v309");
+  assert(/cap6-offline-v3(09|[1-9]\d)/.test(sw), "sw.js doit être en v309 ou plus");
+});
+
+test("53. v310 : cases de réponse pour les exercices à relier, entourer, compléter (maths et éveil officiels)", () => {
+  assert(html.includes("_C('a) Patron 1 (un carré et quatre triangles)',['cylindre','pyramide'],'pyramide')"), "M24 ex 2 : patrons");
+  assert(html.includes("_C('b) 36 ha =',['3 600 a','3,6 a','360 a'],'3 600 a')"), "M24 ex 3 : relier");
+  assert(html.includes("_C('1) La figure qui est un patron de cylindre',['A','B','C','D'],'D')"), "M17 ex 2");
+  assert(html.includes("E24:[{pts:5,a:[") && html.includes("E17:[{pts:8,a:["), "éveil officiel exercice par exercice");
+  assert(html.includes("'Sujets courts d’entraînement (1 heure)'"), "rubrique renommée");
+});
+
+test("54. v310 : division guidée par deux chiffres (4 niveaux, erreurs expliquées, suivi parent) et réponses rédigées tapées", () => {
+  for (const tok of ["function openDivGuidee(", "function dvPlan(", "function dvExplique(", "function dvParentCard(", "AT_MIN={DIV2:'CM1',", "'Division guidée (2 chiffres)'", "Trop grand : ", "Trop petit : ", "On écrit 0 au quotient"]) assert(html.includes(tok), "manque " + tok);
+  assert(html.includes("placeholder:'Écris ta réponse ici (recopie ce que tu as écrit sur ta feuille).'"), "case de réponse rédigée");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v310") && sw.includes("?v=310"), "sw.js doit passer en v310");
+});
+
+test("55. v310 : sujets d'entraînement, une case par question rédigée et notation mixte", () => {
+  assert(html.includes("const wrs=(g.self||g.sp)&&!g.dict?(g.w||[null])"), "cases de texte par question");
+  assert(html.includes("S1T:[null,{pts:12,self:1,w:['1) Quel jour Aya va-t-elle au marché ?'"), "compréhension S1 : une case par question");
+  assert((html.match(/sp:14,w:\['b\) /g) || []).length === 3, "expression écrite : a) corrigé auto, b) noté par l'adulte");
+  assert(html.includes("_T('1) La maladie',['tuberculose'])],sp:6"), "éveil 2017 sciences 3");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
