@@ -912,4 +912,9 @@ test("56. v311 : réponses rédigées, rédaction et dictée vérifiées par l'a
   assert(sw.includes("cap6-offline-v311") && sw.includes("?v=311"), "sw.js doit passer en v311");
 });
 
+test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre sur l'accueil)", () => {
+  assert(html.includes(":root[data-world] #view .card.hero h1{display:block;background:none;"), "pas de bande blanche sur « Salut … ! »");
+  assert(html.includes("box-shadow:inset 0 0 0 2000px rgba(0,0,0,.30)"), "voile sombre sur la photo");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
