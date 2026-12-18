@@ -713,9 +713,23 @@ test("37. v295 : rien ne déborde de l’écran (boutons longs)", () => {
   assert(blk.includes(".row>*{min-width:0;max-width:100%}"), "Les éléments d’une rangée ne doivent pas dépasser");
   assert(src.indexOf("v295-debord") > src.indexOf(".btn.small{white-space:nowrap}"), "Le bloc v295 doit venir après l’ancienne règle nowrap");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v295"), "sw.js doit passer en v295");
+  assert(/cap6-offline-v29[5-9]/.test(sw), "sw.js doit être en v295 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("v295-debord"), "dist/app.js n'a pas été reconstruit en v295");
+});
+
+test("38. v296 : l’image score s’affiche dans l’appli (plus d’écran blanc)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const i = src.indexOf("function shareCardPng(");
+  assert(i > 0, "shareCardPng manquant");
+  const fn = src.slice(i, src.indexOf("\nfunction ", i + 10));
+  assert(fn.includes("scoreImgPreview(blob,opts)"), "shareCardPng doit passer par l’aperçu");
+  assert(!fn.includes("navigator.share("), "shareCardPng ne doit plus ouvrir le partage système directement");
+  assert(src.includes("function scoreImgPreview(blob,opts)"), "Aperçu de l’image manquant");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v296"), "sw.js doit passer en v296");
+  const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
+  assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit en v296");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

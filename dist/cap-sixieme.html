@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-liBIWG5J6tlGzRe4jPITp5ty+69+zfheYPnTLgRAACw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U2/1li9QzWVmSf9UDdP0tGSoWLLRHiTzUNzFi7RQRUM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16770,7 +16770,7 @@ async function copyShare(text,okMsg){try{if(navigator.clipboard&&navigator.clipb
 function wrapCanvasText(ctx,text,x,y,maxW,lh,maxLines){const words=String(text||'').split(/\s+/);let line='',lines=[];
  for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test}
  if(line)lines.push(line);lines.slice(0,maxLines||3).forEach((l,i)=>ctx.fillText(l,x,y+i*lh))}
-function shareCardPng(opts){try{const W=800,H=440,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+function shareCardPng(opts){try{const W=800,H=480,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
  const gold=!!opts.gold;
  c.fillStyle=gold?'#FFF8E2':'#0D7A4D';c.fillRect(0,0,W,H);
  c.strokeStyle=gold?'#B8860B':'#38BE80';c.lineWidth=10;c.strokeRect(18,18,W-36,H-36);
@@ -16785,9 +16785,20 @@ function shareCardPng(opts){try{const W=800,H=440,cv=document.createElement('can
  if(opts.badgeText){c.fillStyle=gold?'#B8860B':'#E8800F';c.beginPath();c.roundRect?c.roundRect(W/2-200,342,400,38,19):c.rect(W/2-200,342,400,38);c.fill();
   c.fillStyle=gold?'#FFFFFF':'#1E1306';c.font='700 18px Arial,sans-serif';c.fillText(String(opts.badgeText).slice(0,44),W/2,362)}
  c.fillStyle=gold?'#5C4308':'rgba(255,255,255,0.82)';c.font='600 17px Arial,sans-serif';c.fillText(String(opts.footer||''),W/2,H-66);
- cv.toBlob(async blob=>{if(!blob)return;const fname=opts.filename||'cap-sixieme-score.png';const file=new File([blob],fname,{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:opts.title||'Cap Sixième',text:opts.waText||''});return}catch(e){if(e&&e.name==='AbortError')return}}
-  const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Image enregistrée ! Tu peux la partager sur WhatsApp ou en statut.')},'image/png')}catch(e){toast('Impossible de créer l’image sur cet appareil.')}}
+ cv.toBlob(blob=>{if(!blob){toast('Impossible de créer l’image sur cet appareil.');return}scoreImgPreview(blob,opts)},'image/png')}catch(e){toast('Impossible de créer l’image sur cet appareil.')}}
+/* v296 · L’image score s’affiche d’abord dans l’appli (avant : partage système direct, écran blanc sur ordinateur) */
+function scoreImgPreview(blob,opts){const fname=opts.filename||'cap-sixieme-score.png';const u=URL.createObjectURL(blob);let file=null;try{file=new File([blob],fname,{type:'image/png'})}catch(e){}
+ const canFiles=!!(file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(e){return false}})());
+ const mobile=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+ const ov=gameOverlay('scoreImgView','🖼️ Ton image score',mobile?'Partage-la en statut WhatsApp ou enregistre-la.':'Enregistre l’image, puis envoie-la sur WhatsApp ou mets-la en statut.');const body=ov.querySelector('.gbody');
+ const save=()=>{const a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();toast('Image enregistrée ! Tu peux la partager sur WhatsApp ou en statut.')};
+ const share=async()=>{try{await navigator.share({files:[file],title:opts.title||'Cap Sixième',text:opts.waText||''})}catch(e){if(!(e&&e.name==='AbortError'))toast('Le partage n’a pas marché : enregistre plutôt l’image.')}};
+ const img=h('img',{src:u,alt:'Image score : '+String(opts.title||'')+' '+String(opts.big||''),style:'display:block;width:100%;max-width:640px;height:auto;margin:6px auto 12px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)'});
+ body.append(img,h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;justify-content:center'},
+  canFiles&&mobile?h('button',{class:'btn orange',onclick:share},'📲 Partager'):null,
+  h('button',{class:'btn'+(canFiles&&mobile?' ghost':' orange'),onclick:save},'⬇️ Enregistrer l’image'),
+  canFiles&&!mobile?h('button',{class:'btn ghost',onclick:share},'📲 Partager'):null));
+ const rm=ov.remove.bind(ov);ov.remove=()=>{setTimeout(()=>URL.revokeObjectURL(u),1000);rm()}}
 function startAmiDefi(mode,seed,incoming){const s=((seed>>>0)||((Date.now()^Math.floor(Math.random()*1e9))>>>0))%1679616||1337;const dcl=(incoming&&incoming.c)||curClasse();const qs=buildDefiQs(mode||'MIX',s,dcl);if(!qs.length){toast('Impossible de préparer ce défi.');return}
  S.quiz={mode:'entr',lecon:'AMI_'+(mode||'MIX'),date:today(),qs,i:0,tries:0,res:[],start:Date.now(),elim:[],seed:s,defiMode:mode||'MIX',defi:incoming||null};S._lastDefiCl=dcl;S.pendingDefi=null;S.route='aujourdhui';render();window.scrollTo(0,0)}
 function incomingDefiCard(){const d=S.pendingDefi;if(!d)return null;const modeLab=AMI_MODES[d.m]||AMI_MODES.MIX;
@@ -18377,7 +18388,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v295'}catch(e){return 'v295'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v296'}catch(e){return 'v296'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
