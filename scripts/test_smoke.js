@@ -807,7 +807,20 @@ test("44. v301 : la ligne « Cette semaine » compte aussi les entraînements", 
 
 test("45. v302 : version 302", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v302") && sw.includes("?v=302"), "sw.js doit passer en v302");
+  assert(/cap6-offline-v30[2-9]/.test(sw), "sw.js doit être en v302 ou plus");
+});
+
+test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(!src.includes("return 'en '+c.charAt(0)"), "plus de « en la démocratie » : le titre de leçon va entre guillemets");
+  assert(src.includes("dans la leçon « '+t+' »"), "phrase de progrès : « dans la leçon « … » »");
+  assert(src.includes("const act=new Set([...st.done,...st.ans.map"), "l’alerte d’inactivité doit compter les entraînements");
+  assert(!src.includes("dans l’espace parent peut l’aider à reprendre"), "l’alerte ne renvoie plus à l’espace parent depuis l’espace parent");
+  assert(!/gForm\('le','la','le\/la'\)/.test(src), "plus de « le/la » : on écrit le prénom");
+  assert(src.includes("une leçon ne peut pas être à la fois point fort et notion à revoir"), "bilan du dimanche cohérent");
+  assert(src.includes("st3.id='v303titres'"), "titre lisible sur les décors photo");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v303") && sw.includes("?v=303"), "sw.js doit passer en v303");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
