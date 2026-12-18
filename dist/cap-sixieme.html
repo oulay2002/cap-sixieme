@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U2/1li9QzWVmSf9UDdP0tGSoWLLRHiTzUNzFi7RQRUM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/VmiSbJu8muoIGrNFIFrLfFtHK2RyF42voay9sLOz+I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -480,7 +480,7 @@ textarea{min-height:84px;resize:vertical}
 .diff{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 .presets button{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:.92rem}
-.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;z-index:20000;max-width:calc(100% - 32px);text-align:center}/* v297 · au-dessus des fenêtres (jeux, image score, diplôme) : avant, les messages restaient cachés derrière */
 .skeleton{display:flex;flex-direction:column;gap:12px}
 .skeleton div{height:90px;border-radius:var(--r);background:var(--surface-2)}
 p.dict{font-size:1.1rem;line-height:1.8;margin:0;overflow-wrap:anywhere}
@@ -3688,6 +3688,8 @@ function shareBulletinPng(bs){try{const W=800,H=520,cv=document.createElement('c
  c.fillStyle='#5A6860';c.font='600 16px Arial,sans-serif';c.fillText('Document d’entraînement, sans valeur officielle · Cap Sixième',W/2,H-32);
  const waText=bulletinWaText(bs);
  cv.toBlob(async blob=>{if(!blob)return;const fname=`bulletin-cepe-${today()}.png`;const file=new File([blob],fname,{type:'image/png'});
+  /* v297 · sur ordinateur, on montre d’abord l’image (la fenêtre de partage de Windows restait blanche) */
+  if(!isTouchDevice()){scoreImgPreview(blob,{filename:fname,title:`Bulletin CEPE · ${prenom()}`,waText,heading:'📜 Ton bulletin CEPE'});return}
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:`Bulletin CEPE · ${prenom()}`,text:waText});return}catch(e){if(e&&e.name==='AbortError')return}}
   const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Bulletin PNG enregistré ! Tu peux l’envoyer sur WhatsApp.')},'image/png')}catch(e){toast('Impossible de générer l’image du bulletin.')}}
 function bulletinHTML(bs){const cls=curClasse();const nom=esc(prenom()||`Élève ${cls}`);const dt=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
@@ -3890,7 +3892,7 @@ function bilanWaText(){
 function shareBilanWa(){
  const txt=bilanWaText();
  try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener,noreferrer')}
- catch(e){try{navigator.clipboard.writeText(txt);toast('Résumé copié ! Colle-le dans WhatsApp.')}catch(_){toast('Partage indisponible.')}}
+ catch(e){copyShare(txt,'Résumé copié ! Colle-le dans WhatsApp.')}
 }
 {const _db=dashboard;dashboard=function(wrap){const w=_db(wrap);try{const card=h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,`Bilan parent (${curClasse()})`),h('p',{class:'small muted'},'Imprime le bilan complet en PDF ou envoie le résumé hebdomadaire sur WhatsApp.')),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:openBilan},'🖨️ Voir le bilan'),h('button',{class:'btn ghost',onclick:shareBilanWa},'📲 Résumé WhatsApp'))));const ref=w.children[1]||null;w.insertBefore(card,ref)}catch(e){}return w}}
 /* ===== Compte à rebours et objectif CEPE ===== */
@@ -15386,7 +15388,7 @@ function openRedacGuidee(){
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{
      const full=[taIntro.value,taDev.value,taConcl.value].map(x=>x.trim()).filter(Boolean).join('\n\n');
      if(!full){toast('Écris d’abord quelques phrases !');return}
-     try{navigator.clipboard.writeText(curSuj.tit+'\n\n'+full);toast('Rédaction copiée !')}catch(e){toast('Rédaction enregistrée dans Cap Sixième.')}
+     copyShare(curSuj.tit+'\n\n'+full,'Rédaction copiée !')
     }},ico('copy'),'Copier mon texte'),
     h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('combo');toast('Bravo ! Ta rédaction est enregistrée.');ov.remove()}},ico('save'),'Enregistrer et fermer')));
  };
@@ -15462,7 +15464,7 @@ function parentSundayCard(){
   h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
    h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');try{say(fullText,0.92,1)}catch(e){toast('Lecture vocale indisponible.')}}},ico('vol'),'Écouter le bilan'),
    h('a',{class:'btn small',href:`https://wa.me/?text=${encodeURIComponent('Cap Sixième — '+fullText)}`,target:'_blank',rel:'noopener noreferrer'},ico('share'),'Partager sur WhatsApp'),
-   h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{navigator.clipboard.writeText(fullText);toast('Bilan copié !')}catch(e){toast('Copie impossible.')}}},ico('copy'),'Copier')));
+   h('button',{type:'button',class:'btn ghost small',onclick:()=>{copyShare(fullText,'Bilan copié !')}},ico('copy'),'Copier')));
 }
 
 /* ===== Idée 6 : Jeu du marché (compter sa monnaie en F CFA) ===== */
@@ -16766,7 +16768,8 @@ function publicBaseUrl(){try{if(!/^https?:$/i.test(location.protocol)||/^(localh
 function defiShareUrl(payload){return `${publicBaseUrl()}#defi=${b64uEnc(payload)}`}
 function openWhatsApp(text){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')}
 async function copyShare(text,okMsg){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);toast(okMsg||'Lien copié !');return}}catch(e){}
- try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(okMsg||'Lien copié !')}catch(e){toast('Copie impossible sur cet appareil.')}}
+ /* v297 · execCommand renvoie false sans lever d’erreur : on ne dit « copié » que si la copie a vraiment marché */
+ try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();toast(ok?(okMsg||'Lien copié !'):'Copie impossible sur cet appareil.')}catch(e){toast('Copie impossible sur cet appareil.')}}
 function wrapCanvasText(ctx,text,x,y,maxW,lh,maxLines){const words=String(text||'').split(/\s+/);let line='',lines=[];
  for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test}
  if(line)lines.push(line);lines.slice(0,maxLines||3).forEach((l,i)=>ctx.fillText(l,x,y+i*lh))}
@@ -16787,10 +16790,11 @@ function shareCardPng(opts){try{const W=800,H=480,cv=document.createElement('can
  c.fillStyle=gold?'#5C4308':'rgba(255,255,255,0.82)';c.font='600 17px Arial,sans-serif';c.fillText(String(opts.footer||''),W/2,H-66);
  cv.toBlob(blob=>{if(!blob){toast('Impossible de créer l’image sur cet appareil.');return}scoreImgPreview(blob,opts)},'image/png')}catch(e){toast('Impossible de créer l’image sur cet appareil.')}}
 /* v296 · L’image score s’affiche d’abord dans l’appli (avant : partage système direct, écran blanc sur ordinateur) */
-function scoreImgPreview(blob,opts){const fname=opts.filename||'cap-sixieme-score.png';const u=URL.createObjectURL(blob);let file=null;try{file=new File([blob],fname,{type:'image/png'})}catch(e){}
+function isTouchDevice(){try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}}
+function scoreImgPreview(blob,opts){const fname=opts.filename||'cap-sixieme-score.png';const u=URL.createObjectURL(blob);let file=null;try{file=new File([blob],fname,{type:blob.type||'image/png'})}catch(e){}
  const canFiles=!!(file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(e){return false}})());
  const mobile=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
- const ov=gameOverlay('scoreImgView','🖼️ Ton image score',mobile?'Partage-la en statut WhatsApp ou enregistre-la.':'Enregistre l’image, puis envoie-la sur WhatsApp ou mets-la en statut.');const body=ov.querySelector('.gbody');
+ const ov=gameOverlay('scoreImgView',opts.heading||'🖼️ Ton image score',mobile?'Partage-la en statut WhatsApp ou enregistre-la.':'Enregistre l’image, puis envoie-la sur WhatsApp ou mets-la en statut.');ov.style.zIndex='10050';const body=ov.querySelector('.gbody');
  const save=()=>{const a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();toast('Image enregistrée ! Tu peux la partager sur WhatsApp ou en statut.')};
  const share=async()=>{try{await navigator.share({files:[file],title:opts.title||'Cap Sixième',text:opts.waText||''})}catch(e){if(!(e&&e.name==='AbortError'))toast('Le partage n’a pas marché : enregistre plutôt l’image.')}};
  const img=h('img',{src:u,alt:'Image score : '+String(opts.title||'')+' '+String(opts.big||''),style:'display:block;width:100%;max-width:640px;height:auto;margin:6px auto 12px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)'});
@@ -17032,6 +17036,8 @@ function initPWA(){
 }
 /* ----- Filet de sécurité global (erreurs runtime & promesses) ----- */
 (function(){let shown=false;const guard=()=>{try{const v=document.getElementById('view');if(shown||(v&&v.childNodes&&v.childNodes.length))return;shown=true;const b=document.createElement('div');b.style.cssText='max-width:440px;margin:32px auto;padding:20px;border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--line,#ddd);text-align:center;font-family:system-ui,sans-serif';b.innerHTML='<h3>Oups, petit souci technique</h3><p style="font-size:.95rem;opacity:.85">Tes progrès et tes étoiles sont bien sauvegardés. Touche le bouton ci-dessous pour recharger.</p>';const btn=document.createElement('button');btn.className='btn orange';btn.textContent='🔄 Recharger Cap Sixième';btn.onclick=()=>location.reload();b.appendChild(btn);if(v)v.replaceChildren(b)}catch(e){}};window.addEventListener('error',ev=>{if(ev&&ev.target&&ev.target!==window)return;setTimeout(guard,250)});window.addEventListener('unhandledrejection',()=>{setTimeout(guard,250)})})();
+/* v297 · Le lien « Aller au contenu » changeait l’adresse (#view) : le bouton Retour de l’appli croyait à un retour arrière et fermait Cap Sixième. On déplace seulement le curseur. */
+try{document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a.skip');if(!a)return;e.preventDefault();const v=document.getElementById('view');if(v){try{v.focus({preventScroll:true})}catch(_){v.focus()}v.scrollIntoView({block:'start'})}})}catch(e){}
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
@@ -18388,7 +18394,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v296'}catch(e){return 'v296'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v297'}catch(e){return 'v297'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -18768,6 +18774,8 @@ async function v286DrawDiplome(d){
 function v286DipBlob(d){return v286DrawDiplome(d).then(cv=>new Promise(res=>cv.toBlob(b=>res({cv,b}),'image/jpeg',.9)))}
 function v286WaText(d){return `🎓 *${d.t}* · Cap Sixième\n${prenom()} vient de gagner ce diplôme (${d.why}).\nPrépare le CEPE toi aussi 👇\nhttps://www.${V286_SITE}/`}
 async function v286ShareDip(d){try{const {b}=await v286DipBlob(d);if(!b)throw 0;const fname=`diplome-${d.id}-${today()}.jpg`;const file=new File([b],fname,{type:'image/jpeg'});v286DipMarkSeen(d.id);
+  /* v297 · même correction que l’image score : sur ordinateur, l’image s’affiche d’abord dans l’appli */
+  if(!isTouchDevice()){scoreImgPreview(b,{filename:fname,title:d.t,waText:v286WaText(d),heading:'🎓 Ton diplôme'});return}
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:d.t,text:v286WaText(d)});return}catch(e){if(e&&e.name==='AbortError')return}}
   const a=document.createElement('a');const u=URL.createObjectURL(b);a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('Image du diplôme enregistrée : joins-la dans WhatsApp.');setTimeout(()=>{try{openWhatsApp(v286WaText(d))}catch(e){}},600)}catch(e){toast('Impossible de créer l’image sur cet appareil.')}}
