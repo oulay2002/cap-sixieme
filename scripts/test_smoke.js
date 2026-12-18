@@ -764,7 +764,18 @@ test("40. v297 : revue complète (copie, lien « Aller au contenu », messages v
     assert(body.includes("if(!isTouchDevice()){scoreImgPreview("), fn + " : sur ordinateur, l’image doit s’afficher avant tout partage");
   }
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v297"), "sw.js doit passer en v297");
+  assert(/cap6-offline-v29[7-9]/.test(sw), "sw.js doit être en v297 ou plus");
+});
+
+test("41. v298 : l'appareil photo de l'accueil ouvre la photo, et la phrase dit où va la photo", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(src.includes("function openAvatarSheet("), "openAvatarSheet manquant");
+  const i = src.indexOf("'aria-label':'Changer ma photo ou personnaliser mon avatar'");
+  assert(i > 0 && src.slice(i, i + 300).includes("openAvatarSheet()"), "l'avatar de l'accueil doit ouvrir la fenêtre photo");
+  assert(src.includes("La photo reste sur cet appareil. Elle n’est envoyée sur Internet que si un parent active la sauvegarde cloud."), "phrase sur la photo manquante");
+  assert(!src.includes("reste enregistrée sur ton profil"), "ancienne phrase floue encore présente");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v298"), "sw.js doit passer en v298");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
