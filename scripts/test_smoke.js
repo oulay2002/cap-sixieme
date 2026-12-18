@@ -775,7 +775,16 @@ test("41. v298 : l'appareil photo de l'accueil ouvre la photo, et la phrase dit 
   assert(src.includes("La photo reste sur cet appareil. Elle n’est envoyée sur Internet que si un parent active la sauvegarde cloud."), "phrase sur la photo manquante");
   assert(!src.includes("reste enregistrée sur ton profil"), "ancienne phrase floue encore présente");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v298"), "sw.js doit passer en v298");
+  assert(/cap6-offline-v(29[89]|3\d\d)/.test(sw), "sw.js doit être en v298 ou plus");
+});
+
+test("42. v299 : accueil premium (habillage ajouté en dernier, chemin du jour en 3 tuiles)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(src.includes("st.id='v299premium'"), "habillage premium manquant");
+  assert(src.includes(':root:not([data-world]) .card.hero'), "les univers achetés doivent garder leur décor");
+  for (const c of ["cg-step s1", "cg-step s2", "cg-step s3"]) assert(src.includes(c), c + " manquant");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v299"), "sw.js doit passer en v299");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
