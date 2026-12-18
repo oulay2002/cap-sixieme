@@ -647,14 +647,14 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
 
 test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaînée", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  for (const tok of ["{id:'CEPEB_T',t:'Exploitation de texte',min:75,max:50}", "{id:'CEPEB_E',t:'AEM : Histoire-Géo, EDHC, Sciences',min:60,max:50}", "{id:'CEPEB_O',t:'Orthographe (dictée)',min:45,max:20}", "{id:'CEPEB_M',t:'Mathématiques',min:60,max:50}", "function cbTot170(", "function cbMoyPond(", "function cbSeqStart(", "function cbSeqCard(", "Commencer la séance complète", "const CB_PAUSE_MIN=10"]) {
+  for (const tok of ["{id:'CEPEB_T',t:'Exploitation de texte',min:75,max:50}", "{id:'CEPEB_E',t:'Éveil au milieu',min:60,max:50}", "{id:'CEPEB_O',t:'Orthographe',min:45,max:20}", "{id:'CEPEB_M',t:'Mathématiques',min:60,max:50}", "function cbTot170(", "function cbMoyPond(", "function cbSeqStart(", "function cbSeqCard(", "Commencer la séance complète", "const CB_PAUSE_MIN=10"]) {
     assert(src.includes(tok), `Marqueur v290 manquant : ${tok}`);
   }
   assert(!src.includes("' / 42,5'") && !src.includes("note*2.125"), "L’ancien barème 4 × 42,5 doit avoir disparu");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   assert(/cap6-offline-v(29\d|3\d\d)/.test(sw) && /app\.js\?v=(29\d|3\d\d)/.test(sw), "sw.js doit être en v290 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
-  assert(app.includes("Commencer la séance complète") && app.includes("dictée sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
+  assert(app.includes("Commencer la séance complète") && app.includes("(dictée) sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
 });
 
 test("34. v290 : reprise de la séance complète, sans rejouer une épreuve finie", () => {
@@ -873,7 +873,15 @@ test("51. v308 : « Mon petit ciné » partout en CE1-CE2, opérations posées a
   assert(!/épisode de Ciné Zézé et joue au jeu du marché pour compter/.test(html), "texte CE2 du chemin du jour");
   assert(html.includes("const ce2=['CE1','CE2'].includes(curClasse());"), "opérations posées : CE1 aussi en petits nombres");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v308") && sw.includes("?v=308"), "sw.js doit passer en v308");
+  assert(/cap6-offline-v3(0[89]|[1-9]\d)/.test(sw), "sw.js doit être en v308 ou plus");
+});
+
+test("52. v309 : noms officiels des épreuves du CEPE (Éveil au milieu, Orthographe)", () => {
+  assert(html.includes("{id:'CEPEB_E',t:'Éveil au milieu',") && html.includes("{id:'CEPEB_O',t:'Orthographe',"), "CEPE blanc");
+  assert(!html.includes("'AEM : Histoire-Géo") && !html.includes("'Sujets d’AEM type CEPE'") && !html.includes("cbTitle='AEM · '"), "plus de « AEM » affiché");
+  assert(["S1D","S2D","S3D"].every((id) => html.includes(`{id:'${id}',mat:'Orthographe',`)), "sujets d'entraînement : Orthographe");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v309") && sw.includes("?v=309"), "sw.js doit passer en v309");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
