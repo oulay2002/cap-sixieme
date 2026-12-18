@@ -896,14 +896,25 @@ test("54. v310 : division guidée par deux chiffres (4 niveaux, erreurs expliqu�
   for (const tok of ["function openDivGuidee(", "function dvPlan(", "function dvExplique(", "function dvParentCard(", "AT_MIN={DIV2:'CM1',", "'Division guidée (2 chiffres)'", "Trop grand : ", "Trop petit : ", "On écrit 0 au quotient"]) assert(html.includes(tok), "manque " + tok);
   assert(html.includes("placeholder:'Écris ta réponse ici (recopie ce que tu as écrit sur ta feuille).'"), "case de réponse rédigée");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v310") && sw.includes("?v=310"), "sw.js doit passer en v310");
+  assert(/cap6-offline-v3(1\d|[2-9]\d)/.test(sw), "sw.js doit être en v310 ou plus");
 });
 
 test("55. v310 : sujets d'entraînement, une case par question rédigée et notation mixte", () => {
   assert(html.includes("const wrs=(g.self||g.sp)&&!g.dict?(g.w||[null])"), "cases de texte par question");
-  assert(html.includes("S1T:[null,{pts:12,self:1,w:['1) Quel jour Aya va-t-elle au marché ?'"), "compréhension S1 : une case par question");
-  assert((html.match(/sp:14,w:\['b\) /g) || []).length === 3, "expression écrite : a) corrigé auto, b) noté par l'adulte");
-  assert(html.includes("_T('1) La maladie',['tuberculose'])],sp:6"), "éveil 2017 sciences 3");
+  assert(html.includes("_T('1) La maladie',['tuberculose'])"), "éveil 2017 sciences 3");
+});
+
+test("56. v311 : réponses rédigées, rédaction et dictée vérifiées par l'appli, sans parent", () => {
+  for (const tok of ["function soEval(", "function soIdeas(", "function soRedac(", "function soDictee(", "_K=(l,g,n,ex)=>", "Note indicative de l’appli", "Tape la dictée pendant que l’adulte la lit"]) assert(html.includes(tok), "manque " + tok);
+  assert(!/self:1,w:\[|,sp:14,w:|self:1,dict:1/.test(html), "plus de notation par le parent dans les sujets");
+  assert([1,2,3].every((n) => html.includes(`S${n}D:[null,{pts:20,a:[_D(`)), "dictées comparées mot à mot");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v311") && sw.includes("?v=311"), "sw.js doit passer en v311");
+});
+
+test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre sur l'accueil)", () => {
+  assert(html.includes(":root[data-world] #view .card.hero h1{display:block;background:none;"), "pas de bande blanche sur « Salut … ! »");
+  assert(html.includes("box-shadow:inset 0 0 0 2000px rgba(0,0,0,.30)"), "voile sombre sur la photo");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
