@@ -864,7 +864,16 @@ test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insert
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   assert((v.rewrites || []).some((r) => r.source === "/avis"), "adresse courte /avis");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v307") && sw.includes("?v=307"), "sw.js doit passer en v307");
+  assert(/cap6-offline-v30[7-9]/.test(sw), "sw.js doit être en v307 ou plus");
+});
+
+test("51. v308 : « Mon petit ciné » partout en CE1-CE2, opérations posées adaptées au CE1", () => {
+  assert(/function cineNom\(\)\{const c=curClasse\(\);return \(c==='CE1'\|\|c==='CE2'\)\?'Mon petit ciné':'Ciné Zézé'\}/.test(html), "cineNom selon la classe");
+  assert(html.includes("['cine','film',cineNom(),") && html.includes("ico('film'),cineNom()+' — Avec Merveille & Zézé'"), "onglet et titre de page suivent la classe");
+  assert(!/épisode de Ciné Zézé et joue au jeu du marché pour compter/.test(html), "texte CE2 du chemin du jour");
+  assert(html.includes("const ce2=['CE1','CE2'].includes(curClasse());"), "opérations posées : CE1 aussi en petits nombres");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v308") && sw.includes("?v=308"), "sw.js doit passer en v308");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
