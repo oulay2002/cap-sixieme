@@ -628,7 +628,7 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(28[5-9]|29\d)/.test(sw) && /app\.js\?v=(28[5-9]|29\d)/.test(sw), "sw.js doit être en v285 ou plus");
+  assert(/cap6-offline-v(28[5-9]|29\d|3\d\d)/.test(sw) && /app\.js\?v=(28[5-9]|29\d|3\d\d)/.test(sw), "sw.js doit être en v285 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
 });
@@ -640,7 +640,7 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(28[6-9]|29\d)/.test(sw) && /app\.js\?v=(28[6-9]|29\d)/.test(sw), "sw.js doit être en v286 ou plus");
+  assert(/cap6-offline-v(28[6-9]|29\d|3\d\d)/.test(sw) && /app\.js\?v=(28[6-9]|29\d|3\d\d)/.test(sw), "sw.js doit être en v286 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
 });
@@ -652,7 +652,7 @@ test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaî
   }
   assert(!src.includes("' / 42,5'") && !src.includes("note*2.125"), "L’ancien barème 4 × 42,5 doit avoir disparu");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v29\d/.test(sw) && /app\.js\?v=29\d/.test(sw), "sw.js doit être en v290 ou plus");
+  assert(/cap6-offline-v(29\d|3\d\d)/.test(sw) && /app\.js\?v=(29\d|3\d\d)/.test(sw), "sw.js doit être en v290 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("Commencer la séance complète") && app.includes("dictée sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
 });
@@ -699,7 +699,7 @@ test("36. v294 : copie d’examen (texte ouvert, en-tête CEPE blanc)", () => {
   const head = src.slice(src.indexOf("function v294Entete("), src.indexOf("{const _vq294"));
   for (const bad of ["MINIST", "DIRECTION DES EXAMENS", "SESSION 20", "Numéro de table"]) assert(!head.toUpperCase().includes(bad.toUpperCase()), `L’en-tête ne doit pas imiter le sujet officiel : ${bad}`);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v29[4-9]/.test(sw), "sw.js doit être en v294 ou plus");
+  assert(/cap6-offline-v(29[4-9]|3\d\d)/.test(sw), "sw.js doit être en v294 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("CEPE blanc · Cap Sixième"), "dist/app.js n'a pas été reconstruit en v294");
 });
@@ -713,7 +713,7 @@ test("37. v295 : rien ne déborde de l’écran (boutons longs)", () => {
   assert(blk.includes(".row>*{min-width:0;max-width:100%}"), "Les éléments d’une rangée ne doivent pas dépasser");
   assert(src.indexOf("v295-debord") > src.indexOf(".btn.small{white-space:nowrap}"), "Le bloc v295 doit venir après l’ancienne règle nowrap");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v29[5-9]/.test(sw), "sw.js doit être en v295 ou plus");
+  assert(/cap6-offline-v(29[5-9]|3\d\d)/.test(sw), "sw.js doit être en v295 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("v295-debord"), "dist/app.js n'a pas été reconstruit en v295");
 });
@@ -727,7 +727,7 @@ test("38. v296 : l’image score s’affiche dans l’appli (plus d’écran bla
   assert(!fn.includes("navigator.share("), "shareCardPng ne doit plus ouvrir le partage système directement");
   assert(src.includes("function scoreImgPreview(blob,opts)"), "Aperçu de l’image manquant");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v29[6-9]/.test(sw), "sw.js doit être en v296 ou plus");
+  assert(/cap6-offline-v(29[6-9]|3\d\d)/.test(sw), "sw.js doit être en v296 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit");
 });
@@ -764,7 +764,7 @@ test("40. v297 : revue complète (copie, lien « Aller au contenu », messages v
     assert(body.includes("if(!isTouchDevice()){scoreImgPreview("), fn + " : sur ordinateur, l’image doit s’afficher avant tout partage");
   }
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v29[7-9]/.test(sw), "sw.js doit être en v297 ou plus");
+  assert(/cap6-offline-v(29[7-9]|3\d\d)/.test(sw), "sw.js doit être en v297 ou plus");
 });
 
 test("41. v298 : l'appareil photo de l'accueil ouvre la photo, et la phrase dit où va la photo", () => {
@@ -785,7 +785,15 @@ test("42. v299 : accueil premium (habillage ajouté en dernier, chemin du jour e
   for (const c of ["cg-step s1", "cg-step s2", "cg-step s3"]) assert(src.includes(c), c + " manquant");
   assert(src.includes("function v299WeekLine(") && src.includes("go('parent')"), "la ligne « Cette semaine » doit ouvrir l’Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v299"), "sw.js doit passer en v299");
+  assert(/cap6-offline-v(299|3\d\d)/.test(sw), "sw.js doit être en v299 ou plus");
+});
+
+test("43. v300 : la tuile du chemin du jour s'appelle « Mon petit ciné » en CE1, CE2 et CM1", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert((src.match(/b2:'2 · Mon petit ciné'/g) || []).length === 3, "« Mon petit ciné » doit être sur les 3 classes");
+  assert(!src.includes("b2:'2 · Ciné Zézé'"), "plus de tuile « Ciné Zézé » dans le chemin du jour");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v300"), "sw.js doit passer en v300");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
