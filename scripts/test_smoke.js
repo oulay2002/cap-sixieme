@@ -927,4 +927,10 @@ test("59. v313 : soustraction guidée (compensation : +10 en haut, +1 en bas), v
   for (const tok of ["function openSousGuidee(", "function sgPlan(", "function sgExplique(", "function sgParentCard(", "Soustraction guidée : où ça bloque", "J’ajoute 10 en haut", "['maths','SOUS','➖'"]) assert(html.includes(tok), "manque " + tok);
 });
 
+test("60. v314 : chaque case de réponse juste sous sa question dans les sujets", () => {
+  for (const tok of ["function soPlace(", "function soMark(", "so-inl", "Quand tu as répondu sous chaque question"]) assert(html.includes(tok), "manque " + tok);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(1[4-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v314");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
