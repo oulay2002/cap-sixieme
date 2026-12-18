@@ -727,9 +727,9 @@ test("38. v296 : l’image score s’affiche dans l’appli (plus d’écran bla
   assert(!fn.includes("navigator.share("), "shareCardPng ne doit plus ouvrir le partage système directement");
   assert(src.includes("function scoreImgPreview(blob,opts)"), "Aperçu de l’image manquant");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v296"), "sw.js doit passer en v296");
+  assert(/cap6-offline-v29[6-9]/.test(sw), "sw.js doit être en v296 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
-  assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit en v296");
+  assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit");
 });
 
 test("39. Pages publiques pour Google : chaque adresse du plan du site existe et se lit sans l’appli", () => {
@@ -748,6 +748,23 @@ test("39. Pages publiques pour Google : chaque adresse du plan du site existe et
   }
   const cm2 = fs.readFileSync(path.join(ROOT, "dist", "programme-cm2.html"), "utf8");
   assert((cm2.match(/<li>/g) || []).length >= 50, "programme-cm2.html : liste des leçons trop courte");
+});
+
+test("40. v297 : revue complète (copie, lien « Aller au contenu », messages visibles, partage sur ordinateur)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const uses = src.split("clipboard.writeText").length - 1;
+  const inCopy = (() => { const i = src.indexOf("async function copyShare("); const f = src.slice(i, src.indexOf("\nfunction ", i + 10)); return f.split("clipboard.writeText").length - 1; })();
+  assert(uses === inCopy, "toute copie doit passer par copyShare (sinon erreur non rattrapée si la copie est refusée)");
+  assert(src.includes("closest('a.skip')"), "le lien « Aller au contenu » ne doit plus changer l’adresse");
+  const z = +(src.match(/\.toast\{[^}]*z-index:(\d+)/) || [])[1];
+  assert(z > 10050, "les messages doivent passer au-dessus des fenêtres");
+  for (const fn of ["function shareBulletinPng(", "async function v286ShareDip("]) {
+    const i = src.indexOf(fn); assert(i > 0, fn + " manquant");
+    const body = src.slice(i, src.indexOf("navigator.share(", i));
+    assert(body.includes("if(!isTouchDevice()){scoreImgPreview("), fn + " : sur ordinateur, l’image doit s’afficher avant tout partage");
+  }
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v297"), "sw.js doit passer en v297");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
