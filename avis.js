@@ -5,8 +5,8 @@
  function val(n){var x=f.querySelector('input[name="'+n+'"]:checked');return x?x.value:''}
  f.addEventListener('submit',function(e){e.preventDefault();
   if(f.site&&f.site.value){show('Merci pour votre avis !',true);return}
-  var d={ecole:val('ecole'),classe:val('classe'),envie:val('envie'),bloque:f.bloque.value.trim().slice(0,600)||null,commentaire:f.commentaire.value.trim().slice(0,600)||null,app_version:'avis-v1'};
-  if(!d.ecole||!d.classe||!d.envie){show('Merci de répondre aux questions 1, 2 et 3.',false);return}
+  var d={ecole:val('ecole')||null,classe:val('classe'),envie:val('envie'),bloque:f.bloque.value.trim().slice(0,600)||null,commentaire:f.commentaire.value.trim().slice(0,600)||null,app_version:'avis-v1'};
+  if(!d.classe||!d.envie){show('Merci de répondre aux questions 2 et 3.',false);return}
   go.disabled=true;go.textContent='Envoi…';
   fetch('./api/cloud-config',{cache:'no-store'}).then(function(r){return r.json()}).then(function(c){
    if(!c||!c.enabled)throw new Error('cfg');

@@ -4,7 +4,7 @@
 create table if not exists public.cap6_avis (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
-  ecole text not null check (ecole in ('Gamaliel', 'Institut Thomas Edison', 'Autre')),
+  ecole text check (ecole is null or ecole in ('Gamaliel', 'Institut Thomas Edison', 'Autre')),
   classe text not null check (classe in ('CE1', 'CE2', 'CM1', 'CM2')),
   envie text not null check (envie in ('oui', 'un peu', 'non')),
   bloque text check (bloque is null or char_length(bloque) <= 600),
