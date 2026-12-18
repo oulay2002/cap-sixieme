@@ -933,4 +933,8 @@ test("60. v314 : chaque case de réponse juste sous sa question dans les sujets"
   assert(/cap6-offline-v3(1[4-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v314");
 });
 
+test("61. v315 : 2 nouvelles exploitations de texte (sujets 4 et 5), écrites par Cap Sixième, avec corrigés", () => {
+  for (const tok of ["{id:'S4T'", "{id:'S5T'", " S4T:[null,", " S5T:[null,", "La saison des pluies", "Le match de l’amitié"]) assert(html.includes(tok), "manque " + tok);
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
