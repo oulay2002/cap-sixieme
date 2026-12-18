@@ -17056,6 +17056,8 @@ function openAvatarSheet(){const old=document.getElementById('avSheet');if(old)o
  if(matchMedia('(min-width:700px)').matches){ov.style.alignItems='center';panel.style.borderRadius='18px'}}
 /* v299 · une ligne « Cette semaine » sur l'accueil : le parent voit les progrès sans aller dans l'Espace Parent */
 function v299WeekStats(ds){const mon=mondayOf(ds);const js=(S.jours||[]).filter(j=>j&&j.fini&&j.date>=mon&&j.date<=ds&&j.total>0);
+ /* v301 · les entraînements comptent aussi (comme dans « Objectifs du jour »), sinon la ligne disait « la première séance t’attend » à un enfant qui avait travaillé */
+ const es=(S.entr||[]).filter(e=>e&&e.date>=mon&&e.date<=ds&&+e.total>0&&!/^COFFRE_/.test(e.lecon||''));js.push(...es);
  const sc=js.reduce((a,j)=>a+(+j.score||0),0),tot=js.reduce((a,j)=>a+(+j.total||0),0);
  return{n:js.length,pct:tot?Math.round(sc/tot*100):null}}
 function v299WeekLine(ds){const w=v299WeekStats(ds);
@@ -18452,7 +18454,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v300'}catch(e){return 'v300'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v301'}catch(e){return 'v301'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
