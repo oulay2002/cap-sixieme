@@ -825,13 +825,22 @@ test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
 
 test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison, sans texte d'auteur)", () => {
   const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-  assert(src.includes("function sujetsOfficielsCard(") && src.includes("[cbCard,sujetsOfficielsCard,annalesCard]"), "rubrique « Sujets officiels » dans les examens blancs");
+  assert(src.includes("function sujetsOfficielsCard(") && /\[cbCard,sujetsOfficielsCard,(sujetsEntrCard,)?annalesCard\]/.test(src), "rubrique « Sujets officiels » dans les examens blancs");
   for (const id of ["M24", "E24", "M17", "E17"]) assert(src.includes("{id:'" + id + "',an:"), "sujet " + id + " manquant");
   assert(src.includes("ce ne sont pas des corrigés officiels"), "les corrigés sont présentés comme ceux de Cap Sixième");
   assert(!/fomesoutra/i.test(src.slice(src.indexOf("const SO_SVG"), src.indexOf("function sujetsOfficielsCard"))), "aucune reprise de Fomesoutra");
   assert(!src.includes("BIGTOGO") && !src.includes("Bictogo"), "pas de nom qui change avec le temps");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v304") && sw.includes("?v=304"), "sw.js doit passer en v304");
+  assert(/cap6-offline-v30[4-9]/.test(sw), "sw.js doit être en v304 ou plus");
+});
+
+test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, textes maison)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(src.includes("[cbCard,sujetsOfficielsCard,sujetsEntrCard,annalesCard]"), "rubrique des sujets d'entraînement");
+  for (const n of [1, 2, 3]) for (const e of ["M", "E", "T", "D"]) assert(src.includes("{id:'S" + n + e + "',mat:"), "épreuve S" + n + e + " manquante");
+  assert(src.includes("ce n’est pas un sujet officiel"), "présentés comme sujets d'entraînement");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v305") && sw.includes("?v=305"), "sw.js doit passer en v305");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
