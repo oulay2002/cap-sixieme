@@ -783,6 +783,7 @@ test("42. v299 : accueil premium (habillage ajouté en dernier, chemin du jour e
   assert(src.includes("st.id='v299premium'"), "habillage premium manquant");
   assert(src.includes(':root:not([data-world]) .card.hero'), "les univers achetés doivent garder leur décor");
   for (const c of ["cg-step s1", "cg-step s2", "cg-step s3"]) assert(src.includes(c), c + " manquant");
+  assert(src.includes("function v299WeekLine(") && src.includes("go('parent')"), "la ligne « Cette semaine » doit ouvrir l’Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   assert(sw.includes("cap6-offline-v299"), "sw.js doit passer en v299");
 });
