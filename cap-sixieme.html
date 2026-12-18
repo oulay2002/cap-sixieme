@@ -7711,10 +7711,11 @@ function avatarCard(){const a=avGet();const sec=h('section',{class:'card'},h('h3
    h('div',{style:'flex:1;min-width:200px'},
     h('p',{class:'small muted',style:'margin:0 0 8px'},'Tu peux importer ta vraie photo ou personnaliser ton personnage avec tes badges et étoiles.'),
     photoBtns,
+    h('p',{class:'small v298priv',style:'margin:8px 0 0'},'🔒 La photo reste sur cet appareil. Elle n’est envoyée sur Internet que si un parent active la sauvegarde cloud.'),
     h('hr',{style:'margin:10px 0'}),
     ...AV_ITEMS.map(it=>h('div',{style:'margin-bottom:8px'},h('p',{class:'small',style:'margin:0 0 4px'},h('b',null,it.lab)),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},it.opts.map(o=>{const un=avUnlocked(it,o),on=a[it.id]===o[0];
      return h('button',{class:'btn small '+(on?'':'ghost'),disabled:!un||null,title:un?'':'Débloqué avec '+avNeed(it,o),onclick:()=>saveAv(Object.assign({},avGet(),{[it.id]:o[0],usePhoto:false}))},un?o[1]:'🔒 '+o[1]+' · '+avNeed(it,o))})))))));
- sec.append(h('p',{class:'small muted'},'La photo est recadrée automatiquement en carré et reste enregistrée sur ton profil. Les tenues et chapeaux se débloquent avec tes séries de jours et étoiles.'));return sec}
+ sec.append(h('p',{class:'small muted'},'La photo est recadrée automatiquement en carré. Les tenues et chapeaux se débloquent avec tes séries de jours et étoiles.'));return sec}
 
 /* ===== 6. Carte de progression du programme ===== */
 function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths',MATHS,P.m],['Français',FR,P.f],['Sciences',SCI,P.sc],['Histoire-Géo',HG,P.hg],['EDHC',EDHC,P.c]];let mast=0,tot=0;
@@ -15820,7 +15821,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
  const advNew=albumNew()+feuilletonNew();
  const hero=h('section',{class:'card hero'},
   h('div',{class:'hero-flex'},
-   h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar','aria-label':'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');go('badges')},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('badges')}},html:avSVG(avGet(),84)},
+   h('div',{class:'mascot-box',title:'Changer ma photo ou personnaliser mon avatar','aria-label':'Changer ma photo ou personnaliser mon avatar',role:'button',tabindex:0,onclick:()=>{playSfx('tap');openAvatarSheet()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAvatarSheet()}},html:avSVG(avGet(),84)},
     h('span',{class:'hero-cam','aria-hidden':'true'},ico('camera'))),
    h('div',{style:'flex:1 1 160px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px'},
     h('h1',null,doneToday?(doneToday.score/doneToday.total>=.7?`Super ${prenom()} !`:`Bravo ${prenom()}, séance faite !`):`Salut ${prenom()} !`),
@@ -17038,6 +17039,20 @@ function initPWA(){
 (function(){let shown=false;const guard=()=>{try{const v=document.getElementById('view');if(shown||(v&&v.childNodes&&v.childNodes.length))return;shown=true;const b=document.createElement('div');b.style.cssText='max-width:440px;margin:32px auto;padding:20px;border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--line,#ddd);text-align:center;font-family:system-ui,sans-serif';b.innerHTML='<h3>Oups, petit souci technique</h3><p style="font-size:.95rem;opacity:.85">Tes progrès et tes étoiles sont bien sauvegardés. Touche le bouton ci-dessous pour recharger.</p>';const btn=document.createElement('button');btn.className='btn orange';btn.textContent='🔄 Recharger Cap Sixième';btn.onclick=()=>location.reload();b.appendChild(btn);if(v)v.replaceChildren(b)}catch(e){}};window.addEventListener('error',ev=>{if(ev&&ev.target&&ev.target!==window)return;setTimeout(guard,250)});window.addEventListener('unhandledrejection',()=>{setTimeout(guard,250)})})();
 /* v297 · Le lien « Aller au contenu » changeait l’adresse (#view) : le bouton Retour de l’appli croyait à un retour arrière et fermait Cap Sixième. On déplace seulement le curseur. */
 try{document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a.skip');if(!a)return;e.preventDefault();const v=document.getElementById('view');if(v){try{v.focus({preventScroll:true})}catch(_){v.focus()}v.scrollIntoView({block:'start'})}})}catch(e){}
+/* v298 · l'appareil photo de l'accueil ouvre directement « Ta photo ou ton personnage » (avant : page Badges, carte cachée) */
+function openAvatarSheet(){const old=document.getElementById('avSheet');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='avSheet';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Ta photo ou ton personnage');
+ ov.style.cssText='position:fixed;inset:0;z-index:10040;background:rgba(10,30,20,.55);display:flex;align-items:flex-end;justify-content:center';
+ const panel=h('div',{class:'v298sheet',style:'background:var(--bg,#F4F7F2);color:var(--ink,#13251B);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 22px;box-shadow:0 -6px 24px rgba(0,0,0,.25)'});
+ const head=h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'},h('h2',{style:'margin:0;font-size:1.25rem'},'📷 Ta photo ou ton personnage'),h('button',{type:'button',class:'btn small ghost',onclick:()=>close()},'✕ Fermer'));
+ const body=h('div',null);panel.append(head,body);ov.appendChild(panel);
+ let last=null;const draw=()=>{last=S.avatar;let c;try{c=avatarCard()}catch(e){c=h('p',null,'Impossible d’afficher l’avatar.')}const t=c.querySelector('h3');if(t)t.remove();body.replaceChildren(c)};
+ const iv=setInterval(()=>{if(!document.getElementById('avSheet')){clearInterval(iv);return}if(S.avatar!==last)draw()},300);
+ const onKey=e=>{if(e.key==='Escape')close()};
+ function close(){clearInterval(iv);document.removeEventListener('keydown',onKey);ov.remove();try{render()}catch(e){}}
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});document.addEventListener('keydown',onKey);
+ draw();document.body.appendChild(ov);try{ov.querySelector('button').focus()}catch(e){}
+ if(matchMedia('(min-width:700px)').matches){ov.style.alignItems='center';panel.style.borderRadius='18px'}}
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
@@ -18394,7 +18409,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v297'}catch(e){return 'v297'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v298'}catch(e){return 'v298'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
