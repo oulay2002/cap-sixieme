@@ -884,4 +884,12 @@ test("52. v309 : noms officiels des épreuves du CEPE (Éveil au milieu, Orthogr
   assert(sw.includes("cap6-offline-v309") && sw.includes("?v=309"), "sw.js doit passer en v309");
 });
 
+test("53. v310 : cases de réponse pour les exercices à relier, entourer, compléter (maths et éveil officiels)", () => {
+  assert(html.includes("_C('a) Patron 1 (un carré et quatre triangles)',['cylindre','pyramide'],'pyramide')"), "M24 ex 2 : patrons");
+  assert(html.includes("_C('b) 36 ha =',['3 600 a','3,6 a','360 a'],'3 600 a')"), "M24 ex 3 : relier");
+  assert(html.includes("_C('1) La figure qui est un patron de cylindre',['A','B','C','D'],'D')"), "M17 ex 2");
+  assert(html.includes("E24:[{pts:5,a:[") && html.includes("E17:[{pts:8,a:["), "éveil officiel exercice par exercice");
+  assert(html.includes("'Sujets courts d’entraînement (1 heure)'"), "rubrique renommée");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
