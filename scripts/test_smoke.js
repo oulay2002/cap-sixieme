@@ -793,7 +793,15 @@ test("43. v300 : la tuile du chemin du jour s'appelle « Mon petit ciné » en C
   assert((src.match(/b2:'2 · Mon petit ciné'/g) || []).length === 3, "« Mon petit ciné » doit être sur les 3 classes");
   assert(!src.includes("b2:'2 · Ciné Zézé'"), "plus de tuile « Ciné Zézé » dans le chemin du jour");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v300"), "sw.js doit passer en v300");
+  assert(/cap6-offline-v3\d\d/.test(sw), "sw.js doit être en v300 ou plus");
+});
+
+test("44. v301 : la ligne « Cette semaine » compte aussi les entraînements", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  const i = src.indexOf("function v299WeekStats("); const f = src.slice(i, src.indexOf("\nfunction ", i + 10));
+  assert(f.includes("S.entr") && f.includes("COFFRE_"), "les entraînements (hors coffre) doivent compter");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v301"), "sw.js doit passer en v301");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
