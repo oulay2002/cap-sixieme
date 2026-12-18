@@ -909,12 +909,18 @@ test("56. v311 : réponses rédigées, rédaction et dictée vérifiées par l'a
   assert(!/self:1,w:\[|,sp:14,w:|self:1,dict:1/.test(html), "plus de notation par le parent dans les sujets");
   assert([1,2,3].every((n) => html.includes(`S${n}D:[null,{pts:20,a:[_D(`)), "dictées comparées mot à mot");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v311") && sw.includes("?v=311"), "sw.js doit passer en v311");
+  assert(/cap6-offline-v3(1[1-9]|[2-9]\d)/.test(sw) && /\?v=3(1[1-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v311 ou plus");
 });
 
 test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre sur l'accueil)", () => {
   assert(html.includes(":root[data-world] #view .card.hero h1{display:block;background:none;"), "pas de bande blanche sur « Salut … ! »");
   assert(html.includes("box-shadow:inset 0 0 0 2000px rgba(0,0,0,.30)"), "voile sombre sur la photo");
+});
+
+test("58. v312 : accueil épuré (chemin du jour sous le prénom, Zézé en bulle, étoiles dans le coin)", () => {
+  for (const tok of ["function v312PathSteps(", "Ton chemin du jour", "v312-stars", "v312-zz", "Les 3 étapes faites = +50 étoiles"]) assert(html.includes(tok), "manque " + tok);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(1[2-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v312");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
