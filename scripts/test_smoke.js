@@ -820,7 +820,18 @@ test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
   assert(src.includes("une leçon ne peut pas être à la fois point fort et notion à revoir"), "bilan du dimanche cohérent");
   assert(src.includes("st3.id='v303titres'"), "titre lisible sur les décors photo");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v303") && sw.includes("?v=303"), "sw.js doit passer en v303");
+  assert(/cap6-offline-v30[3-9]/.test(sw), "sw.js doit être en v303 ou plus");
+});
+
+test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison, sans texte d'auteur)", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert(src.includes("function sujetsOfficielsCard(") && src.includes("[cbCard,sujetsOfficielsCard,annalesCard]"), "rubrique « Sujets officiels » dans les examens blancs");
+  for (const id of ["M24", "E24", "M17", "E17"]) assert(src.includes("{id:'" + id + "',an:"), "sujet " + id + " manquant");
+  assert(src.includes("ce ne sont pas des corrigés officiels"), "les corrigés sont présentés comme ceux de Cap Sixième");
+  assert(!/fomesoutra/i.test(src.slice(src.indexOf("const SO_SVG"), src.indexOf("function sujetsOfficielsCard"))), "aucune reprise de Fomesoutra");
+  assert(!src.includes("BIGTOGO") && !src.includes("Bictogo"), "pas de nom qui change avec le temps");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v304") && sw.includes("?v=304"), "sw.js doit passer en v304");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
