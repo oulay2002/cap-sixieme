@@ -15575,18 +15575,18 @@ function ce1GuideCard(){
  const cl=curClasse();
  if(!['CE1','CE2','CM1'].includes(cl))return null;
  const cfg={
-  CE1:{tit:'Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta séance de 10 questions, puis regarde un dessin animé avec Zézé et Merveille, et joue au jeu du marché. En tout, environ 20 minutes.',b1:'1 · Ma séance (10 questions)',b2:'2 · Dessin animé',b3:'3 · Jeu du marché'},
+  CE1:{tit:'Ton chemin du jour · Cap sur le CE2 !',txt:'Bienvenue en CE1 ! Cap sur le CE2 : commence par ta séance de 10 questions, puis regarde un dessin animé avec Zézé et Merveille, et joue au jeu du marché. En tout, environ 20 minutes.',b1:'1 · Ma séance (10 questions)',b2:'2 · Mon petit ciné',b3:'3 · Jeu du marché'},
   CE2:{tit:'Ton chemin du jour · Cap sur le CM1 !',txt:'Bravo pour le CE2 ! Fais d’abord ta séance de 12 questions, puis regarde un épisode de Ciné Zézé et joue au jeu du marché pour compter ta monnaie. En tout, environ 20 minutes.',b1:'1 · Ma séance (12 questions)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'},
   CM1:{tit:'Ton chemin du jour · Cap sur le CM2 !',txt:'En route vers le CM2 ! Fais ta séance de 12 questions, regarde Ciné Zézé et entraîne-toi au jeu du marché. En tout, environ 20 minutes.',b1:'1 · Ma séance (12 questions)',b2:'2 · Ciné Zézé',b3:'3 · Jeu du marché'}
  }[cl];
- return h('section',{class:'card',style:'border-color:var(--green)'},
+ return h('section',{class:'card cg-path',style:'border-color:var(--green)'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',{class:'ico-h',style:'margin:0'},ico('compass'),cfg.tit),
    h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter ton chemin du jour',onclick:()=>{playSfx('tap');try{say(cfg.txt,0.9,1)}catch(e){}}},ico('vol'))),
-  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-   h('button',{type:'button',class:'btn small',onclick:()=>{playSfx('tap');startDaily()}},cfg.b1),
-   h('button',{type:'button',class:'btn small orange',onclick:()=>{playSfx('tap');S.todayTab='cine';render();window.scrollTo(0,0)}},cfg.b2),
-   h('button',{type:'button',class:'btn small ghost',onclick:()=>{playSfx('tap');openCalculFcfa()}},cfg.b3)));
+  h('div',{class:'cg-steps'},
+   h('button',{type:'button',class:'cg-step s1','aria-label':cfg.b1,onclick:()=>{playSfx('tap');startDaily()}},h('span',{class:'cg-num'},'1'),h('span',{class:'cg-ic','aria-hidden':'true'},'📝'),h('span',{class:'cg-lab'},cfg.b1.replace(/^1 · /,''))),
+   h('button',{type:'button',class:'cg-step s2','aria-label':cfg.b2,onclick:()=>{playSfx('tap');S.todayTab='cine';render();window.scrollTo(0,0)}},h('span',{class:'cg-num'},'2'),h('span',{class:'cg-ic','aria-hidden':'true'},'🎬'),h('span',{class:'cg-lab'},cfg.b2.replace(/^2 · /,''))),
+   h('button',{type:'button',class:'cg-step s3','aria-label':cfg.b3,onclick:()=>{playSfx('tap');openCalculFcfa()}},h('span',{class:'cg-num'},'3'),h('span',{class:'cg-ic','aria-hidden':'true'},'🛒'),h('span',{class:'cg-lab'},cfg.b3.replace(/^3 · /,'')))));
 }
 function calculFcfaCard(){
  const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);
@@ -15844,6 +15844,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},ico('trophy'),'Voir mes progrès')
     :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5–10 min':'C’est parti ! · 15–20 min')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
+ try{const wl=v299WeekLine(ds);if(wl)hero.append(wl)}catch(e){}/* v299 · la semaine en une ligne, pour le parent */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
@@ -17053,6 +17054,48 @@ function openAvatarSheet(){const old=document.getElementById('avSheet');if(old)o
  ov.addEventListener('click',e=>{if(e.target===ov)close()});document.addEventListener('keydown',onKey);
  draw();document.body.appendChild(ov);try{ov.querySelector('button').focus()}catch(e){}
  if(matchMedia('(min-width:700px)').matches){ov.style.alignItems='center';panel.style.borderRadius='18px'}}
+/* v299 · une ligne « Cette semaine » sur l'accueil : le parent voit les progrès sans aller dans l'Espace Parent */
+function v299WeekStats(ds){const mon=mondayOf(ds);const js=(S.jours||[]).filter(j=>j&&j.fini&&j.date>=mon&&j.date<=ds&&j.total>0);
+ const sc=js.reduce((a,j)=>a+(+j.score||0),0),tot=js.reduce((a,j)=>a+(+j.total||0),0);
+ return{n:js.length,pct:tot?Math.round(sc/tot*100):null}}
+function v299WeekLine(ds){const w=v299WeekStats(ds);
+ const txt=w.n?`Cette semaine : ${w.n} séance${w.n>1?'s':''} · ${w.pct} % de réussite`:'Cette semaine : la première séance t’attend !';
+ return h('button',{type:'button',class:'v299week','aria-label':txt+'. Voir le suivi dans l’Espace Parent',onclick:()=>{playSfx('tap');go('parent')}},
+  h('span',{'aria-hidden':'true'},'📊'),h('span',{class:'v299wt'},txt),h('span',{class:'v299wa','aria-hidden':'true'},'›'))}
+/* v299 · habillage premium de l'accueil, ajouté en dernier pour passer après les autres styles */
+try{const st=document.createElement('style');st.id='v299premium';st.textContent=`
+/* ===== v299 · Accueil « premium » : plus attrayant, toujours lisible pour un CE1 ===== */
+:root:not([data-world]) .card.hero,:root[data-world=""] .card.hero{background:radial-gradient(120% 90% at 100% 0%,rgba(255,209,102,.28) 0%,rgba(255,209,102,0) 46%),radial-gradient(90% 80% at 0% 100%,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 60%),linear-gradient(150deg,#0F8C59 0%,#0B6B43 58%,#084F32 100%);border:0;box-shadow:0 14px 34px rgba(8,79,50,.32),inset 0 1px 0 rgba(255,255,255,.18)}
+.card.hero{border-radius:26px}
+.card.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,#F77F00 0 33.3%,#FFFFFF 33.3% 66.6%,#009E60 66.6% 100%);opacity:.95;pointer-events:none}
+.card.hero h1{font-size:clamp(1.55rem,6.4vw,2.15rem);letter-spacing:-.01em;line-height:1.1}
+.card.hero .mascot-box{border:0;background:linear-gradient(#0B6B43,#0B6B43) padding-box,conic-gradient(from 210deg,#FFE08A,#F4A300,#FFF3C4,#F4A300,#FFE08A) border-box;border:4px solid transparent;box-shadow:0 0 0 4px rgba(255,209,102,.22),0 10px 22px rgba(0,0,0,.28)}
+.card.hero .hero-cam{background:#F77F00!important;color:#fff!important;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.card.hero .hero-stats .hero-pill:first-child{background:linear-gradient(135deg,#FFE08A,#F4B400);color:#3B2A00!important;border:0;text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.card.hero .hero-stats .hero-pill:first-child svg{color:#3B2A00}
+.card.hero .btn.hero-cta{background:linear-gradient(180deg,#FFA62B 0%,#F77F00 100%);color:#fff!important;border:0;text-shadow:0 1px 2px rgba(120,50,0,.35);box-shadow:0 8px 0 #C95F00,0 14px 24px rgba(0,0,0,.28);border-radius:20px;font-size:clamp(1.12rem,5vw,1.3rem)!important;padding:16px 22px!important;min-height:60px;transition:transform .12s ease,box-shadow .12s ease}
+.card.hero .btn.hero-cta svg{color:#fff}
+.card.hero .btn.hero-cta:active{transform:translateY(6px);box-shadow:0 2px 0 #C95F00,0 6px 12px rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:no-preference){.card.hero .btn.hero-cta{animation:v299pulse 2.6s ease-in-out infinite}@keyframes v299pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08)}}}
+.cg-path{background:linear-gradient(180deg,#FFFFFF,#F6FBF8)}
+.cg-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.cg-step{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:14px 8px 12px;border-radius:18px;border:0;cursor:pointer;font:inherit;font-family:var(--f-display);font-weight:800;font-size:.92rem;line-height:1.2;color:#13251B;text-align:center;min-height:118px;box-shadow:0 5px 0 rgba(0,0,0,.08),0 8px 18px rgba(0,0,0,.06);transition:transform .12s ease}
+.cg-step:active{transform:translateY(3px)}
+.cg-step.s1{background:linear-gradient(180deg,#E3F6EC,#C9EEDA)}
+.cg-step.s2{background:linear-gradient(180deg,#FFF0DC,#FFDDB3)}
+.cg-step.s3{background:linear-gradient(180deg,#E3F0FB,#C8E1F7)}
+.cg-num{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;color:#fff;background:#0D7A4D}
+.cg-step.s2 .cg-num{background:#E8800F}.cg-step.s3 .cg-num{background:#1B6FB3}
+.cg-ic{font-size:2.1rem;line-height:1;margin-top:6px}
+.cg-lab{overflow-wrap:anywhere}
+:root[data-theme="dark"] .cg-path{background:var(--card)}
+:root[data-theme="dark"] .cg-step{color:#13251B}
+@media (max-width:360px){.cg-steps{gap:7px}.cg-step{font-size:.84rem;min-height:110px;padding:12px 5px 10px}.cg-ic{font-size:1.8rem}}
+.card.hero .v299week{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:2px;padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-weight:700;font-size:.9rem;text-align:left;cursor:pointer;text-shadow:none}
+.card.hero .v299week .v299wt{flex:1;min-width:0;overflow-wrap:anywhere}
+.card.hero .v299week .v299wa{font-size:1.3rem;line-height:1;opacity:.9}
+.card.hero .v299week:active{transform:translateY(1px)}
+`;document.head.appendChild(st)}catch(e){}
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
@@ -18409,7 +18452,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v298'}catch(e){return 'v298'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v299'}catch(e){return 'v299'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
