@@ -840,7 +840,18 @@ test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, tex
   for (const n of [1, 2, 3]) for (const e of ["M", "E", "T", "D"]) assert(src.includes("{id:'S" + n + e + "',mat:"), "épreuve S" + n + e + " manquante");
   assert(src.includes("ce n’est pas un sujet officiel"), "présentés comme sujets d'entraînement");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v305") && sw.includes("?v=305"), "sw.js doit passer en v305");
+  assert(/cap6-offline-v30[5-9]/.test(sw), "sw.js doit être en v305 ou plus");
+});
+
+test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validation, note dans l'Espace Parent", () => {
+  const src = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
+  assert((src.match(/function openSujetOfficiel\(/g) || []).length === 1, "un seul afficheur de sujet");
+  for (const id of ["M24","M17","S1M","S1E","S1T","S1D","S2M","S2E","S2T","S2D","S3M","S3E","S3T","S3D"]) assert(src.includes(" " + id + ":[") || src.includes("{" + id + ":[") || src.includes("\n " + id + ":["), "barème " + id + " manquant");
+  assert(src.includes("Le corrigé s’ouvre quand tu as validé tes réponses"), "corrigé verrouillé avant validation");
+  assert(src.includes("lecon:'SUJET_'+sid"), "la note est enregistrée comme un entraînement");
+  assert(src.includes("function soParentCard("), "carte des notes dans l'Espace Parent");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v306") && sw.includes("?v=306"), "sw.js doit passer en v306");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
