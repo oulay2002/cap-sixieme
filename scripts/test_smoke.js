@@ -851,7 +851,20 @@ test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validati
   assert(src.includes("lecon:'SUJET_'+sid"), "la note est enregistrée comme un entraînement");
   assert(src.includes("function soParentCard("), "carte des notes dans l'Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(sw.includes("cap6-offline-v306") && sw.includes("?v=306"), "sw.js doit passer en v306");
+  assert(/cap6-offline-v30[6-9]/.test(sw), "sw.js doit être en v306 ou plus");
+});
+
+test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insertion seule)", () => {
+  const page = fs.readFileSync(path.join(ROOT, "avis.html"), "utf8"), js = fs.readFileSync(path.join(ROOT, "avis.js"), "utf8");
+  assert(!/<script(?![^>]*src=)/i.test(page), "pas de script en ligne (CSP)");
+  assert(!/t(e|é)l(e|é)phone"|name="nom"|type="tel"/i.test(page), "aucun champ nom ou téléphone");
+  assert(js.includes("/rest/v1/cap6_avis") && js.includes("return=minimal"), "insertion seule dans cap6_avis");
+  const sql = fs.readFileSync(path.join(ROOT, "supabase/migrations/20261218190000_cap6_avis.sql"), "utf8");
+  assert(/enable row level security/.test(sql) && !/for select/i.test(sql), "RLS active, aucune lecture publique");
+  const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  assert((v.rewrites || []).some((r) => r.source === "/avis"), "adresse courte /avis");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes("cap6-offline-v307") && sw.includes("?v=307"), "sw.js doit passer en v307");
 });
 
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
