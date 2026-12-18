@@ -732,4 +732,22 @@ test("38. v296 : l’image score s’affiche dans l’appli (plus d’écran bla
   assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit en v296");
 });
 
+test("39. Pages publiques pour Google : chaque adresse du plan du site existe et se lit sans l’appli", () => {
+  const sm = fs.readFileSync(path.join(ROOT, "dist", "sitemap.xml"), "utf8");
+  const locs = [...sm.matchAll(/<loc>https:\/\/www\.capsixieme\.app\/([^<]*)<\/loc>/g)].map((m) => m[1]);
+  for (const f of ["cepe-blanc.html", "programme-ce1.html", "programme-ce2.html", "programme-cm1.html", "programme-cm2.html"]) assert(locs.includes(f), `${f} absent du plan du site`);
+  for (const f of locs) {
+    const file = path.join(ROOT, "dist", f || "index.html");
+    assert(fs.existsSync(file), `${f || "/"} est dans le plan du site mais absent de dist`);
+    if (!f) continue;
+    const html = fs.readFileSync(file, "utf8");
+    assert(/<title>[^<]{20,}<\/title>/.test(html), `${f} : titre manquant`);
+    assert(/<meta name="description" content="[^"]{60,}">/.test(html), `${f} : description manquante`);
+    assert(html.includes(`<link rel="canonical" href="https://www.capsixieme.app/${f}">`), `${f} : adresse canonique fausse`);
+    assert(!/<script(?![^>]*application\/ld\+json)/.test(html), `${f} : la page ne doit pas dépendre d’un script`);
+  }
+  const cm2 = fs.readFileSync(path.join(ROOT, "dist", "programme-cm2.html"), "utf8");
+  assert((cm2.match(/<li>/g) || []).length >= 50, "programme-cm2.html : liste des leçons trop courte");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
