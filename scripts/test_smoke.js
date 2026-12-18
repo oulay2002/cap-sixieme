@@ -899,4 +899,11 @@ test("54. v310 : division guidée par deux chiffres (4 niveaux, erreurs expliqu�
   assert(sw.includes("cap6-offline-v310") && sw.includes("?v=310"), "sw.js doit passer en v310");
 });
 
+test("55. v310 : sujets d'entraînement, une case par question rédigée et notation mixte", () => {
+  assert(html.includes("const wrs=(g.self||g.sp)&&!g.dict?(g.w||[null])"), "cases de texte par question");
+  assert(html.includes("S1T:[null,{pts:12,self:1,w:['1) Quel jour Aya va-t-elle au marché ?'"), "compréhension S1 : une case par question");
+  assert((html.match(/sp:14,w:\['b\) /g) || []).length === 3, "expression écrite : a) corrigé auto, b) noté par l'adulte");
+  assert(html.includes("_T('1) La maladie',['tuberculose'])],sp:6"), "éveil 2017 sciences 3");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
