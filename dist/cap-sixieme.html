@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P4887dyO4x1oA7ol0pkQEb42hBDI0rjs2JbyO5bI4Zo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NPZc5qVGOQvKuD5aUuhzNfzjKn8OKH4kr8lVrC2yoiI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11753,7 +11753,7 @@ function openPosee(op){const R=newRng();const ops=op==='mix'?R.shuffle(['+','−
  next()}
 function ateliersCard(){return h('section',{class:'card'},h('h3',null,'Atelier de maths'),
  h('p',{class:'small muted'},'Pose tes opérations en colonnes, case par case, avec les retenues.'),
- h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},[['+','➕ Addition'],['−','➖ Soustraction'],['×','✖️ Multiplication'],['÷','➗ Division'],['mix','🎲 Les 4']].map(([o,l])=>h('button',{class:'btn ghost small',onclick:()=>openPosee(o)},l)),['CM1','CM2','6e'].includes(curClasse())?h('button',{class:'btn orange small',onclick:()=>openDivGuidee()},'➗ Division guidée (2 chiffres)'):null),
+ h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},[['+','➕ Addition'],['−','➖ Soustraction'],['×','✖️ Multiplication'],['÷','➗ Division'],['mix','🎲 Les 4']].map(([o,l])=>h('button',{class:'btn ghost small',onclick:()=>openPosee(o)},l)),h('button',{class:'btn orange small',onclick:()=>openSousGuidee()},'➖ Soustraction guidée'),['CM1','CM2','6e'].includes(curClasse())?h('button',{class:'btn orange small',onclick:()=>openDivGuidee()},'➗ Division guidée (2 chiffres)'):null),
  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>openConversion()},'📏 Tableau de conversion'),h('button',{class:'btn ghost small',onclick:openMalin},'🧮 Calcule malin'),h('button',{class:'btn ghost small',onclick:openGraphique},'📊 Lire un graphique'),h('button',{class:'btn ghost small',onclick:openVolumes},'🧊 Volumes et solides'),h('button',{class:'btn ghost small',onclick:openMoyenne},'⚖️ Moyenne et partages'),h('button',{class:'btn ghost small',onclick:openVitesse},'🚌 Vitesse, distance, temps'),h('button',{class:'btn ghost small',onclick:openPrix},'🛒 Prix, achats et monnaie'),h('button',{class:'btn ghost small',onclick:openPourcent},'💯 Pourcentages'),h('button',{class:'btn ghost small',onclick:openEchelle},'📐 Échelles et plans'),h('button',{class:'btn ghost small',onclick:openAiresM},'✂️ Aires en manipulant')),
  h('p',{class:'small muted',style:'margin-top:10px'},'Ou deviens l’auteur : invente un problème à partir d’une situation, puis résous-le.'),
  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange small',onclick:()=>openInvente()},'✍️ Invente ton problème'),h('button',{class:'btn ghost small',onclick:()=>openSchema()},'📊 Je dessine le problème')))}
@@ -13506,6 +13506,7 @@ function openAiresM(){const R=newRng();const types=['para','tri','disque',...R.s
 /* ===== Page « Mes ateliers » : tous les ateliers rangés par matière, avec médailles ===== */
 const ATELIERS=[
  ['maths','POSEE','✏️','Opérations posées','Poser +, −, ×, ÷ en colonnes, avec les retenues.',()=>openPosee('mix')],
+ ['maths','SOUS','➖','Soustraction guidée (avec retenue)','Poser une soustraction colonne par colonne : j’ajoute 10 en haut, je retiens 1 en bas. Une voix lit chaque étape.',()=>openSousGuidee()],
  ['maths','DIV2','➗','Division guidée (2 chiffres)','Diviser par un nombre à deux chiffres, étape par étape, avec une explication à chaque erreur.',()=>openDivGuidee()],
  ['maths','MALIN','🧮','Calcule malin','Les astuces du calcul réfléchi.',()=>openMalin()],
  ['maths','SCHEMA','📊','Schémas en barres : choisir l’opération','Je dessine le problème pour savoir s’il faut additionner, soustraire, multiplier ou partager.',()=>openSchema()],
@@ -17511,6 +17512,109 @@ function dvParentCard(){const s=dvStats();if(!s.n)return null;const tri=Object.e
   tri.length?h('div',null,tri.slice(0,4).map(([c,n])=>h('div',{class:'so-pl',style:'display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)'},h('span',null,DV_CAT[c]),h('span',{class:'pill '+(n>=5?'bad':n>=2?'warn':'good')+' num'},`${n} erreur${n>1?'s':''}`)))):h('p',{class:'small muted'},'Aucune erreur pour l’instant.'),
   tri.length?h('p',{class:'small',style:'margin-top:6px'},h('b',null,'Conseil : '),DV_CONSEIL[tri[0][0]]):null)}
 {const _dbDv=dashboard;dashboard=function(wrap){const w=_dbDv.apply(this,arguments);try{const c=dvParentCard();if(c&&w&&w.insertBefore)w.insertBefore(c,w.children[3]||null)}catch(e){}return w}}
+/* ===== v312 · Soustraction guidée (méthode par compensation : +10 en haut, +1 en bas) : 4 niveaux, chaque étape lue à voix haute, chaque erreur expliquée, suivi pour l'adulte ===== */
+const SG_KEY=()=>kidKey('cap6:sous');
+const SG_CAT={ret:'Ajouter la retenue en bas',compare:'Comparer haut et bas',dix:'Ajouter 10 en haut',inverse:'Inverser (bas − haut)',calcul:'Calcul dans la colonne',verif:'Vérifier par l’addition'};
+const SG_CONSEIL={ret:'Faites dire à voix haute, à chaque colonne : « j’ai retenu 1, je l’ajoute au chiffre du bas ». Entourez le petit 1 au crayon.',compare:'Avant de calculer, faites toujours comparer : « le chiffre du haut est-il plus petit que celui du bas ? »',dix:'Montrez que 4 devient 14 : on ajoute une dizaine en haut, et on la rend en bas dans la colonne suivante.',inverse:'Rappelez la règle : on fait toujours « haut moins bas ». Si le haut est plus petit, on ajoute 10, on ne retourne pas le calcul.',calcul:'Faites compter en avançant à partir du chiffre du bas (de 7 jusqu’à 14 : 7 pas).',verif:'Faites vérifier chaque soustraction par une addition : résultat + nombre du bas = nombre du haut.'};
+const SG_NIV=[
+ {n:1,t:'Niveau 1 · Deux chiffres, une retenue',d:'Exemple : 54 − 27.',gen:R=>{const a=R.int(31,98);let b;do{b=R.int(11,a-1)}while(b%10<=a%10||Math.floor(b/10)>=Math.floor(a/10));return[a,b]}},
+ {n:2,t:'Niveau 2 · Trois chiffres',d:'Exemple : 634 − 278 : une ou deux retenues.',gen:R=>{for(;;){const a=R.int(300,989),b=R.int(102,a-30);if(sgPlan(a,b).nret>=1)return[a,b]}}},
+ {n:3,t:'Niveau 3 · Avec des zéros',d:'Exemple : 4 003 − 1 758 : attention aux zéros en haut.',gen:R=>{const pick=[()=>R.int(1,9)*1000+R.int(0,9),()=>R.int(1,9)*1000+R.int(0,9)*100+R.int(1,9),()=>R.int(1,9)*100+R.int(0,9)];for(;;){const a=pick[R.int(0,2)]();const b=R.int(Math.max(11,Math.floor(a/8)),a-1);if(a>b&&sgPlan(a,b).nret>=2)return[a,b]}}},
+ {n:4,t:'Niveau 4 · Grands nombres (CEPE)',d:'Exemple : 80 000 − 37 856 : retenues en chaîne.',gen:R=>{for(;;){const a=R.f()<.4?R.int(2,9)*10000:R.int(20000,99999),b=R.int(10000,a-1);if(sgPlan(a,b).nret>=3)return[a,b]}}}];
+function sgStats(){const s=LS.get(SG_KEY())||{};return{n:s.n||0,sans:s.sans||0,err:s.err||{},niv:s.niv||{},last:s.last||null}}
+function sgRecord(errs,niv,ok){const s=sgStats();s.n++;if(ok)s.sans++;for(const [k,v] of Object.entries(errs))s.err[k]=(s.err[k]||0)+v;s.niv[niv]=s.niv[niv]||{n:0,ok:0};s.niv[niv].n++;if(ok)s.niv[niv].ok++;s.last=today();LS.set(SG_KEY(),s)}
+function sgNivConseille(){const s=sgStats();const base=['CE1','CE2'].includes(curClasse())?1:1;for(const L of SG_NIV){if(L.n<base)continue;const x=s.niv[L.n];if(!x||x.ok<2)return L.n}return 4}
+const SG_COL=['unités','dizaines','centaines','milliers','dizaines de mille'];
+/* le plan : pour chaque colonne (de droite à gauche), les étapes à faire dire et à faire écrire */
+function sgPlan(a,b){const A=String(a).split('').reverse().map(Number),B=String(b).split('').reverse().map(Number);const cols=[];let r=0,nret=0;
+ for(let i=0;i<A.length;i++){const x=A[i],y=B[i]||0,hasB=i<B.length;const yy=y+r;const steps=[];const nm=SG_COL[i]||('colonne '+(i+1));
+  if(r)steps.push({k:'ret',v:yy,cat:'ret',p:hasB?`Colonne des ${nm}. J’ai une retenue : j’ajoute 1 au chiffre du bas. ${y} + 1 = ?`:`Colonne des ${nm}. Il n’y a pas de chiffre en bas, mais il y a la retenue : 0 + 1 = ?`,say:hasB?`Colonne des ${nm}. J’ai une retenue. J’ajoute 1 au chiffre du bas. ${y} plus 1, égale combien ?`:`Colonne des ${nm}. Pas de chiffre en bas, mais il y a la retenue. 0 plus 1, égale combien ?`});
+  const head=r?'':`Colonne des ${nm}. `;
+  if(!hasB&&!r){steps.push({k:'c',v:x,cat:'calcul',p:`Colonne des ${nm}. Il n’y a rien en bas : ${x} − 0 = ?`,say:`Colonne des ${nm}. Il n’y a rien en bas. ${x} moins 0, égale combien ?`,x,y:0});cols.push({x,y,hasB,r,yy:0,borrow:false,d:x,steps});r=0;continue}
+  const borrow=x<yy;
+  steps.push({k:'cmp',v:borrow?'oui':'non',cat:'compare',p:`${head}En haut ${x}, en bas ${yy}. Est-ce que ${x} est plus petit que ${yy} ?`,say:`${head}En haut ${x}, en bas ${yy}. Est-ce que ${x} est plus petit que ${yy} ?`,x,yy});
+  if(borrow){steps.push({k:'dix',v:x+10,cat:'dix',p:`${x} est plus petit que ${yy} : je ne peux pas enlever ${yy}. J’ajoute 10 en haut : ${x} devient ?`,say:`${x} est plus petit que ${yy}. Je ne peux pas enlever ${yy}. J’ajoute 10 en haut. ${x} devient combien ?`,x});
+   steps.push({k:'c',v:x+10-yy,cat:'calcul',p:`${x+10} − ${yy} = ?`,say:`${x+10} moins ${yy}, égale combien ?`,x:x+10,y:yy,x0:x});nret++}
+  else steps.push({k:'c',v:x-yy,cat:'calcul',p:`${x} − ${yy} = ?`,say:`${x} moins ${yy}, égale combien ?`,x,y:yy});
+  cols.push({x,y,hasB,r,yy,borrow,d:borrow?x+10-yy:x-yy,steps});r=borrow?1:0}
+ return{cols,res:a-b,nret}}
+function sgPhrase(c,nm){const parts=[];if(c.r)parts.push(c.hasB?`${c.y} plus 1 retenue, ça fait ${c.yy}`:`la retenue, ça fait 1`);
+ if(!c.hasB&&!c.r)parts.push(`${c.x} moins 0, ${c.d}`);
+ else if(c.borrow)parts.push(`${c.x} est plus petit que ${c.yy}, j’ajoute 10 : ${c.x+10} moins ${c.yy}, ${c.d}, j’écris ${c.d} et je retiens 1`);
+ else parts.push(`${c.x} moins ${c.yy}, ${c.d}, j’écris ${c.d}`);
+ return parts.join(' ; ')+'.'}
+function sgExplique(s,v){
+ if(s.k==='ret')return[`La retenue de la colonne d’avant s’ajoute au chiffre du bas : ${s.v-1} + 1 = ${s.v}. On ne l’oublie jamais.`,'ret'];
+ if(s.k==='cmp')return[s.v==='oui'?`${s.x} est plus petit que ${s.yy} : on ne peut pas enlever ${s.yy} de ${s.x}. Il faudra ajouter 10 en haut.`:`${s.x} n’est pas plus petit que ${s.yy} : on peut enlever directement, sans ajouter 10.`,'compare'];
+ if(s.k==='dix')return[`On ajoute une dizaine, donc 10 : ${s.x} + 10 = ${s.v}. Le 1 se met devant le ${s.x}.`,'dix'];
+ if(s.k==='c'){if(s.x0!=null&&v===s.y-s.x0)return[`Attention, on ne retourne pas le calcul ! On fait toujours haut moins bas : ici ${s.x} − ${s.y}, pas ${s.y} − ${s.x0}.`,'inverse'];
+  if(s.x0==null&&v===s.x-(s.y-1)&&s.y>0)return[`Tu as oublié la retenue : le chiffre du bas est ${s.y} (avec la retenue), donc ${s.x} − ${s.y}.`,'ret'];
+  return[`Compte en avançant à partir de ${s.y} jusqu’à ${s.x} : ${Array.from({length:Math.min(s.x-s.y,10)},(_,i)=>s.y+i+1).join(', ')}. Ça fait ${s.v} pas, donc ${s.x} − ${s.y} = ${s.v}.`,'calcul']}
+ return[`Additionne le résultat et le nombre du bas : tu dois retrouver le nombre du haut.`,'verif']}
+/* la vraie voix de Zézé (enregistrements) pour encourager ; la voix du téléphone pour les étapes et les nombres */
+function sgClip(id,txt){if(LS.get('cap6:sgVoix')==='off')return false;try{zezeSpeak(txt,id);return true}catch(e){return false}}
+function sgVoixFr(){try{return !!(S.tts&&(!S.tts.web||S.tts.getVoice()))}catch(e){return false}}
+function sgSpeakOn(){return LS.get('cap6:sgVoix')!=='off'&&sgVoixFr()&&!isMuted()}
+/* la voix lit sans jamais afficher d'erreur : tout est aussi écrit à l'écran */
+function sgSay(t){if(!sgSpeakOn())return;try{const txt=String(t).replace(/−/g,' moins ').replace(/\+/g,' plus ').replace(/=/g,' égale ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'');S.tts.speak(txt,{language:'fr',rate:0.85,pitch:1}).catch(()=>{})}catch(e){}}
+function openSousGuidee(niv){if(!niv)return sgChoix();
+ const L=SG_NIV.find(x=>x.n===niv)||SG_NIV[0];const R=newRng();const NB=4;sgRun._started=0;let k=0;const t0=Date.now();const reps=[];const errsAll={};
+ const ov=gameOverlay('sousGuideeView','➖ Soustraction guidée · '+L.t.replace(/^Niveau \d · /,''),'Colonne par colonne, en commençant par les unités. Si le haut est plus petit : j’ajoute 10 en haut et je retiens 1 en bas. Dis chaque étape à voix haute !');const body=ov.querySelector('.gbody');
+ const oldStop=ov._stop;ov._stop=()=>{try{S.tts&&S.tts.stop()}catch(e){}try{oldStop&&oldStop()}catch(e){}};
+ body.insertAdjacentHTML('beforebegin',`<style>#sousGuideeView .sgg{display:flex;justify-content:center;margin:10px 0}#sousGuideeView table{border-collapse:collapse;font-family:ui-monospace,Consolas,monospace;font-size:1.6rem;line-height:1.15}#sousGuideeView td{width:1.5em;text-align:center;padding:2px 0;position:relative}#sousGuideeView td.cur{background:var(--warn-soft,#FBF0CF);border-radius:8px}#sousGuideeView tr.rs td{border-top:3px solid var(--ink,#111)}#sousGuideeView .dz{font-size:.62em;color:#C2410C;font-weight:800;vertical-align:super}#sousGuideeView .rt{font-size:.62em;color:#C2410C;font-weight:800;position:absolute;left:-2px;top:-2px}#sousGuideeView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#sousGuideeView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#sousGuideeView .dire{background:#E8F4FD;color:#0B3B5E;border-radius:12px;padding:10px;margin-top:8px;font-weight:700}#sousGuideeView input.n{font-size:1.3rem;width:6em;padding:8px;border-radius:10px;border:2px solid var(--line,#ccc)}#sousGuideeView .vbar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:4px}#sousGuideeView .vbar button{min-height:44px}</style>`);
+ const finish=async()=>{try{S.tts&&S.tts.stop()}catch(e){}const sans=reps.filter(r=>r.ok===1).length;const tri=Object.entries(errsAll).sort((x,y)=>y[1]-x[1]);
+  const msg=sans===NB?`Bravo, ${NB} soustractions sans erreur !`:`Tes ${NB} soustractions sont finies.`;if(!(sans===NB&&sgClip('coach_streak',msg)))sgSay(msg);
+  body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},msg+(sans===NB?' 🎉':' 👏')),
+   h('p',null,`${sans} soustraction${sans>1?'s':''} sur ${NB} sans aucune erreur.`),
+   tri.length?h('p',{class:'small'},'À travailler : ',tri.slice(0,2).map(([c,n])=>`${SG_CAT[c]} (${n} erreur${n>1?'s':''})`).join(' ; '),'.'):h('p',{class:'small'},'Aucune erreur : tu peux passer au niveau suivant.'),
+   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:()=>openSousGuidee(sans===NB&&niv<4?niv+1:niv)},sans===NB&&niv<4?'Niveau suivant':`Encore ${NB} soustractions`),h('button',{class:'cl',onclick:()=>{try{S.tts&&S.tts.stop()}catch(e){}ov.remove();render()}},'Terminer'))));
+  try{await gameSave('SOUS',reps,Math.round((Date.now()-t0)/1000),4)}catch(e){}};
+ const next=()=>{if(k>=NB){finish();return}const [a,b]=L.gen(R);sgRun(a,b)};
+ function sgRun(a,b){const P=sgPlan(a,b);const W=String(a).length;let ci=0,si=0,tries=0;const errs={};const got=[];const grid=h('div',{class:'sgg'}),zone=h('div');let lastSay='';
+  const vBtn=h('button',{type:'button',class:'cl',onclick:()=>{const on=LS.get('cap6:sgVoix')!=='off';LS.set('cap6:sgVoix',on?'off':'on');if(on){try{S.tts&&S.tts.stop()}catch(e){}}drawV();if(!on)sgSay(lastSay)}});
+  const rBtn=h('button',{type:'button',class:'cl','aria-label':'Réécouter la consigne',onclick:()=>{if(LS.get('cap6:sgVoix')==='off'){LS.set('cap6:sgVoix','on');drawV()}sgSay(lastSay)}},'🔁 Réécouter');
+  const drawV=()=>{const on=LS.get('cap6:sgVoix')!=='off';vBtn.textContent=on?'🔊 Voix : oui':'🔇 Voix : non';vBtn.setAttribute('aria-pressed',on?'true':'false')};
+  if(!sgVoixFr())rBtn.hidden=true;const vbar=h('div',null,h('div',{class:'vbar'},vBtn,rBtn),sgVoixFr()?null:h('p',{class:'small muted',style:'margin:0 0 6px;text-align:right'},'Pas de voix française sur ce téléphone : Zézé t’encourage, et tu lis les étapes à voix haute.'));drawV();
+  const drawGrid=()=>{const A=String(a).padStart(W,' '),B=String(b).padStart(W,' ');const col=i=>W-1-i;const tdF=(txt,i,extra)=>{const td=h('td',{class:i===ci&&ci<W?'cur':''});if(extra)td.append(extra);td.append(document.createTextNode(txt));return td};
+   const top=h('tr',null,h('td',null,''),...A.split('').map((c,j)=>{const i=W-1-j;const cc=P.cols[i];const shown=i<ci||(i===ci&&cc&&cc.borrow&&si>cc.steps.findIndex(s=>s.k==='dix'));return tdF(c,i,shown&&cc.borrow?h('span',{class:'dz'},'1'):null)}));
+   const bot=h('tr',null,h('td',null,'−'),...B.split('').map((c,j)=>{const i=W-1-j;const cc=P.cols[i];const shownR=cc&&cc.r&&(i<ci||(i===ci));return tdF(c===' '&&!shownR?'':(c===' '?'':c),i,shownR?h('span',{class:'rt'},'+1'):null)}));
+   const res=h('tr',{class:'rs'},h('td',null,''),...Array.from({length:W},(_,j)=>{const i=W-1-j;return tdF(got[i]!=null?String(got[i]):'',i)}));
+   grid.replaceChildren(h('table',{'aria-label':`${nf(a)} moins ${nf(b)}, posée en colonnes`},top,bot,res))};
+  const ask=()=>{drawGrid();const c=P.cols[ci];
+   if(!c){/* vérification par l'addition */
+    const s={k:'v',v:a,cat:'verif'};lastSay=`Vérifie avec une addition : ${a-b} plus ${b}, égale combien ? Tu dois retrouver ${a}.`;sgSay(lastSay);
+    const inp=h('input',{class:'n',inputmode:'numeric',autocomplete:'off','aria-label':'Ta réponse'});const fb=h('div');
+    const go=()=>{const v=Number(inp.value.replace(/\s/g,''));if(!inp.value.trim()||isNaN(v))return;
+     if(v===a){try{playSfx('ok',1)}catch(e){}const nerr=Object.values(errs).reduce((x,y)=>x+y,0);for(const [c2,n] of Object.entries(errs))errsAll[c2]=(errsAll[c2]||0)+n;sgRecord(errs,niv,nerr===0);
+      reps.push({l:'SOUS',m:'maths',ok:nerr===0?1:0,q:`Soustraction guidée : ${nf(a)} − ${nf(b)}`,r:nerr?Object.entries(errs).map(([c2,n])=>SG_CAT[c2]+' ×'+n).join(', '):'sans erreur',c:nf(a-b)});k++;
+      const fin=`Juste ! ${nf(a)} − ${nf(b)} = ${nf(a-b)}, et ${nf(a-b)} + ${nf(b)} = ${nf(a)}.`;if(!(nerr===0&&sgClip('coach_ok','Bravo !')))sgSay(fin);
+      zone.replaceChildren(h('div',{class:'end'},h('b',null,fin),nerr?h('p',{class:'small muted',style:'margin:4px 0 0'},`Erreurs : ${Object.entries(errs).map(([c2,n])=>SG_CAT[c2].toLowerCase()+(n>1?' ('+n+')':'')).join(', ')}.`):h('p',{class:'small',style:'margin:4px 0 0'},'Sans aucune erreur. 🌟'),h('button',{class:'go',style:'margin-top:8px',onclick:next},k>=NB?'Voir mon bilan':'Soustraction suivante')))}
+     else{tries++;errs.verif=(errs.verif||0)+1;try{playSfx('ko',1)}catch(e){}const t=`${nf(a-b)} + ${nf(b)} : additionne colonne par colonne, avec les retenues. ${tries>=2?'Tu dois trouver '+nf(a)+'.':''}`;sgSay(t);fb.replaceChildren(h('div',{class:tries>=2?'meth':'tip'},h('b',null,'Pas tout à fait. '),t));inp.select()}};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+    zone.replaceChildren(h('p',{style:'font-weight:700;font-size:1.05rem;margin:6px 0'},`Le résultat est ${nf(a-b)}. Vérifie : ${nf(a-b)} + ${nf(b)} = ?`),h('div',{class:'row',style:'gap:8px;align-items:center'},inp,h('button',{class:'go',onclick:go},'Vérifier')),fb);if(autoFocusOk())setTimeout(()=>inp.focus(),30);return}
+   const s=c.steps[si];lastSay=s.say;if(k===0&&ci===0&&si===0&&!sgRun._started){sgRun._started=1;if(!sgClip('coach_start',`Allez ${prenom()}, on y va !`))sgSay(s.say)}else sgSay(s.say);const fb=h('div');
+   const ok=()=>{tries=0;try{playSfx('ok',1)}catch(e){}si++;
+    if(si>=c.steps.length){got[ci]=c.d;const ph=sgPhrase(c);const nm=SG_COL[ci]||'';ci++;si=0;drawGrid();
+     lastSay='Dis-le à voix haute : '+ph;sgSay('Répète avec moi : '+ph);
+     zone.replaceChildren(h('div',{class:'dire'},'🗣️ Dis-le à voix haute : « '+ph.charAt(0).toUpperCase()+ph.slice(1)+' »'),h('button',{class:'go',style:'margin-top:8px',onclick:()=>{try{playSfx('tap')}catch(e){}ask()}},ci<P.cols.length?'Je l’ai dit, colonne suivante':'Je l’ai dit, je vérifie'))}
+    else ask()};
+   const bad=v=>{tries++;const [txt,cat]=sgExplique(s,v);errs[cat]=(errs[cat]||0)+1;try{playSfx('ko',1)}catch(e){}sgSay(txt);
+    fb.replaceChildren(h('div',{class:tries>=2?'meth':'tip'},h('b',null,tries>=2?'Regarde bien : ':'Pas tout à fait. '),txt,tries>=2&&s.k!=='cmp'?h('div',{style:'margin-top:4px'},`La bonne réponse est ${s.v}.`):null))};
+   if(s.k==='cmp'){zone.replaceChildren(h('p',{style:'font-weight:700;font-size:1.05rem;margin:6px 0'},s.p),h('div',{class:'row',style:'gap:8px'},h('button',{class:'go',onclick:()=>s.v==='oui'?ok():bad('oui')},'Oui, plus petit'),h('button',{class:'go',onclick:()=>s.v==='non'?ok():bad('non')},'Non')),fb);return}
+   const inp=h('input',{class:'n',inputmode:'numeric',autocomplete:'off','aria-label':'Ta réponse'});
+   const go=()=>{const v=Number(inp.value.replace(/\s/g,''));if(!inp.value.trim()||isNaN(v))return;if(v===s.v)ok();else{bad(v);inp.select()}};
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+   zone.replaceChildren(h('p',{style:'font-weight:700;font-size:1.05rem;margin:6px 0'},s.p),h('div',{class:'row',style:'gap:8px;align-items:center'},inp,h('button',{class:'go',onclick:go},'Vérifier')),fb);if(autoFocusOk())setTimeout(()=>inp.focus(),30)};
+  body.replaceChildren(vbar,h('p',{class:'big'},`Soustraction ${k+1} sur ${NB} : ${nf(a)} − ${nf(b)}`),grid,zone);ask()}
+ next()}
+function sgChoix(){const ov=gameOverlay('sousGuideeView','➖ Soustraction guidée','Choisis ton niveau. Chaque séance : 4 soustractions, pas plus. Tu dis chaque étape à voix haute, et je t’explique chaque erreur.');const body=ov.querySelector('.gbody');const cons=sgNivConseille();const s=sgStats();
+ body.replaceChildren(h('div',null,h('p',{class:'small',style:'margin:0 0 10px'},'La méthode : si le chiffre du haut est plus petit, j’ajoute 10 en haut, et je retiens 1 que j’ajoute au chiffre du bas de la colonne suivante.'),SG_NIV.map(L=>{const x=s.niv[L.n];return h('button',{type:'button',class:'li',style:'display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;width:100%;border:1.5px solid var(--line,#D5DED8);border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);padding:12px 14px;margin:0 0 8px;cursor:pointer'+(L.n===cons?';border:2px solid var(--orange,#E8800F)':''),onclick:()=>openSousGuidee(L.n)},h('b',null,L.t+(L.n===cons?' · conseillé':'')),h('span',{class:'small muted'},L.d),x?h('span',{class:'small'},`${x.n} soustraction${x.n>1?'s':''} faite${x.n>1?'s':''}, dont ${x.ok} sans erreur`):null)})))}
+function sgParentCard(){const s=sgStats();if(!s.n)return null;const tri=Object.entries(s.err).filter(([,n])=>n>0).sort((x,y)=>y[1]-x[1]);const nm=prenom();
+ return h('section',{class:'card'},h('h3',null,'➖ Soustraction guidée : où ça bloque'),
+  h('p',{class:'small'},`${nm} a fait ${s.n} soustraction${s.n>1?'s':''} guidée${s.n>1?'s':''}, dont ${s.sans} sans aucune erreur. Niveau conseillé maintenant : ${sgNivConseille()} sur 4.`),
+  tri.length?h('div',null,tri.slice(0,4).map(([c,n])=>h('div',{class:'so-pl',style:'display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)'},h('span',null,SG_CAT[c]),h('span',{class:'pill '+(n>=5?'bad':n>=2?'warn':'good')+' num'},`${n} erreur${n>1?'s':''}`)))):h('p',{class:'small muted'},'Aucune erreur pour l’instant.'),
+  tri.length?h('p',{class:'small',style:'margin-top:6px'},h('b',null,'Conseil : '),SG_CONSEIL[tri[0][0]]):h('p',{class:'small',style:'margin-top:6px'},h('b',null,'Conseil : '),'3 ou 4 soustractions par jour suffisent, en faisant dire chaque étape à voix haute.'))}
+{const _dbSg=dashboard;dashboard=function(wrap){const w=_dbSg.apply(this,arguments);try{const c=sgParentCard();if(c&&w&&w.insertBefore)w.insertBefore(c,w.children[3]||null)}catch(e){}return w}}
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
@@ -18867,7 +18971,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v312'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v313'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -19172,14 +19276,14 @@ function v285SeriePill(n){try{document.querySelectorAll('.combo-pill').forEach(p
  }catch(e){}return w}}
 /* ===== v312 · Accueil épuré : le chemin du jour juste sous « Salut ! », Zézé en petite bulle, les étoiles en compteur dans le coin ===== */
 function v312PathSteps(){const cl=curClasse(),q=questsState(),ds=today();
- const s1done=q.list[0].done;
+ const s1done=(S.jours||[]).some(j=>j.date===ds&&j.fini);
  if(['CE1','CE2','CM1'].includes(cl)){const nm=cineNom();
   return {steps:[
-   {n:2,ic:'🎬',lab:nm,done:false,go:()=>{playSfx('tap');S.todayTab='cine';render();window.scrollTo(0,0)}},
-   {n:3,ic:'🛒',lab:'Jeu du marché',done:q.list[2].done,go:()=>{playSfx('tap');openCalculFcfa()}}],s1done,q}}
+   {n:2,ic:'film',lab:nm,done:false,go:()=>{playSfx('tap');S.todayTab='cine';render();window.scrollTo(0,0)}},
+   {n:3,ic:'coin',lab:'Jeu du marché',done:q.list[2].done,go:()=>{playSfx('tap');openCalculFcfa()}}],s1done,q}}
  return {steps:[
-  {n:2,ic:'🎯',lab:'Réussir 5 questions',prog:q.list[1].prog,done:q.list[1].done,go:null},
-  {n:3,ic:'🎮',lab:'Un jeu ou un atelier',done:q.list[2].done,go:()=>{playSfx('tap');S.todayTab='jeux';render();window.scrollTo(0,0)}}],s1done,q}}
+  {n:2,ic:'target',lab:'Réussir 5 questions',prog:q.list[1].prog,done:q.list[1].done,go:null},
+  {n:3,ic:'game',lab:'Un jeu ou un atelier',done:q.list[2].done,go:()=>{playSfx('tap');S.todayTab='jeux';render();window.scrollTo(0,0)}}],s1done,q}}
 {const _vt312=viewToday;viewToday=function(){const w=_vt312.apply(this,arguments);try{
  if(!w||(S.todayTab||'jour')!=='jour')return w;
  const hero=w.querySelector('.card.hero');if(!hero||hero.classList.contains('hero-compact'))return w;
@@ -19191,19 +19295,20 @@ function v312PathSteps(){const cl=curClasse(),q=questsState(),ds=today();
  if(stats&&!stats.querySelector('*'))stats.remove();
  /* 2. le chemin du jour, juste sous le prénom */
  const P=v312PathSteps();
- const stepEl=s=>{const inner=[h('span',{class:'v312-n'+(s.done?' ok':'')},s.done?'✓':String(s.n)),h('span',{class:'v312-ic','aria-hidden':'true'},s.ic),h('span',{class:'v312-lab'},s.lab),s.prog&&!s.done?h('span',{class:'v312-prog num'},s.prog):null];
+ const stepEl=s=>{const inner=[h('span',{class:'v312-n'+(s.done?' ok':'')},s.done?'✓':String(s.n)),h('span',{class:'v312-ic','aria-hidden':'true'},ico(s.ic)),h('span',{class:'v312-lab'},s.lab,s.prog&&!s.done?h('span',{class:'v312-prog num'},s.prog):null),s.go?h('span',{class:'v312-go','aria-hidden':'true'},'›'):null];
   return s.go?h('button',{type:'button',class:'v312-step'+(s.done?' done':''),'aria-label':`Étape ${s.n} : ${s.lab}${s.done?' (fait)':''}`,onclick:s.go},...inner):h('div',{class:'v312-step'+(s.done?' done':''),role:'note','aria-label':`Étape ${s.n} : ${s.lab}${s.prog?' ('+s.prog+')':''}${s.done?' (fait)':''}`},...inner)};
- const reward=P.q.chest?h('p',{class:'v312-rw'},'🎁 Récompense du jour reçue : +50 étoiles')
+ const reward=P.q.chest?h('p',{class:'v312-rw ico-h'},ico('star',true),'Récompense du jour reçue : +50 étoiles')
   :P.q.allDone?h('button',{type:'button',class:'btn light small v312-claim',onclick:claimDailyChest},ico('star',true),'Recevoir ma récompense (+50 étoiles)')
-  :h('p',{class:'v312-rw'},'Les 3 étapes faites = +50 étoiles 🎁');
+  :h('p',{class:'v312-rw ico-h'},ico('star',true),'Les 3 étapes faites = +50 étoiles');
  const path=h('div',{class:'v312-path'},
-  h('div',{class:'v312-ph'},h('span',{class:'ico-h'},ico('compass'),'Ton chemin du jour'),h('span',{class:'v312-cnt num'},`${P.q.doneCount}/3`)),
+  h('div',{class:'v312-ph'},h('span',{class:'ico-h'},ico('compass'),'Ton chemin du jour'),h('span',{class:'v312-cnt num'},`${(P.s1done?1:0)+P.steps.filter(x=>x.done).length}/3`)),
   h('div',{class:'v312-s1'},h('span',{class:'v312-n big'+(P.s1done?' ok':'')},P.s1done?'✓':'1'),ctaRow),
   h('div',{class:'v312-rest'},P.steps.map(stepEl)),reward);
  ctaRow.classList.add('v312-ctarow');
  flex.after(path);
  /* 3. Zézé et son message : une petite bulle */
- if(zz){zz.classList.add('v312-zz');path.after(zz)}
+ if(zz){zz.classList.add('v312-zz');path.after(zz);const tk=zz.querySelector('.mascot-talk');if(tk)tk.textContent=tk.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\s+([!?.,])/g,' $1').replace(/\s{2,}/g,' ').trim()}
+ {const wk=hero.querySelector('.v299week');if(wk){const e=wk.firstElementChild;if(e&&/📊/.test(e.textContent))e.replaceWith(h('span',{'aria-hidden':'true',style:'display:inline-flex'},ico('chart')))}}
  /* la carte du chemin et les objectifs ne sont plus répétés plus bas */
  w.querySelectorAll('.cg-path').forEach(e=>e.remove());
  w.querySelectorAll('section.card').forEach(e=>{const t=e.querySelector('h3');if(t&&/Objectifs du jour/.test(t.textContent)&&e.querySelector('.quest-row'))e.remove()});
@@ -19219,7 +19324,7 @@ try{const st=document.createElement('style');st.id='v312accueil';st.textContent=
 .card.hero.v312 .hero-cam{transform:scale(.7);transform-origin:100% 100%}
 .card.hero.v312 .hero-flex>div:last-child{gap:2px!important}
 .card.hero.v312 h1{font-size:clamp(1.4rem,5.8vw,1.9rem)}
-.v312-path{position:relative;z-index:1;display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:20px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.v312-path{position:relative;z-index:1;display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:20px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .v312-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--f-display);font-weight:800;font-size:1.02rem;color:#fff}
 .v312-cnt{font-size:.82rem;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.2)}
 .v312-s1{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -19229,15 +19334,20 @@ try{const st=document.createElement('style');st.id='v312accueil';st.textContent=
 .v312-n.big{width:32px;height:32px;font-size:1rem}
 .v312-n.ok{background:#1FAA59;color:#fff}
 .v312-rest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.v312-step{display:flex;align-items:center;gap:7px;min-height:48px;padding:7px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.16);color:#fff;font:inherit;font-family:var(--f-display);font-weight:700;font-size:.9rem;line-height:1.15;text-align:left;cursor:pointer}
-div.v312-step{cursor:default;border-style:dashed;background:rgba(255,255,255,.08)}
-.v312-step.done{background:rgba(31,170,89,.32)}
+.v312-step{display:flex;align-items:center;gap:7px;min-height:48px;padding:7px 10px;border-radius:14px;border:1.5px solid rgba(255,255,255,.34);background:rgba(0,0,0,.22);color:#fff;font:inherit;font-family:var(--f-display);font-weight:700;font-size:.9rem;line-height:1.15;text-align:left;cursor:pointer}
+div.v312-step{cursor:default}
+.v312-go{flex-shrink:0;font-size:1.35rem;line-height:1;font-weight:800;opacity:.9}
+button.v312-step:active{transform:translateY(1px)}
+.v312-ic svg{width:20px;height:20px}
+:root[data-world] .card.hero.v312::before{content:none!important;display:none}
+.v312-rw svg{width:16px;height:16px;color:#FFD166}
+.v312-step.done{background:rgba(31,140,80,.55)}
 .v312-step .v312-lab{flex:1 1 auto;min-width:0;overflow-wrap:normal;hyphens:manual}
 .v312-ic{font-size:1.05rem;line-height:1}
-.v312-prog{white-space:nowrap;flex-shrink:0;font-size:.78rem;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.25)}
-.v312-rw{margin:0;font-size:.84rem;font-weight:700;color:rgba(255,255,255,.92)}
+.v312-prog{display:block;width:max-content;margin-top:3px;white-space:nowrap;font-size:.76rem;padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.25)}
+.v312-rw{margin:0;font-size:.86rem;font-weight:700;color:#fff}
 .v312-claim{align-self:flex-start}
-.card.hero.v312 .v312-zz{align-self:flex-start;max-width:100%;gap:8px;padding:4px 14px 4px 6px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+.card.hero.v312 .v312-zz{align-self:flex-start;max-width:100%;gap:8px;padding:4px 14px 4px 6px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.28)}
 .card.hero.v312 .v312-zz .zeze-btn{padding:0;min-width:44px;min-height:44px}
 .card.hero.v312 .v312-zz .zeze svg{width:42px!important;height:42px!important;display:block}
 .card.hero.v312 .v312-zz .zeze-btn{flex:0 0 46px;overflow:hidden;border-radius:50%}
@@ -19246,6 +19356,8 @@ div.v312-step{cursor:default;border-style:dashed;background:rgba(255,255,255,.08
 .card.hero.v312 .v312-zz .mascot-talk{background:none;border:0;padding:0;font-size:.86rem;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card.hero.v312 .v312-zz .mascot-talk::before,.card.hero.v312 .v312-zz .mascot-talk::after{display:none}
 @media (max-width:440px){.v312-ic{display:none}}
+/* onglets du jour : tous visibles sur téléphone, sans défilement de côté */
+@media (max-width:699px){#view .subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:4px}#view .subtabs .subtab{min-width:0;white-space:normal;text-align:center;line-height:1.1;font-size:.82rem;padding:6px 4px;flex-direction:column;gap:2px}#view .subtabs.more-r::after,#view .subtabs.more-l::before{display:none}}
 @media (max-width:360px){.v312-rest{grid-template-columns:1fr}.card.hero.v312 .hero-flex{padding-right:70px}}
 @media (min-width:900px){.v312-path{max-width:720px}.v312-rest{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;document.head.appendChild(st)}catch(e){}
