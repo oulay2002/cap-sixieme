@@ -969,4 +969,10 @@ test("65. v318 : barre du bas lisible (« Accueil »), rubriques sur une rangée
   assert(/cap6-offline-v3(1[8-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v318");
 });
 
+test("66. v319 : le texte du bouton principal passe à la ligne au lieu de déborder (gros texte)", () => {
+  assert(html.includes(".card.hero .hero-cta,.v312-ctarow .hero-cta{white-space:normal!important"), "le bouton principal doit pouvoir passer à la ligne");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(19|[2-9]\d)/.test(sw), "sw.js doit passer en v319");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
