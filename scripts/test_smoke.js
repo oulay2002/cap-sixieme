@@ -956,4 +956,10 @@ test("63. v316 : soustraction guidée « casser une dizaine » en CE1-CE2 (manue
   const C = ctx.p(52, 18); assert(C.cols[1].r === 1 && C.cols[1].yy === 2, "CM : compensation inchangée (1 + 1 en bas)");
 });
 
+test("64. v317 : semaines 15 (addition avec retenue, tableau c d u) et 25 (multiplication avec retenue) dans l’atelier CE1", () => {
+  for (const tok of ["k:'adr',w:15", "k:'mur',w:25", "k:'sg16',w:16", "P.adr=()=>", "P.mur=()=>", "c’est 10 + combien ?", "c1m-tab"]) assert(html.includes(tok), "manque " + tok);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(1[7-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v317");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
