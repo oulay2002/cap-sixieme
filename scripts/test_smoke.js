@@ -988,4 +988,8 @@ test("68. v321 : chiffres 1, 2, 3 centrés dans leurs cercles (police rognée au
 test("69. v321 : rubriques du jour en grille de 3 par ligne sur téléphone, sans défilement", () => {
   for (const tok of ["/* v321 · toutes les rubriques visibles sur téléphone", "grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important", ".subtab:nth-child(4):nth-last-child(2){grid-column:2/span 2}", "overflow-wrap:normal;word-break:normal"]) assert(html.includes(tok), "manque " + tok);
 });
+test("70. v322 : tuiles des rubriques toutes de la même forme, la choisie ne change que de couleur", () => {
+  for (const tok of ["/* v322 · même forme pour toutes les tuiles", "{grid-auto-rows:1fr!important;align-items:stretch!important}", "border-radius:14px!important;background:var(--surface-2)!important", "transform:none!important"]) assert(html.includes(tok), "manque " + tok);
+  assert(/cap6-offline-v3(2[2-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v322");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
