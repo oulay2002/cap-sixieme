@@ -937,4 +937,10 @@ test("61. v315 : 2 nouvelles exploitations de texte (sujets 4 et 5), écrites pa
   for (const tok of ["{id:'S4T'", "{id:'S5T'", " S4T:[null,", " S5T:[null,", "La saison des pluies", "Le match de l’amitié"]) assert(html.includes(tok), "manque " + tok);
 });
 
+test("62. v316 : atelier CE1 « comme dans mon manuel » (base 10, droite numérique, rangées, grille), sans retenue", () => {
+  for (const tok of ["function openCe1Manuel(", "function c1mLine(", "function c1mB10(", "['maths','CE1_MANUEL'", "CE1_MANUEL:'CE2'", "k:'add',w:4", "k:'mdr',w:6", "k:'mdg',w:7", "k:'sub',w:9", "k:'gri',w:10"]) assert(html.includes(tok), "manque " + tok);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(1[6-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v316");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

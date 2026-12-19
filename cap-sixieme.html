@@ -13507,6 +13507,7 @@ function openAiresM(){const R=newRng();const types=['para','tri','disque',...R.s
 const ATELIERS=[
  ['maths','POSEE','✏️','Opérations posées','Poser +, −, ×, ÷ en colonnes, avec les retenues.',()=>openPosee('mix')],
  ['maths','SOUS','➖','Soustraction guidée (avec retenue)','Poser une soustraction colonne par colonne : j’ajoute 10 en haut, je retiens 1 en bas. Une voix lit chaque étape.',()=>openSousGuidee()],
+ ['maths','CE1_MANUEL','📏','Comme dans mon manuel de CE1','Les leçons de calcul du livre de CE1 : matériel base 10, droite numérique, diagramme en rangées, grille de nombres.',()=>openCe1Manuel()],
  ['maths','DIV2','➗','Division guidée (2 chiffres)','Diviser par un nombre à deux chiffres, étape par étape, avec une explication à chaque erreur.',()=>openDivGuidee()],
  ['maths','MALIN','🧮','Calcule malin','Les astuces du calcul réfléchi.',()=>openMalin()],
  ['maths','SCHEMA','📊','Schémas en barres : choisir l’opération','Je dessine le problème pour savoir s’il faut additionner, soustraire, multiplier ou partager.',()=>openSchema()],
@@ -17668,6 +17669,193 @@ function sgParentCard(){const s=sgStats();if(!s.n)return null;const tri=Object.e
   tri.length?h('div',null,tri.slice(0,4).map(([c,n])=>h('div',{class:'so-pl',style:'display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)'},h('span',null,SG_CAT[c]),h('span',{class:'pill '+(n>=5?'bad':n>=2?'warn':'good')+' num'},`${n} erreur${n>1?'s':''}`)))):h('p',{class:'small muted'},'Aucune erreur pour l’instant.'),
   tri.length?h('p',{class:'small',style:'margin-top:6px'},h('b',null,'Conseil : '),SG_CONSEIL[tri[0][0]]):h('p',{class:'small',style:'margin-top:6px'},h('b',null,'Conseil : '),'3 ou 4 soustractions par jour suffisent, en faisant dire chaque étape à voix haute.'))}
 {const _dbSg=dashboard;dashboard=function(wrap){const w=_dbSg.apply(this,arguments);try{const c=sgParentCard();if(c&&w&&w.insertBefore)w.insertBefore(c,w.children[3]||null)}catch(e){}return w}}
+/* ===== v316 · CE1 « comme dans mon manuel » (programme PNAPAS) : base 10, droite numérique, rangées, grille de nombres ===== */
+/* Dans l’ordre du manuel CE1 : S4 addition (base 10 + droite), S6 multiplication (droite), S7 multiplication (diagramme en rangées), S9 soustraction (base 10 + droite), S10 grille de nombres. Toujours sans retenue, comme ces leçons. */
+const C1M_SEQ=[
+ {k:'add',w:4,ic:'➕',t:'Addition avec la base 10 et la droite numérique',d:'Je compte les barres et les cubes, puis je vérifie avec des bonds sur la droite.'},
+ {k:'mdr',w:6,ic:'🦘',t:'Multiplication sur la droite numérique',d:'Des groupes pareils : j’additionne, puis je fais des bonds égaux.'},
+ {k:'mdg',w:7,ic:'🟦',t:'Multiplication avec un diagramme en rangées',d:'Je trace une rangée, je la répète, puis je trouve le total.'},
+ {k:'sub',w:9,ic:'➖',t:'Soustraction avec la base 10 et la droite numérique',d:'Je barre ce que j’enlève, puis je recule sur la droite.'},
+ {k:'gri',w:10,ic:'🔢',t:'Addition et soustraction avec la grille de nombres',d:'Sur une ligne, on avance de 10. Sur une colonne, on descend de 100.'}];
+const C1M_NOMS=['Awa','Koffi','Akissi','Yao','Moussa','Aya','Kouamé','Fanta','Adjoua','Ibrahim'];
+const C1M_OBJ=['mangues','billes','cahiers','oranges','bouteilles','crayons','graines'];
+function c1mR(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function c1mBest(k){try{const L=(S.entr||[]).filter(e=>e.lecon==='CE1_MANUEL'&&e.total&&Array.isArray(e.reponses)&&e.reponses[0]&&e.reponses[0].l==='C1-'+k);if(!L.length)return '';const b=L.reduce((m,e)=>e.score>m.score?e:m,L[0]);return b.score+'/'+b.total}catch(e){return ''}}
+function c1mPick(a){return a[Math.floor(Math.random()*a.length)]}
+function c1mMix(a){return a.slice().sort(()=>Math.random()-.5)}
+function c1mOpts(ans,alt){const s=[ans];(alt||[]).forEach(v=>{if(v>=0&&!s.includes(v)&&s.length<3)s.push(v)});let g=0;while(s.length<3&&g++<40){const v=ans+c1mR(1,3)*(Math.random()<.5?-1:1);if(v>=0&&!s.includes(v))s.push(v)}return c1mMix(s)}
+function c1mSayNow(t){try{const txt=String(t).replace(/−/g,' moins ').replace(/\+/g,' plus ').replace(/×/g,' fois ').replace(/=/g,' égale ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'');S.tts&&S.tts.speak(txt,{language:'fr',rate:0.85,pitch:1}).catch(()=>{})}catch(e){}}
+/* Matériel base 10 en images : barres de 10 et petits cubes. Avec o.tap, chaque pièce se touche (pour barrer). */
+function c1mB10(n,o){o=o||{};const d=Math.floor(n/10),u=n%10;
+ const mk=(kind,i)=>{const on=o.cross&&o.cross[kind+i];const cls='c1m-'+kind+(on?' x':'');
+  return o.tap?h('button',{type:'button',class:cls,'aria-label':(kind==='bar'?'barre de 10':'cube de 1')+(on?', barré':''),'aria-pressed':on?'true':'false',onclick:e=>o.tap(kind,i)}):h('span',{class:cls,'aria-hidden':'true'})};
+ return h('div',{class:'c1m-b10'+(o.tap?' tap':''),role:'img','aria-label':`${n} : ${d} barre${d>1?'s':''} de 10 et ${u} cube${u>1?'s':''}`},
+  h('div',{class:'c1m-bars'},...Array.from({length:d},(_,i)=>mk('bar',i))),
+  u?h('div',{class:'c1m-cubes'},...Array.from({length:u},(_,i)=>mk('cube',i))):null)}
+/* Droite numérique : graduations aux points d’arrivée, un arc par bond (les bonds de 1 qui se suivent sont regroupés en un seul arc). */
+function c1mLine(start,jumps,o){o=o||{};const W=340,y=74,pad=20;const seg=[];let p=start;
+ jumps.forEach(j=>{const L=seg[seg.length-1];if(L&&L.u&&Math.abs(j)===1&&Math.sign(j)===Math.sign(L.j)){L.j+=j;L.b+=j}else seg.push({a:p,b:p+j,j,u:Math.abs(j)===1});p+=j});
+ const pts=[start,p,...seg.map(s=>s.b)];if(o.lo!=null)pts.push(o.lo);if(o.hi!=null)pts.push(o.hi);const lo=Math.min(...pts),hi=Math.max(...pts,lo+1);
+ const X=v=>pad+(v-lo)/(hi-lo)*(W-2*pad);let s=`<svg viewBox="0 0 ${W} 120" width="100%" role="img" aria-label="Droite numérique : départ ${start}, arrivée ${p}" style="max-width:520px;display:block;margin:4px auto;overflow:visible">`;
+ s+=`<defs><marker id="c1mAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E4572E"/></marker></defs>`;
+ s+=`<line x1="${pad-12}" y1="${y}" x2="${W-pad+12}" y2="${y}" stroke="currentColor" stroke-width="2"/><path d="M${W-pad+12},${y-5} L${W-pad+20},${y} L${W-pad+12},${y+5}" fill="currentColor"/>`;
+ const st=o.step||0;if(st&&(hi-lo)/st<=40){for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)s+=`<line x1="${X(v).toFixed(1)}" y1="${y-4}" x2="${X(v).toFixed(1)}" y2="${y+4}" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>`}
+ seg.forEach(g=>{const x1=X(g.a),x2=X(g.b),m=(x1+x2)/2,hh=Math.min(34,10+Math.abs(x2-x1)/3);
+  s+=`<path d="M${x1.toFixed(1)},${y-3} Q${m.toFixed(1)},${(y-3-hh*2).toFixed(1)} ${x2.toFixed(1)},${y-3}" fill="none" stroke="#E4572E" stroke-width="2.2" marker-end="url(#c1mAr)"/>`;
+  s+=`<text x="${m.toFixed(1)}" y="${(y-8-hh).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="#E4572E">${g.j>0?'+':'−'}${Math.abs(g.j)}</text>`});
+ const lab=[start,...seg.map(g=>g.b)];let lastX=-99,row=0;const seen=new Set();
+ lab.forEach((v,i)=>{if(seen.has(v))return;seen.add(v);const x=X(v);row=(x-lastX<34&&row===0)?1:0;lastX=row?lastX:x;const cur=v===p;
+  s+=`<line x1="${x.toFixed(1)}" y1="${y-7}" x2="${x.toFixed(1)}" y2="${y+7}" stroke="currentColor" stroke-width="2"/>`;
+  s+=`<text x="${x.toFixed(1)}" y="${y+23+row*17}" text-anchor="middle" font-size="14.5" font-weight="${cur||i===0?900:600}" fill="currentColor">${v}</text>`});
+ s+=`<circle cx="${X(p).toFixed(1)}" cy="${y}" r="6.5" fill="#0D7A4D" stroke="#fff" stroke-width="2"/></svg>`;
+ const el=h('div',{class:'c1m-line'});el.innerHTML=s;return el}
+const C1M_CSS=`#c1ManuelOv .c1m-card{background:var(--surface,#fff);border:1.5px solid var(--line,rgba(0,0,0,.12));border-radius:16px;padding:12px 14px;margin:0 0 10px}
+#c1ManuelOv .c1m-q{font-weight:800;font-size:1.05rem;line-height:1.35;margin:4px 0 8px}
+#c1ManuelOv .c1m-story{font-size:1rem;line-height:1.45;margin:0 0 8px}
+#c1ManuelOv .c1m-opts{display:flex;gap:8px;flex-wrap:wrap}
+#c1ManuelOv .c1m-opts button{flex:1 1 30%;min-width:84px;min-height:52px;border-radius:14px;border:2px solid var(--line,rgba(0,0,0,.15));background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-size:1.2rem;font-weight:900}
+#c1ManuelOv .c1m-opts button.ko{border-color:#C0392B;background:#FDECEA;color:#7B1D12;animation:zgShake .35s}
+#c1ManuelOv .c1m-opts button.ok{border-color:#0D7A4D;background:#DCFCE7;color:#14532D}
+#c1ManuelOv .c1m-fb{min-height:22px;font-weight:700;margin:8px 0 0}
+#c1ManuelOv .c1m-pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;justify-content:center;margin:6px 0}
+#c1ManuelOv .c1m-pic{display:flex;flex-direction:column;align-items:center;gap:4px}
+#c1ManuelOv .c1m-pic b{font-size:1.05rem}
+#c1ManuelOv .c1m-b10{display:flex;gap:8px;align-items:flex-end;padding:8px;border-radius:12px;background:rgba(0,0,0,.04)}
+#c1ManuelOv .c1m-bars{display:flex;gap:4px;align-items:flex-end}
+#c1ManuelOv .c1m-cubes{display:grid;grid-template-columns:repeat(2,18px);gap:3px;align-content:end}
+#c1ManuelOv .c1m-b10.tap .c1m-cubes{grid-template-columns:repeat(2,26px);gap:5px}
+#c1ManuelOv .c1m-bar{display:block;width:18px;height:82px;min-height:0;padding:0;border:1.5px solid #9A3412;border-radius:4px;background:repeating-linear-gradient(to bottom,#FDBA74 0 6.6px,#9A3412 6.6px 7.9px);position:relative}
+#c1ManuelOv .c1m-b10.tap .c1m-bar{width:26px;height:104px;background:repeating-linear-gradient(to bottom,#FDBA74 0 8.6px,#9A3412 8.6px 10.1px)}
+#c1ManuelOv .c1m-b10.tap .c1m-cube{width:26px;height:26px}
+#c1ManuelOv .c1m-cube{display:block;width:18px;height:18px;min-height:0;padding:0;border:1.5px solid #1E40AF;border-radius:4px;background:#93C5FD;position:relative}
+#c1ManuelOv .c1m-bar.x,#c1ManuelOv .c1m-cube.x{opacity:.55}
+#c1ManuelOv .c1m-bar.x::after,#c1ManuelOv .c1m-cube.x::after{content:"";position:absolute;inset:-3px;background:linear-gradient(to top right,transparent calc(50% - 2px),#C0392B calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px))}
+#c1ManuelOv .c1m-pad{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+#c1ManuelOv .c1m-pad button{min-width:64px;min-height:48px;border-radius:14px;border:2px solid var(--line,rgba(0,0,0,.15));background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-size:1.1rem;font-weight:900}
+#c1ManuelOv .c1m-pad button.j{border-color:#E4572E;color:#9A2D12;background:#FFF1EC}
+#c1ManuelOv .c1m-groups{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+#c1ManuelOv .c1m-grp{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:center;width:62px;min-height:62px;padding:6px;border:2.5px solid #7C3AED;border-radius:50%}
+#c1ManuelOv .c1m-grp i{width:12px;height:12px;border-radius:50%;background:#16A34A;display:block}
+#c1ManuelOv .c1m-diag{display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin:6px auto;width:max-content;max-width:100%}
+#c1ManuelOv .c1m-row{display:flex;align-items:center;gap:8px}
+#c1ManuelOv .c1m-row .bx{display:flex;border:2px solid #1D4ED8;border-radius:4px;overflow:hidden}
+#c1ManuelOv .c1m-row .bx i{width:22px;height:22px;background:#BFDBFE;border-right:1.5px solid #1D4ED8;display:block}
+#c1ManuelOv .c1m-row .bx i:last-child{border-right:0}
+#c1ManuelOv .c1m-row small{font-weight:800;min-width:26px;font-size:.95rem}
+#c1ManuelOv .c1m-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:400px;margin:6px auto}
+#c1ManuelOv .c1m-grid button{min-height:44px;padding:0;border-radius:8px;border:1.5px solid var(--line,rgba(0,0,0,.15));background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);font-size:.98rem;font-weight:800}
+#c1ManuelOv .c1m-grid button.st{background:#FEF3C7;border-color:#B45309;color:#78350F}
+#c1ManuelOv .c1m-grid button.ok{background:#DCFCE7;border-color:#0D7A4D;color:#14532D}
+#c1ManuelOv .c1m-grid button.ko{background:#FDECEA;border-color:#C0392B;color:#7B1D12;animation:zgShake .35s}
+#c1ManuelOv .c1m-grid button.pa{outline:3px solid #E4572E;outline-offset:-3px}
+#c1ManuelOv .c1m-wk{display:inline-block;font-size:.78rem;font-weight:900;padding:2px 8px;border-radius:999px;background:#FFF1EC;color:#9A2D12;margin-bottom:4px}
+#c1ManuelOv .c1m-menu button{display:block;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:16px;border:1.5px solid var(--line,rgba(0,0,0,.12));background:var(--surface,#fff);color:var(--ink,#13251B)}
+#c1ManuelOv .c1m-menu b{display:block;font-size:1.02rem;margin:2px 0}
+#c1ManuelOv .c1m-menu span.d{display:block;font-size:.86rem;opacity:.8;line-height:1.35}
+#c1ManuelOv .c1m-done{font-weight:800;color:#0D7A4D;margin:6px 0 0}`;
+function openCe1Manuel(k){
+ const ov=gameOverlay('c1ManuelOv','📏 Comme dans mon manuel de CE1','Les leçons de calcul de ton livre de CE1, dans le même ordre : base 10, droite numérique, diagramme en rangées et grille de nombres.');
+ const body=ov.querySelector('.gbody');const oldStop=ov._stop;ov._stop=()=>{try{S.tts&&S.tts.stop()}catch(e){}try{oldStop&&oldStop()}catch(e){}};
+ const css=h('style',null,C1M_CSS);
+ if(!k){body.replaceChildren(css,h('div',{class:'c1m-menu'},
+   h('p',{class:'small',style:'margin:0 4px 10px'},'Choisis la leçon de ton manuel. Ici, il n’y a jamais de retenue, comme dans ces leçons du livre.'),
+   ...C1M_SEQ.map(L=>{const bs=c1mBest(L.k);return h('button',{type:'button',onclick:()=>openCe1Manuel(L.k)},h('span',{class:'c1m-wk'},'Semaine '+L.w),bs?h('span',{class:'c1m-wk',style:'margin-left:6px;background:#DCFCE7;color:#14532D'},'Meilleur : '+bs):null,h('b',null,L.ic+' '+L.t),h('span',{class:'d'},L.d))})));return}
+ const L=C1M_SEQ.find(x=>x.k===k)||C1M_SEQ[0];const NB=5;let round=0,score=0,errRound=0;const t0=Date.now();
+ ov.querySelector('.bar b')&&(ov.querySelector('.bar b').textContent=L.ic+' '+L.t);
+ const gi=ov.querySelector('.gintro');if(gi)gi.textContent='Semaine '+L.w+' du manuel de CE1 · '+L.d;
+ const wrap=h('div');body.replaceChildren(css,wrap);
+ const head=()=>h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px'},h('span',{class:'small',style:'font-weight:800'},`Problème ${round+1} sur ${NB}`),h('button',{type:'button',class:'btn ghost small',onclick:()=>openCe1Manuel()},'↩ Autres leçons'));
+ /* Une question à 3 choix. 1er essai juste = rien perdu ; une erreur marque le problème mais on peut réessayer. */
+ const ask=(card,q,ans,opts,expl,next)=>{const fb=h('p',{class:'c1m-fb',role:'status'});
+  const row=h('div',{class:'c1m-opts'},...opts.map(v=>h('button',{type:'button',onclick:e=>{const b=e.currentTarget;if(row.dataset.done)return;
+   if(String(v)===String(ans)){row.dataset.done='1';b.classList.add('ok');[...row.children].forEach(x=>x.disabled=true);playSfx('ok',1);fb.style.color='#0D7A4D';fb.textContent='✅ Oui !';setTimeout(next,450)}
+   else{errRound++;b.classList.add('ko');b.disabled=true;playSfx('ko');fb.style.color='#B42318';fb.textContent=expl?('❌ '+expl):'❌ Regarde encore et réessaie.';sgSay(fb.textContent.replace('❌ ',''))}}},String(v))));
+  card.append(h('div',{class:'c1m-q'},q,' ',h('button',{type:'button',class:'btn ghost small',style:'min-height:32px;padding:2px 8px','aria-label':'Écouter la question',onclick:()=>c1mSayNow(q)},'🔊')),row,fb);sgSay(q)};
+ /* Bonds sur la droite numérique : on ne gagne que si on s’arrête au bon nombre. */
+ const bonds=(card,start,steps,target,o,msgKo,next)=>{let jumps=[];const pos=()=>start+jumps.reduce((a,b)=>a+b,0);
+  const zone=h('div');const fb=h('p',{class:'c1m-fb',role:'status'});
+  const draw=()=>zone.replaceChildren(c1mLine(start,jumps,o),h('p',{class:'small',style:'text-align:center;margin:0'},'Tu es sur ',h('b',null,String(pos())),'.'));
+  const pad=h('div',{class:'c1m-pad'},...steps.map(s=>h('button',{type:'button',class:'j',onclick:()=>{if(jumps.length>=30)return;jumps.push(s);fb.textContent='';draw()}},(s>0?'+':'−')+Math.abs(s))),
+   h('button',{type:'button','aria-label':'Annuler le dernier bond',onclick:()=>{jumps.pop();fb.textContent='';draw()}},'↩'),
+   h('button',{type:'button',class:'go',style:'min-width:120px',onclick:()=>{if(card.dataset.done)return;if(pos()===target&&(!o.nJumps||jumps.length===o.nJumps)){card.dataset.done='1';[...pad.children].forEach(x=>x.disabled=true);playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent='✅ Bravo, tu es arrivé sur '+target+' !';setTimeout(next,600)}
+    else{errRound++;playSfx('ko');fb.style.color='#B42318';fb.textContent='❌ '+msgKo(pos(),jumps.length);sgSay(fb.textContent.replace('❌ ',''))}}},'✔ J’ai fini'));
+  card.append(zone,pad,fb);draw()};
+ const nextBtn=(card,txt)=>{card.append(h('p',{class:'c1m-done'},txt),h('button',{type:'button',class:'go',style:'margin-top:8px',onclick:()=>{if(!errRound)score++;round++;errRound=0;c1mGo()}},round+1<NB?'Problème suivant ➜':'Voir mon score'));sgSay(txt)};
+ const finish=()=>{const secs=Math.round((Date.now()-t0)/1000);try{gameSave('CE1_MANUEL',gsReps(score,NB,'C1-'+L.k,'maths'),secs,3)}catch(e){}
+  if(score>=4){try{playSfx('win')}catch(e){}try{burstConfetti(40)}catch(e){}}
+  const i=C1M_SEQ.indexOf(L),nx=C1M_SEQ[i+1];
+  wrap.replaceChildren(h('div',{class:'c1m-card',style:'text-align:center'},h('div',{style:'font-size:2.4rem'},score>=4?'🏆':'💪'),h('h3',null,`${score} problème${score>1?'s':''} réussi${score>1?'s':''} du premier coup sur ${NB}`),
+   h('p',{class:'small'},score>=4?'Très bien ! Tu sais faire comme dans ton manuel.':'Recommence : avec le dessin et les bonds, ça va devenir facile.'),
+   h('div',{class:'row',style:'gap:8px;justify-content:center;flex-wrap:wrap'},h('button',{type:'button',class:'go',onclick:()=>openCe1Manuel(L.k)},'🔁 Recommencer'),nx?h('button',{type:'button',class:'btn ghost',onclick:()=>openCe1Manuel(nx.k)},'Leçon suivante : semaine '+nx.w):null,h('button',{type:'button',class:'btn ghost',onclick:()=>openCe1Manuel()},'Toutes les leçons'))));sgSay(`${score} sur ${NB}`)};
+ /* ---- Les 5 leçons ---- */
+ const P={
+  add(){const ad=c1mR(1,5),au=c1mR(0,8),bd=c1mR(1,Math.min(4,9-ad)),bu=c1mR(0,9-au),a=10*ad+au,b=10*bd+bu,s=a+b;const n1=c1mPick(C1M_NOMS),n2=c1mPick(C1M_NOMS.filter(x=>x!==n1)),ob=c1mPick(C1M_OBJ);
+   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`${n1} a ${a} ${ob}. ${n2} en a ${b}. Combien de ${ob} ont-ils en tout ?`),
+    h('div',{class:'c1m-pics'},h('div',{class:'c1m-pic'},c1mB10(a),h('b',null,String(a))),h('div',{style:'font-size:1.6rem;font-weight:900;align-self:center'},'+'),h('div',{class:'c1m-pic'},c1mB10(b),h('b',null,String(b)))));
+   wrap.replaceChildren(head(),c);
+   ask(c,'Compte toutes les barres de 10 : combien de dizaines en tout ?',ad+bd,c1mOpts(ad+bd,[ad,bd]),`Il y a ${ad} barre${ad>1?'s':''} à gauche et ${bd} à droite.`,()=>
+    ask(c,'Compte tous les petits cubes : combien d’unités en tout ?',au+bu,c1mOpts(au+bu,[au,bu]),`Il y a ${au} cube${au>1?'s':''} à gauche et ${bu} à droite.`,()=>
+     ask(c,`${ad+bd} dizaines et ${au+bu} unités, cela fait combien ? ${a} + ${b} = ?`,s,c1mOpts(s,[s+10,s-10,s+1]),`${ad+bd} dizaines = ${10*(ad+bd)}, et j’ajoute ${au+bu}.`,()=>{
+      c.append(h('p',{class:'c1m-q'},`Vérifie sur la droite numérique : pars de ${a} et ajoute ${b} avec des bonds.`));sgSay(`Vérifie sur la droite numérique : pars de ${a} et ajoute ${b} avec des bonds.`);
+      bonds(c,a,[10,1],s,{step:10,hi:s+3},(p)=>p<s?`Tu es sur ${p}, c’est trop peu. Pour ajouter ${b} : ${bd} bond${bd>1?'s':''} de +10, puis ${bu} bond${bu>1?'s':''} de +1.`:`Tu es sur ${p}, c’est trop loin. Touche ↩ pour enlever un bond.`,
+       ()=>nextBtn(c,`${a} + ${b} = ${s}. La droite numérique montre que c’est juste.`))})))},
+  sub(){const ad=c1mR(2,9),au=c1mR(1,9),bd=c1mR(1,ad-1),bu=c1mR(0,au),a=10*ad+au,b=10*bd+bu,r=a-b;const n1=c1mPick(C1M_NOMS),ob=c1mPick(C1M_OBJ);
+   const cross={};const pz=h('div',{class:'c1m-pics'});const fb=h('p',{class:'c1m-fb',role:'status'});let ok=false;
+   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`${n1} avait ${a} ${ob}. ${n1} en donne ${b}. Combien en reste-t-il ?`));
+   const cnt=t=>Object.keys(cross).filter(x=>cross[x]&&x.startsWith(t)).length;
+   const drawB=()=>pz.replaceChildren(h('div',{class:'c1m-pic'},c1mB10(a,{cross,tap:(t,i)=>{if(ok)return;cross[t+i]=!cross[t+i];drawB();chk()}}),h('b',null,String(a))));
+   const chk=()=>{const nb=cnt('bar'),nc=cnt('cube');if(nb===bd&&nc===bu){ok=true;fb.style.color='#0D7A4D';fb.textContent=`✅ Tu as barré ${bd} barre${bd>1?'s':''} et ${bu} cube${bu>1?'s':''} : tu as enlevé ${b}.`;playSfx('ok',1);setTimeout(()=>step2(),500)}
+    else if(nb>bd||nc>bu){fb.style.color='#B42318';fb.textContent='Tu en as barré trop. Touche une pièce barrée pour enlever le trait.';if(!c.dataset.trop){c.dataset.trop='1';errRound++}}else{fb.style.color='';fb.textContent=`Barrées : ${nb} barre${nb>1?'s':''} et ${nc} cube${nc>1?'s':''}.`}};
+   const q0=`Enlève ${b} : touche ${bd} barre${bd>1?'s':''} de 10${bu?` et ${bu} petit${bu>1?'s':''} cube${bu>1?'s':''}`:''} pour les barrer.`;
+   c.append(h('div',{class:'c1m-q'},q0),pz,fb);wrap.replaceChildren(head(),c);drawB();sgSay(q0);
+   const step2=()=>ask(c,`Compte ce qui n’est pas barré. ${a} − ${b} = ?`,r,c1mOpts(r,[r+10,r-1,a+b>99?r+1:a+b]),`Il reste ${ad-bd} barre${ad-bd>1?'s':''} et ${au-bu} cube${au-bu>1?'s':''}.`,()=>{
+     c.append(h('p',{class:'c1m-q'},`Vérifie sur la droite numérique : pars de ${a} et recule de ${b} avec des bonds.`));sgSay(`Vérifie sur la droite numérique : pars de ${a} et recule de ${b} avec des bonds.`);
+     bonds(c,a,[-10,-1],r,{step:10,lo:r-3},(p)=>p>r?`Tu es sur ${p}, tu n’as pas assez reculé. Pour enlever ${b} : ${bd} bond${bd>1?'s':''} de −10, puis ${bu} bond${bu>1?'s':''} de −1.`:`Tu es sur ${p}, tu as trop reculé. Touche ↩ pour enlever un bond.`,
+      ()=>nextBtn(c,`${a} − ${b} = ${r}. La droite numérique montre que c’est juste.`))})},
+  mdr(){let n=c1mR(2,5),k=c1mR(2,6);while(k===n)k=c1mR(2,6);const t=n*k;const ctx=c1mPick([['rondes','enfants'],['tas','mangues'],['paquets','crayons'],['bancs','élèves']]);
+   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`Il y a ${n} ${ctx[0]} de ${k} ${ctx[1]}. Comment trouver facilement le nombre total de ${ctx[1]} ?`),
+    h('div',{class:'c1m-groups',role:'img','aria-label':`${n} groupes de ${k}`},...Array.from({length:n},()=>h('div',{class:'c1m-grp'},...Array.from({length:k},()=>h('i')))))) ;
+   wrap.replaceChildren(head(),c);
+   ask(c,'Combien de groupes ?',n,c1mOpts(n,[k,n+1]),'Compte les ronds violets.',()=>
+    ask(c,'Combien dans chaque groupe ?',k,c1mOpts(k,[n,k+1]),'Compte les points verts dans un seul rond.',()=>{
+     const add=Array.from({length:n},()=>k).join(' + ');
+     c.append(h('p',{class:'c1m-q'},`C’est une addition répétée : ${add}. Fais ${n} bonds de ${k} sur la droite, en partant de 0.`));sgSay(`C’est une addition répétée. Fais ${n} bonds de ${k} sur la droite, en partant de 0.`);
+     bonds(c,0,[k],t,{step:k,hi:t+k,nJumps:n},(p,nj)=>nj<n?`Tu as fait ${nj} bond${nj>1?'s':''}. Il en faut ${n}, un par groupe.`:`Tu as fait ${nj} bonds. Il en faut ${n} seulement : touche ↩.`,()=>
+      ask(c,`${add} = ${t}. Quelle multiplication dit la même chose ?`,`${n} × ${k}`,c1mMix([`${n} × ${k}`,`${n} + ${k}`,`${t} × ${k}`]),`Il y a ${n} fois ${k}.`,()=>nextBtn(c,`${n} × ${k} = ${t}. Il y a ${t} ${ctx[1]}.`)))}))},
+  mdg(){let n=c1mR(2,6),k=c1mR(2,10);while(k===n)k=c1mR(2,10);const t=n*k;const ctx=c1mPick([['rangées de tables','élèves','dans chaque rangée'],['rangées de plants de manioc','plants','dans chaque rangée'],['rangées de chaises','chaises','dans chaque rangée'],['étagères','livres','sur chaque étagère']]);
+   let rows=0;const dg=h('div',{class:'c1m-diag',role:'img'});const fb=h('p',{class:'c1m-fb',role:'status'});
+   const drawD=()=>{dg.setAttribute('aria-label',`${rows} rangée${rows>1?'s':''} de ${k}`);dg.replaceChildren(...Array.from({length:rows},(_,i)=>h('div',{class:'c1m-row'},h('small',null,(i+1)+'.'),h('span',{class:'bx'},...Array.from({length:k},()=>h('i'))),h('small',null,String(k)))))};
+   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`Il y a ${n} ${ctx[0]}, avec ${k} ${ctx[1]} ${ctx[2]}. Combien de ${ctx[1]} en tout ?`));
+   wrap.replaceChildren(head(),c);
+   ask(c,`Combien de ${ctx[1]} dans une rangée ?`,k,c1mOpts(k,[n,k+1]),'Relis le problème : le nombre est écrit dedans.',()=>{
+    rows=1;drawD();const q=`Voici une rangée de ${k}. Répète-la : il faut ${n} rangées. Touche « Ajouter une rangée ».`;
+    const pad=h('div',{class:'c1m-pad'},h('button',{type:'button',class:'j',onclick:()=>{if(rows<10){rows++;fb.textContent='';drawD()}}},'+ Ajouter une rangée'),h('button',{type:'button','aria-label':'Enlever une rangée',onclick:()=>{if(rows>1){rows--;fb.textContent='';drawD()}}},'↩'),
+     h('button',{type:'button',class:'go',onclick:()=>{if(c.dataset.dg)return;if(rows===n){c.dataset.dg='1';[...pad.children].forEach(x=>x.disabled=true);playSfx('ok',1);fb.style.color='#0D7A4D';fb.textContent=`✅ ${n} rangées de ${k}.`;setTimeout(()=>
+       ask(c,'Quelle opération écris-tu ?',`${n} × ${k}`,c1mMix([`${n} × ${k}`,`${n} + ${k}`,`${k} − ${n}`]),`Il y a ${n} fois la même rangée de ${k}.`,()=>
+        ask(c,`${n} × ${k} = ?`,t,c1mOpts(t,[n+k,t+k,t-k]),`Compte ${k} par ${k} : une rangée après l’autre.`,()=>nextBtn(c,`${n} × ${k} = ${t}. Il y a ${t} ${ctx[1]} en tout.`))),450)}
+      else{errRound++;playSfx('ko');fb.style.color='#B42318';fb.textContent=rows<n?`Tu as ${rows} rangée${rows>1?'s':''}. Il en faut ${n}.`:`Tu as ${rows} rangées. Il en faut ${n} seulement : touche ↩.`;sgSay(fb.textContent)}}},'✔ C’est bon'));
+    c.append(h('div',{class:'c1m-q'},q),dg,pad,fb);sgSay(q)})},
+  gri(){const R=100*c1mR(1,3),C=10*c1mR(0,4);const val=(i,j)=>R+100*i+C+10*j;const add=round%2===0;
+   let i0,j0,di,dj;do{di=c1mR(0,2);dj=c1mR(0,3)}while(di+dj===0);
+   if(add){i0=c1mR(0,4-di);j0=c1mR(0,5-dj)}else{i0=c1mR(di,4);j0=c1mR(dj,5)}
+   const s=val(i0,j0),p=100*di+10*dj,i1=add?i0+di:i0-di,j1=add?j0+dj:j0-dj,r=val(i1,j1);const ob=c1mPick(['sacs de riz','sacs de maïs','sacs d’arachide','briques','tôles']);
+   const story=add?`Le magasin a ${s} ${ob}. On en apporte ${p}. Combien y en a-t-il maintenant ?`:`Le magasin a ${s} ${ob}. Un client en achète ${p}. Combien en reste-t-il ?`;
+   const fb=h('p',{class:'c1m-fb',role:'status'});let tries=0,done=false;
+   const path=[];if(add){for(let x=1;x<=di;x++)path.push([i0+x,j0]);for(let y=1;y<=dj;y++)path.push([i1,j0+y])}else{for(let x=1;x<=di;x++)path.push([i0-x,j0]);for(let y=1;y<=dj;y++)path.push([i1,j0-y])}
+   const g=h('div',{class:'c1m-grid',role:'grid','aria-label':'Grille de nombres'});
+   const drawG=(showPath)=>g.replaceChildren(...Array.from({length:30},(_,q)=>{const i=Math.floor(q/6),j=q%6,v=val(i,j);const pa=showPath&&path.some(([a,b])=>a===i&&b===j);
+    return h('button',{type:'button',class:(i===i0&&j===j0?'st':'')+(pa?' pa':'')+(done&&i===i1&&j===j1?' ok':''),onclick:e=>{if(done)return;const b=e.currentTarget;
+     if(v===r){done=true;playSfx('ok',2);drawG(true);fb.style.color='#0D7A4D';fb.textContent=`✅ ${s} ${add?'+':'−'} ${p} = ${r}`;setTimeout(()=>nextBtn(c,`${s} ${add?'+':'−'} ${p} = ${r}. Il ${add?'y a':'reste'} ${r} ${ob}.`),500)}
+     else{tries++;if(tries===1)errRound++;b.classList.add('ko');playSfx('ko');const hint=(add?'Pour ajouter ':'Pour enlever ')+p+' : '+(di?`${add?'descends':'monte'} de ${di} ligne${di>1?'s':''} (${add?'+':'−'}${100*di})`:'')+(di&&dj?', puis ':'')+(dj?`va de ${dj} case${dj>1?'s':''} vers la ${add?'droite':'gauche'} (${add?'+':'−'}${10*dj})`:'')+'.';fb.style.color='#B42318';fb.textContent='❌ '+hint;sgSay(hint);if(tries>=2)drawG(true)}}},String(v))}));
+   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},story),h('div',{class:'c1m-q'},`Pars de ${s} (case jaune). Touche la case de ${s} ${add?'+':'−'} ${p}.`),g,fb);
+   wrap.replaceChildren(head(),c);drawG(false);sgSay(story+` Pars de ${s}, la case jaune.`)}};
+ /* Grille : d’abord la règle de la grille (prérequis du manuel), une seule fois. */
+ const griIntro=()=>{const R=200,C=10;const g=h('div',{class:'c1m-grid','aria-label':'Grille de nombres'},...Array.from({length:30},(_,q)=>h('button',{type:'button',tabindex:'-1','aria-disabled':'true'},String(R+100*Math.floor(q/6)+C+10*(q%6)))));
+  const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},'Observe la grille de nombres.'),g);wrap.replaceChildren(c);
+  ask(c,'Sur une ligne, quand tu passes à la case de droite, de combien le nombre augmente-t-il ?','+10',['+1','+10','+100'],'Compare 210 et 220.',()=>
+   ask(c,'Sur une colonne, quand tu descends d’une case, de combien le nombre augmente-t-il ?','+100',['+10','+100','+1 000'],'Compare 210 et 310.',()=>{errRound=0;c.append(h('p',{class:'c1m-done'},'Retiens : à droite +10, à gauche −10, en bas +100, en haut −100.'),h('button',{type:'button',class:'go',style:'margin-top:8px',onclick:c1mGo},'Commencer les problèmes ➜'))}))};
+ function c1mGo(){if(round>=NB)return finish();P[L.k]()}
+ if(L.k==='gri')griIntro();else c1mGo()}
 /* ----- Démarrage ----- */
 async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(location.hash||'').slice(1);if(r==='cine'){S.route='aujourdhui';S.todayTab='cine'}else if(ROUTES.some(x=>x[0]===r))S.route=r;try{S.tts=makeWebTTS()}catch(e){S.tts=null}render();
  window.addEventListener('hashchange',()=>{const r2=location.hash.slice(1);if(isCineVideoActive()){if(r2==='cine'||!r2)return}if(r2==='cine'){if(S.route==='aujourdhui'&&S.todayTab==='cine'&&isCineVideoActive())return;S.route='aujourdhui';S.todayTab='cine';render()}else if(r2==='maitre'&&S.route!=='maitre'){S.route='maitre';render()}else if(ROUTES.some(x=>x[0]===r2)&&r2!==S.route){S.route=r2;render()}});
@@ -17727,7 +17915,7 @@ function waRich(t){return String(t||'').replace(/🇨🇮\s*/g,'').split(/(\*[^*
 /* v166 · critique 15 */
 const AT_HIDE={OPS_POSEES:1,HORLOGE_FCFA:1};
 const AT_MIN={DIV2:'CM1',COPIE:'CM1',INVENTE:'CM1',DICTEE_PREP:'CM1',FRISE:'CM1',INSTIT_CI:'CM1',CIRCUIT:'CM1',LEGENDE:'CM1',CORPS_HUMAIN:'CE2',CHAINES_ALIM:'CE2',PRIX:'CE2',MALIN:'CE2',SCHEMA:'CM1',FRACTIONS:'CE2',CONVERSION:'CE2',POURCENT:'CM1',VITESSE:'CM1',VOLUMES:'CM1',ECHELLE:'CM1',MOYENNE:'CM1',GEOOUTILS:'CM1',AIRES:'CM1',BARRES_CEPE:'CM2',REDAC_CEPE:'CM2'};
-const AT_MAX={DIAG_BARRES:'CE2',PNAPAS_LECT:'CE2',SAUTER_PNAPAS:'CE2',JEUX_LECT_PNAPAS:'CE2',BASE10_LAB:'CM1',KARAOKE:'CM1'};
+const AT_MAX={CE1_MANUEL:'CE2',DIAG_BARRES:'CE2',PNAPAS_LECT:'CE2',SAUTER_PNAPAS:'CE2',JEUX_LECT_PNAPAS:'CE2',BASE10_LAB:'CM1',KARAOKE:'CM1'};
 function atFor(){const o=['CE1','CE2','CM1','CM2','6e'];let i=2;try{i=o.indexOf(curClasse());if(i<0)i=3}catch(e){}return ATELIERS.filter(a=>!(i<=1?{POSEE:1,HORLOGE:1}:AT_HIDE)[a[1]]&&(!AT_MIN[a[1]]||i>=o.indexOf(AT_MIN[a[1]]))&&(!AT_MAX[a[1]]||i<=o.indexOf(AT_MAX[a[1]])))}
 function qcmParen(q){if(!q||q.type!=='qcm'||!Array.isArray(q.ch)||q.ch.length<2)return;const a=String(q.a);const m=a.match(/^(.+?)\s*\(([^()]+)\)\s*$/);if(!m)return;if(q.ch.some(c=>c!==q.a&&/\(/.test(String(c))))return;const short=m[1].trim();if(!short||q.ch.some(c=>c!==q.a&&String(c).trim()===short))return;
  q.ch=q.ch.map(c=>c===q.a?short:c);if(!q.at||q.at===q.a)q.at=short;q.a=short;const e=String(q.e||'');if(!e.includes(m[2])){const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);q.e=e.toLowerCase().includes(short.toLowerCase())?`${cap(m[2])}. ${e}`:`${cap(short)} (${m[2]}). ${e}`}}
@@ -19024,7 +19212,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v315'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v316'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
