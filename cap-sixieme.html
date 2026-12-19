@@ -15869,10 +15869,12 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   ['jeux','game','Jeux & Mots',null],
   ['aventure','map','Aventure',advNew>0?'•':null]
  ];
+ /* v323 · rubrique finie aujourd’hui : coche verte + « Fait » (fond inchangé) */
+ const v323Fait=(()=>{const f={};try{const q=questsState(),dsv=today();f.jour=(S.jours||[]).some(j=>j.date===dsv&&j.fini);f.entrainer=(S.entr||[]).some(e=>e.date===dsv&&!/^(COFFRE_|JEU_|AT_|DUEL_|BLITZ_|CEPEX)/.test(e.lecon||''));f.jeux=!!q.list[2].done}catch(e){}return f})();
  wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,ic,lab,badge])=>h('button',{
-  class:'subtab',role:'tab','aria-selected':tab===id?'true':'false',
+  class:'subtab'+(v323Fait[id]?' v323-fait':''),role:'tab','aria-selected':tab===id?'true':'false',
   onclick:()=>{playSfx('tap');cineStopAudio();if(id==='aventure')S.episode=null;if(id==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
- },ico(ic),lab,badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)'):null)))));
+ },ico(ic),lab,v323Fait[id]?h('span',{class:'v323-ok','aria-hidden':'true'},'✓'):null,v323Fait[id]?h('span',{class:'v323-txt'},'Fait'):null)))));
  {const cur=TABS.find(x=>x[0]===tab);if(cur)wrap.append(h('h2',{class:'sr-only'},cur[2]))}
  if(tab==='jour'){
   /* v128 · distill F2 : un seul bloc sous la séance. Le Mini-CEPE du samedi et les leçons CM2 y entrent ; la séance reste seule en tête. */
@@ -19289,7 +19291,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v322'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v323'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -19946,6 +19948,13 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
 #view .subtabs[aria-label="Rubriques du jour"] .subtab:hover,#view .subtabs[aria-label="Rubriques du jour"] .subtab:active{transform:none!important;box-shadow:none!important}
 #view .subtabs[aria-label="Rubriques du jour"] .subtab[aria-selected="true"]{background:#0D7A4D!important;border-color:#0D7A4D!important;color:#fff!important}
 #view .subtabs[aria-label="Rubriques du jour"] .subtab:focus-visible{outline:3px solid #FFD166!important;outline-offset:2px}}
+/* v323 · rubrique finie = coche + « Fait » ; plus de pastilles orange sur les tuiles (elles faisaient croire à une urgence) */
+#view .subtabs[aria-label="Rubriques du jour"] .subtab{position:relative}
+.subtab .v323-ok{position:absolute;top:4px;left:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #1FAA59;color:#0D7A4D;font-size:12px;font-weight:900;line-height:1;letter-spacing:0;box-sizing:border-box}
+.subtab .v323-txt{display:block;font-size:max(11px,.8em);font-weight:800;color:#0D7A4D;line-height:1;letter-spacing:0}
+.subtab[aria-selected="true"] .v323-txt{color:#fff}
+/* v323 · en mode « Aa » (gros texte), les tuiles gardent le vert clair habituel au lieu du beige */
+@media (max-width:699px){:root[data-comfort="1"]:not([data-theme="dark"]) #view .subtabs[aria-label="Rubriques du jour"] .subtab:not([aria-selected="true"]){background:#EAF1E8!important;border-color:#D3E2D1!important}}
 .v318-alt{display:block;margin:2px auto 0;background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.92rem;font-weight:700;min-height:44px;padding:6px 10px;cursor:pointer}`))}catch(e){}
 {const _vt318=viewToday;viewToday=function(){const w=_vt318.apply(this,arguments);try{if(!w)return w;
  /* un seul bouton par étape : « ou ma séance du jour » quitte l'étape 1 et devient un lien sous le chemin */
