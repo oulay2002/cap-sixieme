@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZqtbFw66JNajrI+U+pogLUBK9VKMz1s9Dg07/2fPd0k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OghGdNMsUinYofpz1xW5w4rTxrlu2ejvY31A6ROIQt0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15870,7 +15870,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   ['aventure','map','Aventure',advNew>0?'•':null]
  ];
  /* v323 · rubrique finie aujourd’hui : coche verte + « Fait » (fond inchangé) */
- const v323Fait=(()=>{const f={};try{const q=questsState(),dsv=today();f.jour=(S.jours||[]).some(j=>j.date===dsv&&j.fini);f.entrainer=(S.entr||[]).some(e=>e.date===dsv&&!/^(COFFRE_|JEU_|AT_|DUEL_|BLITZ_|CEPEX)/.test(e.lecon||''));f.jeux=!!q.list[2].done}catch(e){}return f})();
+ const v323Fait=(()=>{const f={};try{const q=questsState(),dsv=today();f.jour=(S.jours||[]).some(j=>j.date===dsv&&j.fini)||(S.entr||[]).some(e=>e.date===dsv&&e.lecon==='CEPEX');f.entrainer=(S.entr||[]).some(e=>e.date===dsv&&!/^(COFFRE_|JEU_|AT_|DUEL_|BLITZ_|CEPEX)/.test(e.lecon||''));f.jeux=!!q.list[2].done}catch(e){}return f})();
  wrap.append(subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Rubriques du jour'},TABS.map(([id,ic,lab,badge])=>h('button',{
   class:'subtab'+(v323Fait[id]?' v323-fait':''),role:'tab','aria-selected':tab===id?'true':'false',
   onclick:()=>{playSfx('tap');cineStopAudio();if(id==='aventure')S.episode=null;if(id==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
@@ -18558,7 +18558,7 @@ corrigeDictee=function(text,typed){const KEEP=/^(dû|mûr|mûre|mûrs|mûres|sû
  const okA=new Array(n).fill(false),okB=new Array(m).fill(false);let i=0,j=0;while(i<n&&j<m){if(eq(a[i],b[j])){okA[i]=okB[j]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
  const extra=b.filter((w,k)=>!okB[k]).length-(n-L[0][0]);const fautes=(n-L[0][0])+comp+Math.max(0,extra)*0.5;return{text:String(text),a,b,okA,okB,fautes,wrong:a.filter((w,k)=>!okA[k])}};
 /* révisions : seulement les leçons de la classe actuelle et de la classe d'avant */
-{const _ssC=srState;srState=function(){const L=_ssC.apply(this,arguments);try{const O=['CE1','CE2','CM1','CM2'];const cl=curClasse();const k=O.indexOf(cl);if(k<0||!Array.isArray(L))return L;const ok=new Set();[cl,O[k-1]].filter(Boolean).forEach(c=>{try{classLessons(c).forEach(l=>ok.add(l.id))}catch(e){}});if(!ok.size)return L;return L.filter(e=>!e||!LBY[e.l]||ok.has(e.l))}catch(e){return L}}}
+{const _ssC=srState;srState=function(){const L=_ssC.apply(this,arguments);try{const O=['CE1','CE2','CM1','CM2'];const cl=curClasse();const k=O.indexOf(cl);if(k<0||!Array.isArray(L))return L;/* v324 · en CM2, les leçons de CM2 n'ont pas de liste « classLessons » : on garde tout sauf CE1 et CE2 (avant, toutes les erreurs de CM2 étaient écartées) */if(cl==='CM2'){const no=new Set();['CE1','CE2'].forEach(c=>{try{classLessons(c).forEach(l=>no.add(l.id))}catch(e){}});return L.filter(e=>!e||!no.has(e.l))}const ok=new Set();[cl,O[k-1]].filter(Boolean).forEach(c=>{try{classLessons(c).forEach(l=>ok.add(l.id))}catch(e){}});if(!ok.size)return L;return L.filter(e=>!e||!LBY[e.l]||ok.has(e.l))}catch(e){return L}}}
 /* statistiques mises en cache tant que les données ne changent pas */
 {const _wW=Store.watch;Store.watch=function(c,cb,e){return _wW.call(Store,c,function(){window.__dv=(window.__dv||0)+1;return cb.apply(this,arguments)},e)}}
 {const _stC=stats;let ck=null,cv=null;stats=function(){if(arguments.length)return _stC.apply(this,arguments);const k=[(S.jours||[]).length,(S.entr||[]).length,(S.aides||[]).length,(S.messages||[]).length,(S.redacs||[]).length,window.__dv||0,today(),(S.profil&&S.profil.rentree)||'',typeof KID!=='undefined'?KID:''].join('|');if(k===ck&&cv)return cv;cv=_stC.apply(this,arguments);ck=k;return cv}}
@@ -19291,7 +19291,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v323'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v324'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -19964,6 +19964,81 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
  w.querySelectorAll('.v312-rest>.v312-step').forEach(s=>{const n=s.querySelector('.v312-n');if(!n)return;n.setAttribute('aria-hidden','true');const row=h('div',{class:'v320-row'});s.before(row);row.append(n,s)});
  /* la rubrique choisie reste visible dans la rangée */
  const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');if(st)setTimeout(()=>{try{const a=st.querySelector('[aria-selected="true"]');if(a&&st.scrollWidth>st.clientWidth){st.scrollLeft=Math.max(0,a.offsetLeft-(st.clientWidth-a.offsetWidth)/2)}st.dispatchEvent(new Event('scroll'))}catch(e){}},0)}catch(e){}return w}}
+/* v324 · parcours enchaîné : « Commencer ma journée » → séance (leçon + exercices) → (ciné en CE) → jeu → journée finie, sans repasser par l'accueil */
+{const v324K=()=>kidKey('cap6:parcours:'+today());
+ const v324Get=()=>{try{return LS.get(v324K())||''}catch(e){return ''}};
+ const v324Set=v=>{try{LS.set(v324K(),v)}catch(e){}};
+ const v324CE=()=>['CE1','CE2','CM1'].includes(curClasse());
+ const v324Jeu=()=>v324CE()?{lab:'Jeu du marché',open:openCalculFcfa}:{lab:'Le bonus de Zézé',open:openDefiJourZeze};
+ const v324Lab=st=>st==='cine'?cineNom():v324Jeu().lab;
+ const v324Home=()=>{S.result=null;S.quiz=null;S.todayTab='jour';S.route='aujourdhui';render();window.scrollTo(0,0)};
+ function v324Fin(){v324Set('fini');try{playSfx('win');burstConfetti(80)}catch(e){}
+  const ov=gameOverlay('v324FinOv','🎉 Ta journée est finie !','Bravo ! Tu as fini toutes les étapes de ta journée.');
+  ov.querySelector('.gbody').append(h('div',{class:'v324-fin'},h('div',{class:'v324-fin-ok','aria-hidden':'true'},'✓'),
+   h('div',{class:'v324-demain'},h('div',{class:'v324-demain-t'},'🐘 Demain avec Zézé'),h('p',{},v324Demain())),
+   h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{ov.remove();v324Home()}},'À demain !')))}
+ /* avant-goût : ce qui attend l'enfant demain, tiré de son programme */
+ function v324Demain(){try{const d1=srAddDays(today(),1),P=plan(d1),cl=curClasse();
+  if(P.revision)return P.vac?'Demain, c’est les vacances : Zézé te prépare une petite séance de révision et un défi.':'Demain, c’est le week-end : Zézé te prépare une petite séance de révision et un défi.';
+  let t='';if(['CE1','CE2','CM1'].includes(cl)){const L=classLessonsToDate(cl,d1).filter(l=>l.m==='maths');t=L.length?L[L.length-1].t:''}else t=(P.m&&P.m.t)||'';
+  return t?`Demain, Zézé t’attend pour une nouvelle séance : « ${t} ».`:'Demain, Zézé t’attend pour une nouvelle séance.'}catch(e){return 'Demain, Zézé t’attend pour une nouvelle séance.'}}
+ /* erreurs du jour, de partout (séance, exercices, ateliers, entraînements, jeux, mini-CEPE), qu'on peut reposer */
+ function v324ErrQs(){const R=newRng(),ds=today(),qs=[];try{srState().filter(e=>e.box===0&&e.last===ds).sort((a,b)=>b.n-a.n).forEach(e=>{if(qs.length>=8)return;const q=srQuestion(e,R);if(q&&!qs.some(x=>x.p===q.p))qs.push(q)})}catch(e){}return qs}
+ function v324Erreurs(){const qs=v324ErrQs();if(!qs.length){v324Fin();return}
+  v324Set('revue');const n=qs.length;
+  const ov=gameOverlay('v324RevueOv','🔁 Revoir mes erreurs',`Avant de finir ta journée, revois ${n>1?'tes '+n+' erreurs':'ton erreur'} d’aujourd’hui. C’est comme ça qu’on retient !`);
+  ov.querySelector('.gbody').append(h('div',{class:'v324-fin'},h('div',{class:'v324-rev-n','aria-hidden':'true'},String(n)),
+   h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{playSfx('tap');ov.remove();S.todayTab='jour';launchQuiz('REVUE',v324ErrQs())}},n>1?`Revoir mes ${n} erreurs`:'Revoir mon erreur'),
+   h('button',{type:'button',class:'v324-home',onclick:()=>{playSfx('tap');ov.remove();v324Fin()}},'Plus tard')))}
+ function v324Go(st){v324Set(st);S.result=null;S.quiz=null;S.route='aujourdhui';
+  if(st==='cine'){S.todayTab='cine';S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={};render();window.scrollTo(0,0);return}
+  S.todayTab='jour';render();window.scrollTo(0,0);
+  try{markArcadePlay()}catch(e){}
+  v324Jeu().open();
+  const ov=[...document.querySelectorAll('.gameOv')].pop();if(!ov)return;
+  const mo=new MutationObserver(()=>{if(!document.body.contains(ov)){mo.disconnect();if(v324Get()==='jeu')setTimeout(v324Erreurs,150)}});mo.observe(document.body,{childList:true})}
+ const v324Card=(titre,st)=>h('section',{class:'card v324-next',role:'status'},
+  h('div',{class:'v324-bravo'},titre),
+  h('p',{class:'v324-now'},'Maintenant : ',h('b',{},v324Lab(st))),
+  h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{playSfx('tap');v324Go(st)}},'Continuer ›'),
+  h('button',{type:'button',class:'v324-home',onclick:()=>{playSfx('tap');v324Home()}},'Revenir à l’accueil'));
+ /* le film du chemin du jour compte comme fait quand l'enfant a continué après lui */
+ {const _ps=v312PathSteps;v312PathSteps=function(){const P=_ps.apply(this,arguments);try{const st=v324Get();if(st==='jeu'||st==='revue'||st==='fini')P.steps.forEach(x=>{if(x.ic==='film')x.done=true});/* le samedi en CM2, le mini-CEPE fait compte comme la séance du jour */if(!P.s1done&&(S.entr||[]).some(e=>e.date===today()&&e.lecon==='CEPEX'))P.s1done=true}catch(e){}return P}}
+ /* le gros bouton démarre le parcours */
+ {const _sd=startDaily;startDaily=function(){if(!v324Get())v324Set('seance');return _sd.apply(this,arguments)}}
+ {const _sc=startCepeComplet;startCepeComplet=function(){if(!v324Get()&&new Date().getDay()===6)v324Set('seance');return _sc.apply(this,arguments)}}
+ /* fin de séance : « Bravo ! Maintenant… » + Continuer */
+ {const _vr=viewResult;viewResult=function(){const w=_vr.apply(this,arguments);try{const r=S.result,d=r&&r.doc;
+  if(w&&v324Get()==='seance'&&r&&!r.err&&!r.preview&&(r.mode==='jour'||(d&&d.lecon==='CEPEX'))){const st=v324CE()?'cine':'jeu';w.prepend(v324Card('Bravo ! Ta séance est finie.',st))}
+  else if(w&&v324Get()==='revue'&&r&&!r.err&&!r.preview&&d&&d.lecon==='REVUE'){w.prepend(h('section',{class:'card v324-next',role:'status'},h('div',{class:'v324-bravo'},'Bravo ! Tu as revu tes erreurs.'),h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{playSfx('tap');S.result=null;S.quiz=null;render();v324Fin()}},'Terminer ma journée ›')))}}catch(e){}return w}}
+ /* accueil et ciné : la suite du parcours à portée de doigt */
+ {const _vt=viewToday;viewToday=function(){const w=_vt.apply(this,arguments);try{if(!w)return w;const st=v324Get();const tab=S.todayTab||'jour';
+  if((st==='cine'||st==='jeu'||st==='revue')&&tab==='jour'){const cta=w.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');if(st==='revue')v324Erreurs();else v324Go(st)}},ico('bolt'),'Continuer ma journée');cta.replaceWith(nb)}}
+  if(st==='fini'&&tab==='jour'){const cta=w.querySelector('.hero-cta');if(cta&&/Commencer ma journée/.test(cta.textContent)){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');go('progres')}},ico('trophy'),'Voir mes progrès');cta.replaceWith(nb)}}
+  if(st==='cine'&&tab==='cine'){const sub=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');const bar=h('section',{class:'card v324-next v324-cinebar'},h('p',{class:'v324-now'},'Quand tu as fini ton film : ',h('b',{},v324Jeu().lab)),h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{playSfx('tap');v324Go('jeu')}},'Continuer ›'));if(sub)sub.after(bar);else w.prepend(bar)}
+ }catch(e){}return w}}
+ /* Révisions quitte la barre du bas ; on la retrouve en haut de Progrès */
+ try{const ix=ROUTES.findIndex(r=>r[0]==='revisions');if(ix>=0)ROUTES.splice(ix,1)}catch(e){}
+ {const _vp=viewProgress;viewProgress=function(){const w=_vp.apply(this,arguments);try{if(!w)return w;let due=0;try{due=srDue().length}catch(e){}
+  const card=h('section',{class:'card v324-revcard'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:10px'},h('h3',{style:'margin:0'},'🔁 Mes révisions'),h('span',{class:'pill '+(due?'warn':'good')},due?(Math.min(8,due)+' à revoir'):'À jour')),
+   h('p',{class:'small muted',style:'margin:6px 0 10px'},'Les questions ratées reviennent ici quelques jours plus tard, pour bien les retenir.'),
+   h('button',{type:'button',class:'btn',onclick:()=>{playSfx('tap');go('revisions')}},'Ouvrir mes révisions'));
+  const first=w.querySelector('.card');if(first&&first.parentNode)first.after(card);else w.prepend(card)}catch(e){}return w}}
+ try{document.head.append(h('style',{},`.v324-next{text-align:center;padding:16px 14px!important;border:2px solid #1FAA59!important;background:var(--surface,#fff)}
+.v324-bravo{font-family:var(--f-display);font-weight:800;font-size:1.25rem;color:#0D7A4D;margin-bottom:4px}
+.v324-now{margin:0 0 12px;font-size:1.02rem}
+.v324-go{display:block;width:100%;min-height:52px;font-size:1.1rem;font-weight:800;white-space:normal}
+.v324-home{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted,#5b6b61);text-decoration:underline;text-underline-offset:3px;font:inherit;font-weight:700;min-height:44px;padding:6px 10px;cursor:pointer}
+.v324-cinebar{position:sticky;top:8px;z-index:5}
+.v324-fin{text-align:center;display:grid;gap:14px;justify-items:center;padding:10px 0}
+.v324-rev-n{width:84px;height:84px;border-radius:50%;background:#F08A24;color:#fff;display:grid;place-items:center;font-size:42px;font-weight:900;font-family:var(--f-display)}
+.v324-demain{background:#FFF4D6;border:2px solid #F3C14B;border-radius:16px;padding:12px 14px;max-width:420px;color:#3A2A05}
+.v324-demain-t{font-family:var(--f-display);font-weight:800;font-size:1.08rem;margin-bottom:4px}
+.v324-demain p{margin:0;font-size:1rem;line-height:1.35}
+.v324-fin-ok{width:84px;height:84px;border-radius:50%;background:#1FAA59;color:#fff;display:grid;place-items:center;font-size:46px;font-weight:900}
+@media (max-width:699px){#view .subtabs[aria-label="Rubriques du jour"] .subtab{min-height:48px!important;padding:5px 4px!important;font-size:min(.84rem,14.5px)!important;gap:2px!important}
+#view .subtabs[aria-label="Rubriques du jour"] .subtab svg{width:16px;height:16px}}`))}catch(e){}
+}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
