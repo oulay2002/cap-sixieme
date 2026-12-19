@@ -975,4 +975,10 @@ test("66. v319 : le texte du bouton principal passe à la ligne au lieu de débo
   assert(/cap6-offline-v3(19|[2-9]\d)/.test(sw), "sw.js doit passer en v319");
 });
 
+test("67. v320 : les 3 numéros du chemin du jour dans une même colonne, hors des cadres", () => {
+  for (const tok of [".v320-row{display:flex", "class:'v320-row'"]) assert(html.includes(tok), "manque " + tok);
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3([2-9]\d)/.test(sw), "sw.js doit passer en v320");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
