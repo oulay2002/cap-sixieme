@@ -14657,7 +14657,7 @@ function autoListenOn(){const v=LS.get('cap6:autoListen');return v==null?['CE1',
 function stripHtml(s){const d=document.createElement('div');d.innerHTML=String(s==null?'':s).replace(/<(br|\/p|\/div|\/li|\/blockquote|\/h\d)\b[^>]*>/gi,' $&');d.querySelectorAll('figure,figcaption,svg').forEach(x=>x.remove());d.querySelectorAll('.frac').forEach(f=>{try{const k=f.children;if(k.length>=2)f.replaceWith(' '+k[0].textContent+'/'+k[1].textContent+' ')}catch(e){}});return d.textContent.replace(/\s+/g,' ').trim()}
 
 /* ----- Interface : en-tête et navigation ----- */
-const ROUTES=[['aujourdhui','Aujourd’hui','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['parent','Parent','lock']];
+const ROUTES=[['aujourdhui','Accueil','home'],['progres','Progrès','chart'],['badges','Badges','medal'],['revisions','Révisions','redo'],['parent','Parent','lock']];
 function revCountNow(){try{return Math.min(8,srDue().length)}catch(e){return 0}}
 function renderTabs(){const t=$('#tabs');const rv=S.route==='aujourdhui'&&S.todayTab==='revisions';const rc=revCountNow();t.replaceChildren(...ROUTES.map(([id,lab,ic])=>{const cur=id==='revisions'?rv:id==='aujourdhui'?(S.route===id&&!rv):S.route===id;const dot=id==='revisions'&&rc>0?h('span',{class:'tab-dot','aria-hidden':'true'},rc>99?'99+':String(rc)):null;return h('button',{class:'tab','aria-current':cur?'page':null,'aria-label':dot?`${lab} : ${rc} à revoir`:null,onclick:()=>go(id)},h('span',{class:'tab-ic'},ico(ic),dot),h('span',null,lab))}))}
 function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textContent=`${prenom()} · ${curClasse()}`;
@@ -15851,13 +15851,13 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
    h('div',{class:'xp-bar'},h('i',{style:`width:${lvlPct}%`}))),
   h('div',{class:'row',style:'position:relative;z-index:1;flex-wrap:wrap'},
    doneToday?h('button',{class:'btn light hero-cta',onclick:()=>go('progres')},ico('trophy'),'Voir mes progrès')
-    :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':isVacDay(ds)?'C’est parti ! · 5 min':['CE1','CE2','CM1'].includes(curClasse())?'C’est parti ! · 5–10 min':'C’est parti ! · 15–20 min')));
+    :h('button',{class:'btn light hero-cta',onclick:()=>{playSfx('tap');startDaily()}},ico('bolt'),LS.get(kidKey('cap6:draft:'+ds))?'Reprendre ma séance !':'Commencer ma journée')));
  if((S.todayTab||'jour')!=='jour')hero.classList.add('hero-compact');/* v142 · critique F1 */
  try{const wl=v299WeekLine(ds);if(wl)hero.append(wl)}catch(e){}/* v299 · la semaine en une ligne, pour le parent */
  wrap.append(hero);
  const curCl=curClasse(),isCepeLvl=(curCl==='CM2'||curCl==='6e');
  const satDone=dow===6&&S.entr.some(e=>e.lecon==='CEPEX'&&e.date===ds);
- if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},ico('grad'),'Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
+ if(dow===6&&curCl==='CM2'&&!satDone&&!LS.get(kidKey('cap6:draft:'+ds))){const cta=hero.querySelector('.hero-cta');if(cta){const nb=h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');startCepeComplet()}},ico('grad'),'Mon mini-CEPE du samedi');cta.replaceWith(nb);nb.after(h('button',{type:'button',class:'btn ghost small v318-seance',style:'margin-top:6px;color:#fff;border-color:rgba(255,255,255,.6);background:transparent;position:relative;z-index:1',onclick:()=>{playSfx('tap');startDaily()}},'ou ma séance du jour'))}}
  let tab=S.todayTab||'jour';
  if(!isCepeLvl&&tab==='cepe'){tab='jour';S.todayTab='jour'}
  const cineNew=cineNewCount();
@@ -15895,7 +15895,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
      h('span',{class:'ico-h'},ico(lessonsMode?'book':'star'),lessonsMode?'Leçons du jour et plus':'Envie de plus ?'),
      satCepe?h('span',{class:'pill '+(satNote?'good':'warn')+' ico-h'},ico('medal'),satNote?`Mini-CEPE ${satNote}/20`:'Mini-CEPE du samedi'):null)),
-    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le bouton « C’est parti ! ». Ici, des activités en plus.'),moreBox));
+    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le bouton « Commencer ma journée ». Ici, des activités en plus.'),moreBox));
   }
   if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
@@ -16735,7 +16735,7 @@ function dashboard(wrap){const st=stats();const p=S.profil;const t0=pYmd(today()
  const ta=h('textarea',{id:'msgTxt',placeholder:`Écrivez un mot pour ${p.prenom}…`});
  const presets=[`Bravo ${p.prenom}, nous sommes fiers de toi !`,`Super série, continue comme ça ${gForm('champion','championne','champion')} !`,`Très beau score aujourd’hui !`,`Je vois tes efforts, ça paie. Bravo !`,`On fêtera ton prochain stade ensemble !`];
  const sent=S.messages.slice().sort((a,b)=>b.ts-a.ts).slice(0,6);
- wrap.append(h('section',{class:'card'},h('h3',null,`Féliciter ${p.prenom}`),h('p',{class:'small muted'},'Votre message s’affiche en haut de sa page « Aujourd’hui ».'),h('div',{class:'presets'},presets.map(t=>h('button',{onclick:()=>{ta.value=t;ta.focus()}},t))),ta,
+ wrap.append(h('section',{class:'card'},h('h3',null,`Féliciter ${p.prenom}`),h('p',{class:'small muted'},'Votre message s’affiche en haut de sa page « Accueil ».'),h('div',{class:'presets'},presets.map(t=>h('button',{onclick:()=>{ta.value=t;ta.focus()}},t))),ta,
   h('div',null,h('button',{class:'btn orange',onclick:async()=>{const t=ta.value.trim();if(!t)return;try{await Store.put('messages',Date.now().toString(36),{texte:t.slice(0,400),de:p.de||'Tes parents',ts:Date.now(),date:today(),lu:false});ta.value='';toast('Message envoyé à '+p.prenom)}catch(e){toast('Envoi impossible, réessayez.')}}},ico('send'),'Envoyer')),
   sent.length?h('div',{class:'list'},sent.map(m=>h('div',{class:'li small'},h('span',null,m.texte),h('span',{class:'muted'},`${shortDate(m.date)} · ${m.lu?'lu':'pas encore lu'}`)))):null));
  wrap.append(settingsCard(p));return wrap}
@@ -19177,6 +19177,7 @@ try{const zs=ZEZE_STADES[ZEZE_STADES.length-1];Object.defineProperty(zs,'nom',{c
 try{document.head.appendChild(h('style',null,'@media (max-width:300px){nav.tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav.tabs::-webkit-scrollbar{display:none}nav.tabs .tabs-in{min-width:max-content;width:auto}nav.tabs .tab{min-width:48px;flex:0 0 auto}.btn{hyphens:auto;-webkit-hyphens:auto}}'))}catch(e){}
 {const _rtZ=renderTabs;renderTabs=function(){const r=_rtZ.apply(this,arguments);try{if(window.innerWidth<=300){const t=document.querySelector('#tabs [aria-current="page"],#tabs .tab.on,#tabs .tab.active');if(t)t.scrollIntoView({block:'nearest',inline:'center'})}}catch(e){}return r}}
 
+
 /* v213 · critique 39 */
 function starsFree(){try{return Math.max(0,cagnotte()-recoPending(recoDoc()))}catch(e){try{return cagnotte()}catch(e2){return 0}}}
 function lectPick(th,R){try{const k=kidKey('cap6:lectVu');const vu=LS.get(k)||{};const d=today();const ok=t=>t&&t.t;let pool=(LECT[th]||[]).filter(ok);const same=pool.find(t=>vu[t.t]===d);if(same)return same;
@@ -19288,7 +19289,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v317'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v318'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -19908,6 +19909,21 @@ try{document.head.appendChild(h('style',{id:'v295-debord'},[
  'img,video,canvas,iframe{max-width:100%}'
 ].join('')))}catch(e){}
 
+/* v318 · revue de design (enfant de CE1) : 1. barre du bas lisible ; 2. une seule navigation (« Accueil » + rubriques sur une rangée) ; 3. un seul bouton par étape */
+try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-size:clamp(13px,.8125rem,14.5px)!important;font-weight:800!important;letter-spacing:0!important;overflow:visible!important}
+#tabs .tab svg{width:24px!important;height:24px!important}
+:root[data-comfort] #tabs .tab>span:last-child{font-size:14.5px!important}
+#tabs .tab[aria-current="page"]>span:last-child{color:var(--green,#0D7A4D)}
+@media (max-width:699px){#view .subtabs[aria-label="Rubriques du jour"]{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto!important;gap:6px!important;padding:6px!important}
+#view .subtabs[aria-label="Rubriques du jour"] .subtab{flex:0 0 auto!important;flex-direction:row!important;white-space:nowrap!important;gap:6px!important;font-size:.98rem!important;padding:10px 14px!important;min-height:46px;position:relative}
+#view .subtabs[aria-label="Rubriques du jour"] .subtab .dot{position:static;margin-left:2px}}
+.v318-alt{display:block;margin:2px auto 0;background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.92rem;font-weight:700;min-height:44px;padding:6px 10px;cursor:pointer}`))}catch(e){}
+{const _vt318=viewToday;viewToday=function(){const w=_vt318.apply(this,arguments);try{if(!w)return w;
+ /* un seul bouton par étape : « ou ma séance du jour » quitte l'étape 1 et devient un lien sous le chemin */
+ const alt=w.querySelector('.v318-seance');const path=w.querySelector('.v312-path');
+ if(alt){const lk=h('button',{type:'button',class:'v318-alt',onclick:()=>{try{playSfx('tap')}catch(e){}startDaily()}},'Pas de mini-CEPE aujourd’hui ? Fais ta séance du jour');if(path){alt.remove();path.append(lk)}else alt.replaceWith(lk)}
+ /* la rubrique choisie reste visible dans la rangée */
+ const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');if(st)setTimeout(()=>{try{const a=st.querySelector('[aria-selected="true"]');if(a&&st.scrollWidth>st.clientWidth){st.scrollLeft=Math.max(0,a.offsetLeft-(st.clientWidth-a.offsetWidth)/2)}st.dispatchEvent(new Event('scroll'))}catch(e){}},0)}catch(e){}return w}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
