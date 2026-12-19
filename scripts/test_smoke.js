@@ -962,4 +962,11 @@ test("64. v317 : semaines 15 (addition avec retenue, tableau c d u) et 25 (multi
   assert(/cap6-offline-v3(1[7-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v317");
 });
 
+test("65. v318 : barre du bas lisible (« Accueil »), rubriques sur une rangée, un seul nom et un seul bouton par étape", () => {
+  for (const tok of ["const ROUTES=[['aujourdhui','Accueil','home'],", "clamp(13px,.8125rem,14.5px)", "subtabs[aria-label=\"Rubriques du jour\"]", "v318-seance", "Pas de mini-CEPE aujourd’hui ? Fais ta séance du jour"]) assert(html.includes(tok), "manque " + tok);
+  assert(!html.includes("'C’est parti ! · 5–10 min'"), "le bouton principal garde un seul nom");
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  assert(/cap6-offline-v3(1[8-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v318");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
