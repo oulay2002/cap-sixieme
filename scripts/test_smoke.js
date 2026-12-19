@@ -985,4 +985,7 @@ test("68. v321 : chiffres 1, 2, 3 centrés dans leurs cercles (police rognée au
   for (const tok of [".v312-path .v312-n>.v321-g{display:block;line-height:1;text-box:trim-both cap alphabetic}", "h('span',{class:'v321-g'},s.done?'✓':String(s.n))", "h('span',{class:'v321-g'},P.s1done?'✓':'1')", "letter-spacing:0!important"]) assert(html.includes(tok), "manque " + tok);
   assert(/cap6-offline-v3(2[1-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v321");
 });
+test("69. v321 : rubriques du jour en grille de 3 par ligne sur téléphone, sans défilement", () => {
+  for (const tok of ["/* v321 · toutes les rubriques visibles sur téléphone", "grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important", ".subtab:nth-child(4):nth-last-child(2){grid-column:2/span 2}", "overflow-wrap:normal;word-break:normal"]) assert(html.includes(tok), "manque " + tok);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
