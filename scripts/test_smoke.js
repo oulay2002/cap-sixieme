@@ -943,4 +943,17 @@ test("62. v316 : atelier CE1 « comme dans mon manuel » (base 10, droite numér
   assert(/cap6-offline-v3(1[6-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v316");
 });
 
+test("63. v316 : soustraction guidée « casser une dizaine » en CE1-CE2 (manuel S16), compensation gardée en CM", () => {
+  for (const tok of ["function sgMeth(", "function sgPlanCasser(", "['CE1','CE2'].includes(curClasse())?'casser':'comp'", "Je casse une"]) assert(html.includes(tok), "manque " + tok);
+  const grab = (start) => { const i = html.indexOf(start); assert(i >= 0, "manque " + start); const j = html.indexOf("\n", i); return html.slice(i, j); };
+  const vm = require("vm"); const ctx = {};
+  const src = [grab("const SG_COL=["), grab("const SG_COL1=["), html.slice(html.indexOf("function sgPlanCasser("), html.indexOf("function sgPhrase(")), html.slice(html.indexOf("function sgPlan(a,b,meth)"), html.indexOf("function sgPlanCasser("))].join("\n");
+  vm.runInNewContext(src + "\nthis.c=sgPlanCasser;this.p=sgPlan;", ctx);
+  const P = ctx.c(52, 18); const u = P.cols[0];
+  assert(u.borrow && u.d === 4 && P.cols[1].x === 4 && P.cols[1].d === 3, "52 − 18 : le 5 devient 4, 12 − 8 = 4, 4 − 1 = 3");
+  assert(u.steps.map(s => s.k).join(",") === "cmp,casse,dix,c", "étapes casser : " + u.steps.map(s => s.k).join(","));
+  const Z = ctx.c(403, 178); assert(Z.cols[1].x === 9 && Z.cols[2].x === 3 && Z.res === 225, "403 − 178 : le 0 devient 9, le 4 devient 3");
+  const C = ctx.p(52, 18); assert(C.cols[1].r === 1 && C.cols[1].yy === 2, "CM : compensation inchangée (1 + 1 en bas)");
+});
+
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
