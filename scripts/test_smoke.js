@@ -992,4 +992,9 @@ test("70. v322 : tuiles des rubriques toutes de la même forme, la choisie ne ch
   for (const tok of ["/* v322 · même forme pour toutes les tuiles", "{grid-auto-rows:1fr!important;align-items:stretch!important}", "border-radius:14px!important;background:var(--surface-2)!important", "transform:none!important"]) assert(html.includes(tok), "manque " + tok);
   assert(/cap6-offline-v3(2[2-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v322");
 });
+test("71. v323 : rubrique finie = coche verte + « Fait », plus de pastilles orange sur les tuiles", () => {
+  for (const tok of ["const v323Fait=", "class:'subtab'+(v323Fait[id]?' v323-fait':'')", "h('span',{class:'v323-txt'},'Fait')", ".subtab .v323-ok{position:absolute", "/* v323 · rubrique finie = coche"]) assert(html.includes(tok), "manque " + tok);
+  assert(!html.includes("badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)')"), "pastilles encore présentes");
+  assert(/cap6-offline-v3(2[3-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v323");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
