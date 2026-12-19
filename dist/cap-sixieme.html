@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Epyjp0/7auITt8KkpM63WdTF++PoQecL9tPH3YVt6Fg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9AV6yJBcOf4N4lrvO46myc8VzB028wMk0RCmYPDH2ZE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17701,7 +17701,10 @@ const C1M_SEQ=[
  {k:'mdr',w:6,ic:'🦘',t:'Multiplication sur la droite numérique',d:'Des groupes pareils : j’additionne, puis je fais des bonds égaux.'},
  {k:'mdg',w:7,ic:'🟦',t:'Multiplication avec un diagramme en rangées',d:'Je trace une rangée, je la répète, puis je trouve le total.'},
  {k:'sub',w:9,ic:'➖',t:'Soustraction avec la base 10 et la droite numérique',d:'Je barre ce que j’enlève, puis je recule sur la droite.'},
- {k:'gri',w:10,ic:'🔢',t:'Addition et soustraction avec la grille de nombres',d:'Sur une ligne, on avance de 10. Sur une colonne, on descend de 100.'}];
+ {k:'gri',w:10,ic:'🔢',t:'Addition et soustraction avec la grille de nombres',d:'Sur une ligne, on avance de 10. Sur une colonne, on descend de 100.'},
+ {k:'adr',w:15,ic:'🧮',t:'Addition avec retenue : base 10 et tableau de numération',d:'J’additionne chaque colonne. 12 unités, c’est 10 + 2 : la dizaine monte.'},
+ {k:'sg16',w:16,ic:'➖',t:'Soustraction avec retenue : casser une dizaine',d:'Je barre le chiffre de gauche, il perd 1, et le chiffre du haut reçoit 10.',go:()=>openSousGuidee()},
+ {k:'mur',w:25,ic:'✖️',t:'Multiplication avec retenue dans un tableau de numération',d:'Je multiplie les unités, puis les dizaines, sans oublier la retenue.'}];
 const C1M_NOMS=['Awa','Koffi','Akissi','Yao','Moussa','Aya','Kouamé','Fanta','Adjoua','Ibrahim'];
 const C1M_OBJ=['mangues','billes','cahiers','oranges','bouteilles','crayons','graines'];
 function c1mR(a,b){return a+Math.floor(Math.random()*(b-a+1))}
@@ -17711,10 +17714,11 @@ function c1mMix(a){return a.slice().sort(()=>Math.random()-.5)}
 function c1mOpts(ans,alt){const s=[ans];(alt||[]).forEach(v=>{if(v>=0&&!s.includes(v)&&s.length<3)s.push(v)});let g=0;while(s.length<3&&g++<40){const v=ans+c1mR(1,3)*(Math.random()<.5?-1:1);if(v>=0&&!s.includes(v))s.push(v)}return c1mMix(s)}
 function c1mSayNow(t){try{const txt=String(t).replace(/−/g,' moins ').replace(/\+/g,' plus ').replace(/×/g,' fois ').replace(/=/g,' égale ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'');S.tts&&S.tts.speak(txt,{language:'fr',rate:0.85,pitch:1}).catch(()=>{})}catch(e){}}
 /* Matériel base 10 en images : barres de 10 et petits cubes. Avec o.tap, chaque pièce se touche (pour barrer). */
-function c1mB10(n,o){o=o||{};const d=Math.floor(n/10),u=n%10;
+function c1mB10(n,o){o=o||{};const c=Math.floor(n/100),d=Math.floor(n/10)%10,u=n%10;
  const mk=(kind,i)=>{const on=o.cross&&o.cross[kind+i];const cls='c1m-'+kind+(on?' x':'');
   return o.tap?h('button',{type:'button',class:cls,'aria-label':(kind==='bar'?'barre de 10':'cube de 1')+(on?', barré':''),'aria-pressed':on?'true':'false',onclick:e=>o.tap(kind,i)}):h('span',{class:cls,'aria-hidden':'true'})};
- return h('div',{class:'c1m-b10'+(o.tap?' tap':''),role:'img','aria-label':`${n} : ${d} barre${d>1?'s':''} de 10 et ${u} cube${u>1?'s':''}`},
+ return h('div',{class:'c1m-b10'+(o.tap?' tap':''),role:'img','aria-label':`${n} : ${c?c+' plaque'+(c>1?'s':'')+' de 100, ':''}${d} barre${d>1?'s':''} de 10 et ${u} cube${u>1?'s':''}`},
+  c?h('div',{class:'c1m-pls'},...Array.from({length:c},()=>h('span',{class:'c1m-pl','aria-hidden':'true'}))):null,
   h('div',{class:'c1m-bars'},...Array.from({length:d},(_,i)=>mk('bar',i))),
   u?h('div',{class:'c1m-cubes'},...Array.from({length:u},(_,i)=>mk('cube',i))):null)}
 /* Droite numérique : graduations aux points d’arrivée, un arc par bond (les bonds de 1 qui se suivent sont regroupés en un seul arc). */
@@ -17777,6 +17781,16 @@ const C1M_CSS=`#c1ManuelOv .c1m-card{background:var(--surface,#fff);border:1.5px
 #c1ManuelOv .c1m-menu button{display:block;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:16px;border:1.5px solid var(--line,rgba(0,0,0,.12));background:var(--surface,#fff);color:var(--ink,#13251B)}
 #c1ManuelOv .c1m-menu b{display:block;font-size:1.02rem;margin:2px 0}
 #c1ManuelOv .c1m-menu span.d{display:block;font-size:.86rem;opacity:.8;line-height:1.35}
+#c1ManuelOv .c1m-pls{display:flex;flex-direction:column;gap:4px}
+#c1ManuelOv .c1m-pl{display:block;width:44px;height:44px;border:1.5px solid #166534;border-radius:3px;background-color:#86EFAC;background-image:linear-gradient(#166534 1px,transparent 1px),linear-gradient(90deg,#166534 1px,transparent 1px);background-size:4.3px 4.3px}
+#c1ManuelOv .c1m-tab{border-collapse:collapse;margin:8px auto;font-size:1.15rem;font-weight:800}
+#c1ManuelOv .c1m-tab th,#c1ManuelOv .c1m-tab td{border:2px solid var(--ink,#13251B);min-width:58px;height:36px;text-align:center;padding:2px 6px}
+#c1ManuelOv .c1m-tab th{font-size:.95rem}
+#c1ManuelOv .c1m-tab th.c{background:#DCFCE7}#c1ManuelOv .c1m-tab th.d{background:#DBEAFE}#c1ManuelOv .c1m-tab th.u{background:#FEF3C7}
+#c1ManuelOv .c1m-tab td.op{border:0;min-width:18px;padding:0 4px}
+#c1ManuelOv .c1m-tab tr.res td{border-top:3.5px solid var(--ink,#13251B)}
+#c1ManuelOv .c1m-tab .r{color:#C2410C}
+#c1ManuelOv .c1m-tab td.cur{background:#FEF3C7}
 #c1ManuelOv .c1m-done{font-weight:800;color:#0D7A4D;margin:6px 0 0}`;
 function openCe1Manuel(k){
  const ov=gameOverlay('c1ManuelOv','📏 Comme dans mon manuel de CE1','Les leçons de calcul de ton livre de CE1, dans le même ordre : base 10, droite numérique, diagramme en rangées et grille de nombres.');
@@ -17784,8 +17798,8 @@ function openCe1Manuel(k){
  const css=h('style',null,C1M_CSS);
  if(!k){body.replaceChildren(css,h('div',{class:'c1m-menu'},
    h('p',{class:'small',style:'margin:0 4px 10px'},'Choisis la leçon de ton manuel. Ici, il n’y a jamais de retenue, comme dans ces leçons du livre.'),
-   ...C1M_SEQ.map(L=>{const bs=c1mBest(L.k);return h('button',{type:'button',onclick:()=>openCe1Manuel(L.k)},h('span',{class:'c1m-wk'},'Semaine '+L.w),bs?h('span',{class:'c1m-wk',style:'margin-left:6px;background:#DCFCE7;color:#14532D'},'Meilleur : '+bs):null,h('b',null,L.ic+' '+L.t),h('span',{class:'d'},L.d))})));return}
- const L=C1M_SEQ.find(x=>x.k===k)||C1M_SEQ[0];const NB=5;let round=0,score=0,errRound=0;const t0=Date.now();
+   ...C1M_SEQ.map(L=>{const bs=c1mBest(L.k);return h('button',{type:'button',onclick:()=>L.go?L.go():openCe1Manuel(L.k)},h('span',{class:'c1m-wk'},'Semaine '+L.w),bs?h('span',{class:'c1m-wk',style:'margin-left:6px;background:#DCFCE7;color:#14532D'},'Meilleur : '+bs):null,h('b',null,L.ic+' '+L.t),h('span',{class:'d'},L.d))})));return}
+ const L=C1M_SEQ.find(x=>x.k===k&&!x.go)||C1M_SEQ[0];const NB=['adr','mur'].includes(L.k)?4:5;let round=0,score=0,errRound=0;const t0=Date.now();
  ov.querySelector('.bar b')&&(ov.querySelector('.bar b').textContent=L.ic+' '+L.t);
  const gi=ov.querySelector('.gintro');if(gi)gi.textContent='Semaine '+L.w+' du manuel de CE1 · '+L.d;
  const wrap=h('div');body.replaceChildren(css,wrap);
@@ -17807,11 +17821,11 @@ function openCe1Manuel(k){
   card.append(zone,pad,fb);draw()};
  const nextBtn=(card,txt)=>{card.append(h('p',{class:'c1m-done'},txt),h('button',{type:'button',class:'go',style:'margin-top:8px',onclick:()=>{if(!errRound)score++;round++;errRound=0;c1mGo()}},round+1<NB?'Problème suivant ➜':'Voir mon score'));sgSay(txt)};
  const finish=()=>{const secs=Math.round((Date.now()-t0)/1000);try{gameSave('CE1_MANUEL',gsReps(score,NB,'C1-'+L.k,'maths'),secs,3)}catch(e){}
-  if(score>=4){try{playSfx('win')}catch(e){}try{burstConfetti(40)}catch(e){}}
-  const i=C1M_SEQ.indexOf(L),nx=C1M_SEQ[i+1];
-  wrap.replaceChildren(h('div',{class:'c1m-card',style:'text-align:center'},h('div',{style:'font-size:2.4rem'},score>=4?'🏆':'💪'),h('h3',null,`${score} problème${score>1?'s':''} réussi${score>1?'s':''} du premier coup sur ${NB}`),
-   h('p',{class:'small'},score>=4?'Très bien ! Tu sais faire comme dans ton manuel.':'Recommence : avec le dessin et les bonds, ça va devenir facile.'),
-   h('div',{class:'row',style:'gap:8px;justify-content:center;flex-wrap:wrap'},h('button',{type:'button',class:'go',onclick:()=>openCe1Manuel(L.k)},'🔁 Recommencer'),nx?h('button',{type:'button',class:'btn ghost',onclick:()=>openCe1Manuel(nx.k)},'Leçon suivante : semaine '+nx.w):null,h('button',{type:'button',class:'btn ghost',onclick:()=>openCe1Manuel()},'Toutes les leçons'))));sgSay(`${score} sur ${NB}`)};
+  if(score>=NB-1){try{playSfx('win')}catch(e){}try{burstConfetti(40)}catch(e){}}
+  const i=C1M_SEQ.indexOf(L),nx=C1M_SEQ[i+1];const nxGo=nx&&nx.go;
+  wrap.replaceChildren(h('div',{class:'c1m-card',style:'text-align:center'},h('div',{style:'font-size:2.4rem'},score>=NB-1?'🏆':'💪'),h('h3',null,`${score} problème${score>1?'s':''} réussi${score>1?'s':''} du premier coup sur ${NB}`),
+   h('p',{class:'small'},score>=NB-1?'Très bien ! Tu sais faire comme dans ton manuel.':'Recommence, étape par étape : ça va devenir facile.'),
+   h('div',{class:'row',style:'gap:8px;justify-content:center;flex-wrap:wrap'},h('button',{type:'button',class:'go',onclick:()=>openCe1Manuel(L.k)},'🔁 Recommencer'),nx?h('button',{type:'button',class:'btn ghost',onclick:()=>nxGo?nx.go():openCe1Manuel(nx.k)},'Leçon suivante : semaine '+nx.w):null,h('button',{type:'button',class:'btn ghost',onclick:()=>openCe1Manuel()},'Toutes les leçons'))));sgSay(`${score} sur ${NB}`)};
  /* ---- Les 5 leçons ---- */
  const P={
   add(){const ad=c1mR(1,5),au=c1mR(0,8),bd=c1mR(1,Math.min(4,9-ad)),bu=c1mR(0,9-au),a=10*ad+au,b=10*bd+bu,s=a+b;const n1=c1mPick(C1M_NOMS),n2=c1mPick(C1M_NOMS.filter(x=>x!==n1)),ob=c1mPick(C1M_OBJ);
@@ -17874,6 +17888,43 @@ function openCe1Manuel(k){
      else{tries++;if(tries===1)errRound++;b.classList.add('ko');playSfx('ko');const hint=(add?'Pour ajouter ':'Pour enlever ')+p+' : '+(di?`${add?'descends':'monte'} de ${di} ligne${di>1?'s':''} (${add?'+':'−'}${100*di})`:'')+(di&&dj?', puis ':'')+(dj?`va de ${dj} case${dj>1?'s':''} vers la ${add?'droite':'gauche'} (${add?'+':'−'}${10*dj})`:'')+'.';fb.style.color='#B42318';fb.textContent='❌ '+hint;sgSay(hint);if(tries>=2)drawG(true)}}},String(v))}));
    const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},story),h('div',{class:'c1m-q'},`Pars de ${s} (case jaune). Touche la case de ${s} ${add?'+':'−'} ${p}.`),g,fb);
    wrap.replaceChildren(head(),c);drawG(false);sgSay(story+` Pars de ${s}, la case jaune.`)}};
+
+ /* Tableau de numération (c d u), comme dans le manuel : chaque ligne est un tableau de cellules ; « r » colore en rouge. */
+ const tab=(cols,rows)=>h('table',{class:'c1m-tab','aria-label':'Tableau de numération'},h('tr',null,h('td',{class:'op'}),...cols.map(c=>h('th',{class:c},c))),
+  ...rows.map(r=>h('tr',{class:r.cls||''},h('td',{class:'op'},r.op||''),...r.v.map((x,ix)=>{const s=x==null?'':String(x);const red=r.red&&r.red.includes(ix);return h('td',{class:(r.cur===ix?'cur':'')},red?h('span',{class:'r'},s):s)}))));
+ P.adr=()=>{let a,b;for(;;){a=c1mR(101,289);b=c1mR(12,89);if(a%10+b%10>=10&&a+b<1000&&(round%2===0?(Math.floor(a/10)%10+Math.floor(b/10)+1>=10):true))break}
+  const s=a+b,ac=Math.floor(a/100),ad=Math.floor(a/10)%10,au=a%10,bd=Math.floor(b/10),bu=b%10;const su=au+bu,sd=ad+bd,sc=ac;
+  const n1=c1mPick(C1M_NOMS),o=c1mPick([['moutons','bœufs','animaux'],['mangues','oranges','fruits'],['cahiers','livres','fournitures'],['poulets','canards','volailles']]);
+  const zone=h('div');const rows=[{v:[ac,ad,au]},{op:'+',v:['',bd,bu]}];const draw=()=>zone.replaceChildren(tab(['c','d','u'],rows));
+  const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`${n1} a ${a} ${o[0]} et ${b} ${o[1]}. Combien de ${o[2]} en tout ?`),
+   h('div',{class:'c1m-pics'},h('div',{class:'c1m-pic'},c1mB10(a),h('b',null,String(a))),h('div',{style:'font-size:1.6rem;font-weight:900;align-self:center'},'+'),h('div',{class:'c1m-pic'},c1mB10(b),h('b',null,String(b)))),zone);
+  wrap.replaceChildren(head(),c);draw();
+  const sum={v:[sc,null,null]};
+  ask(c,`Additionne les unités : ${au} + ${bu} = ?`,su,c1mOpts(su,[su-10,su+1]),`Compte les petits cubes : ${au} et ${bu}.`,()=>{sum.v[2]=su;rows.push(sum);draw();
+   ask(c,`Additionne les dizaines : ${ad} + ${bd} = ?`,sd,c1mOpts(sd,[sd+1,sd-1]),`Compte les barres : ${ad} et ${bd}.`,()=>{sum.v[1]=sd;draw();
+    const r1=su-10,d2=sd+1;
+    ask(c,`${su} unités, c’est 10 + combien ?`,r1,c1mOpts(r1,[su,r1+1]),`${su} = 10 + ${r1}. Les 10 unités font une barre de 10 : la dizaine monte.`,()=>{
+     rows.push({v:['',`${sd} + 1`,`10 + ${r1}`],red:[1]});draw();
+     ask(c,`La dizaine monte avec les dizaines : ${sd} + 1 = ?`,d2,c1mOpts(d2,[sd,d2+1]),`J’ajoute la dizaine qui est montée : ${sd} + 1.`,()=>{
+      const fin=()=>ask(c,`Alors ${a} + ${b} = ?`,s,c1mOpts(s,[s-10,s+10]),`Lis le résultat dans le tableau, colonne par colonne.`,()=>nextBtn(c,`${a} + ${b} = ${s}. Il y a ${s} ${o[2]}.`));
+      if(d2>=10){rows.push({v:[`${ac} + 1`,`10 + ${d2-10}`,''],red:[0]});draw();
+       ask(c,`${d2} dizaines, c’est 10 dizaines + ${d2-10}. Les 10 dizaines font une centaine qui monte : ${ac} + 1 = ?`,ac+1,c1mOpts(ac+1,[ac,ac+2]),`J’ajoute la centaine qui est montée : ${ac} + 1.`,()=>{rows.push({cls:'res',v:[ac+1,d2-10,r1]});draw();fin()})}
+      else{rows.push({cls:'res',v:[ac||'',d2,r1]});draw();fin()}})})})})};
+ P.mur=()=>{let a,m;for(;;){a=c1mR(12,49);m=c1mR(2,5);if((a%10)*m>=10&&a*m<100)break}
+  const au=a%10,ad=Math.floor(a/10),pu=au*m,cu=Math.floor(pu/10),ru=pu%10,pd=ad*m,dd=pd+cu,t=a*m;
+  const o=c1mPick([['cartons','cahiers'],['sacs','oranges'],['paniers','mangues'],['boîtes','craies']]);
+  const zone=h('div');const rows=[{v:[ad,au]},{op:'×',v:['',m]}];const draw=()=>zone.replaceChildren(tab(['d','u'].map(x=>x),rows));
+  const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},`Il y a ${m} ${o[0]}. Chacun contient ${a} ${o[1]}. Comment trouver le nombre total de ${o[1]} ?`));
+  wrap.replaceChildren(head(),c);
+  ask(c,'Quelle opération permet de trouver le total ?',`${a} × ${m}`,c1mMix([`${a} × ${m}`,`${a} + ${m}`,`${a} − ${m}`]),`Il y a ${m} fois ${a} ${o[1]}.`,()=>{
+   c.append(zone);draw();const res={cls:'res',v:[null,null]};
+   ask(c,`Multiplie les unités : ${au} × ${m} = ?`,pu,c1mOpts(pu,[pu+m,pu-m]),`Récite la table de ${m} : ${m} × ${au}.`,()=>{
+    ask(c,`${pu} unités, c’est ${cu*10} + combien ?`,ru,c1mOpts(ru,[pu,ru+1]),`${pu} = ${cu*10} + ${ru}. J’écris ${ru} aux unités, et ${cu} dizaine${cu>1?'s':''} monte${cu>1?'nt':''}.`,()=>{
+     rows.push({v:[`${cu} ↑`,`${cu*10} + ${ru}`],red:[0]});res.v[1]=ru;draw();
+     ask(c,`Multiplie les dizaines : ${ad} × ${m} = ?`,pd,c1mOpts(pd,[pd+m,pd-1]),`Récite la table de ${m} : ${m} × ${ad}.`,()=>{
+      ask(c,`J’ajoute la retenue : ${pd} + ${cu} = ?`,dd,c1mOpts(dd,[pd,dd+1]),`La retenue ${cu} s’ajoute aux dizaines : ${pd} + ${cu}.`,()=>{
+       res.v[0]=dd;rows.push(res);draw();
+       ask(c,`Alors ${a} × ${m} = ?`,t,c1mOpts(t,[pd*10+pu,t+10]),`Lis le résultat dans le tableau : ${dd} dizaines et ${ru} unités.`,()=>nextBtn(c,`${a} × ${m} = ${t}. Il y a ${t} ${o[1]} en tout.`))})})})})})};
  /* Grille : d’abord la règle de la grille (prérequis du manuel), une seule fois. */
  const griIntro=()=>{const R=200,C=10;const g=h('div',{class:'c1m-grid','aria-label':'Grille de nombres'},...Array.from({length:30},(_,q)=>h('button',{type:'button',tabindex:'-1','aria-disabled':'true'},String(R+100*Math.floor(q/6)+C+10*(q%6)))));
   const c=h('div',{class:'c1m-card'},h('p',{class:'c1m-story'},'Observe la grille de nombres.'),g);wrap.replaceChildren(c);
@@ -19237,7 +19288,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v316'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v317'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
