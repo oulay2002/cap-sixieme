@@ -1002,4 +1002,18 @@ test("72. v324 : parcours enchaîné depuis « Commencer ma journée » (séance
   assert(html.indexOf("/* v324 · parcours enchaîné") < html.indexOf("try{ccApplyStored()}catch(e){}\nboot();"), "le bloc v324 doit précéder boot()");
   assert(/cap6-offline-v3(2[4-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v324");
 });
+test("73. v326 : quiz Ciné Zézé, une mauvaise réponse ne reçoit plus de félicitations", () => {
+  for (const tok of ["chosen===q.answer", "'La bonne réponse était : '+q.choices[q.answer]+'. '+cineExplication(q.praise)", "function cineExplication(t){"]) assert(html.includes(tok), "manque " + tok);
+  const m = html.match(/function cineExplication\(t\)\{\n return ([^\n]*);\n\}/);
+  assert(m, "cineExplication introuvable");
+  const f = new Function("t", "return " + m[1]);
+  const ps = [...html.matchAll(/praise:'([^']*)'/g)].map((x) => x[1]);
+  assert(ps.length >= 36, "praise des 18 épisodes");
+  for (const p of ps) {
+    const e = f(p);
+    assert(e.length > 15, "explication vide pour : " + p);
+    assert(!/^(Bravo|Super|Génial|Exactement|Félicitations|Magnifique)\b/.test(e) && !/Tu (es|gères|connais)\b/.test(e), "félicitations restantes : " + e);
+  }
+  assert(/cap6-offline-v3(2[6-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v326");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
