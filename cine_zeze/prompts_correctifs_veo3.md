@@ -7,6 +7,16 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 > 1. Remplace le clip correspondant dans `cine_zeze/clips/<epId>_<scId>.mp4`.
 > 2. Lance `node scripts/build_cine_mp4.js <epId> --keep-clip-audio` pour réassembler l'épisode avec 100 % de synchro labiale.
 
+> **Mise à jour du 21 décembre 2026 — vidéos ep01 à ep04 remontées**
+> - Un clip Veo 3 dure 8 s au plus : les longues explications y étaient coupées (la pluie dans ep02 s3, la poubelle dans ep04 s3, fin brusque de ep04 s6).
+> - ep02 s3, ep04 s3 et ep04 s6 utilisent maintenant la voix ElevenLabs complète (`audio/cine/…mp3`, voix clonées) sous les images du clip. Les autres scènes gardent la voix Veo 3.
+> - Chaque épisode se termine par une carte « À retenir » de 10 s (`cine_zeze/cartes_retenir/<epId>.jpg`).
+> - **Pour remonter ces épisodes sans perdre ces corrections** :
+>   `node scripts/build_cine_mp4.js ep02_eveil --keep-clip-audio --voix-hd=s3`
+>   `node scripts/build_cine_mp4.js ep04_edhc --keep-clip-audio --voix-hd=s3,s6`
+>   `node scripts/build_cine_mp4.js ep01_maths --keep-clip-audio` et `… ep03_francais --keep-clip-audio`
+>   (sans `--voix-hd`, la voix Veo coupée revient).
+
 ---
 
 ## Priorité 1 — Épisode 2 (`ep02_eveil` · Le cycle de l'eau) — *Terminé ✅*
@@ -35,7 +45,7 @@ Les dialogues sont volontairement **raccourcis (12–18 mots max)** et les chiff
 
 ---
 
-## Priorité 2 — Épisode 4 (`ep04_edhc` · Propreté & sécurité) — *Seulement 2 clips à refaire*
+## Priorité 2 — Épisode 4 (`ep04_edhc` · Propreté & sécurité) — *Facultatif depuis le 21/12 (voix ElevenLabs complète sur s3 et s6)*
 *(Les scènes `s1`, `s2`, `s4`, `s6` sont déjà parfaites !)*
 
 ### `ep04_edhc_s3.mp4` — Merveille
