@@ -1004,7 +1004,7 @@ test("72. v324 : parcours enchaîné depuis « Commencer ma journée » (séance
 });
 test("73. v328 : quiz Ciné Zézé, une mauvaise réponse ne reçoit plus de félicitations", () => {
   for (const tok of ["chosen===q.answer", "'La bonne réponse était : '+q.choices[q.answer]+'. '+cineExplication(q.praise)", "function cineExplication(t){"]) assert(html.includes(tok), "manque " + tok);
-  const m = html.match(/function cineExplication\(t\)\{\n return ([^\n]*);\n\}/);
+  const m = html.match(/function cineExplication\(t\)\{\r?\n return ([^\r\n]*);\r?\n\}/);
   assert(m, "cineExplication introuvable");
   const f = new Function("t", "return " + m[1]);
   const ps = [...html.matchAll(/praise:'([^']*)'/g)].map((x) => x[1]);
