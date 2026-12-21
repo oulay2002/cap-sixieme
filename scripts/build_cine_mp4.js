@@ -97,9 +97,10 @@ function buildEpisode(ep) {
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-i", clipPath,
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
           "-af", VOICE_HD_FILTER,
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+          "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
           segOut
         ], { stdio: "inherit" });
@@ -111,10 +112,11 @@ function buildEpisode(ep) {
           "-i", clipPath,
           "-i", audioPath,
           "-t", dur.toFixed(2),
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=25,format=yuv420p",
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
           "-af", VOICE_HD_FILTER,
           "-map", "0:v:0", "-map", "1:a:0",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+          "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
           segOut
         ], { stdio: "inherit" });
@@ -129,10 +131,11 @@ function buildEpisode(ep) {
         "-i", imgPath,
         "-i", audioPath,
         "-t", dur.toFixed(2),
-        "-vf", `scale=1024:-2,zoompan=z='min(zoom+0.00045,1.07)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=854x480:fps=25,format=yuv420p`,
+        "-vf", `scale=1024:-2,zoompan=z='min(zoom+0.00045,1.07)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=854x480:fps=25,setsar=1,format=yuv420p`,
         "-af", VOICE_HD_FILTER,
         "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+        "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
         segOut
       ], { stdio: "inherit" });
@@ -154,6 +157,7 @@ function buildEpisode(ep) {
       "-filter_complex", `[0:v]scale=854:480,setsar=1[b];[1:v]scale=854:480,format=rgba,fade=t=in:st=0:d=0.7:alpha=1[c];[b][c]overlay=0:0,fade=t=out:st=${CARTE_S - 0.6}:d=0.6,fps=25,format=yuv420p[v]`,
       "-map", "[v]", "-map", "2:a", "-t", String(CARTE_S),
       "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+      "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
       "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
       carteOut
     ], { stdio: "inherit" });
@@ -167,7 +171,11 @@ function buildEpisode(ep) {
   execFileSync(FFMPEG, [
     "-y", "-loglevel", "error",
     "-f", "concat", "-safe", "0", "-i", listPath,
-    "-c", "copy", "-movflags", "+faststart",
+    "-vf", "scale=854:480,setsar=1,fps=25,format=yuv420p",
+    "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "25",
+    "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+    "-movflags", "+faststart",
     mobileOut
   ], { stdio: "inherit" });
 
