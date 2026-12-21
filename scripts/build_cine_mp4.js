@@ -14,6 +14,12 @@
  *   node scripts/build_cine_mp4.js ep01_maths
  *   node scripts/build_cine_mp4.js ep01_maths --keep-clip-audio
  *   node scripts/build_cine_mp4.js --all
+ *   node scripts/build_cine_mp4.js ep04_edhc --keep-clip-audio --voix-hd=s3,s6
+ *     → garde la voix des clips Veo (synchro labiale) SAUF pour s3 et s6, où l'on met la voix
+ *       ElevenLabs complète (audio/cine/…mp3) sous le clip. À utiliser quand Veo a coupé la réplique.
+ *
+ * Carte « À retenir » : si cine_zeze/cartes_retenir/<epId>.jpg existe, elle est ajoutée à la fin
+ * (10 s, en fondu sur la dernière image). --sans-carte pour ne pas l'ajouter.
  */
 
 const fs = require("fs");
@@ -63,6 +69,10 @@ function pickImage(ep, scId) {
 }
 
 const KEEP_CLIP_AUDIO = process.argv.includes("--keep-clip-audio");
+const VOIX_HD = ((process.argv.find((a) => a.startsWith("--voix-hd=")) || "").split("=")[1] || "").split(",").filter(Boolean);
+const SANS_CARTE = process.argv.includes("--sans-carte");
+const CARTES_DIR = path.join(ROOT, "cine_zeze", "cartes_retenir");
+const CARTE_S = 10;
 const VOICE_HD_FILTER = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=11";
 
 function buildEpisode(ep) {
@@ -81,7 +91,7 @@ function buildEpisode(ep) {
     const segOut = path.join(TMP_DIR, `${ep.id}_${sc.id}.mp4`);
 
     if (fs.existsSync(clipPath)) {
-      if (KEEP_CLIP_AUDIO) {
+      if (KEEP_CLIP_AUDIO && !VOIX_HD.includes(sc.id)) {
         const clipDur = getDuration(clipPath);
         console.log(`  [${sc.id}] Clip 3D animé + voix HD masterisée (${clipDur.toFixed(1)}s)`);
         execFileSync(FFMPEG, [
@@ -128,6 +138,26 @@ function buildEpisode(ep) {
       ], { stdio: "inherit" });
     }
     segFiles.push(segOut);
+  }
+
+  const cartePath = path.join(CARTES_DIR, `${ep.id}.jpg`);
+  if (!SANS_CARTE && fs.existsSync(cartePath)) {
+    const lastPng = path.join(TMP_DIR, `${ep.id}_last.png`);
+    const carteOut = path.join(TMP_DIR, `${ep.id}_carte.mp4`);
+    console.log(`  [carte] « À retenir » (${CARTE_S}s)`);
+    execFileSync(FFMPEG, ["-y", "-loglevel", "error", "-sseof", "-0.3", "-i", segFiles[segFiles.length - 1], "-update", "1", "-q:v", "2", lastPng], { stdio: "inherit" });
+    execFileSync(FFMPEG, [
+      "-y", "-loglevel", "error",
+      "-loop", "1", "-i", lastPng,
+      "-loop", "1", "-i", cartePath,
+      "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+      "-filter_complex", `[0:v]scale=854:480,setsar=1[b];[1:v]scale=854:480,format=rgba,fade=t=in:st=0:d=0.7:alpha=1[c];[b][c]overlay=0:0,fade=t=out:st=${CARTE_S - 0.6}:d=0.6,fps=25,format=yuv420p[v]`,
+      "-map", "[v]", "-map", "2:a", "-t", String(CARTE_S),
+      "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+      "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+      carteOut
+    ], { stdio: "inherit" });
+    segFiles.push(carteOut);
   }
 
   const listPath = path.join(TMP_DIR, `${ep.id}_concat.txt`);
