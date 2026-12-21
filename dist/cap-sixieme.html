@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VSuBQI/iw0GDvmh42+Rvclpk7uSfDIpl0QreJjUGlRs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hopn4RPdoz3/yxhSphzz5czavWwovmARPU3Z1dg5+x0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15153,8 +15153,15 @@ function cineQuizBox(q,inPlace){
     if(inPlace)box.replaceWith(cineQuizBox(q,true));else render();
    }},ch);
   })),
-  chosen!=null?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700;color:var(--green)'},'👏 '+q.praise):null);
+  chosen==null?null:chosen===q.answer
+   ?h('p',{class:'small',style:'margin:10px 0 0;font-weight:700;color:var(--green)'},'👏 '+q.praise)
+   :h('p',{class:'small cine-corr',style:'margin:10px 0 0;font-weight:700'},'La bonne réponse était : '+q.choices[q.answer]+'. '+cineExplication(q.praise)));
  return box;
+}
+/* Sur une mauvaise réponse : garder l’explication du « praise » sans les félicitations
+   (« Bravo ! », « Super champion ! »… au début, « Tu es un champion… ! » à la fin). */
+function cineExplication(t){
+ return String(t||'').replace(/^[^!.:?]{1,24}!\s+/,'').replace(/\s*Tu (es|gères|connais)\b[^.!?]*!\s*$/,'').trim();
 }
 function cineCard(){
  const done=cineDoneList();
