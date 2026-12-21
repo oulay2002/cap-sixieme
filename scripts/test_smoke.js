@@ -999,7 +999,7 @@ test("71. v323 : rubrique finie = coche verte + « Fait », plus de pastilles or
 });
 test("72. v324 : parcours enchaîné depuis « Commencer ma journée » (séance → ciné en CE → jeu → fin)", () => {
   for (const tok of ["/* v324 · parcours enchaîné", "const v324K=()=>kidKey('cap6:parcours:'+today())", "v324Card('Bravo ! Ta séance est finie.',st)", "'Continuer ma journée'", "'Revenir à l’accueil'", "🎉 Ta journée est finie !", "function v324Erreurs()", "launchQuiz('REVUE',v324ErrQs())", "ROUTES.splice(ix,1)", "function v324Demain()", "'🐘 Demain avec Zézé'", "if(cl==='CM2'){const no=new Set();"]) assert(html.includes(tok), "manque " + tok);
-  assert(html.indexOf("/* v324 · parcours enchaîné") < html.indexOf("try{ccApplyStored()}catch(e){}\nboot();"), "le bloc v324 doit précéder boot()");
+  assert(html.indexOf("/* v324 · parcours enchaîné") < html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/), "le bloc v324 doit précéder boot()");
   assert(/cap6-offline-v3(2[4-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v324");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
