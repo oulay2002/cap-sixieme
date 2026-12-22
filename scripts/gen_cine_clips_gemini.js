@@ -78,7 +78,7 @@ function estimateDurationSec(dialogue) {
  * en sous-segments (ex: s3a, s3b, s3c) pour rester sous le plafond de 15 s de Gemini
  * et garantir 100 % de synchronisation labiale sans aucune coupure de phrase.
  */
-function splitDialogueParts(dialogue, maxChars = 198) {
+function splitDialogueParts(dialogue, maxChars = 150) {
   const txt = String(dialogue || "").trim();
   if (txt.length <= maxChars) return [txt];
   const sentences = txt.match(/[^.!?…]+[.!?…]+(?:\s+|$)|[^.!?…]+$/g) || [txt];

@@ -71,9 +71,22 @@ function pickImage(ep, scId) {
 const KEEP_CLIP_AUDIO = process.argv.includes("--keep-clip-audio");
 const VOIX_HD = ((process.argv.find((a) => a.startsWith("--voix-hd=")) || "").split("=")[1] || "").split(",").filter(Boolean);
 const SANS_CARTE = process.argv.includes("--sans-carte");
+const ZOOM_SCHEMA_EPS = new Set(["ep09_eveil_digestion", "ep10_eveil_respiration", "ep11_eveil_circulation"]);
+const ZOOM_SCHEMA = process.argv.includes("--zoom-schema");
 const CARTES_DIR = path.join(ROOT, "cine_zeze", "cartes_retenir");
 const CARTE_S = 10;
-const VOICE_HD_FILTER = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=11";
+const VOICE_HD_FILTER = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120,alimiter=limit=0.92,aresample=48000:async=1:first_pts=0";
+
+function buildVideoFilter(epId, scId, durSec) {
+  const base = "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p,setpts=PTS-STARTPTS";
+  if (scId === "s3" && (ZOOM_SCHEMA || ZOOM_SCHEMA_EPS.has(epId))) {
+    const totalFrames = Math.max(150, Math.round(durSec * 25));
+    const outStart = Math.max(110, totalFrames - 55);
+    const outEnd = Math.max(outStart + 30, totalFrames - 15);
+    return `fps=25,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,zoompan=z='if(lt(in,50),1,if(lt(in,90),1+0.9*(in-50)/40,if(lt(in,${outStart}),1.9,if(lt(in,${outEnd}),1.9-0.9*(in-${outStart})/${outEnd - outStart},1))))':x='(iw-iw/zoom)*0.96':y='(ih-ih/zoom)*0.42':d=1:s=854x480:fps=25,setsar=1,format=yuv420p,setpts=PTS-STARTPTS`;
+  }
+  return base;
+}
 
 function buildEpisode(ep) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -102,8 +115,9 @@ function buildEpisode(ep) {
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-i", subPath,
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
-          "-af", VOICE_HD_FILTER,
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p,setpts=PTS-STARTPTS",
+          "-af", `${VOICE_HD_FILTER},asetpts=PTS-STARTPTS`,
+          "-shortest",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
           "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
@@ -117,27 +131,30 @@ function buildEpisode(ep) {
     if (fs.existsSync(clipPath)) {
       if (KEEP_CLIP_AUDIO && !VOIX_HD.includes(sc.id)) {
         const clipDur = getDuration(clipPath);
-        console.log(`  [${sc.id}] Clip 3D animé + voix HD masterisée (${clipDur.toFixed(1)}s)`);
+        const vf = buildVideoFilter(ep.id, sc.id, clipDur);
+        console.log(`  [${sc.id}] Clip 3D animé + voix HD masterisée (${clipDur.toFixed(1)}s)${vf.includes("zoompan") ? " [gros plan schéma]" : ""}`);
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-i", clipPath,
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
-          "-af", VOICE_HD_FILTER,
+          "-vf", vf,
+          "-af", `${VOICE_HD_FILTER},asetpts=PTS-STARTPTS`,
+          "-shortest",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
           "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
           segOut
         ], { stdio: "inherit" });
       } else {
-        console.log(`  [${sc.id}] Clip 3D animé + voix ElevenLabs HD (${dur.toFixed(1)}s)`);
+        const vf = buildVideoFilter(ep.id, sc.id, dur);
+        console.log(`  [${sc.id}] Clip 3D animé + voix ElevenLabs HD (${dur.toFixed(1)}s)${vf.includes("zoompan") ? " [gros plan schéma]" : ""}`);
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-stream_loop", "-1",
           "-i", clipPath,
           "-i", audioPath,
           "-t", dur.toFixed(2),
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
-          "-af", VOICE_HD_FILTER,
+          "-vf", vf,
+          "-af", `${VOICE_HD_FILTER},asetpts=PTS-STARTPTS`,
           "-map", "0:v:0", "-map", "1:a:0",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
           "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -188,14 +205,21 @@ function buildEpisode(ep) {
     segFiles.push(carteOut);
   }
 
-  const listPath = path.join(TMP_DIR, `${ep.id}_concat.txt`);
-  fs.writeFileSync(listPath, segFiles.map((f) => `file '${f.replace(/\\/g, "/")}'`).join("\n"), "utf8");
-
   const mobileOut = path.join(OUT_DIR, `${ep.id}.mp4`);
+  const concatInputs = [];
+  const filterParts = [];
+  for (let i = 0; i < segFiles.length; i++) {
+    concatInputs.push("-i", segFiles[i]);
+    filterParts.push(`[${i}:v]scale=854:480,setsar=1,fps=25,format=yuv420p,setpts=PTS-STARTPTS[v${i}];[${i}:a]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a${i}]`);
+  }
+  const concatStreamList = segFiles.map((_, i) => `[v${i}][a${i}]`).join("");
+  const filterComplex = `${filterParts.join(";")};${concatStreamList}concat=n=${segFiles.length}:v=1:a=1[vout][aout]`;
+
   execFileSync(FFMPEG, [
     "-y", "-loglevel", "error",
-    "-f", "concat", "-safe", "0", "-i", listPath,
-    "-vf", "scale=854:480,setsar=1,fps=25,format=yuv420p",
+    ...concatInputs,
+    "-filter_complex", filterComplex,
+    "-map", "[vout]", "-map", "[aout]",
     "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "25",
     "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
     "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
