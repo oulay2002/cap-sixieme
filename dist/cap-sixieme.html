@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IsJVYCPPPRJj1Mexazj/H+Z1Zqrjj44Bx0V5MH6BR4I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+pOzkdIhs3SFIPXZSszC01dkSzJR/I8A5GAN9k8g0qs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19303,7 +19303,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v331'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v332'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20051,6 +20051,17 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
 @media (max-width:699px){#view .subtabs[aria-label="Rubriques du jour"] .subtab{min-height:48px!important;padding:5px 4px!important;font-size:min(.84rem,14.5px)!important;gap:2px!important}
 #view .subtabs[aria-label="Rubriques du jour"] .subtab svg{width:16px;height:16px}}`))}catch(e){}
 }
+/* ===== v332 · Compteur anonyme des élèves (demande de Jean Paul, 22/12) =====
+   Au plus un signal par jour et par profil d’élève : un numéro tiré au hasard, la classe et la version de l’appli.
+   Aucun prénom, aucune réponse, aucun code famille. Le parent peut l’arrêter dans l’Espace Parent.
+   Les chiffres se lisent sur admin.html, réservée au compte administrateur (vérifié côté serveur). */
+function v332On(){try{return localStorage.getItem('cap6cnt:off')!=='1'}catch(e){return false}}
+function v332Id(){try{const k=kidKey('cap6cnt:id');let i=localStorage.getItem(k);if(!i||!/^[a-z0-9]{8,40}$/.test(i)){i='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem(k,i)}return i}catch(e){return ''}}
+async function v332Signal(){try{if(!v332On()||!navigator.onLine)return;const cl=S.profil&&S.profil.classe;if(!CLASSES_NIVEAUX.some(x=>x.id===cl))return;const kj=kidKey('cap6cnt:j'),j=today();if(localStorage.getItem(kj)===j)return;const id=v332Id();if(!id)return;await cloudReq('/rest/v1/rpc/cap6_signal',{method:'POST',body:{p_appareil:id,p_classe:cl,p_version:cloudAppVersion()}});localStorage.setItem(kj,j)}catch(e){}}
+function v332Card(){const cb=h('input',{type:'checkbox',id:'v332Chk'});cb.checked=v332On();cb.onchange=()=>{try{if(cb.checked)localStorage.removeItem('cap6cnt:off');else localStorage.setItem('cap6cnt:off','1')}catch(e){}toast(cb.checked?'Comptage anonyme activé.':'Comptage anonyme arrêté sur cet appareil.')};
+ return h('section',{class:'card'},h('h3',null,'📊 Compter les élèves, sans nom'),h('p',{class:'small muted'},'Une fois par jour, l’appli indique seulement la classe de l’élève, avec un numéro tiré au hasard. Aucun prénom, aucune réponse, aucun code famille n’est envoyé. Cela nous aide à savoir combien d’enfants utilisent Cap Sixième, classe par classe.'),h('label',{class:'row',style:'gap:8px;align-items:center'},cb,h('span',null,'Participer au comptage anonyme')))}
+{const _d332=dashboard;dashboard=function(wrap){const w=_d332(wrap);try{w.append(v332Card())}catch(e){}return w}}
+try{window.addEventListener('online',()=>{v332Signal()});setTimeout(()=>{v332Signal()},6000)}catch(e){}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

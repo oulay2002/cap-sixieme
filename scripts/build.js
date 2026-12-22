@@ -88,7 +88,7 @@ const fallbackHtml = html.replace(/script-src 'self' 'unsafe-inline'/, `script-s
 if (fallbackHtml === html) throw new Error("CSP de cap-sixieme.html : script-src 'self' 'unsafe-inline' introuvable");
 fs.writeFileSync(path.join(distDir, "cap-sixieme.html"), fallbackHtml, "utf8");
 fs.writeFileSync(path.join(distDir, "sw.js"), sw, "utf8");
-for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html", "cepe-blanc.html", "programme-ce1.html", "programme-ce2.html", "programme-cm1.html", "programme-cm2.html", "avis.html", "avis.js", "c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt", "google0b1d40b99c1de48e.html"]) {
+for (const f of ["manifest.webmanifest", "privacy.html", "thumb.png", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "a-propos.html", "cepe-blanc.html", "programme-ce1.html", "programme-ce2.html", "programme-cm1.html", "programme-cm2.html", "avis.html", "avis.js", "admin.html", "admin.js", "c6a9f4e2b81d4a7093e5c1f6d28b04a7.txt", "google0b1d40b99c1de48e.html"]) {
   if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(distDir, f));
 }
 const imgDirs = fs.readdirSync(ROOT, { withFileTypes: true })
