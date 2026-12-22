@@ -71,19 +71,43 @@ function pickImage(ep, scId) {
 const KEEP_CLIP_AUDIO = process.argv.includes("--keep-clip-audio");
 const VOIX_HD = ((process.argv.find((a) => a.startsWith("--voix-hd=")) || "").split("=")[1] || "").split(",").filter(Boolean);
 const SANS_CARTE = process.argv.includes("--sans-carte");
-const ZOOM_SCHEMA_EPS = new Set(["ep09_eveil_digestion", "ep10_eveil_respiration", "ep11_eveil_circulation"]);
-const ZOOM_SCHEMA = process.argv.includes("--zoom-schema");
+const ZOOM_SCHEMA_MAP = {
+  ep01_maths:             { x: 0.35, y: 0.88, z: 1.65 },
+  ep02_eveil:             { x: 0.55, y: 0.25, z: 1.55 },
+  ep03_francais:          { x: 0.28, y: 0.35, z: 1.60 },
+  ep04_edhc:              { x: 0.55, y: 0.68, z: 1.65 },
+  ep05_maths_ops:         { x: 0.58, y: 0.85, z: 1.65 },
+  ep06_eveil_ci:          { x: 0.50, y: 0.35, z: 1.55 },
+  ep07_fr_temps:          { x: 0.48, y: 0.85, z: 1.70 },
+  ep08_edhc_droits:       { x: 0.45, y: 0.45, z: 1.50 },
+  ep09_eveil_digestion:   { x: 0.96, y: 0.42, z: 1.90 },
+  ep10_eveil_respiration: { x: 0.92, y: 0.38, z: 1.90 },
+  ep11_eveil_circulation: { x: 0.92, y: 0.42, z: 1.90 },
+  ep12_fr_accords:        { x: 0.50, y: 0.42, z: 1.60 },
+  ep13_maths_perim_aires: { x: 0.50, y: 0.42, z: 1.60 },
+  ep14_maths_conversions: { x: 0.36, y: 0.68, z: 1.65 },
+  ep15_fr_conjugaison:    { x: 0.88, y: 0.42, z: 1.85 },
+  ep16_hist_independance: { x: 0.88, y: 0.42, z: 1.85 },
+  ep17_geo_climat_agri:   { x: 0.88, y: 0.42, z: 1.85 },
+  ep18_edhc_impots_inst:  { x: 0.88, y: 0.42, z: 1.85 },
+};
+const SANS_ZOOM = process.argv.includes("--sans-zoom");
 const CARTES_DIR = path.join(ROOT, "cine_zeze", "cartes_retenir");
 const CARTE_S = 10;
 const VOICE_HD_FILTER = "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120,alimiter=limit=0.92,aresample=48000:async=1:first_pts=0";
 
 function buildVideoFilter(epId, scId, durSec) {
   const base = "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p,setpts=PTS-STARTPTS";
-  if (scId === "s3" && (ZOOM_SCHEMA || ZOOM_SCHEMA_EPS.has(epId))) {
-    const totalFrames = Math.max(150, Math.round(durSec * 25));
-    const outStart = Math.max(110, totalFrames - 55);
-    const outEnd = Math.max(outStart + 30, totalFrames - 15);
-    return `fps=25,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,zoompan=z='if(lt(in,50),1,if(lt(in,90),1+0.9*(in-50)/40,if(lt(in,${outStart}),1.9,if(lt(in,${outEnd}),1.9-0.9*(in-${outStart})/${outEnd - outStart},1))))':x='(iw-iw/zoom)*0.96':y='(ih-ih/zoom)*0.42':d=1:s=854x480:fps=25,setsar=1,format=yuv420p,setpts=PTS-STARTPTS`;
+  const cfg = ZOOM_SCHEMA_MAP[epId];
+  if (scId === "s3" && cfg && !SANS_ZOOM) {
+    const totalFrames = Math.max(120, Math.round(durSec * 25));
+    const inStart = Math.min(45, Math.round(totalFrames * 0.15));
+    const inEnd = inStart + 35;
+    const outStart = Math.max(inEnd + 20, totalFrames - 50);
+    const outEnd = Math.max(outStart + 25, totalFrames - 12);
+    const dz = (cfg.z - 1).toFixed(2);
+    const zMax = cfg.z.toFixed(2);
+    return `fps=25,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,zoompan=z='if(lt(in,${inStart}),1,if(lt(in,${inEnd}),1+${dz}*(in-${inStart})/${inEnd - inStart},if(lt(in,${outStart}),${zMax},if(lt(in,${outEnd}),${zMax}-${dz}*(in-${outStart})/${outEnd - outStart},1))))':x='(iw-iw/zoom)*${cfg.x}':y='(ih-ih/zoom)*${cfg.y}':d=1:s=854x480:fps=25,setsar=1,format=yuv420p,setpts=PTS-STARTPTS`;
   }
   return base;
 }
@@ -111,11 +135,12 @@ function buildEpisode(ep) {
         const subPath = subClips[idx];
         const subOut = path.join(TMP_DIR, `${ep.id}_${sc.id}${String.fromCharCode(97 + idx)}.mp4`);
         const subDur = getDuration(subPath);
-        console.log(`  [${sc.id}${String.fromCharCode(97 + idx)}] Clip 3D animé découpé + synchro labiale (${subDur.toFixed(1)}s)`);
+        const vf = buildVideoFilter(ep.id, sc.id, subDur);
+        console.log(`  [${sc.id}${String.fromCharCode(97 + idx)}] Clip 3D animé découpé + synchro labiale (${subDur.toFixed(1)}s)${vf.includes("zoompan") ? " [gros plan]" : ""}`);
         execFileSync(FFMPEG, [
           "-y", "-loglevel", "error",
           "-i", subPath,
-          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p,setpts=PTS-STARTPTS",
+          "-vf", vf,
           "-af", `${VOICE_HD_FILTER},asetpts=PTS-STARTPTS`,
           "-shortest",
           "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
