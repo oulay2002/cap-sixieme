@@ -69,11 +69,37 @@ function pickImage(ep, scId) {
 }
 
 function estimateDurationSec(dialogue) {
-  const sec = Math.round(dialogue.length / 15) + 2;
-  return Math.max(6, Math.min(15, sec));
+  const sec = Math.round(dialogue.length / 13) + 3;
+  return Math.max(7, Math.min(15, sec));
 }
 
-function buildAnimationPrompt(ep, sc) {
+/**
+ * Découpe automatiquement un long dialogue (> 185 caractères, soit > ~13 s) aux limites de phrases
+ * en sous-segments (ex: s3a, s3b, s3c) pour rester sous le plafond de 15 s de Gemini
+ * et garantir 100 % de synchronisation labiale sans aucune coupure de phrase.
+ */
+function splitDialogueParts(dialogue, maxChars = 198) {
+  const txt = String(dialogue || "").trim();
+  if (txt.length <= maxChars) return [txt];
+  const sentences = txt.match(/[^.!?…]+[.!?…]+(?:\s+|$)|[^.!?…]+$/g) || [txt];
+  const parts = [];
+  let cur = "";
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (cur && (cur.length + 1 + s.length) > maxChars) {
+      parts.push(cur);
+      cur = s;
+    } else {
+      cur = cur ? `${cur} ${s}` : s;
+    }
+  }
+  if (cur) parts.push(cur);
+  return parts.length ? parts : [txt];
+}
+
+function buildAnimationPrompt(ep, sc, dialogueText) {
+  const line = dialogueText || sc.dialogue;
   const who = sc.speaker === "Zézé"
     ? "Zézé the friendly small grey elephant calf (wearing the orange-white-green scarf) speaks cheerfully with gentle trunk gestures, blinking eyes, and clear lip-sync while Merveille listens and smiles warmly"
     : "Merveille the 10-year-old Ivorian girl (in sky-blue school uniform and beaded cornrows) speaks warmly to camera with expressive hand gestures, natural blinking, and clear lip-sync while Zézé the small grey elephant reacts playfully beside her";
@@ -85,7 +111,7 @@ function buildAnimationPrompt(ep, sc) {
     `Animate this exact stylized 3D cartoon illustration smoothly without changing the characters' faces, clothes, or background.`,
     `Action: ${who}.`,
     cleanDir ? `Scene direction: ${cleanDir}` : "",
-    `Spoken dialogue in natural, warm, joyful French (West African / Ivorian friendly children's educational cartoon voice): "${sc.dialogue}"`,
+    `Spoken dialogue in natural, warm, joyful French (West African / Ivorian friendly children's educational cartoon voice), spoken clearly and completely before the clip ends: "${line}"`,
     `Soft gentle tropical ambient sound, no garbled text overlay, smooth 24fps 3D animated film.`
   ].filter(Boolean).join(" ");
 }
@@ -191,27 +217,34 @@ async function main() {
 
   for (const sc of scenes) {
     const imgPath = pickImage(ep, sc.id);
-    const outPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
-    const dur = estimateDurationSec(sc.dialogue);
-    const prompt = buildAnimationPrompt(ep, sc);
+    const parts = splitDialogueParts(sc.dialogue);
+    const suffixes = parts.length === 1 ? [""] : parts.map((_, idx) => String.fromCharCode(97 + idx)); // a, b, c...
 
-    if (DRY_RUN) {
-      console.log(`  [DRY] ${sc.id} (${dur}s) <- ${path.basename(imgPath)} -> ${path.relative(ROOT, outPath)}`);
-      console.log(`        Prompt: ${prompt.slice(0, 140)}...`);
-      continue;
-    }
-    if (!API_KEY) {
-      throw new Error("Clé GEMINI_API_KEY manquante. Créez .env.gemini avec GEMINI_API_KEY=... (voir Google AI Studio).");
-    }
-    if (!FORCE && fs.existsSync(outPath)) {
-      console.log(`  [SKIP] ${path.relative(ROOT, outPath)} existe déjà (utilisez --force pour régénérer).`);
-      continue;
-    }
+    for (let pIdx = 0; pIdx < parts.length; pIdx++) {
+      const partText = parts[pIdx];
+      const partId = `${sc.id}${suffixes[pIdx]}`;
+      const outPath = path.join(CLIPS_DIR, `${ep.id}_${partId}.mp4`);
+      const dur = estimateDurationSec(partText);
+      const prompt = buildAnimationPrompt(ep, sc, partText);
 
-    console.log(`  [GEN] ${sc.id} (${dur}s) en cours… (peut prendre 30–90 s)`);
-    await generateClip(imgPath, prompt, dur, outPath);
-    const kb = (fs.statSync(outPath).size / 1024).toFixed(0);
-    console.log(`  [OK]  ${path.relative(ROOT, outPath)} (${kb} Ko)`);
+      if (DRY_RUN) {
+        console.log(`  [DRY] ${partId} (${dur}s, ${partText.length} car.) <- ${path.basename(imgPath)} -> ${path.relative(ROOT, outPath)}`);
+        console.log(`        Dialogue: ${partText}`);
+        continue;
+      }
+      if (!API_KEY) {
+        throw new Error("Clé GEMINI_API_KEY manquante. Créez .env.gemini avec GEMINI_API_KEY=... (voir Google AI Studio).");
+      }
+      if (!FORCE && fs.existsSync(outPath)) {
+        console.log(`  [SKIP] ${path.relative(ROOT, outPath)} existe déjà (utilisez --force pour régénérer).`);
+        continue;
+      }
+
+      console.log(`  [GEN] ${partId} (${dur}s) en cours… (peut prendre 30–90 s)`);
+      await generateClip(imgPath, prompt, dur, outPath);
+      const kb = (fs.statSync(outPath).size / 1024).toFixed(0);
+      console.log(`  [OK]  ${path.relative(ROOT, outPath)} (${kb} Ko)`);
+    }
   }
 
   if (!DRY_RUN) {

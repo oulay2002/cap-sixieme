@@ -88,7 +88,31 @@ function buildEpisode(ep) {
     }
     const dur = getDuration(audioPath) + 0.55;
     const clipPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
+    const subClips = ["a", "b", "c", "d", "e", "f"]
+      .map((s) => path.join(CLIPS_DIR, `${ep.id}_${sc.id}${s}.mp4`))
+      .filter((p) => fs.existsSync(p));
     const segOut = path.join(TMP_DIR, `${ep.id}_${sc.id}.mp4`);
+
+    if (subClips.length > 0 && KEEP_CLIP_AUDIO && !VOIX_HD.includes(sc.id)) {
+      for (let idx = 0; idx < subClips.length; idx++) {
+        const subPath = subClips[idx];
+        const subOut = path.join(TMP_DIR, `${ep.id}_${sc.id}${String.fromCharCode(97 + idx)}.mp4`);
+        const subDur = getDuration(subPath);
+        console.log(`  [${sc.id}${String.fromCharCode(97 + idx)}] Clip 3D animé découpé + synchro labiale (${subDur.toFixed(1)}s)`);
+        execFileSync(FFMPEG, [
+          "-y", "-loglevel", "error",
+          "-i", subPath,
+          "-vf", "scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=25,format=yuv420p",
+          "-af", VOICE_HD_FILTER,
+          "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
+          "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+          "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+          subOut
+        ], { stdio: "inherit" });
+        segFiles.push(subOut);
+      }
+      continue;
+    }
 
     if (fs.existsSync(clipPath)) {
       if (KEEP_CLIP_AUDIO && !VOIX_HD.includes(sc.id)) {
