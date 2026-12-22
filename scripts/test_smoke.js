@@ -1016,4 +1016,22 @@ test("73. v328 : quiz Ciné Zézé, une mauvaise réponse ne reçoit plus de fé
   }
   assert(/cap6-offline-v3(2[89]|[3-9]\d)/.test(sw), "sw.js doit passer en v328");
 });
+test("74. v332 : compteur anonyme (classe seule, sans prénom) + page admin protégée côté serveur", () => {
+  for (const tok of ["/* ===== v332 · Compteur anonyme des élèves", "function v332Signal()", "'/rest/v1/rpc/cap6_signal'", "body:{p_appareil:id,p_classe:cl,p_version:cloudAppVersion()}", "localStorage.getItem('cap6cnt:off')!=='1'", "kidKey('cap6cnt:j')", "'Participer au comptage anonyme'"]) assert(html.includes(tok), "manque " + tok);
+  const blk = html.slice(html.indexOf("/* ===== v332 · Compteur anonyme"), html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/));
+  assert(blk.length > 200 && !/prenom|S\.enfants|email/.test(blk.replace(/Aucun prénom[^']*'/, "")), "le signal ne doit rien envoyer d'autre que la classe");
+  const sql = fs.readFileSync(path.join(ROOT, "supabase/migrations/20261222090000_cap6_compteur_admin.sql"), "utf8");
+  for (const tok of ["create table if not exists public.cap6_presence", "primary key (appareil, jour)", "revoke all on table public.cap6_presence from public, anon, authenticated", "revoke all on table public.cap6_admins from public, anon, authenticated", "grant execute on function public.cap6_signal(text, text, text) to anon, authenticated", "revoke execute on function public.cap6_stats_admin() from public, anon", "grant execute on function public.cap6_stats_admin() to authenticated", "where a.user_id = auth.uid()", "errcode = '42501'", "set search_path = ''"]) assert(sql.includes(tok), "migration : manque " + tok);
+  assert(!/prenom|display_name|email/i.test(sql.replace(/Aucun prénom, aucune réponse, aucun e-mail\./, "")), "la table de comptage ne garde aucun nom");
+  const page = fs.readFileSync(path.join(ROOT, "admin.html"), "utf8"), ajs = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+  assert(page.includes('name="robots" content="noindex, nofollow"') && page.includes('<script src="admin.js"></script>') && !/<script>/.test(page), "admin.html : noindex et aucun script en ligne (CSP)");
+  new Function(ajs);
+  assert(ajs.includes("/rest/v1/rpc/cap6_stats_admin") && ajs.includes("'Bearer '+token") && ajs.includes("sessionStorage") && !ajs.includes("localStorage"), "admin.js : appel authentifié, session dans l’onglet seulement");
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  assert(priv.includes("Comptage anonyme des élèves") && priv.includes("Participer au comptage anonyme") && !priv.includes("aucun outil de suivi analytique"), "privacy.html doit décrire le comptage");
+  const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  assert((v.rewrites || []).some((r) => r.source === "/admin" && r.destination === "/admin.html"), "adresse courte /admin");
+  assert(fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8").includes('"admin.html", "admin.js"'), "build : copier admin.html et admin.js");
+  assert(/cap6-offline-v3(3[2-9]|[4-9]\d)/.test(sw), "sw.js doit passer en v332");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

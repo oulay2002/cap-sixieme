@@ -41,7 +41,11 @@ Cela lit directement [`twa-manifest.json`](./twa-manifest.json) et produit `app-
 - **URL de la politique de confidentialité (obligatoire)** :  
   `https://www.capsixieme.app/privacy.html`
 - **Formulaire « Sécurité des données »** :  
-  - *Utilisation par défaut (hors-ligne) :* aucune donnée collectée ni partagée.
+  - *Par défaut (depuis v332, comptage anonyme + rapports de plantage, tous deux désactivables dans l’Espace Parent) :* répondre **Oui, l’appli collecte des données**, **non partagées** avec des tiers, **chiffrées en transit** (HTTPS), **collecte facultative** (le parent peut l’arrêter). Types à cocher :
+    - *Identifiants de l’appareil ou autres identifiants* : numéro tiré au hasard par profil d’élève. Finalité : **Données analytiques**.
+    - *Activité dans les applis › Autres actions dans l’appli* : la classe de l’élève et le jour d’ouverture. Finalité : **Données analytiques**.
+    - *Infos et performances de l’appli › Journaux de plantage* et *Diagnostics* : rapports de plantage (PostHog). Finalité : **Données analytiques**.
+    - Aucune donnée personnelle de l’enfant (prénom, réponses, e-mail) dans ces envois.
   - *Si la sauvegarde cloud parentale (Supabase) est activée :* déclarer la collecte facultative et initiée par l’adulte (e-mail parent + données d’avancement de l’application, chiffrées en transit HTTPS, non partagées avec des tiers, avec possibilité de suppression en 1 clic dans l’Espace Parent).
 - **Public cible** : Enfants & Familles (6–12 ans) — conforme au programme *Conçu pour les familles* (0 pub, 0 achat intégré).
 
