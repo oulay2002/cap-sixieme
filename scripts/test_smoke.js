@@ -1046,6 +1046,7 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
   const card = js.slice(js.indexOf("function noelCard(){"), js.indexOf("function updateCard(){"));
   assert(card.includes("S.todayTab!=='jour'") && card.includes("LS.get('cap6:noelFerme')"), "seulement sur l'onglet du jour et pas s'il a été fermé");
   assert(card.includes("'aria-label':'Fermer le message de Noël'"), "bouton fermer nommé");
+  assert(card.includes("'Joyeux Noël ! 🎁'") && !/[⭐✨🌟]/u.test(card), "cadeau, pas d'étoile ni d'étincelles");
   assert(!/playSfx|speak|Audio|fetch\(|posthog|capture\(/i.test(card), "pas de son ni d'envoi");
   assert(js.includes("addSafe(noelCard,storageFullCard,updateCard,pwaCard,"), "affiché en haut de l'accueil");
   assert(/cap6-offline-v3(4[7-9]|[5-9]\d)/.test(sw), "sw.js doit passer en v347");
