@@ -1034,4 +1034,21 @@ test("74. v332 : compteur anonyme (classe seule, sans prénom) + page admin prot
   assert(fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8").includes('"admin.html", "admin.js"'), "build : copier admin.html et admin.js");
   assert(/cap6-offline-v3(3[2-9]|[4-9]\d)/.test(sw), "sw.js doit passer en v332");
 });
+test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui disparaît seul après le 10 janvier 2027", () => {
+  const m = js.match(/const NOEL_FIN=Date\.UTC\(2027,0,11\);\r?\nfunction noelActif\(t\)\{[^\n]*\}/);
+  assert(m, "noelActif introuvable");
+  const noelActif = new Function(m[0] + "; return noelActif;")();
+  assert(noelActif(Date.UTC(2026, 11, 24, 12)), "visible le 24 décembre 2026");
+  assert(noelActif(Date.UTC(2027, 0, 1, 0)), "visible le 1er janvier 2027");
+  assert(noelActif(Date.UTC(2027, 0, 10, 23, 59, 59)), "visible le 10 janvier 2027 à 23 h 59 (Abidjan)");
+  assert(!noelActif(Date.UTC(2027, 0, 11, 0, 0, 0)), "caché dès le 11 janvier 2027 à 0 h (Abidjan)");
+  assert(!noelActif(Date.UTC(2027, 5, 1)), "caché en juin 2027");
+  const card = js.slice(js.indexOf("function noelCard(){"), js.indexOf("function updateCard(){"));
+  assert(card.includes("S.todayTab!=='jour'") && card.includes("LS.get('cap6:noelFerme')"), "seulement sur l'onglet du jour et pas s'il a été fermé");
+  assert(card.includes("'aria-label':'Fermer le message de Noël'"), "bouton fermer nommé");
+  assert(card.includes("'Joyeux Noël ! 🎁'") && !/[⭐✨🌟]/u.test(card), "cadeau, pas d'étoile ni d'étincelles");
+  assert(!/playSfx|speak|Audio|fetch\(|posthog|capture\(/i.test(card), "pas de son ni d'envoi");
+  assert(js.includes("addSafe(noelCard,storageFullCard,updateCard,pwaCard,"), "affiché en haut de l'accueil");
+  assert(/cap6-offline-v3(4[7-9]|[5-9]\d)/.test(sw), "sw.js doit passer en v347");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
