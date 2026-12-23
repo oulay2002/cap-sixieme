@@ -112,6 +112,28 @@ function buildVideoFilter(epId, scId, durSec) {
   return base;
 }
 
+// Image fixe : mouvement de caméra continu sur TOUTE la durée de la scène (pas de plateau figé).
+// s3 (schéma au chevalet) : on s'approche du chevalet, on y reste en dérivant lentement, puis on recule.
+// Autres scènes : zoom avant ou arrière lent en alternance, avec un léger travelling latéral.
+function buildImageFilter(epId, scId, durSec) {
+  const N = Math.max(25, Math.round(durSec * 25));
+  const pre = "scale=1708:-2,setsar=1";
+  const post = ":d=1:s=854x480:fps=25,setsar=1,format=yuv420p";
+  const cfg = ZOOM_SCHEMA_MAP[epId];
+  if (scId === "s3" && cfg && !SANS_ZOOM) {
+    const zt = Math.min(cfg.z, 1.6).toFixed(3);
+    const a = Math.round(N * 0.12), b = Math.round(N * 0.88);
+    const z = `if(lt(on,${a}),1+(${zt}-1)*on/${a},if(lt(on,${b}),${zt}+0.10*(on-${a})/${b - a},${zt}+0.10-(${zt}-0.90)*(on-${b})/${N - b}))`;
+    return `${pre},zoompan=z='${z}':x='(iw-iw/zoom)*${cfg.x}':y='(ih-ih/zoom)*${cfg.y}'${post}`;
+  }
+  const k = parseInt(String(scId).replace(/\D/g, ""), 10) || 1;
+  const zin = k % 2 === 1;
+  const z = zin ? `1+0.14*on/${N}` : `1.14-0.14*on/${N}`;
+  const x0 = k % 3 === 0 ? 0.35 : k % 3 === 1 ? 0.5 : 0.62;
+  const x1 = k % 3 === 0 ? 0.6 : k % 3 === 1 ? 0.5 : 0.38;
+  return `${pre},zoompan=z='${z}':x='(iw-iw/zoom)*(${x0}+(${x1 - x0})*on/${N})':y='(ih-ih/zoom)*0.45'${post}`;
+}
+
 function buildEpisode(ep) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.mkdirSync(TMP_DIR, { recursive: true });
@@ -190,14 +212,14 @@ function buildEpisode(ep) {
     } else {
       const imgPath = pickImage(ep, sc.id);
       const frames = Math.max(25, Math.round(dur * 25));
-      console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + zoom doux + voix HD (${dur.toFixed(1)}s)`);
+      console.log(`  [${sc.id}] Image 3D (${path.basename(imgPath)}) + mouvement de caméra continu + voix HD (${dur.toFixed(1)}s)`);
       execFileSync(FFMPEG, [
         "-y", "-loglevel", "error",
-        "-loop", "1",
+        "-loop", "1", "-framerate", "25",
         "-i", imgPath,
         "-i", audioPath,
         "-t", dur.toFixed(2),
-        "-vf", `scale=1024:-2,zoompan=z='min(zoom+0.00045,1.07)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=854x480:fps=25,setsar=1,format=yuv420p`,
+        "-vf", buildImageFilter(ep.id, sc.id, dur),
         "-af", VOICE_HD_FILTER,
         "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", "-profile:v", "main", "-level", "3.1", "-preset", "fast", "-crf", "26",
