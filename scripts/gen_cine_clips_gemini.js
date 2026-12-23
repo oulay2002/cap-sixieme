@@ -99,7 +99,10 @@ function splitDialogueParts(dialogue, maxChars = 150) {
 }
 
 function buildAnimationPrompt(ep, sc, dialogueText) {
-  const line = dialogueText || sc.dialogue;
+  const line = (dialogueText || sc.dialogue)
+    .replace(/Félix Houphouët-Boigny/gi, "le père fondateur du pays")
+    .replace(/la loi Houphouët-Boigny/gi, "une grande loi historique")
+    .replace(/Marie Koré/gi, "les courageuses héroïnes");
   const who = sc.speaker === "Zézé"
     ? "Zézé the friendly small grey elephant calf (wearing the orange-white-green scarf) speaks cheerfully with gentle trunk gestures, blinking eyes, and clear lip-sync while Merveille listens and smiles warmly"
     : "Merveille the 10-year-old Ivorian girl (in sky-blue school uniform and beaded cornrows) speaks warmly to camera with expressive hand gestures, natural blinking, and clear lip-sync while Zézé the small grey elephant reacts playfully beside her";
