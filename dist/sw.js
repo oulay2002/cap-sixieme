@@ -1,11 +1,27 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v344';
+const CACHE_NAME = 'cap6-offline-v345';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
 const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
-const isObsoleteCineFallback = (u) => /\/audio\/cine\/|\/images_cine\/[^/]+_s\d+\.jpg$/i.test(String(u || ''));
+const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
+const VIDEO_CACHE = 'cap6-video-v1';
+async function serveSavedVideo(req, url) {
+  const c = await caches.open(VIDEO_CACHE);
+  const hit = await c.match(url.origin + url.pathname);
+  if (!hit) return null;
+  const range = req.headers.get('range');
+  if (!range) return hit;
+  const buf = await hit.arrayBuffer();
+  const total = buf.byteLength;
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : total - 1;
+  if (!m[1] && m[2]) { start = Math.max(0, total - +m[2]); end = total - 1; }
+  end = Math.min(end, total - 1);
+  if (start > end) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': 'video/mp4', 'Content-Range': 'bytes ' + start + '-' + end + '/' + total, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
 
 const CORE_ASSETS = [
   "./manifest.webmanifest",
@@ -16,7 +32,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=344", "./boot.js?v=344"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=345", "./boot.js?v=345"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -487,7 +503,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Vidéos (.mp4, /videos/) et requêtes partielles (Range) : laisser le navigateur streamer directement
-  if (req.headers.has('range') || /\/videos\/|\.mp4$/i.test(url.pathname)) {
+  if (/\/videos\/|\.mp4$/i.test(url.pathname)) {
+    /* v345 · un dessin animé gardé sur le téléphone se lit depuis le cache (sans data, même hors ligne) ; sinon le navigateur le lit en direct */
+    event.respondWith((async () => {
+      try { const saved = await serveSavedVideo(req, url); if (saved) return saved; } catch (e) {}
+      return fetch(req);
+    })());
+    return;
+  }
+  if (req.headers.has('range')) {
     return;
   }
 
