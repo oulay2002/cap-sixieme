@@ -86,10 +86,10 @@ const ZOOM_SCHEMA_MAP = {
   ep12_fr_accords:        { x: 0.50, y: 0.42, z: 1.60 },
   ep13_maths_perim_aires: { x: 0.50, y: 0.42, z: 1.60 },
   ep14_maths_conversions: { x: 0.36, y: 0.68, z: 1.65 },
-  ep15_fr_conjugaison:    { x: 0.88, y: 0.42, z: 1.85 },
-  ep16_hist_independance: { x: 0.88, y: 0.42, z: 1.85 },
-  ep17_geo_climat_agri:   { x: 0.88, y: 0.42, z: 1.85 },
-  ep18_edhc_impots_inst:  { x: 0.88, y: 0.42, z: 1.85 },
+  ep15_fr_conjugaison:    { x: 0.92, y: 0.42, z: 1.85 },
+  ep16_hist_independance: { x: 0.92, y: 0.42, z: 1.85 },
+  ep17_geo_economie_ci:   { x: 0.92, y: 0.42, z: 1.85 },
+  ep18_edhc_impots_instit:{ x: 0.92, y: 0.42, z: 1.85 },
 };
 const SANS_ZOOM = process.argv.includes("--sans-zoom");
 const CARTES_DIR = path.join(ROOT, "cine_zeze", "cartes_retenir");
