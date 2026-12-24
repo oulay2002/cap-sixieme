@@ -7979,7 +7979,7 @@ function openFicheMaitre(lessonId,count,ecole,seed){
  const coursHtml=(Array.isArray(l.cours)&&l.cours.length)?`<div class="rappel"><b>Rappel de cours :</b> ${l.cours.slice(0,2).map(esc).join(' · ')}</div>`:'';
  const exosHtml=qs.map((q,i)=>{
   const body=q.type==='trace'?'<div class="ansline">Trace la figure dans ton cahier, avec les instruments.</div>':q.type==='probleme'&&q.pb?`<div class="exop">${esc(q.pb.x)}</div><ol type="a">${q.pb.steps.map(st=>`<li>${esc(st.p)}<div class="ansline">Réponse : ______________________</div></li>`).join('')}</ol>`:Array.isArray(q.ch)&&q.ch.length>1?`<div class="opts">${q.ch.map(c=>`<span>☐ ${esc(c)}</span>`).join('')}</div>`:'<div class="ansline">Réponse : ________________________________________</div>';
-  return `<div class="exo"><div class="exop"><b>${i+1}.</b> ${q.p}</div>${body}</div>`;
+  return `<div class="exo"><div class="exop"><b>${i+1}.</b> ${q.p}</div>${c1Dessin(q.p)}${body}</div>`;
  }).join('');
  const corrHtml=qs.map((q,i)=>`<li><b>Question ${i+1} :</b> <span class="ok">${esc(q.type==='trace'?q.task.e:q.at!=null?q.at:String(q.a))}</span>${q.e?` — <i>${esc(q.e)}</i>`:''}</li>`).join('');
  const ecTxt=ecole?esc(ecole)+' · ':'';
@@ -11944,7 +11944,7 @@ function ficheClean(x){return String(x||'').replace(/<img[^>]*>/g,'').replace(/<
 function ficheHtml(qs,weak){const name=esc(prenom()),d=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});const lt=id=>({CONJ:'Conjugaison',GRAM:'Grammaire',PB:'Problèmes',OP:'Les 4 opérations',VOC:'Vocabulaire',ORTH:'Orthographe'}[id]||(LBY[id]&&(CT[id]||LBY[id].t))||id);
  const ex=qs.map((q,i)=>{let body='';
   if(q.type==='probleme'){const P=q.pb;body=`<p class="q"><b>${esc(P.t)}</b><br>${esc(P.x)}</p><ol type="a">${P.steps.map(s=>`<li>${esc(s.p)}${s.type==='qcm'?'<br>'+s.ch.map(c=>'☐ '+esc(c)).join('&nbsp;&nbsp; '):'<div class="lg"></div>'}</li>`).join('')}</ol><p>Phrase-réponse :</p><div class="lg"></div>`}
-  else{body=`<div class="q">${ficheClean(q.p)}</div>`;if(q.type==='qcm'&&Array.isArray(q.ch))body+=`<p class="chs">${q.ch.map(c=>'☐ '+(/</.test(String(c))?ficheClean(c):esc(c))).join('&nbsp;&nbsp;&nbsp; ')}</p>`;else body+=`<p>Réponse : <span class="ln"></span> ${esc(q.u||'')}</p>`}
+  else{body=`<div class="q">${ficheClean(q.p)}</div>${c1Dessin(q.p)}`;if(q.type==='qcm'&&Array.isArray(q.ch))body+=`<p class="chs">${q.ch.map(c=>'☐ '+(/</.test(String(c))?ficheClean(c):esc(c))).join('&nbsp;&nbsp;&nbsp; ')}</p>`;else body+=`<p>Réponse : <span class="ln"></span> ${esc(q.u||'')}</p>`}
   return`<div class="ex"><h3>Exercice ${i+1} <small>· ${esc(lt(q.l))}</small></h3>${body}</div>`}).join('');
  const cor=qs.map((q,i)=>q.type==='probleme'?`<li><b>${esc(q.pb.t)}</b> : ${q.pb.steps.map((s,j)=>String.fromCharCode(97+j)+') '+esc(String(s.at))).join(' ; ')}. ${esc(q.pb.rep)}</li>`:`<li><b>${ficheClean(q.at)}</b>${q.e?' : '+ficheClean(q.e):''}</li>`).join('');
  const css=`body{font-family:Arial,Helvetica,sans-serif;color:#111;max-width:760px;margin:0 auto;padding:16px;font-size:15px}h1{font-size:20px;margin:0}h2{font-size:17px}.ex{border:1px solid #bbb;border-radius:8px;padding:8px 12px;margin:10px 0;page-break-inside:avoid}.ex h3{font-size:15px;margin:0 0 6px}.ex h3 small{font-weight:400;color:#555}.ln{display:inline-block;min-width:160px;border-bottom:1px dotted #333}.lg{height:28px;border-bottom:1px dotted #333;margin:4px 0}.chs{line-height:1.8}svg{max-width:300px;height:auto}.cor{page-break-before:always}.ftop{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #0D7A4D;padding-bottom:6px}`;
@@ -18973,7 +18973,7 @@ function gameQText(ov){try{const g=ov.querySelector('.gbody')||ov;let best=null,
 {const mkq=(R,p,a,w,e)=>{const ch=[a,...w].map(String);if(new Set(ch).size<ch.length)return null;return{p:esc(p),type:'qcm',a:String(a),at:String(a),ch:R.shuffle(ch),e}};
  const c1Montre=(h,m)=>{const P=(r,a)=>[100+r*Math.cos((a-90)*Math.PI/180),100+r*Math.sin((a-90)*Math.PI/180)].map(v=>v.toFixed(1)),L=(r,a,c,w)=>{const [x,y]=P(r,a);return `<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`};
   const nums=Array.from({length:12},(_,i)=>{const [x,y]=P(76,(i+1)*30);return `<text x="${x}" y="${(+y+5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="800" fill="#13251B">${i+1}</text>`}).join('');
-  return `<svg viewBox="0 0 200 200" width="170" height="170" role="img" aria-label="Une montre à aiguilles"><circle cx="100" cy="100" r="94" fill="#FFFDF7" stroke="#0D7A4D" stroke-width="5"/>${nums}${L(42,(h%12)*30+m/2,'#13251B',7)}${L(60,m*6,'#C2560A',4)}<circle cx="100" cy="100" r="5" fill="#13251B"/></svg>`};
+  return `<svg viewBox="0 0 200 200" width="170" height="170" role="img" aria-label="Une montre à aiguilles"><circle cx="100" cy="100" r="94" fill="#FFFDF7" stroke="#0D7A4D" stroke-width="5"/>${nums}${L(42,(h%12)*30+m/2,'#13251B',7)}${L(60,m*6,'#C2560A',4)}<circle cx="100" cy="100" r="5" fill="#13251B"/></svg>`};var c1MontreG=c1Montre;
  const GEN_CE=({
 CE1_M1:[
  /* v364 · nombres de 500 à 1 000 */
@@ -22082,6 +22082,134 @@ function c1Filtre(l){if(c1Tout||S.route==='maitre'||!l||!C1_SEM[l.id]||curClasse
 /* la fiche à imprimer aussi, même ouverte depuis l'Espace Parent */
 {const _fm=openFicheMaitre;openFicheMaitre=function(){const o=c1Tout;c1Tout=true;try{return _fm.apply(this,arguments)}finally{c1Tout=o}}}
 
+/* ── v366 · CE1, maths : les séances du programme qui demandent un dessin ──
+   Droite graduée, grille de nombres, plaques de 100, tableau de numération, calendrier, longueur et largeur, construire un rectangle ou un carré.
+   Chaque énoncé se suffit à lui-même (jeux, voix, papier) ; le dessin est refait à partir du texte (c1Dessin) : la même question garde son dessin
+   dans la séance, la révision des erreurs, le devoir et la fiche imprimée. Le texte de remplacement ne donne jamais la réponse. */
+const C1D={v:'#0D7A4D',o:'#C2560A',n:'#13251B',j:'#FFE9A8',g:'#94A3A0'};
+function c1Svg(W,H,alt,s){return `<svg class="c1d" viewBox="0 0 ${W} ${H}" role="img" aria-label="${alt}" style="display:block;width:100%;max-width:${Math.round(W*1.15)}px;height:auto;margin:6px auto"><rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#FFFFFF"/>${s}</svg>`}
+function c1T(x,y,t,o){o=o||{};return `<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" text-anchor="${o.a||'middle'}" font-size="${o.s||16}" font-weight="${o.w||800}" fill="${o.c||C1D.n}" font-family="Arial,Helvetica,sans-serif">${t}</text>`}
+function c1L(x1,y1,x2,y2,c,w,d){return `<line x1="${(+x1).toFixed(1)}" y1="${(+y1).toFixed(1)}" x2="${(+x2).toFixed(1)}" y2="${(+y2).toFixed(1)}" stroke="${c||C1D.n}" stroke-width="${w||2}" stroke-linecap="round"${d?` stroke-dasharray="${d}"`:''}/>`}
+/* un bond : un arc et sa pointe */
+function c1Arc(a,b,y,hh,nu){const m=(a+b)/2,k=b>a?-1:1;return `<path d="M${a.toFixed(1)},${y} Q${m.toFixed(1)},${(y-hh*2).toFixed(1)} ${b.toFixed(1)},${y}" fill="none" stroke="${C1D.o}" stroke-width="${nu?1.8:2.4}"/>`+(nu?'':`<path d="M${b.toFixed(1)},${y+1} l${k*9},-4 l${-k*3.5},-6 z" fill="${C1D.o}"/>`)}
+/* droite graduée de 1 en 1 : d bonds de 10 puis u bonds de 1, en avant ou en arrière */
+function c1Droite(n,d,u,s){const lo=Math.min(n,n+s*(10*d+u))-1,hi=Math.max(n,n+s*(10*d+u))+1,X=v=>16+(v-lo)/(hi-lo)*288,y=70;let o=c1L(8,y,312,y);
+ for(let v=lo;v<=hi;v++)o+=c1L(X(v),y-(v===n?9:4),X(v),y+(v===n?9:4),C1D.n,v===n?3:1.2);
+ let p=n;for(let i=0;i<d;i++){o+=c1Arc(X(p),X(p+10*s),y-5,17);o+=c1T((X(p)+X(p+10*s))/2,30,s>0?'+10':'−10',{s:14,c:C1D.o});p+=10*s}
+ const q=p;for(let i=0;i<u;i++){o+=c1Arc(X(p),X(p+s),y-5,7,1);p+=s}
+ o+=c1T(Math.max(26,Math.min(294,(X(q)+X(p))/2)),46,s>0?'+1':'−1',{s:14,c:C1D.o});
+ return c1Svg(320,102,'Une droite graduée avec des bonds',o+c1T(X(n),96,n,{s:18,c:C1D.v})+c1T(X(p),96,'?',{s:20,c:C1D.o}))}
+/* droite graduée de s en s, avec un nombre caché */
+function c1Suite(a,s,k,q){let o=c1L(10,62,310,62);const X=i=>34+i*(252/(k-1));for(let i=0;i<k;i++){o+=c1L(X(i),55,X(i),69,C1D.n,2.5);if(i<k-1){o+=c1Arc(X(i),X(i+1),56,14)+c1T((X(i)+X(i+1))/2,24,'+'+s,{s:14,c:C1D.o})}
+  o+=i===q?`<rect x="${X(i)-15}" y="74" width="30" height="24" rx="6" fill="${C1D.j}" stroke="${C1D.o}" stroke-width="2"/>`+c1T(X(i),92,'?',{s:17,c:C1D.o}):c1T(X(i),92,a+i*s,{s:17})}
+ return c1Svg(320,106,`Une droite graduée de ${s} en ${s}`,o)}
+/* grille de nombres : pas de px par colonne, py par ligne ; m = cases spéciales {« i,j » : [texte, fond, couleur]} */
+function c1Grille(v0,px,py,L,C,m,alt){const w=300/C,hh=32;let o='';for(let i=0;i<L;i++)for(let j=0;j<C;j++){const k=m[i+','+j];o+=`<rect x="${(10+j*w).toFixed(1)}" y="${8+i*hh}" width="${w.toFixed(1)}" height="${hh}" fill="${k?k[1]:'#FFFFFF'}" stroke="${C1D.n}" stroke-width="1.6"/>`+c1T(10+(j+.5)*w,8+i*hh+22,k&&k[0]!=null?k[0]:nf(v0+i*py+j*px),{s:16,c:k?k[2]:C1D.n})}
+ return c1Svg(320,16+L*hh,alt,o)}
+function c1Plaques(k,mille){let o='';for(let i=0;i<k;i++){const x=12+(i%5)*61,y=8+Math.floor(i/5)*50;if(mille)o+=`<path d="M${x},${y+10} l10,-8 h36 v32 l-10,8 h-36 z" fill="#BFE3CF" stroke="${C1D.v}" stroke-width="2"/><path d="M${x},${y+10} h36 v32 M${x+36},${y+10} l10,-8" fill="none" stroke="${C1D.v}" stroke-width="2"/>`+c1T(x+18,y+31,'1 000',{s:12});
+  else{o+=`<rect x="${x}" y="${y}" width="42" height="42" fill="#BFE3CF" stroke="${C1D.v}" stroke-width="2"/>`;for(let g=1;g<10;g++)o+=c1L(x+g*4.2,y,x+g*4.2,y+42,C1D.v,.5)+c1L(x,y+g*4.2,x+42,y+g*4.2,C1D.v,.5);o+=`<rect x="${x+5}" y="${y+12}" width="32" height="18" rx="3" fill="#FFFFFF"/>`+c1T(x+21,y+27,'100',{s:15})}}
+ return c1Svg(320,8+Math.ceil(k/5)*50,mille?'Des cubes de 1 000':'Des plaques de 100',o)}
+function c1Tableau(a,b,op,col){const X=i=>110+i*50;let o='';['c','d','u'].forEach((t,i)=>{o+=`<rect x="${X(i)-25}" y="6" width="50" height="26" fill="${['#DCFCE7','#DBEAFE','#FEF3C7'][i]}" stroke="${C1D.n}" stroke-width="1.6"/>`+c1T(X(i),25,t,{s:16})});
+ const row=(n,y)=>{String(n).split('').forEach((c,i)=>{o+=`<rect x="${X(i)-25}" y="${y}" width="50" height="28" fill="#FFFFFF" stroke="${C1D.n}" stroke-width="1.6"/>`+c1T(X(i),y+21,c,{s:18})})};row(a,32);row(b,60);o+=c1T(68,81,op,{s:20});
+ for(let i=0;i<3;i++)o+=`<rect x="${X(i)-25}" y="92" width="50" height="28" fill="${i===col?C1D.j:'#FFFFFF'}" stroke="${C1D.n}" stroke-width="1.6"/>`+(i===col?c1T(X(i),113,'?',{s:18,c:C1D.o}):'');
+ return c1Svg(320,128,'Un tableau de numération : centaines, dizaines, unités',o+c1L(85,90,235,90,C1D.n,3.5))}
+const C1MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],C1JOUR=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+function c1Jr(an,mo,j){return (new Date(Date.UTC(an,mo,j)).getUTCDay()+6)%7}
+function c1Calendrier(an,mo,vu,q){const w=43,hh=24,nb=new Date(Date.UTC(an,mo+1,0)).getUTCDate(),d=c1Jr(an,mo,1),Y=52;let o=`<rect x="9" y="4" width="302" height="24" fill="${C1D.v}"/>`+c1T(160,22,C1MOIS[mo]+' '+an,{s:16,c:'#FFFFFF'});
+ ['lun','mar','mer','jeu','ven','sam','dim'].forEach((t,i)=>{o+=c1T(9+(i+.5)*w,45,t,{s:14,c:C1D.v})});
+ for(let j=1;j<=nb;j++){const k=d+j-1,x=9+(k%7)*w,y=Y+Math.floor(k/7)*hh;o+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${j===vu?'#BFE3CF':j===q?C1D.j:'#FFFFFF'}" stroke="${C1D.g}" stroke-width="1"/>`+c1T(x+w/2,y+18,j,{s:16,c:j===q?C1D.o:C1D.n})}
+ return c1Svg(320,Y+Math.ceil((d+nb)/7)*hh+6,`Une page de calendrier : ${C1MOIS[mo]} ${an}`,o)}
+/* angle droit : petit carré vert dans le coin */
+function c1Ang(x,y,sx,sy){return `<path d="M${x+sx*11},${y} v${sy*11} h${-sx*11}" fill="none" stroke="${C1D.v}" stroke-width="2"/>`}
+function c1Rect(L,l,noms){const k=Math.min(200/L,80/l),w=L*k,hh=l*k,x=(320-w)/2,y=24;let o=`<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" fill="#E8F5EE" stroke="${C1D.n}" stroke-width="3"/>`+c1Ang(x,y,1,1)+c1Ang(x+w,y,-1,1)+c1Ang(x,y+hh,1,-1)+c1Ang(x+w,y+hh,-1,-1);
+ if(noms)o+=c1T(x-12,y-2,'A')+c1T(x+w+12,y-2,'B')+c1T(x+w+12,y+hh+14,'C')+c1T(x-12,y+hh+14,'D')+c1T(160,18,L+' cm',{s:15,c:C1D.o})+c1T(x+w+8,y+hh/2+5,l+' cm',{s:15,c:C1D.o,a:'start'});
+ else o+=c1T(160,18,L+' cm',{s:15,c:C1D.o})+c1T(160,y+hh+18,L+' cm',{s:15,c:C1D.o})+c1T(x-6,y+hh/2+5,l+' cm',{s:15,c:C1D.o,a:'end'})+c1T(x+w+6,y+hh/2+5,l+' cm',{s:15,c:C1D.o,a:'start'});
+ return c1Svg(320,Math.ceil(y+hh+26),'Un rectangle avec ses mesures',o)}
+/* construction commencée : un côté tracé à la règle, l'angle droit à l'équerre, la suite en pointillés */
+function c1Trace(L,l,carre){const k=Math.min(190/L,84/l),w=L*k,hh=l*k,x=(320-w)/2,y=16+hh;let o=c1L(x,y,x+w,y,C1D.n,4)+c1L(x+w,y,x+w,y-hh,C1D.o,2.5,'6 6')+c1Ang(x+w,y,-1,-1)+c1T(160,y+20,L+' cm',{s:16})+c1T(x+w+12,y-hh/2+6,'?',{s:20,c:C1D.o,a:'start'});
+ if(carre)o+=c1L(x,y,x,y-hh,C1D.o,2.5,'6 6')+c1L(x,y-hh,x+w,y-hh,C1D.o,2.5,'6 6')+c1Ang(x,y,1,-1);
+ return c1Svg(320,Math.ceil(y+28),'Une figure commencée : un côté est tracé, la suite est en pointillés',o)}
+function c1Carreaux(a,b){const c=20,x=Math.round((320-(a+2)*c)/2),y=6;let o='';for(let i=0;i<=a+2;i++)o+=c1L(x+i*c,y,x+i*c,y+(b+2)*c,C1D.g,1);for(let j=0;j<=b+2;j++)o+=c1L(x,y+j*c,x+(a+2)*c,y+j*c,C1D.g,1);
+ const X=x+c,Y=y+c;o+=c1L(X,Y,X+a*c,Y,C1D.n,4)+c1L(X+a*c,Y,X+a*c,Y+b*c,C1D.n,4)+`<circle cx="${X}" cy="${Y}" r="5" fill="${C1D.v}"/><path d="M${X+a*c-6},${Y+b*c} h-18 m0,0 l7,-5 m-7,5 l7,5" fill="none" stroke="${C1D.o}" stroke-width="3" stroke-linecap="round"/>`;
+ return c1Svg(320,(b+2)*c+12,'Un quadrillage avec deux côtés déjà tracés',o)}
+/* le dessin d'une question, refait à partir de son énoncé ; vide pour toutes les autres questions */
+function c1Dessin(p){try{const t=stripHtml(String(p||'')).replace(/[\u00A0\u202F]/g,' ').replace(/(\d) (?=\d{3}(?!\d))/g,'$1');let m;
+ if((m=t.match(/^Sur la droite graduée, pars de (\d+)\. (Avance|Recule) de (\d) bonds? de 10, puis de (\d) bonds? de 1\./)))return c1Droite(+m[1],+m[3],+m[4],m[2]==='Avance'?1:-1);
+ if((m=t.match(/^Dans la grille, chaque ligne a 10 nombres\. Pars de (\d+)\. (Descends|Monte) de (\d) cases?, puis va de (\d) cases? à (droite|gauche)\./))){const n=+m[1],s=m[2]==='Descends'?1:-1,k=+m[3],r=+m[4],T=Math.floor(n/10),U=n%10,i0=Math.min(T,T+s*k),j0=Math.min(U,U+s*r),C=5,c0=Math.max(0,Math.min(10-C,j0-(C>r+1?1:0)));
+  return c1Grille(i0*10+c0,1,10,k+1,C,{[(T-i0)+','+(U-c0)]:[null,'#BFE3CF',C1D.v],[(T+s*k-i0)+','+(U+s*r-c0)]:['?',C1D.j,C1D.o]},'Un morceau de la grille des nombres')}
+ if((m=t.match(/^Sur la droite graduée, les traits vont de (\d) en \d : (.+?)\. Quel nombre manque/))){const s=+m[1],A=m[2].split(/ · /),q=A.findIndex(x=>/\?/.test(x)),i=q?0:1;return c1Suite(+A[i]-i*s,s,A.length,q)}
+ if((m=t.match(/^Dans la grille, on ajoute 10 vers la droite et 100 vers le bas\. A est (.+?) (\d+)\. B est (.+?) \d+\./))){const n=+m[2],pos=x=>{const k=+((x.match(/^(\d)/)||[0,1])[1]);return /sous/.test(x)?[1,0]:/dessus/.test(x)?[-1,0]:/droite/.test(x)?[0,k]:[0,-k]},a=pos(m[1]),b=pos(m[3]),o={'1,2':[null,'#BFE3CF',C1D.v]};
+  o[(1+a[0])+','+(2+a[1])]=['A',C1D.j,C1D.o];o[(1+b[0])+','+(2+b[1])]=['B',C1D.j,C1D.o];return c1Grille(n-120,10,100,3,5,o,'Une grille de nombres avec les cases A et B')}
+ if((m=t.match(/a (\d+) .+?\. (On en apporte|On en vend) \d+\. Sur la grille, (?:descends|monte) de (\d) cases?, puis va de (\d) cases? à/))){const n=+m[1],s=/apporte/.test(m[2])?1:-1,k=+m[3],r=+m[4],C=5,i0=s>0?0:k,U=Math.floor(n/10)%10,lo=Math.min(U,U+s*r),c0=Math.max(0,Math.min(10-C,lo-(C>r+1?1:0))),j=U-c0,v0=Math.floor(n/100)*100-i0*100+c0*10;
+  return c1Grille(v0,10,100,k+1,C,{[i0+','+j]:[null,'#BFE3CF',C1D.v],[(i0+s*k)+','+(j+s*r)]:['?',C1D.j,C1D.o]},'Un morceau d’une grille de nombres')}
+ if((m=t.match(/^Tu as (\d) (plaques de 100|cubes de 1000)\. Combien en faut-il encore/)))return c1Plaques(+m[1],/cubes/.test(m[2]));
+ if((m=t.match(/^On pose (\d{3}) ([+−]) (\d{3}) dans le tableau de numération\. .*chiffre des (centaines|dizaines|unités)/)))return c1Tableau(m[1],m[3],m[2],['centaines','dizaines','unités'].indexOf(m[4]));
+ if((m=t.match(/^En (\S+) (\d{4}), le (\d+)(?:er)? est un \S+\. Quel jour est le (\d+)/)))return c1Calendrier(+m[2],C1MOIS.indexOf(m[1]),+m[3],+m[4]);
+ if((m=t.match(/^Aujourd’hui, c’est le \S+ (\d+)(?:er)? (\S+) (\d{4})\. La fête/)))return c1Calendrier(+m[3],C1MOIS.indexOf(m[2]),+m[1],0);
+ if((m=t.match(/^Un rectangle a deux côtés de (\d+) cm et deux côtés de (\d+) cm\./)))return c1Rect(+m[1],+m[2]);
+ if((m=t.match(/^Dans le rectangle ABCD, le côté \[AB\] mesure (\d+) cm et le côté \[BC\] mesure (\d+) cm\./)))return c1Rect(+m[1],+m[2],1);
+ if((m=t.match(/construire un rectangle de (\d+) cm sur (\d+) cm/)))return c1Trace(+m[1],+m[2]);
+ if((m=t.match(/construire un carré, \S+ trace un premier côté de (\d+) cm/)))return c1Trace(+m[1],+m[1],1);
+ if((m=t.match(/trace un rectangle : (\d) carreaux vers la droite, puis (\d) carreaux vers le bas/)))return c1Carreaux(+m[1],+m[2]);
+ if((m=t.match(/^Petite aiguille entre (\d+) et \d+, grande aiguille sur (\d+)\./)))return c1MontreG(+m[1],5*m[2]);
+ }catch(e){}return ''}
+{const mkq=(R,p,a,w,e)=>{const A=String(a),W=[];w.map(String).forEach(x=>{if(x!==A&&!W.includes(x))W.push(x)});if(W.length<2)return null;return{p:esc(p),type:'qcm',a:A,at:A,ch:R.shuffle([A,W[0],W[1]]),e}};
+ const pl=(k,w)=>`${k} ${w}${k>1?'s':''}`,fixe=L=>R=>{const x=R.pick(L);return mkq(R,x[0],x[1],x[2],x[3])};
+ const droite=s=>R=>{const d=R.int(1,3),u=R.int(2,4);if(d===u)return null;const n=s>0?R.int(11,95-10*d-u):R.int(10*d+u+5,98),r=n+s*(10*d+u);
+  return mkq(R,`Sur la droite graduée, pars de ${n}. ${s>0?'Avance':'Recule'} de ${pl(d,'bond')} de 10, puis de ${pl(u,'bond')} de 1. Sur quel nombre arrives-tu ?`,r,[n+s*(10*u+d),n+s*(d+u),r+10].filter(v=>v>=0&&v<=100),`${n} ${s>0?'+':'−'} ${10*d} = ${n+s*10*d}, puis ${n+s*10*d} ${s>0?'+':'−'} ${u} = ${r}.`)};
+ const grille=s=>R=>{const k=R.int(1,3),r=R.int(1,3),T=s>0?R.int(1,9-k):R.int(k+1,9),U=s>0?R.int(1,9-r):R.int(r,8),n=10*T+U,x=n+s*(10*k+r);if(k===r)return null;
+  return mkq(R,`Dans la grille, chaque ligne a 10 nombres. Pars de ${n}. ${s>0?'Descends':'Monte'} de ${pl(k,'case')}, puis va de ${pl(r,'case')} à ${s>0?'droite':'gauche'}. Sur quel nombre arrives-tu ?`,x,[n+s*(10*r+k),n+s*(k+r),x+10].filter(v=>v>=0&&v<=100),`${s>0?'Descendre':'Monter'} d’une case, c’est ${s>0?'+':'−'} 10 ; aller à ${s>0?'droite':'gauche'}, c’est ${s>0?'+':'−'} 1. ${n} ${s>0?'+':'−'} ${10*k+r} = ${x}.`)};
+ const magasin=s=>R=>{const k=R.int(1,3),r=R.int(1,4);if(k===r)return null;const c=s>0?R.int(1,9-k):R.int(k+1,9),d=s>0?R.int(0,9-r):R.int(r,9),n=c*100+d*10,p=100*k+10*r,x=n+s*p,L=R.pick([['Un magasin','sacs de cacao'],['Un maçon','briques'],['Une boutique','cahiers'],['Un magasin','sacs de riz']]);
+  return mkq(R,`${L[0]} a ${n} ${L[1]}. ${s>0?'On en apporte':'On en vend'} ${p}. Sur la grille, ${s>0?'descends':'monte'} de ${pl(k,'case')}, puis va de ${pl(r,'case')} à ${s>0?'droite':'gauche'}. ${s>0?'Combien y en a-t-il en tout':'Combien en reste-t-il'} ?`,x,[n+s*(100*r+10*k),n+s*(10*(k+r)),x+100,x-100].filter(v=>v>0&&v<1000),`${s>0?'Vers le bas : + 100 par case. Vers la droite : + 10':'Vers le haut : − 100 par case. Vers la gauche : − 10'} par case. ${n} ${s>0?'+':'−'} ${p} = ${x}.`)};
+ const tableau=s=>R=>{const a=[R.int(3,8),R.int(2,8),R.int(2,8)],b=a.map((x,i)=>s>0?R.int(1,9-x):R.int(1,i?x:x-1)),z=a.map((x,i)=>x+s*b[i]),i=R.int(0,2),N=['centaines','dizaines','unités'],o=[0,1,2].filter(j=>j!==i);
+  return mkq(R,`On pose ${a.join('')} ${s>0?'+':'−'} ${b.join('')} dans le tableau de numération. Dans le résultat, quel est le chiffre des ${N[i]} ?`,z[i],[z[o[0]],z[o[1]],z[i]+1,z[i]-1].filter(v=>v>=0&&v<=9),`Dans la colonne des ${N[i]} : ${a[i]} ${s>0?'+':'−'} ${b[i]} = ${z[i]}.`)};
+ const manque=(u,mille)=>R=>{const k=R.int(2,8),x=10-k,g=v=>pl(v,u);
+  return mkq(R,`Tu as ${k} ${mille?'cubes de 1 000':'plaques de 100'}. Combien en faut-il encore pour faire ${mille?'10 000':'1 000'} ?`,g(x),[k,x+1,x-1].filter(v=>v>0).map(g),`Il faut 10 ${u}s pour faire ${mille?'10 000':'1 000'} : ${k} + ${x} = 10.`)};
+ const le=j=>j===1?'1er':String(j),mois=R=>{const mo=R.pick([0,1,2,3,4,5]);return [2027,mo,new Date(Date.UTC(2027,mo+1,0)).getUTCDate()]};
+ const C1N={CE1_M02:[.5,[droite(1),droite(-1),grille(1),grille(-1)]],
+  CE1_M2:[.2,[R=>{const s=R.pick([3,4]),k=5,q=R.int(0,4),a=R.int(2,18)*s,L=Array.from({length:k},(_,i)=>i===q?'[ ? ]':a+i*s),x=a+q*s;
+   return mkq(R,`Sur la droite graduée, les traits vont de ${s} en ${s} : ${L.join(' · ')}. Quel nombre manque ?`,x,[x-1,x+1],q?`On ajoute ${s} à chaque trait : ${x-s} + ${s} = ${x}.`:`On recule de ${s} : ${x+s} − ${s} = ${x}.`)}]],
+  CE1_M1:[.4,[R=>{const n=R.int(2,8)*100+R.int(2,7)*10,k=R.int(1,2),V=[['juste sous',100],['juste au-dessus de',-100],[k>1?'2 cases à droite de':'juste à droite de',10*k],[k>1?'2 cases à gauche de':'juste à gauche de',-10*k]],[a,b]=R.shuffle(V.slice()),A=n+a[1],B=n+b[1],g=A>B?'A':'B';
+    return mkq(R,`Dans la grille, on ajoute 10 vers la droite et 100 vers le bas. A est ${a[0]} ${n}. B est ${b[0]} ${n}. Quel nombre est le plus grand ?`,`le nombre ${g}`,[`le nombre ${g==='A'?'B':'A'}`,'A et B sont égaux'],`A vaut ${A} et B vaut ${B} : ${Math.max(A,B)} > ${Math.min(A,B)}.`)},
+   manque('plaque'),manque('cube',1),
+   fixe([['Combien de plaques de 100 faut-il pour faire 1 000 ?','10 plaques',['100 plaques','1 plaque'],'10 × 100 = 1 000 : il faut 10 plaques.'],['Quel nombre vient juste avant 1 000 ?','999',['990','900'],'1 000 − 1 = 999.'],['Le nombre 1 000, c’est combien de dizaines ?','100 dizaines',['10 dizaines','1 000 dizaines'],'100 × 10 = 1 000 : il y a 100 dizaines.']])]],
+  CE1_M3:[.3,[magasin(1),magasin(-1),tableau(1),tableau(-1)]],
+  CE1_M7:[.35,[R=>{const L=R.int(5,9),l=R.int(2,L-2),b=R.f()<.5;
+    return mkq(R,`Un rectangle a deux côtés de ${L} cm et deux côtés de ${l} cm. Quelle est sa ${b?'longueur':'largeur'} ?`,`${b?L:l} cm`,[`${b?l:L} cm`,`${L+l} cm`],b?`La longueur est le grand côté : ${L} cm.`:`La largeur est le petit côté : ${l} cm.`)},
+   R=>{const L=R.int(5,9),l=R.int(2,L-2),b=R.f()<.5;
+    return mkq(R,`Dans le rectangle ABCD, le côté [AB] mesure ${L} cm et le côté [BC] mesure ${l} cm. Combien mesure le côté ${b?'[CD]':'[DA]'} ?`,`${b?L:l} cm`,[`${b?l:L} cm`,`${L+l} cm`],`Les côtés opposés ont la même longueur : ${b?'[CD] est en face de [AB]':'[DA] est en face de [BC]'}.`)},
+   R=>{const c=R.int(3,9);return mkq(R,`Une figure a 4 angles droits et 4 côtés de ${c} cm. Quelle est cette figure ?`,'un carré',['un triangle','un cube'],'Le carré a 4 angles droits et 4 côtés de même longueur.')},
+   R=>{const L=R.int(5,9),l=R.int(2,L-2),n=R.pick(['Awa','Koffi','Aya','Yao']);
+    return mkq(R,`Pour construire un rectangle de ${L} cm sur ${l} cm, ${n} trace d’abord un côté de ${L} cm. Combien mesure le côté suivant ?`,`${l} cm`,[`${L} cm`,`${L+l} cm`],`Après la longueur de ${L} cm, on trace la largeur : ${l} cm, avec l’équerre pour l’angle droit.`)},
+   R=>{const c=R.int(3,9),n=R.pick(['Awa','Koffi','Aya','Yao']);
+    return mkq(R,`Pour construire un carré, ${n} trace un premier côté de ${c} cm. Combien mesurent les trois autres côtés ?`,`${c} cm chacun`,[`${c+2} cm chacun`,`${c*3} cm chacun`],`Dans un carré, les 4 côtés ont la même longueur : ${c} cm.`)},
+   R=>{const a=R.int(4,9),b=R.int(2,4),n=R.pick(['Awa','Aya','Mariam']);if(a===b)return null;
+    return mkq(R,`Sur un quadrillage, ${n} trace un rectangle : ${a} carreaux vers la droite, puis ${b} carreaux vers le bas. Combien de carreaux trace-t-elle ensuite vers la gauche ?`,`${a} carreaux`,[`${b} carreaux`,`${a+b} carreaux`],`Les côtés opposés d’un rectangle ont la même longueur : ${a} carreaux.`)}]],
+  CE1_M8:[.25,[R=>{const [an,mo,nb]=mois(R),d=R.int(1,nb-10),k=R.int(2,9);if(k===7)return null;const a=c1Jr(an,mo,d),x=(a+k)%7;
+    return mkq(R,`En ${C1MOIS[mo]} ${an}, le ${le(d)} est un ${C1JOUR[a]}. Quel jour est le ${d+k} ?`,`un ${C1JOUR[x]}`,[`un ${C1JOUR[(x+1)%7]}`,`un ${C1JOUR[(x+6)%7]}`],`${k>7?`Le ${d+7} est aussi un ${C1JOUR[a]}. `:''}On avance jour par jour : le ${d+k} est un ${C1JOUR[x]}.`)},
+   R=>{const [an,mo,nb]=mois(R),d=R.int(1,nb-10),a=c1Jr(an,mo,d);if(a>4)return null;const D=k=>`${C1JOUR[(a+k)%7]} ${d+k} ${C1MOIS[mo]}`;
+    return mkq(R,`Aujourd’hui, c’est le ${C1JOUR[a]} ${le(d)} ${C1MOIS[mo]} ${an}. La fête de l’école est dans une semaine. Quel jour est la fête ?`,`le ${D(7)}`,[`le ${D(1)}`,`le ${D(10)}`],`Une semaine = 7 jours : ${d} + 7 = ${d+7}. C’est encore un ${C1JOUR[a]}.`)},
+   fixe([['Quel objet te dit combien de jours il reste avant les vacances ?','le calendrier',['la balance','la règle graduée'],'Le calendrier montre les jours, les semaines et les mois.'],
+    ['Quel objet mesure les secondes d’une course à pied ?','le chronomètre',['le calendrier','la balance'],'Le chronomètre mesure une durée courte, en minutes et en secondes.'],
+    ['Awa veut savoir l’heure de la récréation. Quel objet regarde-t-elle ?','la montre',['la balance','la règle graduée'],'La montre et l’horloge donnent l’heure.'],
+    ['Quelle durée est la plus longue ?','un mois',['une semaine','un jour'],'Un mois a environ 30 jours ; une semaine a 7 jours.'],
+    ['Range de la durée la plus courte à la plus longue.','jour, semaine, mois',['mois, semaine, jour','semaine, jour, mois'],'1 jour, puis 7 jours pour une semaine, puis environ 30 jours pour un mois.']])]]};
+ Object.keys(C1N).forEach(id=>{const old=G[id],[pr,L]=C1N[id];if(typeof old!=='function')return;G[id]=R=>{if(R.f()>=pr)return old(R);for(let t=0;t<12;t++){const q=R.pick(L)(R);if(q)return q}return old(R)}})}
+/* l'aide après une première erreur : la méthode, jamais la réponse */
+const C1AIDE=[[/^Sur la droite graduée, pars/,'Suis les bonds un par un : d’abord ceux de 10, puis ceux de 1.'],[/les traits vont de/,'Entre deux traits, le nombre change toujours de la même façon.'],[/chaque ligne a 10 nombres/,'Une case plus bas ou plus haut, c’est 10. Une case à côté, c’est 1.'],[/^Dans la grille, on ajoute 10/,'Écris le nombre caché sous A, puis celui caché sous B. Ensuite, compare.'],[/Sur la grille/,'Une case plus bas ou plus haut, c’est 100. Une case à côté, c’est 10.'],
+  [/^Tu as|^Combien de plaques/,'Compte de 100 en 100 ou de 1 000 en 1 000, sur tes doigts.'],[/vient juste avant/,'Juste avant, c’est un de moins.'],[/combien de dizaines/,'Dans une centaine, il y a 10 dizaines. Compte les centaines.'],[/tableau de numération/,'Regarde seulement la colonne qui a le point d’interrogation.'],
+  [/^Un rectangle a deux/,'Les grands côtés sont les longueurs, les petits côtés sont les largeurs.'],[/rectangle ABCD/,'Cherche le côté qui est juste en face.'],[/^Une figure a 4/,'Dessine les 4 côtés sur ton brouillon, avec des coins bien droits.'],[/construire un rectangle/,'Après un grand côté, on tourne et on trace un petit côté.'],[/construire un carré/,'Pense à ce qui est pareil pour les 4 côtés d’un carré.'],[/trace un rectangle :/,'Regarde le côté qui est juste en face.'],
+  [/^En \S+ \d{4}, le/,'Pose ton doigt sur le jour connu, puis avance d’un jour à la fois.'],[/^Aujourd’hui/,'Une semaine plus tard, c’est le même jour de la semaine, une ligne plus bas.'],[/^Quel objet|Quel objet/,'Pense à ce que tu lis sur chaque objet : une date, une heure, un poids ou une longueur ?'],[/^Quelle durée|^Range de/,'Pense au nombre de jours dans chaque durée.']];
+{const _hf=hintFor;hintFor=function(q){if(q&&/^CE1_M/.test(q.l||'')){const t=stripHtml(String(q.p||'')),a=C1AIDE.find(x=>x[0].test(t));if(a)return a[1]}return _hf.apply(this,arguments)}}
+/* semaine de chaque question nouvelle (même principe que la v365) */
+C1_SEM.CE1_M1.unshift([/^Dans la grille, on ajoute 10/,10],[/faire 1\s000|avant 1\s000|nombre 1\s000/,6],[/faire 10\s000/,22]);
+C1_SEM.CE1_M3.unshift([/Sur la grille/,10],[/tableau de numération/,14]);
+C1_SEM.CE1_M7.unshift([/^Un rectangle a deux côtés|rectangle ABCD|^Une figure a 4 angles/,25],[/^Pour construire un|trace un rectangle :/,27]);
+C1_SEM.CE1_M8.unshift([/^En \S+ \d{4}, le|^Aujourd’hui, c’est le|\| (?:le calendrier|le chronomètre|la montre|un mois|jour, semaine, mois) \|/,15]);
+[['CE1_M1',10],['CE1_M3',10]].forEach(([id,w])=>{if(!C1_CAL[id].includes(w))C1_CAL[id].push(w)});
+/* le dessin suit la question partout où elle s'affiche */
+{const _mq=makeQ;makeQ=function(l){const q=_mq.apply(this,arguments);if(q&&l&&/^CE1_M/.test(l.id)){const d=c1Dessin(q.p);if(d)q.pic=d}return q}}
+{const _sr=srQuestion;srQuestion=function(e){const q=_sr.apply(this,arguments);if(q&&!q.pic&&e&&/^CE1_M/.test(e.l)){const d=c1Dessin(q.p);if(d)q.pic=d}return q}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
