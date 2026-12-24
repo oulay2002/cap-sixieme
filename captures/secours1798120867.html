@@ -20952,20 +20952,39 @@ const V353_D=(()=>{
   +'<path d="M474 106V80H602V106Z" fill="var(--mu)"/><path d="M466 81L480 68H596L610 81Z" fill="var(--to)"/><path d="M530 106V88h16v18z" fill="#7A4B22"/><path d="M484 88h12v9h-12zM506 88h12v9h-12zM558 88h12v9h-12zM580 88h12v9h-12z" fill="#fff" opacity=".85"/><path d="M190 108V80H330V108ZM670 108V80H810V108Z" fill="var(--mu)"/><path d="M181 81L196 67H324L339 81ZM661 81L676 67H804L819 81Z" fill="var(--to)"/>'
   +palme(368,108,.85)+palme(130,112,1.1)+palme(640,108,.7)+palme(880,112,1.1)+'<path d="M430 109V63" stroke="#6B5B50" stroke-width="2.6" stroke-linecap="round"/><g class="v353-monte"><path d="M431.5 65h9v17h-9z" fill="#F28C28"/><path d="M440.5 65h9v17h-9z" fill="#FFFFFF"/><path d="M449.5 65h9v17h-9z" fill="#0D8A57"/></g>'};
  const S={};for(const k in D)S[k]=`<svg viewBox="0 0 1000 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${D[k]}</svg>`;return S})();
-/* Une illustration par matière remplit l'écran derrière la carte (images_quiz/<matière>.webp, 9:16) ; le dessin SVG ci-dessus sert de secours tant que l'image manque.
-   Images provisoires : elles viennent des jeux et de Ciné Zézé. Pour les changer, remplacer le fichier par un autre du même nom. */
+/* Un vrai lieu de Côte d'Ivoire remplit l'écran derrière la carte (images_rien/<lieu>.webp, 9:16) ; le dessin SVG ci-dessus sert de secours tant que l'image manque.
+   Ajouter un lieu : le fichier, une ligne dans V354_LIEUX (haut et bas : ce qui doit rester visible au-dessus de la carte, en part de la hauteur ; bande : cadrage dans la correction), puis son nom dans V354_LIEU.
+   Changer une image : garder le même nom tant que rien n'est en ligne ; ensuite, un nouveau nom, sinon les téléphones gardent l'ancienne. */
+const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12}};
+const V354_LIEU={maths:'basilique',fr:'basilique',eveil:'basilique',dictee:'basilique',edhc:'basilique'}; /* essai : le lieu de chaque matière reste à choisir */
 const V354_OK=new Set(),V354_IM={};
-const v354Src=n=>'./images_quiz/'+n+'.webp';
+const v354Src=n=>'./images_rien/'+n+'.webp';
 function v354Prete(n){return V354_IM[n]||(V354_IM[n]=new Promise(fin=>{const i=new Image();i.onload=()=>{V354_OK.add(n);fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}))}
 const v354Avec=(N,met)=>{if(N.every(n=>V354_OK.has(n)))met();else Promise.all(N.map(v354Prete)).then(R=>{if(R.every(Boolean))met()}).catch(()=>0)};
 const v354Cle=m=>V350_MAT[m]&&V350_MAT[m]===V350_MAT.eveil?'eveil':V353_D[m]?m:'';
 /* k vide : pas d'illustration (examen). Si l'enfant a choisi son propre univers, on garde le sien. */
-function v354Fond(k){let f=document.querySelector('.v354-fond');if(!f){f=h('div',{class:'v354-fond','aria-hidden':'true'});document.body.prepend(f)}
- const B=document.body.classList,W=document.documentElement.dataset.world||'',c=k&&W?'univers':k;if(f.dataset.k===c&&(!c||B.contains('v354')))return;
- f.dataset.k=c;f.replaceChildren();B.toggle('v354',c==='univers');if(!c||c==='univers')return;
- v354Avec([k],()=>{if(f.dataset.k!==k)return;f.replaceChildren(h('img',{src:v354Src(k),alt:'',decoding:'async'}));B.add('v354')})}
+function v354Fond(k){document.body.classList.remove('v354','v354-large','v354-bas');let f=document.querySelector('.v354-fond');if(!f){f=h('div',{class:'v354-fond','aria-hidden':'true'});document.body.prepend(f);addEventListener('resize',()=>v354Place())}
+ const n=!k?'':document.documentElement.dataset.world?'univers':V354_LIEU[k];if(f.dataset.lieu===n)return;
+ f.dataset.lieu=n;f.replaceChildren();if(!n||n==='univers')return;
+ v354Avec([n],()=>{if(f.dataset.lieu===n)f.replaceChildren(h('img',{class:'flou',src:v354Src(n),alt:''}),h('img',{class:'net',src:v354Src(n),alt:''}))})}
+/* l'image est prête : le décor simple laisse la place, les repères (1/6, Arrêter, petites barres) passent sur la carte */
+function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.querySelector('.v353-sol'),z=bande&&bande.querySelector('.v353-haut');if(!haut||!z)return;
+ const ligne=haut.querySelector(':scope>.row'),mot=haut.querySelector('.v353-mot'),bt=ligne.querySelector('button');
+ bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.append(bt);bande.after(haut.querySelector('.segs'));
+ haut.replaceWith(h('div',{class:'v354-ciel'},z));card.after(h('div',{class:'v354-sol'},mot));document.body.classList.add('v354');
+ v354Place();requestAnimationFrame(v354Place);new ResizeObserver(()=>v354Place()).observe(card)}
+/* cadre l'image (le haut du monument juste sous l'en-tête) et pose Zézé : sur le sol en bas à droite s'il y a la place, sinon debout sur la carte */
+function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=c&&c.nextElementSibling;if(!s||!f||!z||!card)return;
+ const B=document.body,P=V354_LIEUX[f.dataset.lieu],V=innerHeight,W=document.documentElement.clientWidth,hd=Math.round(document.querySelector('header.top').getBoundingClientRect().height),px=(n,v)=>B.style.setProperty(n,Math.round(v)+'px');
+ const large=!!P&&W>=1100&&V>=560;B.classList.toggle('v354-large',large);
+ if(large){const l=Math.min((V-hd)*.5625,W-760-72),x=(W-l-760-28)/2;px('--lx',x);px('--ll',l);px('--hd',hd);px('--zh',Math.min(l*.5,(V-hd)*.27));c.style.height='0px';s.style.marginTop='';if(z.parentElement!==s)s.append(z);return}
+ let ciel=110;if(P){const cible=hd+8,H=Math.max((V+80-cible)/(1-P.haut),W/.5625),T=cible-P.haut*H;px('--ih',H);px('--it',T);px('--iw',H*.5625);ciel=Math.max(96,Math.min(T+P.bas*H-(c.getBoundingClientRect().top+scrollY),V*.26))}
+ c.style.height=Math.round(ciel)+'px';s.style.marginTop='0px';
+ const libre=V-26-(s.getBoundingClientRect().top+scrollY),sol=libre>=104;
+ px('--zh',sol?Math.min(libre,170,W*.4):Math.min(ciel+4,150,W*.36));B.classList.toggle('v354-bas',sol);
+ if(sol)s.style.marginTop=Math.round(libre-Math.min(libre,170,W*.4))+'px';const ou=sol?s:c;if(z.parentElement!==ou)ou.append(z)}
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
- v354Avec([k],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(k),alt:''}))});return d}
+ const n=V354_LIEU[k];v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
 const V354_Z={calme:[{n:'zeze_calme',l:313,t:[134,8,6,2.6],y:[66,74,17,145,89,22],c:[134,172,2.7],s:290}],courage:[{n:'zeze_courage',l:289,t:[134,8,-5,2.4],y:[82,82,18,158,71,20],c:[140,150,2.3],s:263}],
  joie:[{n:'zeze_danse1',l:289,t:[128,8,0,2.2],y:[71,67,17,140,68,18],c:[104,158,2.3],s:264},{n:'zeze_danse2',l:307,t:[168,8,4,2.4],y:[166,76,20,231,57,15],c:[175,168,2.4],s:270}]};
@@ -20982,12 +21001,13 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
  /* le cadre a grandi : on le garde entier à l'écran ; s'il est plus haut que l'écran (dictée), on montre son début */
  if(vif)setTimeout(()=>{if(!fb.isConnected)return;const z=fb.parentElement;if(z.getBoundingClientRect().height<innerHeight-120)fbShow(z);else bloc.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},70)}
 {const _vq353=viewQuiz;let vu='';viewQuiz=function(){const w=_vq353.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');if(!q||!card||Q.examMode){v354Fond('');return w}
- v354Fond(v354Cle(card.dataset.subj));/* la suite de la série se prépare pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage',...new Set(Q.qs.map(q=>v354Cle(q.type==='dictee'?'dictee':q.m)))].forEach(n=>n&&v354Prete(n))},300);
+ v354Fond(v354Cle(card.dataset.subj));/* la suite de la série se prépare pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage',...new Set(Q.qs.map(q=>V354_LIEU[v354Cle(q.type==='dictee'?'dictee':q.m)]))].forEach(n=>n&&v354Prete(n))},300);
  const bande=card.querySelector('.v350-q');
  if(bande){const [mot,clip]=v353Mot(Q);bande.classList.add('v353-sol');
   /* en haut de l'écran : le décor, avec la ligne « question 1/6 » et les petites barres posées sur le ciel */
   const segs=w.querySelector(':scope>.segs'),ligne=segs&&segs.previousElementSibling,dec=v353Decor(card);
-  if(dec&&ligne){const air=h('div',{class:'v353-air'});const haut=h('div',{class:'v353-scene '+dec.classList[1]},dec);ligne.before(haut);haut.append(ligne,segs,air);if(Q.i===0&&!Q.res.length)air.append(h('p',{class:'v353-mot'},mot))}
+  if(dec&&ligne){const air=h('div',{class:'v353-air'});const haut=h('div',{class:'v353-scene '+dec.classList[1]},dec);ligne.before(haut);haut.append(ligne,segs,air);if(Q.i===0&&!Q.res.length)air.append(h('p',{class:'v353-mot'},mot));
+   const lieu=document.documentElement.dataset.world?'':V354_LIEU[v354Cle(card.dataset.subj)];Promise.resolve().then(()=>v354Avec(lieu?[lieu]:[],()=>{if(card.isConnected)v354Monte(w,card)}))}
   bande.append(h('button',{type:'button',class:'v353-haut',title:'Touche Zézé pour l’écouter','aria-label':'Écouter Zézé',onclick:()=>zezeSpeak(mot,clip)},v353Zeze('calme')));}
  /* la réaction bouge une seule fois ; si l'écran se redessine (pause, thème), Zézé garde la pose sans rejouer */
  const pose=(vif)=>card.querySelectorAll('.fb.good,.fb.bad,.fb.hint').forEach(f=>v353Reaction(f,vif));
@@ -21009,21 +21029,25 @@ try{document.head.append(h('style',{id:'v353zeze'},`.v353{display:block;position
 .v353-decor{--nu:.85;position:absolute;inset:0;overflow:hidden;background:var(--ci);border-radius:inherit}
 .v353-decor:not(.d-dictee){--fe:#2F9E5B;--mu:#F3CE94;--to:#B9693C}
 .v353-decor svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
-.v354-fond{display:none;position:fixed;z-index:-1;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 60px);overflow:hidden;pointer-events:none}
+.v354-fond{display:none;position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none}
 body.in-quiz .v354-fond{display:block}
-.v354-fond img,.v353-decor img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
-.v353-decor.im svg,.v353.im>svg{display:none}.v353-decor img{position:absolute;inset:0;object-position:50% 8%}
-body.v354{--zh:clamp(100px,min(calc(100vh - 536px),36vw),170px)}
-body.in-quiz.v354>.top,body.in-quiz.v354 header.top{--b:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));margin-inline:calc(-1*var(--b));padding-inline:var(--b)}
-body.v354 .v353-scene{margin:0 0 -34px;padding:4px 2px 16px;border-radius:0}
-body.v354 .v353-scene>.v353-decor{display:none}
-body.v354 .v353-scene .eyebrow{background:var(--surface);color:var(--ink);padding:7px 13px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.22)}
-body.v354 .v353-scene .seg{box-shadow:0 1px 4px rgba(0,0,0,.35)}
-body.v354 .v353-scene .seg:not(.ok):not(.half):not(.ko):not(.cur){background:#fff}body.v354 .v353-scene .seg.ko{background:#6B7A70;opacity:1}
-body.v354 .v353-air{min-height:clamp(62px,calc(100vh - 660px),170px);padding-right:calc(var(--zh)*.87 + 14px)}
-body.v354 .v353-mot{box-shadow:0 2px 8px rgba(0,0,0,.22)}
-body.v354 .card[data-subj]{background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.28)}
-body.v354 .card[data-subj]>.v353-sol{padding-right:calc(var(--zh)*.87 + 12px)}
+.v354-fond img{display:block;position:absolute;max-width:none}.v354-fond .net{left:50%;top:var(--it,0);width:var(--iw,100%);height:var(--ih,100%);transform:translateX(-50%)}.v354-fond .flou{display:none}
+.v353-decor.im svg,.v353.im>svg{display:none}.v353-decor img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.in-quiz.v354 header.top{--b:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));margin-inline:calc(-1*var(--b));padding-inline:var(--b)}
+body.v354 .card[data-subj]{background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.28);gap:11px}
+body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
+.v354-ciel{position:relative;margin-bottom:-18px}.v354-ciel .v353-haut{right:6px;bottom:-5px;z-index:1}
+.v354-no{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.v354-no .eyebrow{color:#13251B;letter-spacing:.03em;text-transform:none;font-size:.88rem}.v354-no .combo-pill{padding:1px 8px;font-size:.8rem}
+.v353-sol>.btn{margin-left:auto;flex:0 0 auto;background:var(--surface);color:var(--ink)}
+.v354-sol{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-bottom:-18px;padding-right:4px}
+.v354-sol .v353-haut{position:static;flex:0 0 auto}body.v354:not(.v354-bas):not(.v354-large) .v354-sol,.wrap:has(.fb .v353) .v354-sol{display:none}
+.wrap:has(.fb .v353) .v353-haut{visibility:hidden}
+.v354-sol .v353-mot{box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.v354-ciel .v353.im,.v354-sol .v353.im{filter:drop-shadow(0 3px 5px rgba(40,25,10,.35))}
+body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:var(--ll);height:calc(100vh - var(--hd));transform:none;object-fit:cover;object-position:50% 0;border-radius:0 0 18px 18px}
+body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
+body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
+body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:22px;margin:0;padding:0 16px;box-sizing:border-box}
 .v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%}.v353.im .p1{position:absolute;left:0;top:0;opacity:0}
 .v353.im img{display:block;position:relative;width:100%;height:100%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .v353-haut .v353.im{width:auto;height:var(--zh,110px)}

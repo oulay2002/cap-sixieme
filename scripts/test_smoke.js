@@ -1115,12 +1115,12 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   assert((blk.match(/position:fixed/g) || []).length === 1 && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "un seul calque fixe, derrière tout et sans prise au doigt");
   assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
   let poids = 0;
-  for (const n of ["maths", "fr", "eveil", "dictee", "edhc", "zeze_calme", "zeze_danse1", "zeze_danse2", "zeze_courage"]) {
+  for (const n of ["basilique", "zeze_calme", "zeze_danse1", "zeze_danse2", "zeze_courage"]) {
     const f = path.join(ROOT, "images_quiz", n + ".webp");
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
     assert(t < 130 * 1024, "image du quiz trop lourde : " + n);
-    /* Zézé est dans le lot hors ligne ; les cinq décors sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    /* Zézé est dans le lot hors ligne ; les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
     if (/^zeze_/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
