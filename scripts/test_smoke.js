@@ -1271,6 +1271,28 @@ test("89. v370 : CE2, première série du programme officiel (vocabulaire, ortho
   assert(/22 leçons de CE2/.test(html) && /Les 22 leçons de CE2/.test(fs.readFileSync(path.join(ROOT, "programme-ce2.html"), "utf8")), "22 leçons annoncées partout");
   assert(/cap6-offline-v3[7-9]\d/.test(sw), "sw.js doit passer en v370");
 });
+test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
+  const a = html.indexOf("const C1D={"), b = html.indexOf("{const mkq=", a), c = html.indexOf("/* semaine de chaque question nouvelle", b);
+  assert(a > 0 && b > a && c > b, "bloc v366 présent");
+  const va = html.indexOf("const C1_GARDE="), vb = html.indexOf("let c1Jour=null", va), sa = html.indexOf("C1_SEM.CE1_M1.unshift", c), sb = html.indexOf("[['CE1_M1',10]", sa);
+  const rng = (n) => { const f = () => ((n = (n * 1103515245 + 12345) % 2147483648) / 2147483648); return { f, int: (x, y) => x + Math.floor(f() * (y - x + 1)), pick: (L) => L[Math.floor(f() * L.length)], shuffle: (L) => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; } }; };
+  const G = {}, ids = ["CE1_M02", "CE1_M1", "CE1_M2", "CE1_M3", "CE1_M7", "CE1_M8"]; ids.forEach((id) => { G[id] = () => null; });
+  const { c1Dessin, c1SemQ } = new Function("G", "stripHtml", "esc", "nf", "c1MontreG", "hintFor", html.slice(va, vb) + html.slice(a, c) + html.slice(sa, sb) + ";return {c1Dessin,c1SemQ}")(G, (x) => String(x).replace(/<[^>]*>/g, ""), (x) => String(x), (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"), () => "<svg></svg>", () => "");
+  const R = rng(7), sem = {}; let dessins = 0;
+  for (const id of ids) for (let i = 0; i < 1500; i++) {
+    const q = G[id](R); if (!q) continue;
+    assert(q.ch.length === 3 && new Set(q.ch).size === 3 && q.ch.includes(q.a), "trois choix différents, dont la bonne réponse : " + q.p);
+    assert(q.p.length <= 168, "énoncé trop long pour la révision : " + q.p);
+    const d = c1Dessin(q.p);
+    if (d) { dessins++; assert(!/NaN|undefined/.test(d), "dessin cassé : " + q.p); assert(!(d.match(/aria-label="([^"]*)"/) || [])[1].includes(q.a), "le texte de remplacement donne la réponse : " + q.p); }
+    if (id !== "CE1_M02") (sem[id] = sem[id] || new Set()).add(c1SemQ(id, q.p, q.a, q.e));
+  }
+  assert(dessins > 2000, "les dessins sont refaits à partir du texte");
+  const S = (id) => String([...sem[id]].sort((x, y) => x - y));
+  assert(S("CE1_M1") === "6,10,22" && S("CE1_M2") === "4" && S("CE1_M3") === "10,14" && S("CE1_M7") === "25,27" && S("CE1_M8") === "15", "chaque notion à sa semaine");
+  assert(c1Dessin("Combien font 3 × 4 ?") === "" && c1Dessin("Un quadrillage a 4 lignes et 7 colonnes. Combien a-t-il de cases ?") === "", "les autres questions gardent leur écran");
+  assert(/cap6-offline-v3(6[6-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v366");
+});
 test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jamais une erreur", () => {
   const q = html.match(/\['Un point est sur la ligne E et sur la ligne 4\.[^\n]*\]/);
   assert(q && /\['\(E ; 4\)','\(D ; 4\)','\(E ; 5\)'\]/.test(q[0]) && /aussi écrire \(4 ; E\)/.test(q[0]), "question fixe : pas de (4 ; E) dans les mauvais choix");
