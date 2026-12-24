@@ -1081,4 +1081,23 @@ test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre
   assert(html.includes("&&v349Parent())v349Retour();"), "la touche Retour du téléphone doit remonter d'une page");
   assert(/cap6-offline-v3(49|[5-9]\d)/.test(sw), "sw.js doit passer en v349");
 });
+test("77. v350 : une couleur et une icône par matière, la même partout, avec un texte lisible", () => {
+  const i = html.indexOf("/* ===== v350 · Une couleur"), blk = html.slice(i, html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/));
+  assert(i > 0, "bloc v350 introuvable");
+  const pal = {}; for (const x of blk.matchAll(/\b([a-z]+):\['(#[0-9A-F]{6})','(#[0-9A-F]{6})','([a-z]+)'\]/g)) pal[x[1]] = { fond: x[2], bord: x[3], ic: x[4] };
+  const mats = ["maths", "fr", "eveil", "dictee", "edhc"];
+  for (const m of mats) assert(pal[m], "couleur manquante : " + m);
+  assert(new Set(mats.map((m) => pal[m].fond)).size === 5 && new Set(mats.map((m) => pal[m].ic)).size === 5, "chaque matière doit avoir sa couleur et son icône");
+  const lum = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, k) => a + v * [0.2126, 0.7152, 0.0722][k], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const [m, c] of Object.entries(pal)) {
+    assert(ratio("#13251B", c.fond) >= 6, `texte trop peu contrasté sur ${m}`);
+    assert(blk.includes("\n " + c.ic + ":'<") || blk.includes("\r\n " + c.ic + ":'<"), "icône manquante : " + c.ic);
+  }
+  for (const m of [...blk.matchAll(/v349Tuile\(.*?\bm:'([a-z]+)'/g)].map((x) => x[1])) assert(pal[m], "tuile sans couleur : " + m);
+  for (const [m, c] of [["maths", "maths"], ["fr", "fr"], ["edhc", "edhc"], ["sci", "eveil"], ["hg", "eveil"], ["histoire", "eveil"], ["geo", "eveil"]])
+    assert(html.includes(`.card[data-subj="${m}"]`) && new RegExp(`\\[data-subj="${m}"\\][^{]*\\{border-top-color:${pal[c].fond}\\}`).test(html), "couleur différente dans l'écran de la question : " + m);
+  assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "les couleurs n'écrivent ni n'effacent aucun progrès");
+  assert(/cap6-offline-v3[5-9]\d/.test(sw), "sw.js doit passer en v350");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
