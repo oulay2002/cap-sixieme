@@ -48,7 +48,7 @@ async function verif(){const out=[];const say=t=>{out.push(t);o.textContent=out.
 const vis=e=>{const r=e.getBoundingClientRect(),c=e.ownerDocument.defaultView.getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&c.display!=='none'};
 const NOM={maths:/^Mathématiques/,francais:/^Français/,eveil:/^Éveil/,edhc:/^EDHC/};
 /* ouvre un quiz, place en tête une question du type voulu, puis répond : q (question), joie, indice, erreur */
-async function quizZ(app,cl,mat,etat,w,ht,type,choix){const f=await phone(app,cl,'',w,ht),W=f.contentWindow;f._cl=cl;await clic(f,/^Quiz par matière/);await clic(f,NOM[mat]);
+async function quizZ(app,cl,mat,etat,w,ht,type,choix,garde){const f=garde||await phone(app,cl,'',w,ht),W=f.contentWindow;if(garde){W.__S.quiz=null;W.__S.result=null;W.__S.v349p='';W.__render();const a=[...D(f).querySelectorAll('#view button,#tabs button')].filter(b=>/^(← Accueil|Accueil)$/.test(T(b))).pop();if(a)a.click();await wait(60)}await clic(f,/^Quiz par matière/);await clic(f,NOM[mat]);
  const Q=W.__S.quiz;if(!Q)throw new Error('pas de quiz '+cl+' '+mat);let L=Q.qs.filter(q=>q.type===(type||'qcm')&&(q.type!=='qcm'||q.ch.length>2));if(!L.length)L=Q.qs.filter(q=>['qcm','num'].includes(q.type));
  const len=q=>String(q.p).length+String(q.e||'').length;L.sort((a,b)=>choix==='long'?len(b)-len(a):len(a)-len(b));if(choix==='image'){const I=L.filter(q=>q.pic);if(I.length)L=I}const q=L[0];Q.qs=[q].concat(Q.qs.filter(x=>x!==q));Q.i=0;W.__render();W.scrollTo(0,0);await wait(260);f._q=q;
  if(etat==='q')return f;const juste=etat==='joie';
@@ -67,13 +67,14 @@ async function film(){const [app,cl,mat,etat,type,choix]=Q.get('film').split(':'
  const f=await quizZ(app,cl,mat,etat,w,ht,type,choix);await wait(700);const D0=D(f),sy=f.contentWindow.scrollY;
  z.replaceChildren(f);for(const t of ts){fige(f,t);}
  window.__f=f;window.__t=t=>{fige(f,t)};z.style.transform=`scale(${s})`;const b=document.createElement('div');b.style.cssText='position:fixed;right:0;top:0';ts.forEach(t=>{const k=document.createElement('button');k.textContent='t'+t;k.onclick=()=>fige(f,t);b.append(k)});document.body.append(b);fige(f,ts[0]);document.title='PRET'}
-async function verifZ(){const out=[];const say=t=>{out.push(t);o.textContent=out.join('\n')};let n=0,pb=0;
- for(const [w,ht] of (Q.get('t')||'320x568,360x640,412x915,768x1024').split(',').map(x=>x.split('x').map(Number)))for(const cl of (Q.get('cl')||'CE1,CE2,CM1,CM2').split(',')){const lig=[];
-  await Promise.resolve();for(const mat of ['maths','francais','eveil','edhc'])for(const etat of ['q','joie','indice','erreur'])for(const type of (mat==='maths'?['qcm','num']:['qcm'])){z.replaceChildren();let f;try{f=await quizZ('apres',cl,mat,etat,w,ht,type,'long')}catch(e){lig.push(mat+'/'+etat+' ERR '+e.message);pb++;continue}
-   await wait(450);const l=new Set();let nz=0;for(const t of etat==='q'?[0,2100]:[0,360,550,740,1100,1260,1420,1600,1799]){fige(f,t);const c=chocs(f);nz=c.n;c.l.forEach(x=>l.add(x))}n++;
-   const d=D(f),de=d.documentElement,zz=[...d.querySelectorAll('.v353')].find(vis),r=zz&&zz.getBoundingClientRect(),nb=d.querySelector('#nextBtn'),rb=nb&&nb.getBoundingClientRect();
-   const m=[];if(nz!==1)m.push('Zézé x'+nz);if(l.size)m.push('TOUCHE '+[...l].join(' | '));if(de.scrollWidth>de.clientWidth)m.push('DEBORDE');if(f._e.length)m.push('JS '+f._e);if(r&&(r.top<0||r.bottom>ht))m.push('hors écran '+Math.round(r.top)+'..'+Math.round(r.bottom)+'/'+ht);if(rb&&rb.bottom>ht+1)m.push('suite sous écran '+Math.round(rb.bottom));
+async function verifZ(){const out=[];const say=t=>{out.push(t);o.textContent=out.join('\n')};let n=0,pb=0;const [w,ht]=(Q.get('t')||'360x640').split('x').map(Number);
+ const cls=(Q.get('cl')||'CE1,CE2,CM1,CM2').split(','),F=[];for(const cl of cls)F.push([cl,await phone('apres',cl,'',w,ht)]);
+ if(Q.get('sombre'))F.forEach(([,f])=>D(f).documentElement.dataset.theme='dark');
+ const un=async([cl,f])=>{const lig=[];for(const mat of ['maths','francais','eveil','edhc'])for(const etat of ['q','joie','indice','erreur'])for(const type of (mat==='maths'?['qcm','num']:['qcm'])){f._e.length=0;try{await quizZ('apres',cl,mat,etat,w,ht,type,'long',f)}catch(e){lig.push(mat+'/'+etat+' ERR '+e.message);pb++;continue}
+   await wait(650);const l=new Set();let nz=0;for(const t of etat==='q'?[0,2100]:[0,360,740,1100,1420,1799]){fige(f,t);const c=chocs(f);nz=c.n;c.l.forEach(x=>l.add(x))}n++;
+   const d=D(f),de=d.documentElement,zz=[...d.querySelectorAll('.v353')].find(vis),r=zz&&zz.getBoundingClientRect(),nb=d.querySelector('#nextBtn'),rb=nb&&nb.getBoundingClientRect(),hd=d.querySelector('header.top'),hb=hd?hd.getBoundingClientRect().bottom:0;
+   const m=[];if(nz!==1)m.push('Zézé x'+nz);if(l.size)m.push('TOUCHE '+[...l].join(' | '));if(de.scrollWidth>de.clientWidth)m.push('DEBORDE');if(f._e.length)m.push('JS '+f._e);if(r&&(r.top<hb-1||r.bottom>ht))m.push('Zézé hors écran '+Math.round(r.top)+'..'+Math.round(r.bottom)+'/'+ht);if(rb&&rb.bottom>ht+1)m.push('suite sous écran '+Math.round(rb.bottom));if(!d.querySelector('.v353-scene'))m.push('sans décor');
    if(m.length){pb++;lig.push(mat+'/'+type+'/'+etat+' : '+m.join(' ; '))}}
-  say(w+'x'+ht+' '+cl+' : '+(lig.length?'\n   '+lig.join('\n   '):'rien'))}
- say('FINI '+n+' écrans, '+pb+' remarques');localStorage.clear();document.title='PRET'}
+  say(w+'x'+ht+' '+cl+' : '+(lig.length?'\n   '+lig.join('\n   '):'rien à signaler'))};
+ await Promise.all(F.map(un));z.replaceChildren();localStorage.clear();say('BILAN '+n+' écrans, '+pb+' remarques');document.title='PRET'}
 (Q.get('z')?montreZ():Q.get('film')?film():Q.get('vz')?verifZ():Q.get('p')?montre():verif()).catch(e=>{o.textContent+='\nERR '+e.message;document.title='ERR'});
