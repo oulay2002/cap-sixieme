@@ -1107,7 +1107,7 @@ test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et
   for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
 });
 test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l'illustration derrière la carte et un secours", () => {
-  const i = html.indexOf("/* ===== v354 · Zézé vit le quiz"), blk = html.slice(i, html.indexOf("try{ccApplyStored()}", i));
+  const i = html.indexOf("/* ===== v354 · Zézé vit le quiz"), blk = html.slice(i, Math.min(...[html.indexOf("try{ccApplyStored()}", i), html.indexOf("/* ── ", i)].filter(k => k > i)));  // v355 : s'arrête aux blocs de la critique 43
   assert(i > 0, "bloc v354 introuvable");
   for (const p of ["'joie'", "'courage'", "'calme'"]) assert(blk.includes(p), "pose absente : " + p);
   assert(!/'sad'|triste/.test(blk.replace(/jamais triste/, "")), "Zézé ne doit jamais être triste après une erreur");

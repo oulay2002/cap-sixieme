@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v350';
+const CACHE_NAME = 'cap6-offline-v355';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -36,7 +36,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=350", "./boot.js?v=350"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=355", "./boot.js?v=355"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -296,6 +296,8 @@ const IMAGE_ASSETS = [
   "./images_accueil/autres.webp",
   "./images_accueil/matin1.webp",
   "./images_accueil/quiz.webp",
+  "./images_quiz/zeze_repos.webp",
+  "./images_quiz/zeze_bras.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
   "./images_cine/ep03_francais.jpg",
@@ -316,6 +318,79 @@ const IMAGE_ASSETS = [
   "./images_cine/ep18_edhc_impots_instit.jpg"
 ];
 
+/* v351 · C6 : images de l'accueil gardées dès l'installation (tuiles + scène du matin, environ 430 Ko), pour que
+   « Quiz par matière » et « Autres activités » s'affichent hors ligne dès le premier jour. Liste à part : le pack
+   IMAGE_ASSETS (« Garder les images », plafonné à 19 Mo par npm test #21) ne change pas. Les scènes matin2-4, recre
+   et soir se gardent à la première visite (sinon la page reprend matin1). */
+const HOME_IMG = [
+  "./images_accueil/ateliers.webp",
+  "./images_accueil/autres.webp",
+  "./images_accueil/aventure.webp",
+  "./images_accueil/cepe.webp",
+  "./images_accueil/cine.webp",
+  "./images_accueil/dictee.webp",
+  "./images_accueil/ecrire.webp",
+  "./images_accueil/edhc.webp",
+  "./images_accueil/eveil.webp",
+  "./images_accueil/francais.webp",
+  "./images_accueil/maths.webp",
+  "./images_accueil/matin1.webp",
+  "./images_accueil/melange.webp",
+  "./images_accueil/quiz.webp",
+  "./croquis/jeux/mot_mystere.jpg"
+];
+/* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
+   Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
+const IMG_REV = {
+  "./images_cine/ep01_maths.jpg": 350,
+  "./images_cine/ep02_eveil.jpg": 350,
+  "./images_cine/ep03_francais.jpg": 350,
+  "./images_cine/ep04_edhc.jpg": 350,
+  "./images_cine/ep05_maths_ops.jpg": 350,
+  "./images_cine/ep06_eveil_ci.jpg": 350,
+  "./images_cine/ep07_fr_temps.jpg": 350,
+  "./images_cine/ep08_edhc_droits.jpg": 350,
+  "./images_cine/ep09_eveil_digestion.jpg": 350,
+  "./images_cine/ep10_eveil_respiration.jpg": 350,
+  "./images_cine/ep11_eveil_circulation.jpg": 350,
+  "./images_cine/ep12_fr_accords.jpg": 350,
+  "./images_cine/ep13_maths_perim_aires.jpg": 350,
+  "./images_cine/ep14_maths_conversions.jpg": 350,
+  "./images_cine/ep15_fr_conjugaison.jpg": 350,
+  "./images_cine/ep16_hist_independance.jpg": 350,
+  "./images_cine/ep17_geo_economie_ci.jpg": 350,
+  "./images_cine/ep18_edhc_impots_instit.jpg": 350
+};
+const IMG_REV_KEY = './__cap6_img_rev';
+const revPath = (u) => { try { return new URL(u, self.location.href).pathname; } catch (e) { return ''; } };
+const IMG_REV_PATHS = new Set(Object.keys(IMG_REV).map(revPath));
+let _revP = null, _revAt = 0;
+function refreshImgRevs(force) {
+  if (_revP) return _revP;
+  if (!force && Date.now() - _revAt < 10 * 60 * 1000) return Promise.resolve();
+  _revAt = Date.now();
+  _revP = (async () => {
+    const c = await caches.open(STATIC_IMG_CACHE);
+    let done = {};
+    try { const m = await c.match(IMG_REV_KEY); if (m) done = await m.json(); } catch (e) { done = {}; }
+    let changed = false;
+    for (const u of Object.keys(IMG_REV)) {
+      if (done[u] === IMG_REV[u]) continue;
+      if (await c.match(u, { ignoreSearch: true })) {
+        /* l'ancienne copie reste tant que la nouvelle n'est pas arrivée (hors ligne : rien ne casse, on réessaie plus tard) */
+        let net = null;
+        try { net = await fetch(new Request(u, { cache: 'reload' })); } catch (e) { net = null; }
+        if (!net || !net.ok) continue;
+        await c.delete(u, { ignoreSearch: true }).catch(() => {});
+        await c.put(u, net).catch(() => {});
+      }
+      done[u] = IMG_REV[u]; changed = true;
+    }
+    if (changed) await c.put(IMG_REV_KEY, new Response(JSON.stringify(done), { headers: { 'Content-Type': 'application/json' } }));
+  })().catch(() => {}).then(() => { _revP = null; });
+  return _revP;
+}
+
 async function cacheBatch(cache, urls, reload) {
   const CONCURRENCY = 8;
   let idx = 0;
@@ -324,7 +399,7 @@ async function cacheBatch(cache, urls, reload) {
     while (idx < urls.length) {
       const url = urls[idx++];
       try {
-        const req = new Request(url, { cache: reload ? 'reload' : 'default' });
+        const req = new Request(url, { cache: (reload || IMG_REV_PATHS.has(revPath(url))) ? 'reload' : 'default' });
         const res = await fetch(req);
         if (res && res.ok) {
           await cache.put(url, res);
@@ -388,7 +463,7 @@ self.addEventListener('install', (event) => {
     await cache.put('./index.html', pageRes.clone());
     await cache.put('./', pageRes);
     /* v215 : polices + voix Zézé (légers, ~440 Ko) dès l'installation ; le reste des médias est mis en cache à la demande ou via CACHE_IMAGES */
-    await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/') || u.includes('/audio/zeze/')));
+    await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/') || u.includes('/audio/zeze/')).concat(HOME_IMG));
     await self.skipWaiting();
   })());
 });
@@ -441,7 +516,7 @@ self.addEventListener('message', (event) => {
     return;
   }
   if (event.data && event.data.type === 'CACHE_IMAGES') {
-    event.waitUntil(cacheStatic(IMAGE_ASSETS).catch(() => null));
+    event.waitUntil(refreshImgRevs(true).then(() => cacheStatic([...new Set(IMAGE_ASSETS.concat(HOME_IMG))])).catch(() => null));
     return;
   }
   if (event.data && event.data.type === 'CACHE_STATUS') {
@@ -539,9 +614,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const targetCache = await caches.open(isAudioUrl(url.pathname) ? STATIC_AUDIO_CACHE : STATIC_IMG_CACHE);
     const cached = (await targetCache.match(req, { ignoreSearch: true })) || (await (await caches.open(CACHE_NAME)).match(req, { ignoreSearch: true }));
+    if (!_revP && Date.now() - _revAt >= 10 * 60 * 1000) { try { event.waitUntil(refreshImgRevs()); } catch (e) {} }
     if (cached) return cached;
     try {
-      const net = await fetch(req);
+      const net = await fetch(IMG_REV_PATHS.has(url.pathname) ? new Request(req.url, { cache: 'reload' }) : req);
       if (net && net.status === 200) targetCache.put(req, net.clone()).catch(() => {});
       return net;
     } catch (e) {
