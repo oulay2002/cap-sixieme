@@ -7968,15 +7968,15 @@ function weeklyWaCard(){
 function openFicheMaitre(lessonId,count,ecole,seed){
  const l=LBY[lessonId]||MATHS[0];const n=Math.max(4,Math.min(12,+count||8));
  const s0=(seed>>>0)||((Date.now()^Math.floor(Math.random()*1e9))>>>0);const R=makeRng(s0);
- const qs=[];let g=0;const SPECIAL=['CONJ','PB','GRAM','VOC','ORTH','OP'].includes(l.id);const draw=RR=>{let q=null;try{q=SPECIAL?qFor(l.id,RR):makeQ(l,RR)}catch(e){}if(!q){try{q=qFor(l.id,RR)}catch(e){}}if(q&&['dictee','lecture','mental','trace'].includes(q.type))q=null;return q};while(qs.length<n&&g++<140){const q=draw(R);if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}let extra=0;{const R2=makeRng((s0^0x9e3779b9)>>>0);for(let k=0;k<60&&!extra;k++){const q=draw(R2);if(q&&!qs.some(x=>x.p===q.p))extra=1}}const noB=qs.length<n||!extra;
+ const qs=[];let g=0;const SPECIAL=['CONJ','PB','GRAM','VOC','ORTH','OP'].includes(l.id);const draw=RR=>{let q=null;try{q=SPECIAL?qFor(l.id,RR):makeQ(l,RR)}catch(e){}if(!q){try{q=qFor(l.id,RR)}catch(e){}}if(q&&(['dictee','lecture','mental'].includes(q.type)||(q.type==='trace'&&!traceSurPapier(q))))q=null;return q};while(qs.length<n&&g++<140){const q=draw(R);if(q&&!qs.some(x=>x.p===q.p))qs.push(q)}let extra=0;{const R2=makeRng((s0^0x9e3779b9)>>>0);for(let k=0;k<60&&!extra;k++){const q=draw(R2);if(q&&!qs.some(x=>x.p===q.p))extra=1}}const noB=qs.length<n||!extra;
  const old=document.getElementById('ficheMaitreView');if(old)old.remove();
  const ov=document.createElement('div');ov.id='ficheMaitreView';
  const coursHtml=(Array.isArray(l.cours)&&l.cours.length)?`<div class="rappel"><b>Rappel de cours :</b> ${l.cours.slice(0,2).map(esc).join(' · ')}</div>`:'';
  const exosHtml=qs.map((q,i)=>{
-  const body=q.type==='probleme'&&q.pb?`<div class="exop">${esc(q.pb.x)}</div><ol type="a">${q.pb.steps.map(st=>`<li>${esc(st.p)}<div class="ansline">Réponse : ______________________</div></li>`).join('')}</ol>`:Array.isArray(q.ch)&&q.ch.length>1?`<div class="opts">${q.ch.map(c=>`<span>☐ ${esc(c)}</span>`).join('')}</div>`:'<div class="ansline">Réponse : ________________________________________</div>';
+  const body=q.type==='trace'?'<div class="ansline">Trace la figure dans ton cahier, avec les instruments.</div>':q.type==='probleme'&&q.pb?`<div class="exop">${esc(q.pb.x)}</div><ol type="a">${q.pb.steps.map(st=>`<li>${esc(st.p)}<div class="ansline">Réponse : ______________________</div></li>`).join('')}</ol>`:Array.isArray(q.ch)&&q.ch.length>1?`<div class="opts">${q.ch.map(c=>`<span>☐ ${esc(c)}</span>`).join('')}</div>`:'<div class="ansline">Réponse : ________________________________________</div>';
   return `<div class="exo"><div class="exop"><b>${i+1}.</b> ${q.p}</div>${body}</div>`;
  }).join('');
- const corrHtml=qs.map((q,i)=>`<li><b>Question ${i+1} :</b> <span class="ok">${esc(q.at!=null?q.at:String(q.a))}</span>${q.e?` — <i>${esc(q.e)}</i>`:''}</li>`).join('');
+ const corrHtml=qs.map((q,i)=>`<li><b>Question ${i+1} :</b> <span class="ok">${esc(q.type==='trace'?q.task.e:q.at!=null?q.at:String(q.a))}</span>${q.e?` — <i>${esc(q.e)}</i>`:''}</li>`).join('');
  const ecTxt=ecole?esc(ecole)+' · ':'';
  ov.innerHTML=`<style>#ficheMaitreView{position:fixed;inset:0;z-index:9999;background:#fff;color:#111;overflow:auto;padding:16px}#ficheMaitreView .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;max-width:780px;margin:0 auto 10px}#ficheMaitreView .bar button{font:inherit;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #0D7A4D;background:#0D7A4D;color:#fff;cursor:pointer}#ficheMaitreView .bar button.g{background:#fff;color:#0D7A4D}#ficheMaitreView .pg{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45}#ficheMaitreView .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0D7A4D;padding-bottom:8px;margin-bottom:10px;gap:12px}#ficheMaitreView h1{font-size:1.25rem;margin:0;color:#0D7A4D}#ficheMaitreView .meta{font-size:.88rem;color:#333;margin-top:4px}#ficheMaitreView .rappel{background:#F4F7F2;border-left:4px solid #E8800F;padding:8px 10px;font-size:.88rem;margin:8px 0 12px}#ficheMaitreView .exo{margin:10px 0;padding-bottom:8px;border-bottom:1px dashed #ddd}#ficheMaitreView .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.94rem}#ficheMaitreView .ansline{margin-top:10px;color:#444;font-size:.92rem}#ficheMaitreView .pg2{page-break-before:always;margin-top:28px;border-top:2px solid #E8800F;padding-top:14px}#ficheMaitreView .ok{color:#0D7A4D;font-weight:700}@media print{body>*:not(#ficheMaitreView){display:none!important}#ficheMaitreView{position:static;padding:0}#ficheMaitreView .bar{display:none}}</style>
  <div class="bar">${noB?`<span style="align-self:center;font-size:.9rem;color:#8a5a00">Cette leçon n’a que ${qs.length} exercices différents : pas de sujet B.</span>`:'<button data-n>🔀 Sujet B (nouvelles questions)</button>'}<button data-p>🖨️ Imprimer / PDF</button><button class="g" data-c>Fermer</button></div>
@@ -11290,6 +11290,14 @@ function openDicteeParlante(){
 }
 
 /* ===== 2. Générateur de Fiche Pédagogique du Maître — Format officiel PNAPAS (PDF imprimable) ===== */
+/* v362 · fiche de préparation : l'énoncé d'un exercice calculé est déjà du HTML (fractions, tableaux, figures) ; on l'affichait comme du texte, donc le maître voyait du code */
+function traceSurPapier(q){return !!(q&&q.task&&q.task.kind!=='seg')} /* « seg » part d'un triangle déjà dessiné à l'écran : impossible sur papier */
+function fichePrepEx(q){
+ if(q.type==='trace')return{q:esc(q.task.p),a:esc(q.task.e)};
+ if(q.type==='probleme'&&q.pb)return{q:`${esc(q.pb.x)}${q.pb.steps.map((st,i)=>`<br>${'abcdef'[i]}) ${esc(st.p)}`).join('')}`,a:q.pb.steps.map((st,i)=>`${'abcdef'[i]}) ${esc(st.at!=null&&st.at!==''?st.at:st.a)}`).join(' ; ')};
+ const a=String(q.at!=null&&q.at!==''?q.at:q.a);const ch=Array.isArray(q.ch)&&q.ch.length>1?q.ch.map(String):null;const i=ch?ch.indexOf(String(q.a)):-1;
+ return{q:q.p+(ch?`<div class="pc">${ch.map((c,k)=>`<span>${'abcdef'[k]}) ${esc(c)}</span>`).join('')}</div>`:''),a:(i>=0?'abcdef'[i]+') ':'')+esc(a)};
+}
 function openFichePrepPnapas(lessonId, ecole){
  const l=LBY[lessonId]||CE2_LESSONS[0];
  if(!l){toast('Sélectionnez d’abord une leçon.');return}
@@ -11300,14 +11308,15 @@ function openFichePrepPnapas(lessonId, ecole){
  const escH=s=>esc(s);
  const pts=(Array.isArray(l.cours)&&l.cours.length)?l.cours:['Notions clés du programme officiel MENAET.'];
  const evals=[];
- if(Array.isArray(l.q)&&l.q.length){l.q.slice(0,3).forEach(it=>evals.push({q:it[0],a:it[1][0],e:it[2]||''}))}
- else{const R=newRng();for(let k=0;k<8&&evals.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(q&&!evals.some(x=>x.q===q.p))evals.push({q:q.p,a:String(q.at!=null&&q.at!==''?q.at:q.a),e:q.e||''})}}
+ const R=newRng();
+ if(Array.isArray(l.q)&&l.q.length)l.q.slice(0,3).forEach(it=>evals.push(fichePrepEx({p:escH(it[0]),ch:it[1]?R.shuffle(it[1].slice()):null,a:it[1]?it[1][0]:(it[3]||[''])[0]})));
+ else for(let k=0;k<60&&evals.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(!q||['dictee','lecture','mental'].includes(q.type)||(q.type==='trace'&&!traceSurPapier(q)))continue;const ev=fichePrepEx(q);if(!evals.some(x=>x.q===ev.q))evals.push(ev)}
  const routine=l.m==='maths'?'La Calculine (3 min) : bande numérique, calcul rapide horizontal et calcul mental.':'Routine de lecture (3 min) : bande de lecture, syllabaire ou lecture fluide à voix haute.';
  const sit=`Dans la classe de ${cl} de l’${ecole||'EPP du quartier'}, les élèves doivent résoudre une situation concrète de la vie courante portant sur « ${l.t.replace(/^(CE1|CE2|CM1) · /,'')} ». Ils décident d’observer, de manipuler et d’appliquer la règle pour réussir l’activité.`;
  const pov=document.createElement('div');
  pov.id='prepPnapasOverlay';
  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
- pov.innerHTML=`<style>@media print{body>*:not(#prepPnapasOverlay){display:none!important}#prepPnapasOverlay{position:static!important;padding:0!important}.no-pr{display:none!important}}#prepPnapasOverlay table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}#prepPnapasOverlay th,#prepPnapasOverlay td{border:1px solid #222;padding:6px 8px;vertical-align:top}#prepPnapasOverlay th{background:#EAF1E8;font-weight:800}</style>
+ pov.innerHTML=`<style>@media print{body>*:not(#prepPnapasOverlay){display:none!important}#prepPnapasOverlay{position:static!important;padding:0!important}.no-pr{display:none!important}}#prepPnapasOverlay table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}#prepPnapasOverlay th,#prepPnapasOverlay td{border:1px solid #222;padding:6px 8px;vertical-align:top}#prepPnapasOverlay th{background:#EAF1E8;font-weight:800}#prepPnapasOverlay .pe{margin:6px 0}#prepPnapasOverlay .pc{display:flex;flex-wrap:wrap;gap:2px 12px}#prepPnapasOverlay .pe table{font-size:11px;margin:4px 0}#prepPnapasOverlay .pe svg{max-width:280px!important}</style>
   <div class="no-pr" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
    <button type="button" data-p="1" style="padding:9px 14px;border-radius:10px;border:none;background:#0D7A4D;color:#FFF;font-weight:800;cursor:pointer">🖨️ Imprimer / Enregistrer en PDF</button>
    <button type="button" data-c="1" style="padding:9px 14px;border-radius:10px;border:1.5px solid #CCC;background:#FFF;font-weight:700;cursor:pointer">✕ Fermer</button>
@@ -11327,9 +11336,9 @@ function openFichePrepPnapas(lessonId, ecole){
    <table><thead><tr><th style="width:18%">ÉTAPES</th><th style="width:42%">ACTIVITÉS DE L’ENSEIGNANT(E)</th><th style="width:14%">STRATÉGIES</th><th style="width:26%">ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>
     <tr><td><b>1. PRÉSENTATION</b><br>(5 min)</td><td>• <b>Routine :</b> ${escH(routine)}<br>• Fait lire et expliquer la situation d’apprentissage.</td><td>Travail collectif · PLM (ardoises)</td><td>Exécutent la routine, écoutent la situation et relèvent les données utiles.</td></tr>
     <tr><td><b>2. DÉVELOPPEMENT</b><br><i>Modèle explicite PNAPAS</i><br>(25 min)</td><td>• <b>JE FAIS (Modelage) :</b> Explique clairement la notion au tableau à voix haute :<br>— ${pts.map(p=>escH(p)).join('<br>— ')}<br>• <b>NOUS FAISONS (Pratique guidée) :</b> Résout 1 exemple pas à pas avec toute la classe.<br>• <b>TU FAIS (Pratique autonome) :</b> Propose un exercice court sur les ardoises et circule pour le feed-back correctif.</td><td>Travail collectif → Travail de groupe → Travail individuel</td><td>Observent, répètent la démarche avec le maître, puis appliquent seuls sur les ardoises et corrigent leurs erreurs.</td></tr>
-    <tr><td><b>3. ÉVALUATION</b><br>(10 min)</td><td>Fait traiter individuellement dans le cahier les exercices ci-dessous :<br>${evals.map((ev,i)=>`<b>${i+1}.</b> ${escH(ev.q)}`).join('<br>')}</td><td>Travail individuel</td><td>Traitent les exercices dans les cahiers d’exercices et participent à la correction collective.</td></tr>
+    <tr><td><b>3. ÉVALUATION</b><br>(10 min)</td><td>Fait traiter individuellement dans le cahier les exercices ci-dessous :${evals.map((ev,i)=>`<div class="pe"><b>${i+1}.</b> ${ev.q}</div>`).join('')}</td><td>Travail individuel</td><td>Traitent les exercices dans les cahiers d’exercices et participent à la correction collective.</td></tr>
    </tbody></table>
-   <div style="border:1px dashed #333;padding:7px 10px;font-size:11.5px;margin-top:8px"><b>CORRIGÉ RAPIDE DU MAÎTRE :</b> ${evals.map((ev,i)=>`(${i+1}) ${escH(ev.a)}`).join(' · ')}</div>
+   <div style="border:1px dashed #333;padding:7px 10px;font-size:11.5px;margin-top:8px"><b>CORRIGÉ RAPIDE DU MAÎTRE :</b> ${evals.map((ev,i)=>`(${i+1}) ${ev.a}`).join(' · ')}</div>
    <div style="display:flex;justify-content:space-between;margin-top:22px;font-size:12px;gap:12px;flex-wrap:wrap">
     <div><b>L’Enseignant(e)</b><br><br>______________________</div>
     <div><b>Visa du Directeur</b><br><br>______________________</div>
@@ -13947,7 +13956,7 @@ function a11yName(el){if(el.getAttribute('aria-label')||el.getAttribute('aria-la
  if(t)el.setAttribute('aria-label',t.replace(/\s+/g,' ').slice(0,60))}
 let _a11yT=null;function a11yScan(){_a11yT=null;try{document.querySelectorAll('select:not([aria-label]),input:not([type=hidden]):not([aria-label]),textarea:not([aria-label])').forEach(a11yName)}catch(e){}}
 try{new MutationObserver(()=>{if(!_a11yT)_a11yT=setTimeout(a11yScan,120)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-try{const st=document.createElement('style');st.textContent='#prepPnapasOverlay table,#planHebdoOv table,#aserClasseOv table{display:block;max-width:100%;overflow-x:auto}#opsPoseesOv .pill{white-space:normal}#ficheMaitreView [style*="display:flex"],#ficheMaitreView .row{flex-wrap:wrap}#ateliersView .at>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#ateliersView .at .md{flex-shrink:0}';document.head.appendChild(st)}catch(e){}
+try{const st=document.createElement('style');st.textContent='#prepPnapasOverlay,#ficheMaitreView{--ink:#111;--line:#C9D3CB;--surface:#fff;--surface-2:#F4F7F2;--muted:#555;--green:#0D7A4D;--orange:#E8800F;--sky-soft:#DCEBFA;color-scheme:light}#prepPnapasOverlay table,#planHebdoOv table,#aserClasseOv table{display:block;max-width:100%;overflow-x:auto}#opsPoseesOv .pill{white-space:normal}#ficheMaitreView [style*="display:flex"],#ficheMaitreView .row{flex-wrap:wrap}#ateliersView .at>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#ateliersView .at .md{flex-shrink:0}';document.head.appendChild(st)}catch(e){}
 
 
 /* ===== Tables de multiplication : grille de maîtrise (déc. 2026) ===== */
