@@ -1125,7 +1125,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   }
   assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
   assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
-  assert(/Q\.examMode\)return w/.test(blk), "pas de Zézé pendant une copie d'examen");
+  assert(/Q\.examMode\)\{v354Fond\(''\);return w\}/.test(blk), "pas de Zézé pendant une copie d'examen");
   const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
   assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
   assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
