@@ -1235,4 +1235,22 @@ test("86. v364 : CE1, première série du programme officiel (vocabulaire, gramm
   assert(/25 leçons de CE1/.test(html) && /Les 25 leçons de CE1/.test(fs.readFileSync(path.join(ROOT, "programme-ce1.html"), "utf8")), "25 leçons annoncées partout");
   assert(/cap6-offline-v36[4-9]/.test(sw), "sw.js doit passer en v364");
 });
+test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", () => {
+  const a = html.indexOf("const C1_GARDE="), b = html.indexOf("let c1Jour=null", a);
+  assert(a > 0 && b > a, "bloc v365 présent");
+  const { C1_OUV, C1_SEM, c1SemQ, C1_CAL } = new Function(html.slice(a, b) + ";return {C1_OUV,C1_SEM,c1SemQ,C1_CAL}")();
+  assert(C1_OUV.CE1_F6 === 3 && C1_OUV.CE1_F4 === 3 && C1_OUV.CE1_F5 === 8, "vocabulaire et grammaire en semaine 3, conjugaison en semaine 8");
+  const f6 = html.slice(html.indexOf("{id:'CE1_F6'"), html.indexOf("{id:'CE1_S1'"));
+  const q6 = [...f6.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
+  const i = html.indexOf("const ADD6="), ADD6 = new Function(html.slice(i, html.indexOf(";\n", i)) + ";return ADD6")();
+  const sem = (id, q) => c1SemQ(id, q[0], q[1][0], q[2]);
+  assert(String(q6.map((q) => sem("CE1_F6", q))) === "3,4,5,6,8,9,10,11,13,14,15,16,18,19,20,21,23,24,25,26", "un thème de vocabulaire par semaine de cours");
+  assert(String(ADD6.CE1_F4.map((q) => sem("CE1_F4", q))) === "4,4,4,8,10,11,13,14,15,16,18,20,21,23", "grammaire : semaines du guide");
+  assert(String(ADD6.CE1_F5.map((q) => sem("CE1_F5", q))) === "4,5,13,15,15,16,16,18,18,19,20,21,23,24,25,26", "conjugaison : le futur en semaine 18, le passé composé en semaine 23");
+  assert(c1SemQ("CE1_M4", "Le maître partage 12 cahiers entre 3 équipes. Combien pour chaque équipe ?", "4 cahiers", "") === 22, "partage en semaine 22");
+  assert(c1SemQ("CE1_M8", "Petite aiguille entre 6 et 7, grande aiguille sur 11. Quelle heure est-il le matin ?", "6 h 55 min", "") === 17, "heure en semaine 17");
+  for (const id in C1_OUV) assert(id === "CE1_F1" || id.startsWith("CE1_F") || C1_CAL[id][0] === C1_OUV[id], `première semaine de ${id}`);
+  assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
+  assert(/cap6-offline-v36[5-9]/.test(sw), "sw.js doit passer en v365");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
