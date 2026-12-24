@@ -1193,4 +1193,19 @@ test("83. v360 : relecture complète (secours, indices selon la classe, images, 
   assert(!/La régularité est \+/.test(html), "CE1 : « le saut »");
   assert(/cap6-offline-v3[6-9]\d/.test(sw), "sw.js doit passer en v360");
 });
+test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, version)", () => {
+  assert(!/[Rr]alentir et (?:se préparer à )?s’arrêter|ralentir\/s’arrêter/.test(html), "feu orange : une seule règle (arrêt, sauf si freiner devient dangereux)");
+  assert(/\['Je traverse si je ne vois pas de voiture\.',0,/.test(html), "traverser au rouge est classé dangereux");
+  assert(!/javelliser/.test(html), "eau de Javel : le geste est celui d'un adulte");
+  const f = html.slice(html.indexOf("function soMenu(it,g){"), html.indexOf("function soEval(it,val){"));
+  const soMenu = new Function(f + ";return soMenu")();
+  const o = ["la bouche", "l’œsophage", "l’estomac", "l’intestin grêle", "le gros intestin"];
+  const g = { a: o.map((v) => ({ k: "c", o, v })) };
+  const m = soMenu(g.a[0], g);
+  assert(m.length === 5 && o.every((x) => m.includes(x)) && String(m) !== String(o), "menu : tous les choix, sans donner l'ordre");
+  const abc = ["a", "b", "c"], h = { a: abc.map((v) => ({ k: "c", o: abc, v })) };
+  assert(String(soMenu(h.a[0], h)) !== String(abc), "menu : jamais dans l'ordre de la réponse");
+  assert(!/IGR, taxe de marché/.test(html), "épisode 18 : impôt sur les salaires");
+  assert(/cap6-offline-v36[1-9]/.test(sw), "sw.js doit passer en v361");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
