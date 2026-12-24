@@ -1208,4 +1208,16 @@ test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, vers
   assert(!/IGR, taxe de marché/.test(html), "épisode 18 : impôt sur les salaires");
   assert(/cap6-offline-v36[1-9]/.test(sw), "sw.js doit passer en v361");
 });
+test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choix et corrigé)", () => {
+  assert(!/escH\(ev\.q\)/.test(html), "l'énoncé calculé ne doit plus être échappé");
+  const f = html.slice(html.indexOf("function traceSurPapier(q)"), html.indexOf("function openFichePrepPnapas("));
+  const ex = new Function("esc", f + ";return fichePrepEx")((x) => String(x).replace(/</g, "&lt;"));
+  const a = ex({ p: 'Calcule : <span class="frac"><span>1</span><span>2</span></span>', type: "frac", a: 0.5, at: "1/2" });
+  assert(a.q.includes('<span class="frac">') && a.a === "1/2", "fraction gardée");
+  const b = ex({ p: "Quel mot ?", type: "qcm", ch: ["x", "y", "z"], a: "y", at: "y" });
+  assert(/a\) x.*b\) y.*c\) z/.test(b.q) && b.a === "b) y", "choix affichés, bonne lettre au corrigé");
+  const c = ex({ type: "trace", p: "", at: "", a: null, task: { kind: "poly", p: "Trace un carré.", e: "4 côtés égaux." } });
+  assert(c.q === "Trace un carré." && c.a === "4 côtés égaux.", "figure à tracer : énoncé et conseil");
+  assert(/cap6-offline-v36[2-9]/.test(sw), "sw.js doit passer en v362");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
