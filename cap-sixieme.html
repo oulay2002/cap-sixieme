@@ -4463,7 +4463,7 @@ function openGamePaires(){
 function bestTables(cl){try{return Number(localStorage.getItem(kidKey('cap6:defiTables:'+cl))||0)||0}catch(e){return 0}}
 function openDefiTables(){
  const cl=curClasse(),R=newRng();
- const maxT=cl==='CE1'?5:cl==='CE2'?9:12;const early=cl==='CE1'&&!(()=>{try{return classLessonsToDate('CE1',today()).some(l=>l.id==='CE1_M4')}catch(e){return true}})();
+ const maxT=cl==='CE1'?5:cl==='CE2'?9:12;const early=cl==='CE1'&&!(()=>{try{return c1Vue('CE1_M4',18)}catch(e){return true}})();
  const allowDiv=(cl==='CM1'||cl==='CM2'||cl==='6e');
  const TT=['CE1','CE2'].includes(cl)?90:60;
  const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,early?`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 et de 5 ; les autres viendront avec la leçon de multiplication) !`:`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
@@ -5072,7 +5072,7 @@ function openGameGeoCI(){markArcadePlay();playSfx('tap');
    else show()}
   else{errs++;errMap[curId]=1;playSfx('ko');marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#555');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',GEO_CI_SPOTS[pickId].col)},450)});
    fb.textContent=`❌ Ce point correspond à : ${GEO_CI_SPOTS[pickId].lab}. Cherche encore ${cur.lab} !`;show()}})}
-function sprintTenses(){const c=curClasse();return c==='CE1'?((()=>{try{return classLessonsToDate('CE1',today()).some(l=>l.id==='CE1_F5')}catch(e){return false}})()?['pr','fut']:['pr']):c==='CE2'?['pr','fut','imp','pc']:c==='CM1'?['pr','fut','imp','pc','cond','ps']:['pr','fut','imp','pc','cond','ps']}
+function sprintTenses(){const c=curClasse();return c==='CE1'?((()=>{try{return c1Vue('CE1_F5',18)}catch(e){return false}})()?['pr','fut']:['pr']):c==='CE2'?['pr','fut','imp','pc']:c==='CM1'?['pr','fut','imp','pc','cond','ps']:['pr','fut','imp','pc','cond','ps']}
 function conjSprintItem(R,mode){const all=sprintTenses();const tMap={ALL:all,BASE:['pr','fut'].filter(x=>all.includes(x)),PASSE:['imp','pc','ps'].filter(x=>all.includes(x))};const tenses=(tMap[mode]&&tMap[mode].length)?tMap[mode]:tMap.ALL;
  for(let g=0;g<30;g++){const t=R.pick(tenses);const pool=curClasse()==='CE1'?(R.f()<.35?['être','avoir','aller']:CJ_V1):R.f()<.55?Object.keys(CJ_IRR):R.f()<.55?CJ_V1:CJ_V2;const v=R.pick(pool);
   const p=t==='ps'?R.pick([2,5]):R.int(0,5);const acc=cjForms(v,t,p,false);if(!acc)continue;const ans=acc[0];
@@ -22022,6 +22022,65 @@ d1Words=function(){if(_d1W)return _d1W;const set=new Set(),fold=new Map();let pr
  for(const t of G5_MOTS.split(' ')){if(!t)continue;const pr=t[0]==='!',s=pr?t.slice(1):t;const w=prev.slice(0,parseInt(s[0],36))+s.slice(1);prev=w;set.add(w);
   const f=d1Fold(w);if(pr||!fold.has(f))fold.set(f,w)}
  return (_d1W={set,fold})};
+
+/* ── v365 · CE1 : l'ordre du programme officiel, semaine par semaine ──
+   Sources : planification annuelle de maths du PNAPAS CE1 (2025) et guide du livre de français CE1 (ministère, 2025).
+   Une leçon s'ouvre à sa première semaine du programme, avec les seules questions déjà vues en classe ; la suite arrive semaine après semaine.
+   Sciences, histoire-géo et EDHC gardent l'ancienne règle. Les autres classes ne changent pas.
+   C1_GARDE : ce que l'ancienne règle avait ouvert à cette date reste ouvert en entier jusqu'à la fin de l'année scolaire 2026-2027
+   (rien ne se referme pour un enfant). À avancer si la version est publiée après cette date. */
+const C1_GARDE='2027-01-10';
+const C1_OUV={CE1_M01:1,CE1_M02:3,CE1_M03:4,CE1_M2:4,CE1_M1:5,CE1_M3:5,CE1_M5:5,CE1_M4:6,CE1_M8:6,CE1_M6:7,CE1_M7:7,
+ CE1_F1:1,CE1_F2:3,CE1_F4:3,CE1_F6:3,CE1_F5:8,CE1_F3:14};
+function c1SemNombre(t){let x=0;for(const m of String(t).replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g,'$1').matchAll(/\d+/g))x=Math.max(x,+m[0]);
+ return x<=500?4:x<1000?5:x===1000?6:x<=2500?9:x<=5000?13:x<10000?17:22}
+/* semaine du programme d'une question : [motif cherché dans « énoncé | bonne réponse | explication », semaine] ; le premier motif trouvé gagne */
+const C1_SEM={
+ CE1_M03:[[/bon signe|Compare|Ordonne|suite/,5]],
+ CE1_M1:[[/^\d centaines, .* : quel nombre|^Quel nombre vient juste après/,5],[/^Combien de centaines/,22],[/./,t=>Math.max(9,c1SemNombre(t))]],
+ CE1_M2:[[/bonds? de \+?(\d+)|de (\d+) en \d+|ajoute toujours (\d+)/,(t,m)=>{const s=+(m[1]||m[2]||m[3]);return s<5?4:s<=10?8:s<=50?16:23}]],
+ CE1_M3:[[/sans retenue : [^|]*\+/,5],[/sans retenue/,9],[/terme manquant/,23],[/avec retenue : [^|]*\+/,15],[/^Calcule/,16]],
+ CE1_M4:[[/groupes de/,6],[/quadrillage|^Combien font/,8],[/table de|sans retenue/,18],[/ tas /,19],[/partage/,22],[/avec retenue/,25]],
+ CE1_M5:[[/en tout/,5],[/reste-t-il|perdu/,12],[/images/,18],[/oranges/,19],[/en avait-il/,26]],
+ CE1_M6:[[/^Piège[^|]* de moins/i,20],[/^Piège[^|]* de plus/i,26],[/en a \d+ de (?:plus|moins)/,14],[/a [2-5] cartons/,7],[/cartons|étagères/,15],[/rangée/,23],[/pêcheur/,27]],
+ CE1_M7:[[/^Combien (?:de faces|de sommets|d’arêtes)/,7],[/squelette d’un cube/,12],[/pavé droit/i,13],[/^Un point est sur|nœud/,26],[/tracer un angle droit|en formant un angle droit/,16],[/ne se coupent jamais/,20],[/limitée par deux points|droite et un segment/,22],[/trace-t-on un carré|pour construire un carré/,27],[/rectangle|carré/,25]],
+ CE1_M8:[[/ m = ___ dm/,6],[/\d+ m = ___ cm/,9],[/___ cm/,10],[/que montre la PETITE|jours y a-t-il/,15],[/aiguille|après-midi|heures plus tard/,17],[/ F\b/,24]],
+ CE1_F2:[[/l’alphabet|juste après « m »/,3],[/syllabes/,4],[/dictionnaire|ordre alphabétique/,5],[/entend-on \[an\]/,8],[/écrit « ss »|se lit-il \[z\]/,9],[/m devant m|jambe|pompier/,11],[/accent/,13]],
+ CE1_F3:[[/se lit-il \[k\]/,14],[/gar___on|maçon|glaçon/,15],[/« gu »|bague|guêpe/,16],[/ont … on|\| ont \||\| on \|/,18],[/Où … ou|\| ou \||\| Où \|/,19],[/une amie/,23],[/cousine|voisine/,24],[/petite|grande/,25]],
+ CE1_F4:[[/deux NOMS|^Classement|verbes d’action/,3],[/déterminant|^Complète/,4],[/nom PROPRE/,5],[/adjectif qualificatif/,6],[/raconte un fait/,8],[/point d’interrogation/,9],[/AFFIRMATIVE/,10],[/négative/i,11],[/^Remets les mots/,13],[/^Pour trouver le sujet/,14],[/groupe sujet/,15],[/groupe verbal/,16],[/pronom personnel sujet|Quel pronom remplace/,18],[/Awa la lave/,20],[/Koffi les range/,21],[/FÉMININ/,23],[/au PLURIEL/,24],[/bon accord/,26]],
+ CE1_F5:[[/^Quel est l’infinitif/,4],[/^Quel pronom va/,5],[/à quel temps/,6],[/« (?:chanter|parler) » au présent/,8],[/« (?:finir|salir) » au présent/,9],[/^[^|]*« être »/,(t)=>/au futur/.test(t)?20:11],[/« avoir » au présent/,10],[/« dire »/,13],[/« aller » au présent/,14],[/« faire » au présent/,15],[/« venir »/,16],[/« (?:jouer|chanter) » au futur/,18],[/« finir » au futur/,19],[/« avoir » au futur/,21],[/« (?:jouer|manger) » au passé/,23],[/« finir » au passé/,24],[/« faire » au passé/,25],[/« aller » au passé/,26]],
+ CE1_F6:[[/\| tante/,3],[/gomme/,4],[/villageois/,5],[/chambre/,6],[/invitation/,8],[/client/,9],[/petit/,10],[/sandales/,11],[/fièvre/,13],[/fleuve/,14],[/récolte \|/,15],[/braconnier/,16],[/\| paix/,18],[/publics/,19],[/menuisier/,20],[/naissance/,21],[/gardien/,23],[/mariage/i,24],[/train/,25],[/valise/,26]]};
+function c1SemQ(id,p,a,e){const t=`${String(p).replace(/<[^>]*>/g,' ')} | ${a} | ${e||''}`;for(const [r,s] of C1_SEM[id]||[]){const m=t.match(r);if(m)return typeof s==='function'?s(t,m):s}return C1_OUV[id]||1}
+/* semaines du programme de chaque leçon (pour la « leçon du jour ») */
+const C1_CAL={CE1_M01:[1,2],CE1_M02:[3],CE1_M03:[4,5],CE1_M1:[5,6,7,9,13,17,22],CE1_M2:[4,8,16,23],CE1_M3:[5,9,14,15,16,23,24],CE1_M4:[6,8,18,19,22,25],CE1_M5:[5,12,18,19,26],CE1_M6:[7,14,15,20,23,26,27],CE1_M7:[7,12,13,16,20,22,25,26,27],CE1_M8:[6,9,10,15,17,24]};
+let c1Jour=null,c1Tout=false;
+function c1Sem(ds){try{return schoolWeek(ds||c1Jour||today()).week}catch(e){return 1}}
+const _cldV365=classLessonsToDate;
+/* leçons gardées ouvertes en entier : celles de l'ancienne règle, au plus tard à la date C1_GARDE */
+function c1Garde(ds){const d=ds||c1Jour||today(),r=String((S.profil&&S.profil.rentree)||DEFAULT_RENTREE);if(r<'2026-08-01'||r>'2027-06-30'||d>'2027-07-31')return [];
+ return _cldV365('CE1',d<C1_GARDE?d:C1_GARDE).filter(l=>l.m==='maths'||l.m==='fr').map(l=>l.id)}
+/* une notion du programme est-elle déjà ouverte ? (tables, futur…) */
+function c1Vue(id,sem,ds){return c1Sem(ds)>=sem||c1Garde(ds).includes(id)}
+classLessonsToDate=function(cid,ds){if(cid!=='CE1')return _cldV365.apply(this,arguments);
+ const w=c1Sem(ds),g=new Set(c1Garde(ds)),L=classLessons('CE1'),old=_cldV365('CE1',ds),out=[],jr=[3,0,1,1,2,3,3][pYmd(ds||c1Jour||today()).getDay()];
+ /* la leçon du jour (la dernière de sa matière) suit la semaine du programme : en français, un jour vocabulaire, un jour orthographe, un jour grammaire, un jour conjugaison */
+ const dernier=(A,cal)=>{let s=0;A.forEach(l=>(cal(l)||[]).forEach(x=>{if(x<=w&&x>s)s=x}));const C=A.filter(l=>(cal(l)||[]).includes(s));if(!C.length)return A;const l=C[jr%C.length];return A.filter(x=>x!==l).concat(l)};
+ const ouv=m=>L.filter(l=>l.m===m&&(g.has(l.id)||(C1_OUV[l.id]||99)<=w));
+ out.push(...dernier(ouv('maths'),l=>C1_CAL[l.id]));
+ const F=ouv('fr'),oc=F.filter(l=>l.id==='CE1_F3').length&&w>=14?'CE1_F3':'CE1_F2';
+ const T=['CE1_F6',oc,'CE1_F4','CE1_F5'].map(id=>F.find(l=>l.id===id)).filter(Boolean),fj=T.length?T[jr%T.length]:null;
+ out.push(...(fj?F.filter(l=>l!==fj).concat(fj):F));
+ old.forEach(l=>{if(l.m!=='maths'&&l.m!=='fr')out.push(l)});return out};
+/* tirer seulement parmi les questions déjà ouvertes */
+function c1Filtre(l){if(c1Tout||S.route==='maitre'||!l||!C1_SEM[l.id]||curClasse()!=='CE1')return 0;const w=c1Sem();if(w>=27||w<(C1_OUV[l.id]||1)||c1Garde().includes(l.id))return 0;return w}
+{const _mq=makeQ;makeQ=function(l,R){const w=c1Filtre(l);if(!w)return _mq.apply(this,arguments);
+ if(l.m!=='maths'){const A=l.q.map((x,i)=>[c1SemQ(l.id,x[0],x[1][0],x[2]),i,x]);let q=A.filter(x=>x[0]<=w);if(q.length<5)q=A.slice().sort((x,y)=>x[0]-y[0]||x[1]-y[1]).slice(0,5);return _mq(Object.assign({},l,{q:q.map(x=>x[2])}),R)}
+ let q=null;for(let k=0;k<400;k++){q=_mq(l,R);if(q&&c1SemQ(l.id,q.p,q.a,q.e)<=w)return q}return q}}
+{const _bd=buildDaily;buildDaily=function(ds){const o=c1Jour;c1Jour=ds||null;try{return _bd.apply(this,arguments)}finally{c1Jour=o}}}
+/* le devoir du maître garde toutes les questions de la leçon choisie, les mêmes pour toute la classe (l'espace du maître aussi : voir c1Filtre) */
+{const _dv=buildDevoirQs;buildDevoirQs=function(){const o=c1Tout;c1Tout=true;try{return _dv.apply(this,arguments)}finally{c1Tout=o}}}
+/* la fiche à imprimer aussi, même ouverte depuis l'Espace Parent */
+{const _fm=openFicheMaitre;openFicheMaitre=function(){const o=c1Tout;c1Tout=true;try{return _fm.apply(this,arguments)}finally{c1Tout=o}}}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
