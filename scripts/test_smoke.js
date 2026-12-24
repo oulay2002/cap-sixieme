@@ -1298,7 +1298,7 @@ test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jama
   assert(q && /\['\(E ; 4\)','\(D ; 4\)','\(E ; 5\)'\]/.test(q[0]) && /aussi écrire \(4 ; E\)/.test(q[0]), "question fixe : pas de (4 ; E) dans les mauvais choix");
   const i = html.indexOf("Comment le noter ?`"), gen = html.slice(i, i + 120);
   assert(i > 0 && !gen.includes("[`(${r} ; ${L})`"), "question tirée au sort : pas d'écriture inversée dans les mauvais choix");
-  const a = html.indexOf("{const _srQ=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const a = html.indexOf("{const _srQ=srQuestion;"), b = html.indexOf("/* ── v374 · CE2, maths", a);
   const old = { l: "CE1_M7", a: "(D ; 5)", ch: ["(5 ; D)", "(D ; 5)", "(E ; 5)"], e: "" };
   const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
   assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
@@ -1309,7 +1309,7 @@ test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication san
   const i = html.indexOf("Quelle heure le soir ?`"), gen = html.slice(i, i + 200);
   assert(i > 0 && gen.includes("[`${H(h)} du matin`") && gen.includes("${H(h)} du soir"), "question tirée au sort : « 8 heures » tout court n'est plus un mauvais choix");
   assert(html.includes("fmtH(h12,m)+' du matin'") && html.includes("fmtH(cq.h12,cq.m)} du soir"), "atelier horloge : même règle");
-  const a = html.indexOf("{const _srS=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const a = html.indexOf("{const _srS=srQuestion;"), b = html.indexOf("/* ── v374 · CE2, maths", a);
   const old = { l: "CE1_M8", p: "Petite aiguille sur 8, grande aiguille sur 12. Quelle heure le soir ?", a: "20 heures", ch: ["8 heures", "20 heures", "18 heures"], e: "" };
   const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
   assert(String(z.ch) === "8 heures du matin,20 heures,18 heures" && /8 heures du soir/.test(z.e), "ancienne erreur en révision corrigée");
@@ -1334,5 +1334,41 @@ test("92. v373 : CE2 dans l'ordre du programme officiel, semaine par semaine", (
   assert(Object.keys(C2_SEM).length === 12 && Object.keys(C2_OUV).length === 13 && Object.keys(C2_CAL).every((id) => C2_CAL[id][0] === (id === "CE2_M1" ? 2 : C2_OUV[id])), "chaque leçon a sa première semaine");
   assert(/if\(cid!=='CE2'\)return _cl\.apply\(this,arguments\)/.test(html) && /curClasse\(\)!=='CE2'\)return 0/.test(html), "les autres classes ne changent pas");
   assert(/cap6-offline-v3(7[3-9]|[89]\d)/.test(sw), "sw.js doit passer en v373");
+});
+test("93. v374 : CE2, les séances de maths du programme qui n'avaient pas de question", () => {
+  const ligne = (d) => { const i = html.indexOf(d); assert(i > 0, "introuvable : " + d); return i; };
+  const fin = (i) => html.slice(i, html.indexOf("\nfunction ", i + 5));
+  const a = ligne("const C2_OUV="), b = ligne("function c2SemQ("), c = html.indexOf("\n/* semaines des questions d'une leçon", b);
+  const d = ligne("{const mkq=(R,p,a,w,e)=>{const A=String(a),W=[];w.map(String).forEach(x=>{if(x!==A&&!W.includes(x))W.push(x)});if(W.length<2)return null;return{p:esc(p),type:'qcm',a:A,at:A,ch:R.shuffle([A,W[0],W[1]]),e}},\n /* réponse en nombre");
+  const e = html.indexOf("/* les dessins : un tableau de correspondance", d);
+  const src = fin(ligne("function nf(n)")).split("\n")[0] + ";const r8=(x)=>Math.round(x*1e8)/1e8,esc=(x)=>String(x),window={},c1Tout=false,S={},curClasse=()=>'CE2',c1Sem=()=>99,G={CE2_M1:1};" +
+    html.slice(a, c) + "\n" + html.slice(ligne("function nbFr("), html.indexOf("\n/* v187", ligne("function nbFr("))) + "\n" + html.slice(d, e) + ";return {N:window.__c2N,c2SemQ}";
+  const { N, c2SemQ } = new Function(src)();
+  let g = 7; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const R = { f, int: (x, y) => x + Math.floor(f() * (y - x + 1)), pick: (L) => L[Math.floor(f() * L.length)], shuffle: (L) => L.slice().sort(() => f() - 0.5) };
+  const n = (t) => t.replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g, "$1"), vues = {}; let calculs = 0;
+  for (const id of Object.keys(N)) for (const m of N[id][1]) for (let k = 0; k < 150; k++) {
+    const q = m(R); if (!q) continue;
+    const p = n(q.p), rep = n(q.a), w = c2SemQ(id, q.p, q.a, q.e); let x;
+    (vues[id] = vues[id] || new Set()).add(w);
+    assert(q.ch.length === 3 && new Set(q.ch).size === 3 && q.ch.includes(q.a), "trois choix différents : " + q.p);
+    for (const ch of q.ch) if (ch !== q.a) {
+      const inv = String(q.a).match(/^(\d+) × (\d+)$/); assert(!inv || ch !== `${inv[2]} × ${inv[1]}`, "7 × 125 n'est pas une erreur : " + q.p);
+      assert(ch.replace(/-/g, " ").toLowerCase() !== String(q.a).replace(/-/g, " ").toLowerCase(), "les traits d'union ne sont pas une erreur : " + q.p);
+    }
+    if ((x = p.match(/(\d+) ([+−×]) (\d+) = \?$/))) { calculs++; assert(+rep === { "+": +x[1] + +x[3], "−": x[1] - x[3], "×": x[1] * x[3] }[x[2]], "calcul faux : " + q.p); }
+    if (/sans retenue/.test(p) && (x = p.match(/(\d+) × (\d+)/))) assert([...x[1]].every((u) => [...x[2]].every((v) => u * v < 10)), "une retenue s'est glissée : " + q.p);
+    if ((x = p.match(/^Pose et effectue : (\d+) ÷ (\d+)/))) { calculs++; assert(rep === `quotient ${Math.floor(x[1] / x[2])}, reste ${x[1] % x[2]}`, "division fausse : " + q.p); }
+    if ((x = p.match(/achète .* à (\d+) F et l[ea] revend (\d+) F/))) { calculs++; assert(rep === `${+x[2] > +x[1] ? "un bénéfice" : "une perte"} de ${Math.abs(x[2] - x[1])} F`, "bénéfice ou perte : " + q.p); }
+    if ((x = p.match(/achète .* à (\d+) F et paie (\d+) F/))) { calculs++; assert(parseInt(rep, 10) === +x[1] + +x[2], "prix de revient : " + q.p); }
+  }
+  assert(calculs > 1000, "les calculs sont refaits");
+  const abs = { CE2_M1: [19], CE2_M2: [7, 9, 10, 12, 21, 25], CE2_M4: [7, 10, 12, 25], CE2_M5: [4, 18], CE2_M6: [10, 16] };
+  for (const id in abs) for (const w of abs[id]) assert(vues[id].has(w), `la séance de la semaine ${w} (${id}) doit avoir des questions`);
+  assert(html.includes("if((curClasse()==='CM1'&&!c1Tout)||R.f()>=pr)return old.apply(this,arguments)"), "la révision du CE2 en CM1 ne change pas");
+  assert(html.includes("c2SemQ(id,q.p,q.a,q.e)<=w))return fin(q,R)"), "une question nouvelle attend sa semaine");
+  assert(html.includes("function c2Div(){try{return curClasse()==='CE2'}catch(e){return false}}") && html.includes("'$1 divisé par '"), "la division s'écrit « : » en CE2 seulement, et la voix dit « divisé par »");
+  assert(!html.includes("8 h 60"), "8 h 60 vaut 9 h : ce n'est plus un mauvais choix");
+  assert(/cap6-offline-v3(7[4-9]|[89]\d)/.test(sw), "sw.js doit passer en v374");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
