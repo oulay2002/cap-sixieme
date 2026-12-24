@@ -6,11 +6,11 @@ function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(
  if(Q.get('nuit'))localStorage.setItem('cap6:theme',JSON.stringify(Q.get('nuit')));if(Q.get('confort'))L('cap6:comfort',1);
  L('cap6:config',{profil:{prenom:'Awa',classe:cl,genre:'F',rentree:'2026-09-07'}});
  const j={},mk=n=>{const d=ymd(new Date(Date.now()-n*864e5));j[d]={date:d,fini:true,score:8,total:10,xp:40,heure:16,duree:600,reponses:[],ts:Date.now()-n*864e5}};
- if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
+ if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='fini'){mk(0);L('cap6:cineJour:'+ymd(new Date()),1);L('cap6:marche:'+ymd(new Date()),1);L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5);L('cap6:entrainements',{b:{date:ymd(new Date()),lecon:'DEFI_JOUR_ZEZE',score:5,total:5,xp:5,reponses:[1,2,3,4,5].map(i=>({l:'M1',m:'maths',ok:1,q:'q'+i})),ts:Date.now()}})}if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
  L('cap6:jours',j)}
 async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElement('iframe');f.width=w;f.height=ht;f.style.width=w+'px';f.style.height=ht+'px';z.append(f);f._e=[];
  f.src=app+'.html';await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
- for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);await wait(500);return f}
+ for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}';D(f).head.append(st);await wait(400);return f}
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
 async function clic(f,re){const b=[...D(f).querySelectorAll('#view button,#tabs button,#view summary')].find(b=>re.test(T(b)));if(!b)throw new Error('introuvable '+re+' ['+[...D(f).querySelectorAll('#view h1')].map(T)+']');b.click();await wait(120)}
@@ -34,9 +34,9 @@ async function verif(){const out=[];const say=t=>{out.push(t);o.textContent=out.
   for(const r of [/^(Mon petit ciné|Ciné Zézé)/,/^Jeux & Mots/,/^Ateliers/,/^Aventure/,/^Écrire/]){await clic(B,r);note(r.source);await clic(B,/^← Autres activités/)}
   await clic(B,/^Jeux & Mots/);await acc();pages.push('bouton Accueil depuis Jeux → '+(D(B).querySelector('.v348-grand')?'accueil OK':'RATE'));
   /* chaque matière lance bien un quiz */
-  for(const m of ['Maths','Français','Sciences','Histoire-Géo','EDHC'].concat(/CM2|6e/.test(cl)?[]:['Un peu de tout'])){const C=await phone('apres',cl,'',w,700);await clic(C,/^Quiz par matière/);await clic(C,new RegExp('^'+m));pages.push('quiz '+m+' : '+(D(C).querySelector('#view .qtext')?'OK':'RATE')+(C._e.length?' '+C._e:''));C.remove()}
+  for(const m of ['Mathématiques','Français','Éveil au milieu','Dictée','EDHC'].concat(/CM2|6e/.test(cl)?[]:['Un peu de tout'])){const C=await phone('apres',cl,'',w,700);await clic(C,/^Quiz par matière/);await clic(C,new RegExp('^'+m));pages.push('quiz '+m+' : '+(D(C).querySelector('#view .qtext,.gameOv,body.in-quiz #view')?'OK ':'RATE ')+T(D(C).querySelector('.gameOv h2,.gameOv h3,#view .qtext,#view .card')||D(C).body).slice(0,40)+(C._e.length?' '+C._e:''));C.remove()}
   /* états de l'histoire et du grand bouton */
-  for(const e of ['neuf','','fait','lu']){const C=await phone('apres',cl,e,w,700);const g=()=>{const x=D(C);return T(x.querySelector('.v348-grand'))+' | '+T(x.querySelector('.v348-suite'))+' | '+T(x.querySelector('.v348-jour summary'))};pages.push('état '+(e||'normal')+' : '+g());
+  for(const e of ['neuf','','fait','lu','fini']){const C=await phone('apres',cl,e,w,700);const g=()=>{const x=D(C);return T(x.querySelector('.v348-grand'))+' | '+T(x.querySelector('.v348-suite'))+' | '+T(x.querySelector('.v348-jour summary'))+' | '+(x.querySelector('.v348-cadre img')||{src:''}).src.split('/').pop()};pages.push('état '+(e||'normal')+' : '+g());
    const avant=JSON.stringify(Object.keys(localStorage).filter(k=>/^cap6:/.test(k)).sort().map(k=>[k,localStorage[k]]));
    if(e==='fait'){D(C).querySelector('.v348-grand').click();await wait(150);pages.push('  → '+T(D(C).querySelector('#view h2')||D(C).body).slice(0,60)+' ; lu='+localStorage['cap6:feuilletonLu'+(/CE/.test(cl)?'CE':'')]);await clic(C,/^← Accueil/);pages.push('  puis '+g())}
    else if(e===''){D(C).querySelector('.v348-grand').click();await wait(200);pages.push('  → séance : '+(D(C).querySelector('#view .qtext')?'OK':'RATE'))}C.remove()}
