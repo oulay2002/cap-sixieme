@@ -1371,4 +1371,11 @@ test("93. v374 : CE2, les séances de maths du programme qui n'avaient pas de qu
   assert(!html.includes("8 h 60"), "8 h 60 vaut 9 h : ce n'est plus un mauvais choix");
   assert(/cap6-offline-v3(7[4-9]|[89]\d)/.test(sw), "sw.js doit passer en v374");
 });
+test("94. v375 : CE2, six questions de maths réécrites avec des nombres et des contextes à nous", () => {
+  for (const v of ["23 500 ; ___ ; 33 500", "28 filles, 21 garçons", "Ahou a 5 000 F", "44 000 œufs", "ont gagné 45 000 F", "85 chaises"]) assert(!html.includes(v), "ancienne version encore là : " + v);
+  assert(26200 - 5000 === 21200 && 34 + 27 === 61 && 340 - 60 === 280 && 26000 + 7400 === 33400 && 32000 - 18500 === 13500 && 72 / 4 === 18, "réponses recalculées");
+  for (const v of ["36 200.',['21 200'", "['34 femmes et 27 hommes'", "['280 mangues','400 mangues','60 mangues']", "['33 400 ananas','18 600 ananas','26 000 ananas']", "['13 500 F','50 500 F','18 500 F']", "['18 oranges','16 oranges','68 oranges']"]) assert(html.includes(v), "nouvelle question absente : " + v);
+  assert(html.includes("[/un vélo à/,5]") && html.includes("[/tas égaux/,25]"), "les questions réécrites gardent leur semaine");
+  assert(/cap6-offline-v3(7[5-9]|[89]\d)/.test(sw), "sw.js doit passer en v375");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
