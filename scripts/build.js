@@ -60,6 +60,13 @@ if (imgBlock) {
 if (missing.length) {
   throw new Error(`Médias manquants sur disque (${missing.length}) : ${missing.slice(0, 5).join(", ")}`);
 }
+// 4 bis (v350) · toute affiche du Ciné doit être préchargée pour le hors ligne (les scènes se gardent avec le film)
+{
+  const listed = new Set(imgBlock ? [...imgBlock[1].matchAll(/["']\.\/(images_cine\/[^"']+)["']/g)].map((m) => m[1]) : []);
+  const dir = path.join(ROOT, "images_cine");
+  const oublis = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f) && !/_s\d+\./i.test(f) && !listed.has("images_cine/" + f)) : [];
+  if (oublis.length) throw new Error(`Images du Ciné absentes de IMAGE_ASSETS dans sw.js (${oublis.length}) : ${oublis.slice(0, 5).join(", ")}`);
+}
 
 // 5. Génération et synchronisation de dist/
 function syncTree(srcDir, dstDir) {
@@ -123,5 +130,4 @@ fs.writeFileSync(idxPath, idxHtml, "utf8");
 
 const gzKB = (zlib.gzipSync(appJs).length / 1024).toFixed(1);
 console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(Buffer.byteLength(appJs) / 1024).toFixed(1)} Ko (src ${(Buffer.byteLength(js) / 1024).toFixed(1)} Ko, gzip ${gzKB} Ko) | confirm(): 0 | médias manquants: 0`);
-
 for (const f of ["avant.html", "apres.html", "telephone.html", "telephone.js"]) fs.copyFileSync(path.join(ROOT, "captures", f), path.join(distDir, f));

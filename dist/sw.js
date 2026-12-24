@@ -1,19 +1,23 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v346';
+const CACHE_NAME = 'cap6-offline-v350';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
 const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
 const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
+/* v350 · même nom que CINE_VIDEO_CACHE dans la page ; jamais supprimé à l’activation (les films gardés survivent aux mises à jour) */
 const VIDEO_CACHE = 'cap6-video-v1';
+let _vidKey = '', _vidBuf = null; /* v348 : dernière vidéo lue gardée en mémoire (pas de relecture à chaque saut) */
 async function serveSavedVideo(req, url) {
   const c = await caches.open(VIDEO_CACHE);
   const hit = await c.match(url.origin + url.pathname);
   if (!hit) return null;
   const range = req.headers.get('range');
   if (!range) return hit;
-  const buf = await hit.arrayBuffer();
+  const key = url.origin + url.pathname;
+  const buf = (_vidKey === key && _vidBuf) ? _vidBuf : await hit.arrayBuffer();
+  _vidKey = key; _vidBuf = buf;
   const total = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
   let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : total - 1;
@@ -32,7 +36,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=346", "./boot.js?v=346"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=350", "./boot.js?v=350"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -289,6 +293,9 @@ const IMAGE_ASSETS = [
   "./audio/zeze/coach_streak.mp3",
   "./audio/zeze/coach_ok.mp3",
   "./audio/zeze/coach_retry.mp3",
+  "./images_accueil/autres.webp",
+  "./images_accueil/matin1.webp",
+  "./images_accueil/quiz.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
   "./images_cine/ep03_francais.jpg",
@@ -297,7 +304,16 @@ const IMAGE_ASSETS = [
   "./images_cine/ep06_eveil_ci.jpg",
   "./images_cine/ep07_fr_temps.jpg",
   "./images_cine/ep09_eveil_digestion.jpg",
-  "./images_cine/ep10_eveil_respiration.jpg"
+  "./images_cine/ep10_eveil_respiration.jpg",
+  "./images_cine/ep08_edhc_droits.jpg",
+  "./images_cine/ep11_eveil_circulation.jpg",
+  "./images_cine/ep12_fr_accords.jpg",
+  "./images_cine/ep13_maths_perim_aires.jpg",
+  "./images_cine/ep14_maths_conversions.jpg",
+  "./images_cine/ep15_fr_conjugaison.jpg",
+  "./images_cine/ep16_hist_independance.jpg",
+  "./images_cine/ep17_geo_economie_ci.jpg",
+  "./images_cine/ep18_edhc_impots_instit.jpg"
 ];
 
 async function cacheBatch(cache, urls, reload) {
@@ -368,6 +384,7 @@ self.addEventListener('install', (event) => {
     ]);
     if (!pageRes || !pageRes.ok || (appUrl && (!appRes || !appRes.ok))) throw new Error('mise à jour incomplète');
     if (appUrl) await cache.put(appUrl, appRes);
+    { const bootUrl = OPTIONAL_HTML.find((u) => u.includes('boot.js')); if (bootUrl) { try { const br = await fetch(new Request(bootUrl, { cache: 'default' })); if (br && br.ok) await cache.put(bootUrl, br); } catch (e) {} } }
     await cache.put('./index.html', pageRes.clone());
     await cache.put('./', pageRes);
     /* v215 : polices + voix Zézé (légers, ~440 Ko) dès l'installation ; le reste des médias est mis en cache à la demande ou via CACHE_IMAGES */
@@ -412,7 +429,7 @@ self.addEventListener('activate', (event) => {
     if (keys.includes('cap6-static-v15')) await migrateLegacyStaticCache('cap6-static-v15').catch(() => {});
     await pruneObsoleteStaticMedia().catch(() => {});
     await Promise.all(
-      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE).map((k) => caches.delete(k))
+      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE && k !== VIDEO_CACHE).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -429,12 +446,15 @@ self.addEventListener('message', (event) => {
   }
   if (event.data && event.data.type === 'CACHE_STATUS') {
     event.waitUntil((async () => {
-      const core = await (await caches.open(CACHE_NAME)).keys();
-      const imgs = await (await caches.open(STATIC_IMG_CACHE)).keys();
-      const auds = await (await caches.open(STATIC_AUDIO_CACHE)).keys();
+      /* v350 · on compte seulement les fichiers de la liste réellement présents (et non le nombre d’entrées des caches) */
+      const have = new Set();
+      for (const name of [CACHE_NAME, STATIC_IMG_CACHE, STATIC_AUDIO_CACHE]) {
+        for (const r of await (await caches.open(name)).keys()) { try { const u = new URL(r.url); have.add(u.pathname); if (u.search) have.add(u.pathname + u.search); } catch (e) {} }
+      }
+      const isIn = (u) => { try { const x = new URL(u, self.registration.scope); return have.has(x.search ? x.pathname + x.search : x.pathname); } catch (e) { return false; } };
+      const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML);
       const port = event.ports && event.ports[0];
-      const total = CORE_ASSETS.length + IMAGE_ASSETS.length + OPTIONAL_HTML.length;
-      if (port) port.postMessage({ cached: Math.min(core.length + imgs.length + auds.length, total), total });
+      if (port) port.postMessage({ cached: list.filter(isIn).length, total: list.length });
     })());
   }
 });

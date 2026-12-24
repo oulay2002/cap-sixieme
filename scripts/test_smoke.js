@@ -1051,21 +1051,75 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
   assert(js.includes("addSafe(noelCard,storageFullCard,updateCard,pwaCard,"), "affiché en haut de l'accueil");
   assert(/cap6-offline-v3(4[7-9]|[5-9]\d)/.test(sw), "sw.js doit passer en v347");
 });
-test("76. v348 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
-  const i = html.indexOf("/* ===== v348 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
-  assert(i > 0 && i < fin, "le bloc v348 doit précéder boot()");
-  const blk = html.slice(i, fin);
+test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
+  const i = html.indexOf("/* ===== v349 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
+  assert(i > 0 && i < fin, "le bloc v349 doit précéder boot()");
+  const fin2 = html.indexOf("/* ── ", i);  // v350 : les blocs suivants (critique 42) ne font pas partie de l'accueil v349
+  const blk = html.slice(i, fin2 > i && fin2 < fin ? fin2 : fin);
   // chaque ancienne rubrique, et chaque partie de « S'entraîner », garde une entrée
   const m = html.match(/const TABS=\[([\s\S]*?)\n \];/);
   assert(m, "liste des rubriques introuvable");
   const ids = [...m[1].matchAll(/\['([a-z]+)','[a-z]+',/g)].map((x) => x[1]).filter((x) => x !== "jour");
   assert(ids.includes("cepe") && ids.length === 5, "rubriques attendues : entrainer, cepe, cine, jeux, aventure ; lu : " + ids.join(", "));
-  for (const id of ids) assert(blk.includes(`v348Aller('${id}'`) && new RegExp(`\\b${id}:`).test(blk), `la rubrique « ${id} » n'est plus accessible`);
-  for (const id of ["lecon", "ateliers", "ecrire"]) assert(blk.includes(`v348Aller('entrainer','${id}')`), `« S'entraîner » : la partie ${id} n'est plus accessible`);
-  for (const fn of ["startMaths", "startFrancais", "startSci", "startHG(false)", "startEdhc", "startPasserelle(cl,m)"]) assert(blk.includes(fn), "quiz par matière : manque " + fn);
-  for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du jour'", "'Mes 3 étapes du jour'", "'Finis ta séance pour lire la suite.'", "v348Plus(_vt348.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
+  for (const id of ids) assert(blk.includes(`v349Aller('${id}'`) && new RegExp(`\\b${id}:`).test(blk), `la rubrique « ${id} » n'est plus accessible`);
+  for (const id of ["lecon", "ateliers", "ecrire"]) assert(blk.includes(`v349Aller('entrainer','${id}')`), `« S'entraîner » : la partie ${id} n'est plus accessible`);
+  for (const fn of ["startMaths", "startFrancais", "startEveil", "startDictee", "openDicteeAudio()", "startEdhc", "startPasserelle(cl,'eveil')", "startPasserelle(cl)"]) assert(blk.includes(fn), "quiz par matière : manque " + fn);
+  // chaque image de l'accueil existe, reste légère et peut être gardée hors ligne
+  const imgs = [...blk.matchAll(/(?:v349Tuile\(|\bt\(|\[+)'([a-z]+\d?)',/g)].map((x) => x[1]).filter((x) => !/^(Séance)$/.test(x));
+  assert(new Set(imgs).size >= 20, "images de l'accueil lues : " + new Set(imgs).size);
+  for (const n of new Set(imgs)) {
+    const f = path.join(ROOT, "images_accueil", n + ".webp");
+    assert(fs.existsSync(f), "image manquante : " + n + ".webp");
+    assert(fs.statSync(f).size < 100 * 1024, "image trop lourde : " + n);
+  }
+  // hors ligne : les images de l'accueil de base sont gardées d'avance, les autres à la première visite
+  for (const n of ["matin1", "quiz", "autres"]) assert(sw.includes(`"./images_accueil/${n}.webp"`), "image absente de sw.js : " + n);
+  assert(blk.includes("i.src='./images_accueil/matin1.webp'"), "image de secours de la scène");
+  assert(!/✨/.test(blk), "pas d'étincelles");
+  assert(blk.includes("prefers-reduced-motion:reduce") && blk.includes("prefers-reduced-motion:no-preference"), "respecter « réduire les animations »");
+  for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du\\u00a0jour'", "Mes 3 étapes du jour : ", "'Finis ta séance pour lire la suite.'", "v349Plus(_vt349.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "le nouvel accueil n'écrit ni n'efface aucun progrès");
-  assert(html.includes("&&v348Parent())v348Retour();"), "la touche Retour du téléphone doit remonter d'une page");
-  assert(/cap6-offline-v3(4[89]|[5-9]\d)/.test(sw), "sw.js doit passer en v348");
+  assert(html.includes("&&v349Parent())v349Retour();"), "la touche Retour du téléphone doit remonter d'une page");
+  assert(/cap6-offline-v3(49|[5-9]\d)/.test(sw), "sw.js doit passer en v349");
+});
+test("77. v351 : une couleur et une icône par matière, la même partout, avec un texte lisible", () => {
+  const i = html.indexOf("/* ===== v351 · Une couleur"), blk = html.slice(i, html.indexOf("/* ── ", i));
+  assert(i > 0, "bloc v351 introuvable");
+  const pal = {}; for (const x of blk.matchAll(/\b([a-z]+):\['(#[0-9A-F]{6})','(#[0-9A-F]{6})','([a-z]+)'\]/g)) pal[x[1]] = { fond: x[2], bord: x[3], ic: x[4] };
+  const mats = ["maths", "fr", "eveil", "dictee", "edhc"];
+  for (const m of mats) assert(pal[m], "couleur manquante : " + m);
+  assert(new Set(mats.map((m) => pal[m].fond)).size === 5 && new Set(mats.map((m) => pal[m].ic)).size === 5, "chaque matière doit avoir sa couleur et son icône");
+  const lum = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, k) => a + v * [0.2126, 0.7152, 0.0722][k], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const [m, c] of Object.entries(pal)) {
+    assert(ratio("#13251B", c.fond) >= 6, `texte trop peu contrasté sur ${m}`);
+    assert(blk.includes("\n " + c.ic + ":'<") || blk.includes("\r\n " + c.ic + ":'<"), "icône manquante : " + c.ic);
+  }
+  for (const m of [...blk.matchAll(/v349Tuile\(.*?\bm:'([a-z]+)'/g)].map((x) => x[1])) assert(pal[m], "tuile sans couleur : " + m);
+  for (const [m, c] of [["maths", "maths"], ["fr", "fr"], ["edhc", "edhc"], ["sci", "eveil"], ["hg", "eveil"], ["histoire", "eveil"], ["geo", "eveil"]])
+    assert(html.includes(`.card[data-subj="${m}"]`) && new RegExp(`\\[data-subj="${m}"\\][^{]*\\{border-top-color:${pal[c].fond}\\}`).test(html), "couleur différente dans l'écran de la question : " + m);
+  assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "les couleurs n'écrivent ni n'effacent aucun progrès");
+  assert(/cap6-offline-v3(5[1-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v351");
+});
+test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et Zézé restent visibles)", () => {
+  const regles = [...html.matchAll(/\.v350-ics(?:\.plusieurs)?\{([^}]*)\}/g)].map((x) => x[1]);
+  assert(regles.length >= 3, "règles .v350-ics introuvables");
+  for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
+});
+test("79. v353 : Zézé réagit au quiz sans rien cacher, sans tristesse et sans téléchargement", () => {
+  const i = html.indexOf("/* ===== v353 · Zézé vit le quiz"), blk = html.slice(i, html.indexOf("try{ccApplyStored()}", i));
+  assert(i > 0, "bloc v353 introuvable");
+  for (const p of ["'joie'", "'courage'", "'calme'"]) assert(blk.includes(p), "pose absente : " + p);
+  assert(!/'sad'|triste/.test(blk.replace(/jamais triste/, "")), "Zézé ne doit jamais être triste après une erreur");
+  assert(!/position:fixed|<img|new Image|new Audio|playSfx/.test(blk), "ni calque fixe, ni image à télécharger, ni son ajouté");
+  assert(/Q\.examMode\)return w/.test(blk), "pas de Zézé pendant une copie d'examen");
+  const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
+  assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
+  assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
+  assert(!/v353danse[^;}]*infinite/.test(blk), "la danse doit s'arrêter toute seule");
+  assert(/\.v353-sol\{[^}]*padding-right:9\dpx/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
+  assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
+  assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk), "ni étincelles, ni écriture dans les progrès");
+  assert(/cap6-offline-v3(5[3-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v353");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

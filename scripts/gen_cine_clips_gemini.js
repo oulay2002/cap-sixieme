@@ -84,7 +84,19 @@ function splitDialogueParts(dialogue, maxChars = 150) {
   const sentences = txt.match(/[^.!?…]+[.!?…]+(?:\s+|$)|[^.!?…]+$/g) || [txt];
   const parts = [];
   let cur = "";
+  // Une phrase trop longue (> maxChars) est recoupée aux virgules / deux-points / points-virgules.
+  const pieces = [];
   for (const raw of sentences) {
+    const t = raw.trim();
+    if (t.length <= maxChars) { pieces.push(t); continue; }
+    let acc = "";
+    for (const c of t.split(/(?<=[,:;])\s+/)) {
+      if (acc && acc.length + 1 + c.length > maxChars) { pieces.push(acc); acc = c; }
+      else acc = acc ? `${acc} ${c}` : c;
+    }
+    if (acc) pieces.push(acc);
+  }
+  for (const raw of pieces) {
     const s = raw.trim();
     if (!s) continue;
     if (cur && (cur.length + 1 + s.length) > maxChars) {
