@@ -20947,7 +20947,7 @@ function v353SVG(acc,mood){
  const bras=(c,x,d)=>`<g class="v353-bras ${c}"><path d="M${x} 91 Q${x+d*7} 100 ${x+d*7} 112" stroke="${V353_P}" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M${x+d*7-3.6} 116.5 v-2.5 M${x+d*7} 117.4 v-2.5 M${x+d*7+3.6} 116.5 v-2.5" stroke="#E9EEF2" stroke-width="2" stroke-linecap="round"/></g>`;
  return zezeSVG(0,acc,mood,{dos:`<path d="M71 116 q11 2 12 -8" stroke="${V353_P}" stroke-width="3.4" fill="none" stroke-linecap="round"/>${pied(31)}${pied(52)}<ellipse cx="50" cy="101" rx="24" ry="27" fill="${V353_G}"/><ellipse cx="50" cy="107" rx="15" ry="18" fill="#C2CBD4" opacity=".75"/>`,bras:bras('g',31,-1)+bras('d',69,1)})}
 function v353Zeze(pose,vif,cls){const ac=curZezeAcc(),z=h('span',{class:`v353 ${pose}${vif?' vif':''}${cls?' '+cls:''}`,'aria-hidden':'true',html:v353SVG(ac,pose==='joie'?'happy':pose==='courage'?'courage':'')});
- const L=V354_Z[pose];v354Avec(L.map(p=>p.n),()=>{z.classList.add('im');L.forEach((p,i)=>{const [dos,dev]=v354Habits(p);z.append(h('span',{class:'v354-p p'+i,style:`aspect-ratio:${p.l}/360`,html:dos+`<img src="${v354Src(p.n)}" alt="" width="${p.l}" height="360">`+dev}))})});return z}
+ if(pose==='joie'&&V354_OK.has(V354_DANSE.n)){z.classList.add('im');v354Danse(z,vif)}else{/* danse pas encore arrivée : il salue */const p=V354_Z[pose]||V354_Z.courage;v354Avec([p.n],()=>{z.classList.add('im');const [dos,dev]=v354Habits(p);z.append(h('span',{class:'v354-p',html:dos+`<img src="${v354Src(p.n)}" alt="" width="280" height="338">`+dev}))})}return z}
 /* le décor : cinq coins de Côte d'Ivoire dessinés pour l'appli, un par matière, dans sa couleur. Rien ne bouge pendant la question ; à la bonne réponse, un détail s'anime une fois :
    maths = la lagune (la pirogue arrive), français = le marché (les fanions et les fruits sautent), éveil = le village vert (les oiseaux passent),
    dictée = le village le soir (les étoiles s'allument), EDHC = la cour de l'école (le drapeau monte). */
@@ -20983,7 +20983,7 @@ function v354Lieu(Q){Q=Q||S.quiz;if(!Q)return'';if(V354_LIEUX[Q.lieu])return Q.l
  let n=T[(d+1)%T.length];for(let i=1;i<=T.length;i++){const x=T[(d+i+T.length)%T.length];if(ok.includes(x)){n=x;break}}LS.set('cap6:lieu',n);return Q.lieu=n}
 const V354_OK=new Set(),V354_IM={};
 const v354Src=n=>'./images_quiz/'+n+'.webp';
-function v354Prete(n){return V354_IM[n]||(V354_IM[n]=new Promise(fin=>{const i=new Image();i.onload=()=>{V354_OK.add(n);if(V354_LIEUX[n]){const v=LS.get('cap6:lieuxvus')||[];if(!v.includes(n))LS.set('cap6:lieuxvus',[...v,n])}fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}))}
+function v354Prete(n){return V354_IM[n]||(V354_IM[n]=Object.assign(new Promise(fin=>{const i=new Image();setTimeout(()=>{if(V354_IM[n])V354_IM[n].im=i},0);i.onload=()=>{V354_IM[n].im=i;V354_OK.add(n);if(V354_LIEUX[n]){const v=LS.get('cap6:lieuxvus')||[];if(!v.includes(n))LS.set('cap6:lieuxvus',[...v,n])}fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}),{im:null}))}
 const v354Avec=(N,met)=>{if(N.every(n=>V354_OK.has(n)))met();else Promise.all(N.map(v354Prete)).then(R=>{if(R.every(Boolean))met()}).catch(()=>0)};
 const v354Cle=m=>V350_MAT[m]&&V350_MAT[m]===V350_MAT.eveil?'eveil':V353_D[m]?m:'';
 /* k vide : pas d'illustration (examen). Si l'enfant a choisi son propre univers, on garde le sien. */
@@ -21021,9 +21021,24 @@ function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=docume
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
  const n=v354Lieu();if(!n)return d;v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
-const V354_Z={calme:[{n:'zeze_calme',l:313,t:[134,8,6,2.6],y:[66,74,17,145,89,22],c:[134,172,2.7],s:290}],courage:[{n:'zeze_courage',l:289,t:[134,8,-5,2.4],y:[82,82,18,158,71,20],c:[140,150,2.3],s:263}],
- joie:[{n:'zeze_danse1',l:289,t:[128,8,0,2.2],y:[71,67,17,140,68,18],c:[104,158,2.3],s:264},{n:'zeze_danse2',l:307,t:[168,8,4,2.4],y:[166,76,20,231,57,15],c:[175,168,2.4],s:270}]};
-function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 ${p.l} 360" aria-hidden="true" focusable="false">${t}</svg>`;
+/* les huit poses de la planche de Zézé (même échelle, pieds sur la même ligne), et la danse : une seule image de 40 vues, 8 par ligne.
+   Entre deux poses, quatre vues les rapprochent sans jamais les superposer. Pour changer de danse : l'image et cette ligne (ms : durée de chaque vue, suite : l'ordre des vues) */
+const V354_POSES=[{t:[149.1,45.0,0,2.25],y:[114.6,109.0,17,182.1,108.3,17],c:[149.1,180.7,2.35],s:149.1},
+ {t:[148.4,80.2,0,2.25],y:[113.2,146.2,17,180.7,146.2,17],c:[148.4,215.9,2.35],s:149.1},
+ {t:[169.5,43.6,19,2.25],y:[116.7,93.5,17,178.6,115.3,17],c:[140.6,168.8,2.35],s:149.1},
+ {t:[154.7,29.5,17,2.25],y:[104.1,84.4,17,165.9,92.8,17],c:[133.6,159.6,2.35],s:149.1},
+ {t:[149.1,60.5,0,2.25],y:[114.6,127.3,17,182.8,125.9,17],c:[149.1,192.7,2.35],s:149.1},
+ {t:[122.3,46.4,-19,2.25],y:[113.9,116.7,17,175.8,94.9,17],c:[156.8,175.1,2.35],s:149.1},
+ {t:[173.0,36.6,16,2.25],y:[118.8,91.4,17,182.1,107.6,17],c:[149.1,175.1,2.35],s:149.1},
+ {t:[122.3,40.8,-8,2.25],y:[94.9,110.4,17,159.6,100.5,17],c:[147.7,178.6,2.35],s:149.1}];
+const V354_Z={calme:Object.assign({n:'zeze_calme'},V354_POSES[0]),courage:Object.assign({n:'zeze_courage'},V354_POSES[7])};
+const V354_DANSE={n:'zeze_danse',l:280,h:338,col:8,ms:[115,38,38,38,46],suite:[...Array(40).keys(),...Array(21).keys()],saut:{13:2,14:5,15:8,16:5,17:2}};
+const v354Entre=k=>{const a=V354_POSES[k/5|0],b=V354_POSES[((k/5|0)+1)%8],t=[0,.12,.28,.72,.88][k%5],m=(x,y)=>Array.isArray(x)?x.map((v,i)=>m(v,y[i])):x+(y-x)*t;return{t:m(a.t,b.t),y:m(a.y,b.y),c:m(a.c,b.c),s:m(a.s,b.s)}};
+function v354Danse(z,vif){const d=V354_DANSE,im=V354_IM[d.n].im,c=h('canvas',{width:d.l,height:d.h}),x=c.getContext('2d'),p=h('span',{class:'v354-p'},c),S=d.suite,avec=!!curZezeAcc()&&Object.values(zezeSVG(0,curZezeAcc(),'','habits')).some(Boolean);
+ const vue=k=>{x.clearRect(0,0,d.l,d.h);x.drawImage(im,k%d.col*d.l,(k/d.col|0)*d.h,d.l,d.h,0,0,d.l,d.h);c.style.transform=d.saut[k]?`translateY(${-d.saut[k]}%)`:'';if(avec){p.querySelectorAll('svg').forEach(e=>e.remove());const [dos,dev]=v354Habits(v354Entre(k));c.insertAdjacentHTML('beforebegin',dos);c.insertAdjacentHTML('afterend',dev);if(c.style.transform)p.querySelectorAll('svg').forEach(e=>e.style.transform=c.style.transform)}};
+ z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(S[S.length-1]);return}
+ vue(S[0]);let i=0,fin=0;const pas=t=>{if(!fin)fin=t+200;else if(!z.isConnected)return;while(t>=fin&&i<S.length-1){i++;fin+=d.ms[S[i]%5];if(t<fin||i===S.length-1)vue(S[i])}if(i<S.length-1)requestAnimationFrame(pas)};requestAnimationFrame(pas)}
+function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 298 360" aria-hidden="true" focusable="false">${t}</svg>`;
  return [H.dos?svg('dos',`<g transform="translate(${cx} ${cy}) scale(${ce}) translate(-50 -60)">${H.dos}</g>`):'',
   svg('dev',`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e}) translate(-50 -26)">${H.tete}</g>${H.sac?`<g transform="translate(${p.s} 358) scale(2) translate(-83 -88)">${H.sac}</g>`:''}${H.lunettes?`<g fill="rgba(191,219,254,.25)" stroke="#1D4ED8" stroke-width="5"><circle cx="${g}" cy="${gy}" r="${gr}"/><circle cx="${d}" cy="${dy}" r="${dr}"/><path d="M${g+gr} ${gy}L${d-dr} ${dy}"/></g>`:''}`)]}
 /* dans la correction : en haut, Zézé dans le décor avec le titre dans sa bulle ; dessous, l'explication sur fond uni et toute la largeur */
@@ -21037,7 +21052,7 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
  /* le cadre a grandi : on le garde entier à l'écran ; s'il est plus haut que l'écran (dictée), on montre son début */
  if(vif)setTimeout(()=>{if(!fb.isConnected)return;const z=fb.parentElement;if(z.getBoundingClientRect().height<innerHeight-120)fbShow(z);else bloc.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},70)}
 {const _vq353=viewQuiz;let vu='';viewQuiz=function(){const w=_vq353.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');if(!q||!card||Q.examMode){v354Fond('');return w}
- v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage'].forEach(v354Prete);if(!isMuted())['coach_ok','coach_streak','hug_2'].forEach(f=>zezeBuf(f).catch(()=>0))},300);
+ v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse','zeze_courage'].forEach(v354Prete);if(!isMuted())['coach_ok','coach_streak','hug_2'].forEach(f=>zezeBuf(f).catch(()=>0))},300);
  const bande=card.querySelector('.v350-q');
  if(bande){const [mot,clip]=v353Mot(Q);bande.classList.add('v353-sol');
   /* en haut de l'écran : le décor, avec la ligne « question 1/6 » et les petites barres posées sur le ciel */
@@ -21081,7 +21096,7 @@ body.v354 .card[data-subj]>.v353-sol{flex-wrap:nowrap;gap:10px;padding:5px 10px 
 body.v354 .v353-sol .v350-ic{width:36px;height:36px}body.v354 .v353-sol>.v350-ic+span{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.12rem}.v353-sol>.v350-ic+span>b{flex:0 0 100%}body.v354 .v353-sol small{font-size:.8rem}body.v354 .v353-sol .v354-no .eyebrow{font-size:.8rem}body.v354 .v353-sol>.btn{min-height:40px;padding:6px 14px}
 /* petit téléphone : tout tient en largeur, et la question prend moins de hauteur pour laisser voir les réponses */
 @media (max-width:430px){.v354-mq{display:none}body.v354 .v353-sol>.btn{padding:6px 10px}body.v354 .card[data-subj]>.v353-sol{gap:8px}
-:is(.v354-q>.row:first-child,.v353-sol+.row),:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{gap:6px!important}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex-wrap:nowrap!important}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{min-height:42px;padding:4px 9px;font-size:.88rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>.btn>span:has(>svg){display:none}
+:is(.v354-q>.row:first-child,.v353-sol+.row),:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{gap:6px!important}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex-wrap:nowrap!important}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{min-height:42px;padding:4px 9px;font-size:.88rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>.btn>span:has(svg){display:none}
 :is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 0!important;gap:5px!important;padding:0!important;min-height:42px!important;font-size:.76rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label input{flex:0 0 auto;width:18px;height:18px;margin:0}
 .v354-q>.q-notion{margin:0;font-size:.82rem}}
 @media (max-width:430px) and (max-height:740px){body.in-quiz.v354 .top{padding-top:6px}body.in-quiz.v354 .top-row{padding-bottom:5px}body.in-quiz.v354 .pagne{height:5px}
@@ -21120,8 +21135,8 @@ body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:
 body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
 body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
 body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:22px;margin:0;padding:0 16px;box-sizing:border-box}
-.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%}.v353.im .p1{position:absolute;left:0;top:0;opacity:0}
-.v353.im img{display:block;position:relative;width:100%;height:100%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%;aspect-ratio:280/338}
+.v353.im :is(img,canvas){display:block;position:relative;width:100%;height:100%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .v353-haut .v353.im{width:auto;height:var(--zh,110px)}
 .v353-tete:has(.im){min-height:146px;gap:22px}.v353-tete .v353.im{height:130px}
 @media (max-height:700px){.v353-tete:has(.im){min-height:122px}.v353-tete .v353.im{height:110px}}
@@ -21168,13 +21183,9 @@ body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:2
 .fete .v353-flotte{animation:v353flotte .8s .1s ease-in-out 2}
 .fete .v353-brille path{animation:v353brille .35s .1s ease-out backwards}.fete .v353-brille path:nth-child(3n+1){animation-delay:.5s}.fete .v353-brille path:nth-child(3n+2){animation-delay:.9s}
 .v353.im.calme{animation:v354calme 4.2s ease-in-out infinite}
-.v353.im.joie.vif{animation:v354danse 1.6s .2s ease-in-out}
-.v353.im.joie.vif .p0{animation:v354pas0 1.6s .2s step-end}.v353.im.joie.vif .p1{animation:v354pas1 1.6s .2s step-end}
+.v353.im.joie.vif{animation:none}
 .v353.im.courage.vif{animation:v354allez .8s .2s ease-in-out 2}}
 @keyframes v354calme{0%,100%{transform:none}50%{transform:scale(1.008,.985)}}
-@keyframes v354danse{0%,25%,50%,75%,100%{transform:scale(1.05,.94)}0%,100%{transform:none}12%,62%{transform:translateY(-11px) rotate(-6deg)}37%,87%{transform:translateY(-11px) rotate(6deg)}}
-@keyframes v354pas0{0%{opacity:1}25%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:1}}
-@keyframes v354pas1{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}100%{opacity:0}}
 @keyframes v354allez{0%,100%{transform:none}30%{transform:rotate(-4deg)}70%{transform:translateY(-4px) rotate(4deg)}}
 @keyframes v353glisse{from{transform:translateX(-150px)}}
 @keyframes v353vole{from{transform:translate(-190px,16px)}}
@@ -21191,7 +21202,7 @@ body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:2
 @keyframes v353oui{0%,100%{transform:none}50%{transform:translateY(2.5px) rotate(4deg)}}`))}catch(e){}
 
 try{ccApplyStored()}catch(e){}
-window.__S=S;window.__render=()=>render();window.__isRight=(a,b)=>isRight(a,b);window.__lieux=Object.keys(V354_LIEUX);window.__v354Lieu=v354Lieu;boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
+window.__S=S;window.__render=()=>render();window.__isRight=(a,b)=>isRight(a,b);window.__lieux=Object.keys(V354_LIEUX);window.__v354Lieu=v354Lieu;window.__zeze=(p,v)=>v353Zeze(p,v);window.__ent=v354Entre;window.__hab=v354Habits;boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
 </script>
 </body>

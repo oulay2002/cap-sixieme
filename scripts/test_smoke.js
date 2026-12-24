@@ -1115,13 +1115,13 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   assert((blk.match(/position:fixed/g) || []).length === 2 && /body\.v354-large \.v354-sol\{position:fixed/.test(blk) && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "calques fixes : le lieu derrière tout, sans prise au doigt, et Zézé à côté de la carte sur ordinateur seulement");
   assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
   let poids = 0;
-  for (const n of ["basilique", "zeze_calme", "zeze_danse1", "zeze_danse2", "zeze_courage"]) {
+  for (const n of ["basilique", "zeze_calme", "zeze_danse", "zeze_courage"]) {
     const f = path.join(ROOT, "images_quiz", n + ".webp");
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
-    assert(t < 130 * 1024, "image du quiz trop lourde : " + n);
-    /* Zézé est dans le lot hors ligne ; les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
-    if (/^zeze_/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
+    assert(t < (n === "zeze_danse" ? 320 : 130) * 1024, "image du quiz trop lourde : " + n);
+    /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    if (/^zeze_c/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
   assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
@@ -1129,7 +1129,8 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
   assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
   assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
-  assert(!/v353danse[^;}]*infinite/.test(blk), "la danse doit s'arrêter toute seule");
+  assert(!/v353danse[^;}]*infinite/.test(blk) && /if\(i<S\.length-1\)requestAnimationFrame\(pas\)/.test(blk), "la danse doit s'arrêter toute seule");
+  assert(/!vif\|\|matchMedia\('\(prefers-reduced-motion:reduce\)'\)\.matches/.test(blk), "la danse doit respecter « réduire les animations »");
   assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
   assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
   assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk.replace(/LS\.set\('cap6:lieu(xvus)?'/g, "")), "ni étincelles, ni écriture dans les progrès (sauf le tour des lieux)");

@@ -297,8 +297,6 @@ const IMAGE_ASSETS = [
   "./images_accueil/matin1.webp",
   "./images_accueil/quiz.webp",
   "./images_quiz/zeze_calme.webp",
-  "./images_quiz/zeze_danse1.webp",
-  "./images_quiz/zeze_danse2.webp",
   "./images_quiz/zeze_courage.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
