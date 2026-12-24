@@ -9,7 +9,7 @@ function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(
  if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='fini'){mk(0);L('cap6:cineJour:'+ymd(new Date()),1);L('cap6:marche:'+ymd(new Date()),1);L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5);L('cap6:entrainements',{b:{date:ymd(new Date()),lecon:'DEFI_JOUR_ZEZE',score:5,total:5,xp:5,reponses:[1,2,3,4,5].map(i=>({l:'M1',m:'maths',ok:1,q:'q'+i})),ts:Date.now()}})}if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
  L('cap6:jours',j)}
 async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElement('iframe');f.width=w;f.height=ht;f.style.width=w+'px';f.style.height=ht+'px';z.append(f);f._e=[];
- f.src=app+'1798123823.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
+ f.src=app+'1798123913.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
  for(let i=0;i<220&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}'+(Q.get('sd')?'.v353-decor{visibility:hidden}':'')+(Q.get('css')||'');const [li,ve]=window.__lv||[];if(ve)st.textContent+=`:root{--va:${ve.split('_')[0]}!important;--vb:${ve.split('_')[1]}px!important}`;const LX=f.contentWindow.__lieux;if(li&&LX){const i=LX.indexOf(li);f.contentWindow.localStorage.setItem('cap6:lieu',JSON.stringify(LX[(i+LX.length-1)%LX.length]))}D(f).head.append(st);await wait(400);return f}
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
@@ -115,4 +115,12 @@ async function larges(){const out=[];const say=t=>{out.push(t);o.textContent=out
    for(const k in R){const r=R[k];say(`${app} ${cl} confort/taille/largeur ${k} : ${r.n} écrans, débordent ${r.d} ${r.q} ; dernière réponse visible ${r.c}/${r.ch} (bas max ${Math.max(0,...r.b)})`)}}
   f.remove()}
  say('BILAN '+n);document.title='PRET'}
-(Q.get('larg')?larges():Q.get('perf')?perf():Q.get('bande')?bande():Q.get('z')?montreZ():Q.get('film')?film():Q.get('vz')?verifZ():Q.get('p')?montre():verif()).catch(e=>{o.textContent+='\nERR '+e.message;document.title='ERR'});
+async function duel(){const w=+(Q.get('w')||315),ht=+(Q.get('h')||600),et=(Q.get('duel')||'q').split(',');z.style.cssText+=';display:flex;gap:14px';
+ for(const app of (Q.get('app')||'hier,apres').split(','))for(const e of et){window.__lv=[Q.get('lieu')||'basilique'];const f=await phone(app,Q.get('cl')||'CM2','',w,ht),W=f.contentWindow;fauxTts(W);W.eval&&0;
+  const AN=W.AudioBufferSourceNode&&W.AudioBufferSourceNode.prototype;if(AN&&Q.get('son')){const s0=AN.start,p0=AN.stop;AN.start=function(...a){W.__voix.push([Math.round(W.performance.now()),'VOIX ZEZE '+a.map(x=>(+x).toFixed(2))]);return s0.apply(this,a)};AN.stop=function(...a){W.__voix.push([Math.round(W.performance.now()),'voix stop']);return p0.apply(this,a)};D(f).addEventListener('click',ev=>W.__voix.push([Math.round(W.performance.now()),'CLIC '+T(ev.target.closest('button,label')||ev.target).slice(0,30)]),true);setInterval(()=>{o.textContent=W.__voix.map(x=>x.join(' ')).join('\n')},200)}
+  if(Q.get('zoom')){const v=W.visualViewport;}
+  D(f).querySelector('.v349-grand').click();await wait(150);const q=W.__S.quiz;q.qs[0]=Object.assign({},q.qs.find(x=>x.type==='qcm'&&x.m==='fr')||q.qs[0],{type:'qcm',p:'Dans « Il a une faim de loup », l’expression veut dire :',a:'il a très faim',ch:['il a très faim','il a vu un loup','il n’a pas faim'],pic:'',e:'Sens figuré : une faim très grande.'});q.i=0;W.__render();W.scrollTo(0,0);await wait(500);
+  if(e==='juste')[...D(f).querySelectorAll('.choice')].find(b=>/très faim/.test(b.textContent)).click();if(e==='faux')for(const r of [/vu un loup/,/pas faim/]){const b=[...D(f).querySelectorAll('.choice')].find(b=>r.test(b.textContent)&&!b.disabled);if(b)b.click();await wait(120)}
+  await wait(900)}
+ document.title='PRET'}
+(Q.get('duel')?duel():Q.get('larg')?larges():Q.get('perf')?perf():Q.get('bande')?bande():Q.get('z')?montreZ():Q.get('film')?film():Q.get('vz')?verifZ():Q.get('p')?montre():verif()).catch(e=>{o.textContent+='\nERR '+e.message;document.title='ERR'});
