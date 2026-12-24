@@ -1107,7 +1107,7 @@ test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et
   for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
 });
 test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l'illustration derrière la carte et un secours", () => {
-  const i = html.indexOf("/* ===== v354 · Zézé vit le quiz"), blk = html.slice(i, html.indexOf("try{ccApplyStored()}", i));
+  const i = html.indexOf("/* ===== v354 · Zézé vit le quiz"), blk = html.slice(i, Math.min(...[html.indexOf("try{ccApplyStored()}", i), html.indexOf("/* ── ", i)].filter(k => k > i)));  // v355 : s'arrête aux blocs de la critique 43
   assert(i > 0, "bloc v354 introuvable");
   for (const p of ["'joie'", "'courage'", "'calme'"]) assert(blk.includes(p), "pose absente : " + p);
   assert(!/'sad'|triste/.test(blk.replace(/jamais triste/, "")), "Zézé ne doit jamais être triste après une erreur");
@@ -1145,7 +1145,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   for (const n of lieux) { const f = path.join(ROOT, "images_quiz", n + ".webp"); assert(fs.existsSync(f) && fs.statSync(f).size < 130000, `images_quiz/${n}.webp : absente ou trop lourde`); }
   assert(/cap6-offline-v3(5[4-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v354");
 });
-test("81. v355 : le fond acheté entre dans le tour des lieux, et les blocs du quiz restent transparents sur tous les fonds", () => {
+test("81. v356 : le fond acheté entre dans le tour des lieux, et les blocs du quiz restent transparents sur tous les fonds", () => {
   const f = html.match(/function v354Lieu\(Q\)\{[\s\S]*?return Q\.lieu=n\}/), l = html.match(/const V354_LIEUX=\{[^\n]*\};/);
   assert(f && l, "v354Lieu introuvable");
   const tour = (monde, enLigne) => { const m = {}; const g = new Function("LS", "mondeAchete", "navigator", "S", l[0] + f[0] + ";return v354Lieu")({ get: (k) => m[k], set: (k, v) => { m[k] = v; } }, () => monde, { onLine: enLigne }, {}); return Array.from({ length: 18 }, () => g({})); };
