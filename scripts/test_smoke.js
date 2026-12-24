@@ -1253,4 +1253,22 @@ test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", (
   assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
   assert(/cap6-offline-v36[5-9]/.test(sw), "sw.js doit passer en v365");
 });
+test("89. v367 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
+  const f7 = html.slice(html.indexOf("{id:'CE2_F7'"), html.indexOf("{id:'CE2_S1'"));
+  const q7 = [...f7.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
+  const a = html.indexOf("const ADD7="), b = html.indexOf(";\n", a);
+  const ADD7 = new Function(html.slice(a, b) + ";return ADD7")();
+  const n = Object.fromEntries(Object.entries(ADD7).map(([k, v]) => [k, v.length]));
+  assert(q7.length === 20, "20 questions de vocabulaire, une par thème");
+  assert(JSON.stringify(n) === '{"CE2_F1":4,"CE2_F2":10,"CE2_F3":21,"CE2_F4":1,"CE2_F5":34}', "70 questions ajoutées aux leçons de français");
+  const vus = new Set();
+  for (const [p, ch, e] of [...q7, ...Object.values(ADD7).flat()]) {
+    assert(p && ch.length === 3 && new Set(ch).size === 3 && e && !/'|undefined/.test(p + ch.join("") + e), `question incomplète : ${p}`);
+    assert(!vus.has(p), `question en double : ${p}`);
+    vus.add(p);
+  }
+  assert(/CE2_F7:'Les mots pour bien vivre'/.test(html) && /CE2_F7:\['Les mots se rangent/.test(html), "leçon de vocabulaire : titre court et résumé de l'enfant");
+  assert(/22 leçons de CE2/.test(html) && /Les 22 leçons de CE2/.test(fs.readFileSync(path.join(ROOT, "programme-ce2.html"), "utf8")), "22 leçons annoncées partout");
+  assert(/cap6-offline-v3(6[7-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v367");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
