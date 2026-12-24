@@ -20994,7 +20994,7 @@ function v354Fond(k){document.body.classList.remove('v354','v354-large','v354-ba
 /* l'image est prête : le décor simple laisse la place, les repères (1/6, Arrêter, petites barres) passent sur la carte */
 function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.querySelector('.v353-sol'),z=bande&&bande.querySelector('.v353-haut');if(!haut||!z)return;
  const ligne=haut.querySelector(':scope>.row'),mot=haut.querySelector('.v353-mot'),bt=ligne.querySelector('button'),ciel=h('div',{class:'v354-ciel'},z);
- bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.append(bt,haut.querySelector('.segs'));
+ bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.querySelectorAll('.v354-no .eyebrow').forEach(e=>{const t=e.lastChild;if(t&&t.nodeType===3&&/question \d/.test(t.data)){const u=t.splitText(t.data.search(/question \d/));u.splitText(9);const m=h('span',{class:'v354-mq'});u.replaceWith(m);m.append(u)}});bande.append(bt,haut.querySelector('.segs'));
  /* choix ou réponse à écrire : pas de grande carte, chaque bloc est posé sur l'image. Les autres exercices (dictée, problème, tracé…) gardent leur carte unie */
  const fin=card.querySelector(':scope>.choices,:scope>.answer'),verre=!!fin&&!!card.querySelector(':scope>.qtext');
  if(verre){const q=h('div',{class:'v354-q'});while(bande.nextSibling&&bande.nextSibling!==fin)q.append(bande.nextSibling);bande.after(ciel,q);card.classList.add('verre');haut.remove()}else haut.replaceWith(ciel);
@@ -21002,8 +21002,11 @@ function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.
  v354Place();requestAnimationFrame(v354Place);new ResizeObserver(()=>requestAnimationFrame(v354Place)).observe(card)}
 /* dans la correction : l'explication a son propre fond, Zézé danse au-dessus, devant le vrai décor */
 function v354Expl(fb){const t=fb.querySelector(':scope>.v353-tete');if(!t||!fb.closest('.verre')||fb.querySelector(':scope>.v354-expl'))return;const x=h('div',{class:'v354-expl'});while(t.nextSibling)x.append(t.nextSibling);t.after(x)}
+/* si le téléphone montre moins large que la page (petit agrandissement resté en place), la page se resserre à ce qu'on voit */
+function v354Bord(){const v=window.visualViewport,W=document.documentElement.clientWidth;if(v)document.body.style.setProperty('--vvl',v.width<W-2&&v.scale<1.16?Math.floor(v.width)+'px':'100%')}
+if(window.visualViewport){let t=0;visualViewport.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(document.body.classList.contains('in-quiz'))v354Place()},250)})}
 /* cadre l'image (le haut du monument juste sous la barre) et pose Zézé */
-function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=document.querySelector('#view .card[data-subj]');if(!c||!s||!f||!z||!card)return;
+function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=document.querySelector('#view .card[data-subj]');if(!c||!s||!f||!z||!card)return;v354Bord();
  const B=document.body,P=V354_LIEUX[f.dataset.lieu],V=innerHeight,W=document.documentElement.clientWidth,hd=Math.round(document.querySelector('header.top').getBoundingClientRect().height),px=(n,v)=>B.style.setProperty(n,Math.round(v)+'px'),mot=document.querySelector('#view .v353-mot'),mettre=ou=>{if(z.parentElement!==ou){if(mot)ou.append(mot);ou.append(z)}};
  const large=!!P&&W>=1100&&V>=560,verre=card.classList.contains('verre');B.classList.toggle('v354-large',large);B.classList.toggle('v354-g',!large&&verre&&!!(P&&P.gauche));
  if(large){const on=document.querySelector('#tabs'),ob=on&&on.offsetHeight?Math.round(on.getBoundingClientRect().bottom)+8:0;const ht=Math.max(hd,ob<V/3?ob:0),l=Math.min((V-ht)*.5625,W-760-72),x=(W-l-760-28)/2;px('--lx',x);px('--ll',l);px('--hd',ht);px('--zh',Math.min(l*.5,(V-ht)*.27));c.style.height='0px';s.style.marginTop='';mettre(s);return}
@@ -21066,7 +21069,8 @@ try{document.head.append(h('style',{id:'v353zeze'},`.v353{display:block;position
 body.in-quiz .v354-fond{display:block}
 .v354-fond img{display:block;position:absolute;max-width:none}.v354-fond .net{left:50%;top:var(--it,0);width:var(--iw,100%);height:var(--ih,100%);transform:translateX(-50%)}.v354-fond .flou{display:none}
 .v353-decor.im svg,.v353.im>svg{display:none}.v353-decor img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-body.in-quiz.v354 header.top{--b:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));margin-inline:calc(-1*var(--b));padding-inline:var(--b)}
+body.in-quiz.v354{--b:16px;max-width:var(--vvl,100%)}@media (max-width:560px){body.in-quiz.v354{--b:12px}}@media (max-width:380px){body.in-quiz.v354{--b:10px}}
+body.in-quiz.v354 header.top{--bg0:max(var(--b),env(safe-area-inset-left,0px));--bd0:max(var(--b),env(safe-area-inset-right,0px));margin-left:calc(-1*var(--bg0));margin-right:calc(-1*var(--bd0));padding-left:var(--bg0);padding-right:var(--bd0)}
 body.v354 .card[data-subj]{background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.28);gap:11px}
 body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
 .v354-ciel{position:relative;margin-bottom:-18px}.v354-ciel .v353-haut{right:6px;bottom:-5px;z-index:1}
@@ -21075,6 +21079,13 @@ body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
 :is(.v354-q>.row:first-child,.v353-sol+.row){flex-wrap:nowrap!important;gap:8px}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex:1 1 0;min-width:0}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 92px;min-width:0;line-height:1.15}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{flex:0 0 auto}
 body.v354 .card[data-subj]>.v353-sol{flex-wrap:nowrap;gap:10px;padding:5px 10px 14px}.v353-sol>.segs{position:absolute;left:12px;right:12px;bottom:5px;height:5px;margin:0;display:flex}.v353-sol .segs .seg{height:5px}.v353-sol .segs .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.75)}.v353-sol .segs .seg.cur{background:#13251B}
 body.v354 .v353-sol .v350-ic{width:36px;height:36px}body.v354 .v353-sol>.v350-ic+span{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.12rem}.v353-sol>.v350-ic+span>b{flex:0 0 100%}body.v354 .v353-sol small{font-size:.8rem}body.v354 .v353-sol .v354-no .eyebrow{font-size:.8rem}body.v354 .v353-sol>.btn{min-height:40px;padding:6px 14px}
+/* petit téléphone : tout tient en largeur, et la question prend moins de hauteur pour laisser voir les réponses */
+@media (max-width:430px){.v354-mq{display:none}body.v354 .v353-sol>.btn{padding:6px 10px}body.v354 .card[data-subj]>.v353-sol{gap:8px}
+:is(.v354-q>.row:first-child,.v353-sol+.row),:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{gap:6px!important}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex-wrap:nowrap!important}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{min-height:42px;padding:4px 9px;font-size:.88rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>.btn>svg{display:none}
+:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 0!important;gap:5px!important;padding:0!important;min-height:42px!important;font-size:.76rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label input{flex:0 0 auto;width:18px;height:18px;margin:0}
+.v354-q>.q-notion{margin:0;font-size:.82rem}}
+@media (max-width:430px) and (max-height:740px){body.in-quiz.v354 .top{padding-top:6px}body.in-quiz.v354 .top-row{padding-bottom:5px}body.in-quiz.v354 .pagne{height:5px}
+.v354-q{gap:6px!important}body.v354:not(.v354-large) .card.verre>.v354-q{padding:8px 11px}body.v354 .v354-q>.qtext{font-size:1.12rem;line-height:1.35;margin:0}body.v354:not(.v354-large) .card.verre>.choices{gap:7px}body.v354 .card.verre .choice{padding:8px 12px;min-height:48px}body.v354 .v353-sol .v350-ic{width:32px;height:32px}}
 .v354-q{display:flex;flex-direction:column;gap:9px}.v354-large .v354-ciel{display:none}
 .v354-ciel>.v353-mot{display:none}.v354-ciel.grand>.v353-mot{display:block;position:absolute;right:calc(var(--zh)*.87 + 16px);bottom:26px;max-width:46%}
 
