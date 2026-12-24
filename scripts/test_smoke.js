@@ -1106,4 +1106,43 @@ test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et
   assert(regles.length >= 3, "règles .v350-ics introuvables");
   for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
 });
+test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l'illustration derrière la carte et un secours", () => {
+  const i = html.indexOf("/* ===== v354 · Zézé vit le quiz"), blk = html.slice(i, html.indexOf("try{ccApplyStored()}", i));
+  assert(i > 0, "bloc v354 introuvable");
+  for (const p of ["'joie'", "'courage'", "'calme'"]) assert(blk.includes(p), "pose absente : " + p);
+  assert(!/'sad'|triste/.test(blk.replace(/jamais triste/, "")), "Zézé ne doit jamais être triste après une erreur");
+  assert(!/new Audio|playSfx/.test(blk), "aucun son ajouté");
+  assert((blk.match(/position:fixed/g) || []).length === 2 && /body\.v354-large \.v354-sol\{position:fixed/.test(blk) && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "calques fixes : le lieu derrière tout, sans prise au doigt, et Zézé à côté de la carte sur ordinateur seulement");
+  assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
+  let poids = 0;
+  for (const n of ["basilique", "zeze_repos", "zeze_danse", "zeze_encourage", "zeze_bras"]) {
+    const f = path.join(ROOT, "images_quiz", n + ".webp");
+    assert(fs.existsSync(f), "image du quiz absente : " + n);
+    const t = fs.statSync(f).size; poids += t;
+    assert(t < (/danse|encourage/.test(n) ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
+    /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    if (/^zeze_[rb]/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
+  }
+  {
+    /* chaque film : une durée par vue montrée, des vues qui existent, un point pour les accessoires sur chacune */
+    const f = (k) => new Function("return " + blk.match(new RegExp("const " + k + "=(\\{[\\s\\S]*?\\n tetes:.*\\});\\n"))[1])();
+    for (const k of ["V354_DANSE", "V354_COURAGE"]) { const d = f(k), S = d.suite || d.ms.map((_, i) => i); assert(S.length === d.ms.length && Math.max(...S) === d.tetes.length - 1, k + " : vues et durées ne correspondent pas"); }
+  }
+  assert(poids < 960 * 1024, "images du quiz trop lourdes au total");
+  assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
+  assert(/Q\.examMode\)\{v354Fond\(''\);return w\}/.test(blk), "pas de Zézé pendant une copie d'examen");
+  const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
+  assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
+  assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
+  assert((html.match(/focusSansIndice\(/g) || []).length === 3 && !/\.choice:not\(\[disabled\]\)[^;]{0,60};if\(nx\)/.test(html), "après une erreur, le cadre du clavier ne doit pas se poser sur une réponse");
+  assert(!/v353danse[^;}]*infinite/.test(blk) && /if\(i<n-1\)requestAnimationFrame\(pas\)/.test(blk), "la danse doit s'arrêter toute seule");
+  assert(/!vif\|\|matchMedia\('\(prefers-reduced-motion:reduce\)'\)\.matches/.test(blk), "la danse doit respecter « réduire les animations »");
+  assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
+  assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
+  assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk.replace(/LS\.set\('cap6:lieu(xvus)?'/g, "")), "ni étincelles, ni écriture dans les progrès (sauf le tour des lieux)");
+  const lieux = [...(blk.match(/const V354_LIEUX=\{([^\n]*)\};/) || ["", ""])[1].matchAll(/(\w+):\{/g)].map((m) => m[1]);
+  assert(lieux.length >= 8, "huit lieux au moins dans le tour des quiz");
+  for (const n of lieux) { const f = path.join(ROOT, "images_quiz", n + ".webp"); assert(fs.existsSync(f) && fs.statSync(f).size < 130000, `images_quiz/${n}.webp : absente ou trop lourde`); }
+  assert(/cap6-offline-v3(5[4-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v354");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
