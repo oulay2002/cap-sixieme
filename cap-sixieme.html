@@ -3603,13 +3603,13 @@ function dictPic(txt){const v=DICTPIC.find(e=>e[0].test(String(txt||'')));if(!v)
 const SR_INT=[1,3,7];
 function srAddDays(ds,n){const d=pYmd(ds);d.setDate(d.getDate()+n);return ymd(d)}
 function srState(){const map={};
- stats().ans.filter(r=>r.q&&r.l&&!r.mental&&!r.d&&!r.croq&&!r.pb&&!r.geo).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||((a.ts||0)-(b.ts||0))).forEach(r=>{const k=r.srk||(r.l+'|'+r.q+'|'+(r.c||''));let e=map[k];
+ stats().ans.filter(r=>r.q&&r.l&&!r.mental&&!r.d&&!r.croq&&!r.pb&&!r.geo).sort((a,b)=>v44Dc(a.date||'',b.date||'')||((a.ts||0)-(b.ts||0))).forEach(r=>{const k=r.srk||(r.l+'|'+r.q+'|'+(r.c||''));let e=map[k];
   if(r.ok<1){map[k]=(e&&r.srk)?Object.assign({},e,{box:0,last:r.date,n:e.n+1,fixed:null}):{k,l:r.l,q:r.q,box:0,last:r.date,n:(e?e.n:0)+1,qd:r.qd,ch:r.ch,c:r.c,exp:r.exp}}
   else if(e&&r.date>e.last){e.box++;e.last=r.date}
   else if(e&&r.date===e.last&&r.ok>=1){e.fixed=r.date}
   e=map[k];if(e)e.due=srAddDays(e.last,SR_INT[Math.min(e.box,2)])});
  return Object.values(map)}
-function srDue(){const t=today();return srState().filter(e=>e.box<3&&e.due<=t).sort((a,b)=>a.due.localeCompare(b.due)||b.n-a.n)}
+function srDue(){const t=today();return srState().filter(e=>e.box<3&&e.due<=t).sort((a,b)=>v44Dc(a.due,b.due)||b.n-a.n)}
 function srQuestion(e,R){const L=LBY[e.l];const mk=q=>{if(q)q.srk=e.k;return q};
  if(e.qd&&e.qd.p){try{const d=e.qd;const m=d.m||(L&&L.m)||'maths';let q=null;
   if(d.t==='qcm'&&Array.isArray(d.ch)&&d.ch.length>=2)q={p:d.p,type:'qcm',a:d.a,at:d.a,ch:R.shuffle(d.ch.slice()),e:e.exp||'',l:e.l,m};
@@ -4083,7 +4083,7 @@ function defiCard(){const done=S.entr.filter(e=>e.lecon==='DEFI'&&e.date===today
   done.length?h('p',{class:'small'},ok?'Bravo, tu as relevé le défi d’aujourd’hui. Reviens demain pour un nouveau défi.':'Pas cette fois. La question reviendra dans tes erreurs à revoir. Nouveau défi demain !'):h('button',{class:'btn orange',onclick:()=>{const q=defiQ();if(!q){toast('Pas de défi disponible aujourd’hui.');return}launchQuiz('DEFI',[q])}},'Relever le défi'))}
 
 /* ===== Graphique de progression : réussite par semaine et par domaine ===== */
-function progWeeks(){const ans=stats().ans.filter(r=>r.date&&!r.x);const mon=ds=>{const d=pYmd(ds);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)};
+function progWeeks(){const ans=stats().ans.filter(r=>r.date&&!r.x);const monM=new Map(),mon=ds=>{let r=monM.get(ds);if(r===undefined){const d=pYmd(ds);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);r=ymd(d);monM.set(ds,r)}return r};
  const W={};ans.forEach(r=>{const w=mon(r.date),g=SEC_OF(r.m);const o=W[w]=W[w]||{};const c=o[g]=o[g]||{n:0,s:0};c.n++;c.s+=r.ok});
  return Object.keys(W).sort().slice(-10).map(w=>({w,v:W[w]}))}
 function progChart(){const weeks=progWeeks();const G=['Mathématiques','Français','Éveil','EDHC'];const sec=h('section',{class:'card viz-root'},h('h3',null,'Ma réussite semaine après semaine'));
@@ -7764,7 +7764,7 @@ function mapCard(){const st=stats();const P=plan(today());const groups=[['Maths'
   h('p',{class:'small muted',style:'margin-top:6px',html:'<span style="color:var(--good-ink)">●</span> maîtrisée (70 % ou plus) · <span style="color:var(--orange)">●</span> commencée · <span style="color:var(--bad-ink)">●</span> à retravailler · <span style="color:var(--sky-ink)">○</span> vue en classe, pas encore travaillée ici · <span style="color:var(--line)">●</span> à venir. Le cercle entouré est la leçon de la semaine. Touche un rond pour voir son nom.'})))}
 
 /* ===== 7. Alertes intelligentes pour le parent ===== */
-function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().sort((a,b)=>v44Dc(a.date||'',b.date||''));
  const byL={};ans.forEach(r=>{(byL[r.l]=byL[r.l]||[]).push(r)});Object.entries(byL).forEach(([l,rs])=>{const last=rs.slice(-3);if(last.length===3&&last.every(r=>r.ok===0)&&LBY[l])out.push(['⚠️',`3 erreurs de suite sur « ${LBY[l].t} ».`,'Proposez-lui de relire la fiche de la leçon, puis de faire le parcours de remise à niveau : Progrès (en bas de l’écran), carte « 🔁 Mes révisions », bouton « Ouvrir mes révisions ».'])});
  const mon=weekMon(today()),pmon=srAddDays(mon,-7);const inW=(d,m)=>d>=m&&d<=srAddDays(m,6);const dur=m=>{const js=S.jours.filter(j=>j.fini&&inW(j.date,m)&&j.duree);return js.length?js.reduce((a,j)=>a+j.duree,0)/js.length:null};
  const d1=dur(mon),d0=dur(pmon);if(d1!=null&&d0!=null&&d1<d0*0.6)out.push(['⏱️','Les séances sont nettement plus courtes cette semaine.',`Environ ${Math.round(d1/60)} min contre ${Math.round(d0/60)} min la semaine dernière : vérifiez ${gForm('qu’il','qu’elle','que '+(prenom()||'votre enfant'))} prend le temps de lire les questions.`]);
@@ -9480,7 +9480,7 @@ function passerelleCard(){
     ...mkSubjs(prevId).map(([k,lab])=>h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle(prevId,k)}},lab))),
    h('details',{style:'margin-top:8px'},
     h('summary',{class:'small ico-h',style:'cursor:pointer;font-weight:700;color:var(--green)'},ico('book'),`Voir les ${L.length} leçons ${prevId} (cours + exercices)`),
-    h('div',{class:'list',style:'margin-top:8px;max-height:240px;overflow:auto'},L.map(l=>
+    v44Lz(h('div',{class:'list',style:'margin-top:8px;max-height:240px;overflow:auto'}),()=>L.map(l=>
      h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
       h('div',{style:'flex:1;min-width:160px'},
        h('b',{class:'small'},l.t.replace(rx,'')),
@@ -9493,7 +9493,7 @@ function passerelleCard(){
   const rx=cid==='CE1'?/^CE1 · /:cid==='CE2'?/^CE2 · /:/^CM1 · /;
   const det=h('details',{style:'margin-top:8px'},
    h('summary',{class:'small',style:'cursor:pointer;font-weight:700;color:var(--green)'},`📚 Voir les ${L.length} leçons de ${cid} (cours et exercices)`),
-   h('div',{class:'list',style:'margin-top:8px'},L.map(l=>
+   v44Lz(h('div',{class:'list',style:'margin-top:8px'}),()=>L.map(l=>
     h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
      h('div',{style:'flex:1;min-width:160px'},
       h('b',{class:'small'},(CT[l.id]||l.t.replace(rx,'')),OPEN.includes(l)?null:h('span',{class:'pill',style:'margin-left:6px;font-size:.72rem'},'plus tard dans l’année')),
@@ -13771,7 +13771,7 @@ function errFix(k){const m=errFixed();m.delete(k);m.set(k,today());try{localStor
 const ERR_SUBJ={maths:'Mathématiques',fr:'Français',sci:'Sciences',histoire:'Histoire',geo:'Géographie',hg:'Histoire-Géo',edhc:'EDHC'};
 function errList(){const fixed=errFixed();const out=new Map();const succ=new Map();const add=(r,date)=>{if(r&&r.ok===1&&r.q){try{const k1=errKey(String(r.q).trim());if(!succ.has(k1)||succ.get(k1)<date)succ.set(k1,date)}catch(e){}}if(!r||r.ok===1||r.x||r.lect)return;const q=String(r.q||'').trim(),c=String(r.c||'').trim();if(!q||!c||q.length<6)return;const k=errKey(q);if(fixed.has(k)&&fixed.get(k)>=date)return;const prev=out.get(k);if(!prev||prev.date<date)out.set(k,{k,q,c,ch:Array.isArray(r.ch)?r.ch:(prev&&prev.ch),m:r.m||'maths',l:r.l,date,n:(prev?prev.n:0)+1});else{prev.n++;if(!prev.ch&&Array.isArray(r.ch))prev.ch=r.ch}};
  S.jours.forEach(j=>(j.reponses||[]).forEach(r=>add(r,j.date)));S.entr.forEach(e=>{const L=String(e.lecon||'');if(LBY[L]||/^(REVUE|CONJ|GRAM|VOC|ORTH|PB|GEO|DICT|CEPE|CB|OP|CMT|NUM|FD|PP|AP|CONV)/.test(L))(e.reponses||[]).forEach(r=>add(r,e.date))});
- return [...out.values()].filter(e=>!(succ.has(e.k)&&succ.get(e.k)>=e.date)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,80)}
+ return [...out.values()].filter(e=>!(succ.has(e.k)&&succ.get(e.k)>=e.date)).sort((a,b)=>v44Dc(b.date,a.date)).slice(0,80)}
 function errNumeric(c){return /^\s*-?\d[\d\s  ]*(?:[.,]\d+)?\s*[a-zA-Z²³%€°]{0,4}\.?\s*$/.test(c)&&!isNaN(parseAns(c))}
 function openErreurs(){const ov=gameOverlay('errView','📕 Mon cahier d’erreurs','Toutes tes erreurs sont ici, rangées par matière. Retente-les : chaque erreur réussie disparaît du cahier.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#errView .q{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;font-size:1.05rem;margin:8px 0}#errView input.n{font-size:1.1rem;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);width:160px}#errView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#errView .ok{background:var(--good-soft,#DDF3E6);border-radius:12px;padding:10px;margin-top:8px}</style>');
@@ -14421,11 +14421,11 @@ function badgeGrid(st){const one=b=>h('div',{class:'badge'+(b.t(st)?'':' locked'
  const got=badgeList().filter(b=>b.t(st)),todo=badgeList().filter(b=>!b.t(st)),nxt=todo.slice(0,2),rest=todo.slice(2);const out=[];
  out.push(got.length?h('div',{class:'badges'},got.map(one)):h('p',{class:'small muted',style:'margin:0'},'Ton premier badge t’attend : fais ta séance du jour !'));
  if(nxt.length)out.push(h('h4',{class:'ico-h',style:'margin:4px 0 0'},ico('target'),nxt.length>1?'Les prochains à gagner':'Le prochain à gagner'),h('div',{class:'badges'},nxt.map(one)));
- if(rest.length)out.push(h('details',{class:'lesson'},h('summary',null,`Voir les ${rest.length} autres badges`),h('div',{class:'badges',style:'margin-top:10px'},rest.map(one))));
+ if(rest.length)out.push(h('details',{class:'lesson'},h('summary',null,`Voir les ${rest.length} autres badges`),v44Lz(h('div',{class:'badges',style:'margin-top:10px'}),()=>rest.map(one))));
  return out}
 function shopList(items,rowFor,ach,cag){const own=items.filter(x=>ach.includes(x.id)),todo=items.filter(x=>!ach.includes(x.id)).sort((x,y)=>x.prix-y.prix);
  const show=own.concat(todo.slice(0,2)),rest=todo.slice(2);
- return h('div',{class:'list'},show.map(rowFor),rest.length?h('details',{class:'lesson'},h('summary',{class:'small'},`Voir ${rest.length} autre${rest.length>1?'s':''} à acheter`),h('div',{class:'list',style:'margin-top:8px'},rest.map(rowFor))):null)}
+ return h('div',{class:'list'},show.map(rowFor),rest.length?h('details',{class:'lesson'},h('summary',{class:'small'},`Voir ${rest.length} autre${rest.length>1?'s':''} à acheter`),v44Lz(h('div',{class:'list',style:'margin-top:8px'}),()=>rest.map(rowFor))):null)}
 /* v156 · les outils de classe vivent dans l’espace Enseignant */
 /* v144 · critique F5 : l’espace Parent tient en quelques blocs ; les outils restants sont repliés, sans doublon */
 {const _dbZ=dashboard;dashboard=function(wrap){const w=_dbZ(wrap);try{
@@ -14521,7 +14521,7 @@ function h(tag,props,...kids){const el=document.createElement(tag);if(props)for(
  /* v129 · un champ sans libellé reçoit son texte d’aide comme nom accessible (lecteurs d’écran) */
  if(props&&(tag==='input'||tag==='textarea')&&props.placeholder&&!props['aria-label']&&!props.id)el.setAttribute('aria-label',String(props.placeholder).replace(/\s*…$/,''));
  const nb=!(tag==='textarea'||tag==='option'||tag==='pre'||tag==='code'||(props&&/(^|\s)choice(\s|$)/.test(props.class||'')));
- for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(nb&&typeof nbspFr==='function'?nbspFr(c):String(c)))}return el}
+ for(const c of (kids.some(Array.isArray)?kids.flat(Infinity):kids)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(nb&&typeof nbspFr==='function'?nbspFr(c):String(c)))}return el}
 const SVGNS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,...kids){const el=document.createElementNS(SVGNS,tag);for(const k in attrs||{})el.setAttribute(k,attrs[k]);kids.flat().forEach(c=>{if(c!=null)el.append(c.nodeType?c:document.createTextNode(String(c)))});return el}
 const ICONS={board:'<rect x="3" y="4" width="18" height="12" rx="2.5" fill="currentColor" fill-opacity=".2"/><path d="M7 9h7M7 12h4"/><path d="M9 20l3-4 3 4"/>',
@@ -15942,7 +15942,8 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
   onclick:()=>{playSfx('tap');cineStopAudio();if(id==='aventure')S.episode=null;if(id==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(id==='entrainer')S.trainSec=null;if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}S.todayTab=id;render()}
  },ico(ic),lab,v323Fait[id]?h('span',{class:'v323-ok','aria-hidden':'true'},'✓'):null,v323Fait[id]?h('span',{class:'v323-txt'},'Fait'):null)))));
  {const cur=TABS.find(x=>x[0]===tab);if(cur)wrap.append(h('h2',{class:'sr-only'},cur[2]))}
- if(tab==='jour'){
+ if(tab==='jour'&&window.__v44lite){try{cineDuJour()}catch(e){}/* le film du jour reste choisi et gardé comme avant (cineSpotlightCard) */wrap.append(h('div',{hidden:'','data-v44':'1'}),h('div',{hidden:'','data-v44':'2'}))}
+ else if(tab==='jour'){
   /* v128 · distill F2 : un seul bloc sous la séance. Le Mini-CEPE du samedi et les leçons CM2 y entrent ; la séance reste seule en tête. */
   /* v141 · critique F11 : en CM2, les objectifs du jour passent avant la révision du CM1 */
   if(isCepeCl())addSafe(questsCard,cineSpotlightCard,passerelleCard,journalCardMaybe);else addSafe(ce1GuideCard,cineSpotlightCard,passerelleCard,questsCard,journalCardMaybe);
@@ -16818,7 +16819,7 @@ function dashboard(wrap){const st=stats();const p=S.profil;const t0=pYmd(today()
  if(!rows.length)diff.append(h('p',{class:'muted'},'Les résultats apparaîtront après la première séance.'));
  rows.forEach(r=>{const tot=r.b.n<3;const cls=tot?'info':r.a>=.8?'good':r.a>=.6?'warn':'bad';const lab=tot?'Trop tôt pour dire':r.a>=.8?'Maîtrisé':r.a>=.6?'En progrès':'À travailler';
   const det=h('details',{class:'li'},h('summary',{style:'cursor:pointer;list-style:none'},h('div',{class:'diff'},h('span',null,h('span',{class:'subj m-'+r.l.m},h('i'),SUBJ[r.l.m]),h('br'),r.l.t),h('span',{style:'text-align:right'},h('span',{class:'pill '+cls},lab),h('br'),h('span',{class:'small muted num'},`${Math.round(r.a*100)} % · ${r.b.n} question${r.b.n>1?'s':''}`)))),
-   r.b.wrong.length?h('div',{class:'list',style:'margin-top:6px'},(()=>{const g=new Map();r.b.wrong.slice().reverse().forEach(x=>{const k=String(x.q);if(g.has(k))g.get(k).n++;else g.set(k,{x,n:1})});return [...g.values()].slice(0,6)})().map(({x,n})=>h('div',{class:'li small'},h('span',null,x.q),h('span',null,h('b',null,'Sa réponse : '),x.r||'—',' · ',h('b',null,'Attendu : '),x.c),h('span',{class:'muted'},(n>1?n+' fois · dernière le ':'')+shortDate(x.date))))):h('p',{class:'small muted'},'Aucune erreur.'));diff.append(det)});
+   r.b.wrong.length?v44Lz(h('div',{class:'list',style:'margin-top:6px'}),()=>(()=>{const g=new Map();r.b.wrong.slice().reverse().forEach(x=>{const k=String(x.q);if(g.has(k))g.get(k).n++;else g.set(k,{x,n:1})});return [...g.values()].slice(0,6)})().map(({x,n})=>h('div',{class:'li small'},h('span',null,x.q),h('span',null,h('b',null,'Sa réponse : '),x.r||'—',' · ',h('b',null,'Attendu : '),x.c),h('span',{class:'muted'},(n>1?n+' fois · dernière le ':'')+shortDate(x.date))))):h('p',{class:'small muted'},'Aucune erreur.'));diff.append(det)});
  wrap.append(diff);
  // Aides photo
  const aides=S.aides.slice().sort((a,b)=>b.ts-a.ts).slice(0,12);
@@ -18186,7 +18187,7 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 
 // ── v176 · critique 18 ──
 // F1 · jamais de « null » affiché : les enfants vides sont ignorés
-{for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}}}}
+{for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){for(let i=0;i<a.length;i++){const x=a[i];if(x===null||x===undefined||x===false)return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}return o.apply(this,a)}}}}
 // F3 · étoiles des jeux plafonnées à 60 par jour
 {const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
  const _sp=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&(GAME_L[doc.lecon]||doc.game)&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GAME_L[e.lecon]||e.game)&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left&&Date.now()-(window.__gStarsShown||0)>3000)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
@@ -19381,7 +19382,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v357'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v358'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21705,6 +21706,49 @@ function ccStale(k,data,at){try{const v=D1_CC.ver[k];if(v){const t=Date.parse(St
  if(R&&nr>0&&nr>=na)return 'ancien';if(A&&na*2<A.size)return 'ancien';return ''}catch(e){return ''}}
 function d1StaleRev(k){try{const m=JSON.parse(localStorage.getItem(D1_STALE)||'{}');return m&&typeof m==='object'?m[k]:undefined}catch(e){return undefined}}
 function d1StaleMark(k,rev){try{const m=JSON.parse(localStorage.getItem(D1_STALE)||'{}')||{};m[k]=rev;localStorage.setItem(D1_STALE,JSON.stringify(m))}catch(e){}}
+
+/* ── p1-perf ── */
+/* p1-perf · critique 43 C11 : affichage plus rapide sur les petits téléphones, sans rien changer à ce qui s'affiche.
+   Les calculs lourds (révisions espacées, cahier d'erreurs, courbe des semaines…) sont gardés tant que leurs données d'entrée
+   n'ont pas changé : mêmes tableaux de séances (et même taille), même window.__dv (augmenté à chaque écriture), même liste d'erreurs corrigées,
+   même classe, même enfant, même jour — c'est la clé du cache de stats(), plus stricte. */
+{const v44Same=(a,b)=>{if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
+ const v44Errok=()=>{try{return localStorage.getItem('cap6:errok:'+(KID||''))||''}catch(e){return ''}};
+ const v44Base=()=>[S.jours,S.entr,S.aides,S.messages,S.redacs,(S.jours||[]).length,(S.entr||[]).length,(S.aides||[]).length,(S.messages||[]).length,(S.redacs||[]).length,window.__dv||0,today(),(S.profil&&S.profil.rentree)||'',KID||'',curClasse(),v44Errok()];
+ /* srState : la liste complète des questions en révision */
+ {const _f=srState;let k=null,v=null;srState=function(){if(arguments.length)return _f.apply(this,arguments);const key=v44Base();if(v&&v44Same(k,key))return v;v=_f.apply(this,arguments);k=key;return v}}
+ /* srDue : les questions à revoir aujourd'hui (copie à chaque appel, la file peut être modifiée par l'appelant) */
+ {const _f=srDue;let k=null,v=null,all;srDue=function(){if(arguments.length)return _f.apply(this,arguments);const key=[srState(),today()];if(v&&v44Same(k,key)){window.__srAll=all;return v.slice()}v=_f.apply(this,arguments);all=window.__srAll;k=key;return Array.isArray(v)?v.slice():v}}
+ /* errList : le cahier d'erreurs */
+ {const _f=errList;let k=null,v=null;errList=function(){if(arguments.length)return _f.apply(this,arguments);const key=v44Base();if(v&&v44Same(k,key))return v.slice();v=_f.apply(this,arguments);k=key;return Array.isArray(v)?v.slice():v}}
+ /* progWeeks : la réussite des 10 dernières semaines (Progrès, Badges) */
+ {const _f=progWeeks;let k=null,v=null;progWeeks=function(){if(arguments.length)return _f.apply(this,arguments);const key=v44Base();if(v&&v44Same(k,key))return v.slice();v=_f.apply(this,arguments);k=key;return Array.isArray(v)?v.slice():v}}
+}
+/* calculs de dates : mêmes résultats, gardés en mémoire (fonctions pures d'une date « AAAA-MM-JJ ») */
+{const _a=srAddDays,M=new Map();srAddDays=function(ds,n){if(typeof ds!=='string'||typeof n!=='number')return _a.apply(this,arguments);const k=ds+'|'+n;let r=M.get(k);if(r===undefined){r=_a(ds,n);if(M.size>6000)M.clear();M.set(k,r)}return r}}
+{const _w=weekMon,M=new Map();weekMon=function(ds){if(typeof ds!=='string')return _w.apply(this,arguments);let r=M.get(ds);if(r===undefined){r=_w(ds);if(M.size>3000)M.clear();M.set(ds,r)}return r}}
+/* espaces fines : rien à faire quand le texte ne contient aucun des cas traités (même résultat, sans les trois remplacements) */
+{const _nb=nbspFr,RX=/ [\d?!:;»]|« /;nbspFr=function(x){const s=String(x);if(!RX.test(s))return s;return _nb(s)}}
+/* icônes : le même dessin est copié au lieu d'être reconstruit */
+{const _ic=ico,M=new Map();ico=function(n,fill){const k=n+'|'+(fill?1:0);let t=M.get(k);if(!t){t=_ic(n,fill);if(!t||!t.cloneNode)return t;M.set(k,t)}return t.cloneNode(true)}}
+/* Crédits des images : la carte ne dépend que du code (liste lue dans les scripts), elle est construite une fois puis copiée */
+{let v44Cr=null,v44Li=null;const _cc=creditsCard;creditsCard=function(){if(arguments.length)return _cc.apply(this,arguments);
+ if(!v44Cr){const c=_cc.apply(this,arguments);const ul=c&&c.querySelector&&c.querySelector('details>ul');if(!c||!c.cloneNode||!ul||c.querySelector('[open]'))return c;v44Li=[...ul.children];ul.replaceChildren();v44Cr=c}
+ const c=v44Cr.cloneNode(true),ul=c.querySelector('details>ul');v44Lz(ul,()=>v44Li.map(x=>x.cloneNode(true)));return c}}
+/* contenu d'un <details> replié construit à la première ouverture : même contenu, mais rien à fabriquer tant qu'il est fermé.
+   On le remplit au toucher du titre (avant l'ouverture, donc sans image vide) ou à l'ouverture par le code (toggle). */
+function v44Lz(el,fn){let done=false;const fill=()=>{if(done)return;done=true;try{const c=fn();(Array.isArray(c)?c:[c]).forEach(x=>{if(x)el.append(x)})}catch(e){}/* mêmes retouches que render() (images en décodage différé, boutons 🔊 nommés) */try{setTimeout(a11yFix,0)}catch(e){}};
+ const hook=()=>{const d=el.parentElement&&el.parentElement.tagName==='DETAILS'?el.parentElement:null;if(!d||d.open){fill();return}
+  const sm=d.querySelector(':scope>summary');if(sm)sm.addEventListener('click',fill,true);d.addEventListener('toggle',()=>{if(d.open)fill()})};
+ /* le <details> parent est créé juste après : on s'y accroche dès qu'il existe */
+ Promise.resolve().then(hook);return el}
+/* accueil : la couche v349 jette tout ce qui suit les rubriques ; on ne le fabrique pas (voir patch.js). Si l'accueil v349 n'a pas pu se construire
+   (ancien accueil affiché tel quel), on refait l'affichage complet. */
+{const _vt=viewToday;viewToday=function(){const lite=!S.result&&!S.quiz&&!S.redacOpen&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour';
+ if(!lite)return _vt.apply(this,arguments);let w;window.__v44lite=1;try{w=_vt.apply(this,arguments)}finally{window.__v44lite=0}
+ try{if(w&&w.querySelector&&!w.querySelector('.v349-h2')&&w.querySelector('[data-v44]'))return _vt.apply(this,arguments)}catch(e){}return w}}
+/* comparaison de deux dates « AAAA-MM-JJ » : même signe que x.localeCompare(y) (chiffres et tirets aux mêmes places), sinon localeCompare */
+function v44Dc(x,y){if(typeof x==='string'&&typeof y==='string'){if(x===y)return 0;if(x.length===10&&y.length===10&&/^\d{4}-\d\d-\d\d$/.test(x)&&/^\d{4}-\d\d-\d\d$/.test(y))return x<y?-1:1}return x.localeCompare(y)}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
