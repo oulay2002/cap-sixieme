@@ -16046,16 +16046,38 @@ function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'
 async function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isExamDraft(Q)&&Q.res.length&&!(await uiConfirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`,'Arrêter'))){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isExamDraft(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
-function zezeThenSay(clipId,afterText,rate){
- if(isMuted())return;
+/* v354 : la voix de Zézé juste après la réponse. Des morceaux des enregistrements déjà présents dans audio/zeze/ : fichier, début, fin en secondes (coupés dans les silences entre deux phrases) */
+const ZEZE_MOTS={
+ superSerie:['coach_ok',0,1.04],        // « Super série ! »
+ continue:['coach_ok',1.05,2.8],        // « Continue sur cette lancée ! »
+ waouh:['coach_streak',0,2.25],         // « Waouh, quelle série de bonnes réponses ! »
+ incroyable:['coach_streak',2.27,3.72], // « Tu es incroyable ! »
+ genial:['hug_4',2.23,3.6],             // « Tu es génial ! »
+ geniale:['hug_4_f',2.4,3.7],           // « Tu es géniale ! »
+ jecrois:['hug_2',1.56,2.9],            // « Je crois fort en toi ! »
+ pasgrave:['coach_retry',0,3.55]        // « Pas grave, on respire tranquillement et on essaie encore ! »
+};
+const ZEZE_BUF={};
+function zezeBuf(id){return ZEZE_BUF[id]||(ZEZE_BUF[id]=fetch(`./audio/zeze/${id}.mp3`).then(x=>{if(!x.ok)throw new Error('audio');return x.arrayBuffer()}).then(b=>new Promise((ok,ko)=>getAudioCtx().decodeAudioData(b,ok,ko))).catch(e=>{delete ZEZE_BUF[id];throw e}))}
+/* sit : juste, rattrape, faux ou indice. Une seule voix à la fois : la lecture en cours s'arrête, le texte « apres » n'est lu qu'une fois la phrase finie */
+function zezeReagit(sit,apres){
+ const Q=S.quiz,fini=typeof apres==='function'?apres:()=>{if(apres&&S.tts&&!isMuted())say(apres,0.9)};if(!Q||isMuted())return;
+ const cle=[Q.start,Q.i,sit==='indice'?'i':'r'].join('|');if(S._zDit===cle){fini();return}S._zDit=cle;
+ const n=Q.res.length,c=Q.combo||0,g=curGenre();let mot;
+ if(sit==='indice'){mot=Q._zGrave?'jecrois':'pasgrave';Q._zGrave=1}
+ else if(sit==='faux')mot='jecrois';else if(sit==='rattrape')mot='continue';
+ else if(c&&c%3===0)mot='waouh';else if(c===2)mot='superSerie';
+ else mot=['incroyable',g==='F'?'geniale':g==='G'?'genial':'incroyable','continue'][n%3];
  try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
  try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}
- const a=new Audio(`./audio/zeze/${clipId}.mp3`);S._zAud=a;a.volume=1;
- let done=false;
- const next=()=>{if(done)return;done=true;if(afterText&&S.tts&&!isMuted())say(afterText,rate||0.9)};
- a.onended=next;a.onerror=next;
- a.play().catch(next);
-}
+ let src=null,clos=false;const t0=Date.now(),fin=()=>{if(clos)return;clos=true;clearTimeout(garde);fini()};
+ const garde=setTimeout(fin,5200); /* si le son ne part pas, la lecture n'attend pas */
+ S._zAud={currentTime:0,pause(){if(clos)return;clos=true;clearTimeout(garde);try{src&&src.stop()}catch(e){}}};
+ try{const ac=getAudioCtx();if(!ac){fin();return}const [f,d,e]=ZEZE_MOTS[mot];
+  zezeBuf(f).then(b=>{if(clos)return;if(isMuted()||Date.now()-t0>1500){fin();return}
+   const a=Math.max(ac.currentTime+.02,ac.currentTime+.38-(Date.now()-t0)/1000),L=Math.min(e,b.duration)-d,v=ac.createGain();src=ac.createBufferSource();src.buffer=b;src.connect(v);v.connect(ac.destination);
+   v.gain.setValueAtTime(0,a);v.gain.linearRampToValueAtTime(1,a+.015);v.gain.setValueAtTime(1,a+L-.03);v.gain.linearRampToValueAtTime(0,a+L);
+   src.onended=()=>setTimeout(fin,200);src.start(a,d,L)}).catch(fin)}catch(e){fin()}}
 function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,' ').replace(/<svg[\s\S]*?<\/svg>/gi,' ').replace(/<figure[\s\S]*?<\/figure>/gi,' ');
  const t=stripHtml(raw).replace(/\[\s*\?\s*\]/g,' quel nombre ').replace(/_{3,}/g,' … ');
  if(Array.isArray(q.ch)&&q.ch.length){
@@ -16103,10 +16125,10 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50);
-  try{if(S.tts&&autoListenOn()){if(ok>=1)zezeThenSay((Q.combo||0)>=3?'coach_streak':'coach_ok',stripHtml(String(q.e||'')),0.9);else say('Bonne réponse : '+stripHtml(String(q.at))+'. '+stripHtml(String(q.e||'')),0.9)}}catch(e){}}
+  try{zezeReagit(ok>=1?'juste':ok>0?'rattrape':'faux',S.tts&&autoListenOn()?(ok<1?'Bonne réponse : '+stripHtml(String(q.at))+'. ':'')+stripHtml(String(q.e||'')):'')}catch(e){}}
  function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
   const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.9)},'🔊'):null),h('p',null,ht)));fbShow(fb);
-  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())zezeThenSay('coach_retry',stripHtml(String(ht)),0.9)}catch(e){}}
+  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}zezeReagit('indice',S.tts&&autoListenOn()?stripHtml(String(ht)):'')}catch(e){}}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});const LETS='ABCDE';const v285Let=v285LettresSeules(q);q.ch.forEach((c,ci)=>{const b=h('button',{class:'choice','data-let':v285Let?null:(LETS[ci]||String(ci+1)),disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?((q.ch||[]).length<=3?0.25:0.5):1,c)}
     else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&(q.ch||[]).length>2)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
@@ -16391,7 +16413,7 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
      const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=(opt&&opt.pitch!=null)?opt.pitch:ZEZE_TTS_PITCH;u.volume=1;
      u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){rej({code:'stopped'})}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
-async function say(what,rate,pitch){if(!S.tts)return;const pVal=pitch!=null?pitch:ZEZE_TTS_PITCH;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
+async function say(what,rate,pitch){if(!S.tts)return;try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}const pVal=pitch!=null?pitch:ZEZE_TTS_PITCH;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
 const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
 function dictSansAcc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function dictClassify(exp,got){
@@ -20925,7 +20947,7 @@ function v353SVG(acc,mood){
  const bras=(c,x,d)=>`<g class="v353-bras ${c}"><path d="M${x} 91 Q${x+d*7} 100 ${x+d*7} 112" stroke="${V353_P}" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M${x+d*7-3.6} 116.5 v-2.5 M${x+d*7} 117.4 v-2.5 M${x+d*7+3.6} 116.5 v-2.5" stroke="#E9EEF2" stroke-width="2" stroke-linecap="round"/></g>`;
  return zezeSVG(0,acc,mood,{dos:`<path d="M71 116 q11 2 12 -8" stroke="${V353_P}" stroke-width="3.4" fill="none" stroke-linecap="round"/>${pied(31)}${pied(52)}<ellipse cx="50" cy="101" rx="24" ry="27" fill="${V353_G}"/><ellipse cx="50" cy="107" rx="15" ry="18" fill="#C2CBD4" opacity=".75"/>`,bras:bras('g',31,-1)+bras('d',69,1)})}
 function v353Zeze(pose,vif,cls){const ac=curZezeAcc(),z=h('span',{class:`v353 ${pose}${vif?' vif':''}${cls?' '+cls:''}`,'aria-hidden':'true',html:v353SVG(ac,pose==='joie'?'happy':pose==='courage'?'courage':'')});
- const L=V354_Z[pose];v354Avec(L.map(p=>p.n),()=>{z.classList.add('im');L.forEach((p,i)=>{const [dos,dev]=v354Habits(p);z.append(h('span',{class:'v354-p p'+i,style:`aspect-ratio:${p.l}/360`,html:dos+`<img src="${v354Src(p.n)}" alt="" width="${p.l}" height="360">`+dev}))})});return z}
+ if(pose==='joie'&&V354_OK.has(V354_DANSE.n)){z.classList.add('im');v354Danse(z,vif)}else{/* danse pas encore arrivée : il salue */const p=V354_Z[pose]||V354_Z.courage;v354Avec([p.n],()=>{z.classList.add('im');const [dos,dev]=v354Habits(v354Tete(p.tete));z.append(h('span',{class:'v354-p',html:dos+`<img src="${v354Src(p.n)}" alt="" width="350" height="400">`+dev}))})}return z}
 /* le décor : cinq coins de Côte d'Ivoire dessinés pour l'appli, un par matière, dans sa couleur. Rien ne bouge pendant la question ; à la bonne réponse, un détail s'anime une fois :
    maths = la lagune (la pirogue arrive), français = le marché (les fanions et les fruits sautent), éveil = le village vert (les oiseaux passent),
    dictée = le village le soir (les étoiles s'allument), EDHC = la cour de l'école (le drapeau monte). */
@@ -20952,7 +20974,7 @@ const V353_D=(()=>{
   +'<path d="M474 106V80H602V106Z" fill="var(--mu)"/><path d="M466 81L480 68H596L610 81Z" fill="var(--to)"/><path d="M530 106V88h16v18z" fill="#7A4B22"/><path d="M484 88h12v9h-12zM506 88h12v9h-12zM558 88h12v9h-12zM580 88h12v9h-12z" fill="#fff" opacity=".85"/><path d="M190 108V80H330V108ZM670 108V80H810V108Z" fill="var(--mu)"/><path d="M181 81L196 67H324L339 81ZM661 81L676 67H804L819 81Z" fill="var(--to)"/>'
   +palme(368,108,.85)+palme(130,112,1.1)+palme(640,108,.7)+palme(880,112,1.1)+'<path d="M430 109V63" stroke="#6B5B50" stroke-width="2.6" stroke-linecap="round"/><g class="v353-monte"><path d="M431.5 65h9v17h-9z" fill="#F28C28"/><path d="M440.5 65h9v17h-9z" fill="#FFFFFF"/><path d="M449.5 65h9v17h-9z" fill="#0D8A57"/></g>'};
  const S={};for(const k in D)S[k]=`<svg viewBox="0 0 1000 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${D[k]}</svg>`;return S})();
-/* Un vrai lieu de Côte d'Ivoire remplit l'écran derrière la carte (images_quiz/<lieu>.webp, 9:16) ; le dessin SVG ci-dessus sert de secours tant que l'image manque.
+/* Un vrai lieu de Côte d'Ivoire remplit l'écran derrière la carte (images_rien/<lieu>.webp, 9:16) ; le dessin SVG ci-dessus sert de secours tant que l'image manque.
    Ajouter un lieu : le fichier, une ligne dans V354_LIEUX (haut et bas : ce qui doit rester visible au-dessus de la carte, en part de la hauteur ; bande : cadrage dans la correction ; gauche : Zézé se met à gauche quand le monument est à droite), c'est tout : il entre dans le tour. Un lieu par quiz, à tour de rôle.
    Changer une image : garder le même nom tant que rien n'est en ligne ; ensuite, un nouveau nom, sinon les téléphones gardent l'ancienne. */
 const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12},cathedrale:{haut:.09,bas:.45,bande:20},pont:{haut:.105,bas:.47,bande:22,gauche:1},lianes:{haut:.13,bas:.4,bande:24},kong:{haut:.09,bas:.49,bande:36,gauche:1},nimba:{haut:.17,bas:.42,bande:26},marche:{haut:.16,bas:.53,bande:36},ecole:{haut:.15,bas:.5,bande:34,gauche:1}};
@@ -20960,8 +20982,8 @@ const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12},cathedrale:{haut:.09,ba
 function v354Lieu(Q){Q=Q||S.quiz;if(!Q)return'';if(V354_LIEUX[Q.lieu])return Q.lieu;const T=Object.keys(V354_LIEUX),vus=LS.get('cap6:lieuxvus')||[],ok=navigator.onLine===false?T.filter(n=>vus.includes(n)):T,d=T.indexOf(LS.get('cap6:lieu'));
  let n=T[(d+1)%T.length];for(let i=1;i<=T.length;i++){const x=T[(d+i+T.length)%T.length];if(ok.includes(x)){n=x;break}}LS.set('cap6:lieu',n);return Q.lieu=n}
 const V354_OK=new Set(),V354_IM={};
-const v354Src=n=>'./images_quiz/'+n+'.webp';
-function v354Prete(n){return V354_IM[n]||(V354_IM[n]=new Promise(fin=>{const i=new Image();i.onload=()=>{V354_OK.add(n);if(V354_LIEUX[n]){const v=LS.get('cap6:lieuxvus')||[];if(!v.includes(n))LS.set('cap6:lieuxvus',[...v,n])}fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}))}
+const v354Src=n=>'./images_rien/'+n+'.webp';
+function v354Prete(n){return V354_IM[n]||(V354_IM[n]=Object.assign(new Promise(fin=>{const i=new Image();setTimeout(()=>{if(V354_IM[n])V354_IM[n].im=i},0);i.onload=()=>{V354_IM[n].im=i;V354_OK.add(n);if(V354_LIEUX[n]){const v=LS.get('cap6:lieuxvus')||[];if(!v.includes(n))LS.set('cap6:lieuxvus',[...v,n])}fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}),{im:null}))}
 const v354Avec=(N,met)=>{if(N.every(n=>V354_OK.has(n)))met();else Promise.all(N.map(v354Prete)).then(R=>{if(R.every(Boolean))met()}).catch(()=>0)};
 const v354Cle=m=>V350_MAT[m]&&V350_MAT[m]===V350_MAT.eveil?'eveil':V353_D[m]?m:'';
 /* k vide : pas d'illustration (examen). Si l'enfant a choisi son propre univers, on garde le sien. */
@@ -20972,7 +20994,7 @@ function v354Fond(k){document.body.classList.remove('v354','v354-large','v354-ba
 /* l'image est prête : le décor simple laisse la place, les repères (1/6, Arrêter, petites barres) passent sur la carte */
 function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.querySelector('.v353-sol'),z=bande&&bande.querySelector('.v353-haut');if(!haut||!z)return;
  const ligne=haut.querySelector(':scope>.row'),mot=haut.querySelector('.v353-mot'),bt=ligne.querySelector('button'),ciel=h('div',{class:'v354-ciel'},z);
- bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.append(bt,haut.querySelector('.segs'));
+ bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.querySelectorAll('.v354-no .eyebrow').forEach(e=>{const t=e.lastChild;if(t&&t.nodeType===3&&/question \d/.test(t.data)){const u=t.splitText(t.data.search(/question \d/));u.splitText(9);const m=h('span',{class:'v354-mq'});u.replaceWith(m);m.append(u)}});bande.append(bt,haut.querySelector('.segs'));
  /* choix ou réponse à écrire : pas de grande carte, chaque bloc est posé sur l'image. Les autres exercices (dictée, problème, tracé…) gardent leur carte unie */
  const fin=card.querySelector(':scope>.choices,:scope>.answer'),verre=!!fin&&!!card.querySelector(':scope>.qtext');
  if(verre){const q=h('div',{class:'v354-q'});while(bande.nextSibling&&bande.nextSibling!==fin)q.append(bande.nextSibling);bande.after(ciel,q);card.classList.add('verre');haut.remove()}else haut.replaceWith(ciel);
@@ -20980,8 +21002,11 @@ function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.
  v354Place();requestAnimationFrame(v354Place);new ResizeObserver(()=>requestAnimationFrame(v354Place)).observe(card)}
 /* dans la correction : l'explication a son propre fond, Zézé danse au-dessus, devant le vrai décor */
 function v354Expl(fb){const t=fb.querySelector(':scope>.v353-tete');if(!t||!fb.closest('.verre')||fb.querySelector(':scope>.v354-expl'))return;const x=h('div',{class:'v354-expl'});while(t.nextSibling)x.append(t.nextSibling);t.after(x)}
+/* si le téléphone montre moins large que la page (petit agrandissement resté en place), la page se resserre à ce qu'on voit */
+function v354Bord(){const v=window.visualViewport,W=document.documentElement.clientWidth;if(v)document.body.style.setProperty('--vvl',v.width<W-2&&v.scale<1.16?Math.floor(v.width)+'px':'100%')}
+if(window.visualViewport){let t=0;visualViewport.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(document.body.classList.contains('in-quiz'))v354Place()},250)})}
 /* cadre l'image (le haut du monument juste sous la barre) et pose Zézé */
-function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=document.querySelector('#view .card[data-subj]');if(!c||!s||!f||!z||!card)return;
+function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=document.querySelector('#view .card[data-subj]');if(!c||!s||!f||!z||!card)return;v354Bord();
  const B=document.body,P=V354_LIEUX[f.dataset.lieu],V=innerHeight,W=document.documentElement.clientWidth,hd=Math.round(document.querySelector('header.top').getBoundingClientRect().height),px=(n,v)=>B.style.setProperty(n,Math.round(v)+'px'),mot=document.querySelector('#view .v353-mot'),mettre=ou=>{if(z.parentElement!==ou){if(mot)ou.append(mot);ou.append(z)}};
  const large=!!P&&W>=1100&&V>=560,verre=card.classList.contains('verre');B.classList.toggle('v354-large',large);B.classList.toggle('v354-g',!large&&verre&&!!(P&&P.gauche));
  if(large){const on=document.querySelector('#tabs'),ob=on&&on.offsetHeight?Math.round(on.getBoundingClientRect().bottom)+8:0;const ht=Math.max(hd,ob<V/3?ob:0),l=Math.min((V-ht)*.5625,W-760-72),x=(W-l-760-28)/2;px('--lx',x);px('--ll',l);px('--hd',ht);px('--zh',Math.min(l*.5,(V-ht)*.27));c.style.height='0px';s.style.marginTop='';mettre(s);return}
@@ -20996,9 +21021,17 @@ function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=docume
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
  const n=v354Lieu();if(!n)return d;v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
-const V354_Z={calme:[{n:'zeze_calme',l:313,t:[134,8,6,2.6],y:[66,74,17,145,89,22],c:[134,172,2.7],s:290}],courage:[{n:'zeze_courage',l:289,t:[134,8,-5,2.4],y:[82,82,18,158,71,20],c:[140,150,2.3],s:263}],
- joie:[{n:'zeze_danse1',l:289,t:[128,8,0,2.2],y:[71,67,17,140,68,18],c:[104,158,2.3],s:264},{n:'zeze_danse2',l:307,t:[168,8,4,2.4],y:[166,76,20,231,57,15],c:[175,168,2.4],s:270}]};
-function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 ${p.l} 360" aria-hidden="true" focusable="false">${t}</svg>`;
+/* Zézé vient de la vidéo de sa danse, fond et ombre retirés. calme et courage : une vue fixe ; la danse : une image qui range ses vues, 8 par ligne.
+   Pour changer de danse : l'image et ce tableau (ms : durée de chaque vue ; tetes : [haut de la tête x, y, angle, œil gauche x, y, œil droit x, y] sur 315 x 360, pour poser ses accessoires gagnés) */
+const V354_Z={calme:{n:'zeze_calme',tete:[161,11,0,124,80,197,78]},courage:{n:'zeze_courage',tete:[157,26,0,122,103,197,102]}};
+const V354_DANSE={n:'zeze_danse',l:290,h:402,col:8,ms:[83,83,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,83,83,83,83,83,83,42,83,83,83,83,125,125,167,167,170,170,42],
+ tetes:[[151,17,-15,121,97,191,77],[155,24,-11,122,107,195,92],[159,31,-7,123,117,198,107],[158,22,-5,123,105,198,99],[158,12,-2,123,94,198,90],[157,3,0,123,83,198,82],[159,-13,0,123,63,198,62],[162,-29,0,124,42,197,42],[164,-36,0,124,31,199,30],[166,-43,0,125,20,200,19],[166,-46,0,125,16,200,15],[166,-48,0,125,12,201,12],[166,-50,0,125,8,201,8],[166,-52,0,126,4,201,5],[165,-52,0,126,3,201,4],[164,-52,0,125,3,201,4],[163,-53,0,125,3,201,4],[162,-53,0,125,2,201,3],[162,-53,0,125,2,201,3],[162,-50,0,125,4,201,6],[163,-47,0,125,7,201,8],[164,-44,1,125,9,201,11],[165,-41,1,125,12,200,14],[166,-38,1,125,14,200,17],[166,-24,0,124,31,201,32],[166,-10,0,124,48,203,48],[166,5,0,124,66,201,66],[164,24,0,124,91,198,91],[161,31,0,124,106,198,105],[159,33,0,124,112,197,111],[158,31,0,123,109,197,108],[158,29,0,122,106,197,105],[157,26,0,122,103,197,102],[157,21,0,123,101,195,100],[157,19,0,122,96,195,95],[157,16,0,122,91,195,91],[157,14,0,121,87,195,86],[157,11,0,120,82,194,81],[155,11,-1,120,83,193,80],[153,11,-2,119,83,192,79],[150,11,-4,118,83,190,77],[151,11,-4,119,83,191,78],[153,11,-3,120,82,192,78],[161,11,0,124,80,197,78]]};
+const v354Tete=([x,y,a,gx,gy,dx,dy])=>({t:[x,y,a,2.45],y:[gx,gy,18,dx,dy,18],c:[(gx+dx)/2-1,(gy+dy)/2+82,2.6],s:158});
+function v354Danse(z,vif){const d=V354_DANSE,im=V354_IM[d.n].im,c=h('canvas',{width:d.l,height:d.h}),x=c.getContext('2d'),p=h('span',{class:'v354-p'},c),n=d.ms.length,avec=Object.values(zezeSVG(0,curZezeAcc(),'','habits')).some(Boolean);
+ const vue=k=>{x.clearRect(0,0,d.l,d.h);x.drawImage(im,k%d.col*d.l,(k/d.col|0)*d.h,d.l,d.h,0,0,d.l,d.h);if(avec){p.querySelectorAll('svg').forEach(e=>e.remove());const [dos,dev]=v354Habits(v354Tete(d.tetes[k]));c.insertAdjacentHTML('beforebegin',dos);c.insertAdjacentHTML('afterend',dev)}};
+ z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(n-1);return}
+ vue(0);let i=0,fin=0;const pas=t=>{if(!fin)fin=t+d.ms[0]+60;else if(!z.isConnected)return;const a=i;while(t>=fin&&i<n-1){i++;fin+=d.ms[i]}if(i!==a)vue(i);if(i<n-1)requestAnimationFrame(pas)};requestAnimationFrame(pas)}
+function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 315 360" aria-hidden="true" focusable="false">${t}</svg>`;
  return [H.dos?svg('dos',`<g transform="translate(${cx} ${cy}) scale(${ce}) translate(-50 -60)">${H.dos}</g>`):'',
   svg('dev',`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e}) translate(-50 -26)">${H.tete}</g>${H.sac?`<g transform="translate(${p.s} 358) scale(2) translate(-83 -88)">${H.sac}</g>`:''}${H.lunettes?`<g fill="rgba(191,219,254,.25)" stroke="#1D4ED8" stroke-width="5"><circle cx="${g}" cy="${gy}" r="${gr}"/><circle cx="${d}" cy="${dy}" r="${dr}"/><path d="M${g+gr} ${gy}L${d-dr} ${dy}"/></g>`:''}`)]}
 /* dans la correction : en haut, Zézé dans le décor avec le titre dans sa bulle ; dessous, l'explication sur fond uni et toute la largeur */
@@ -21008,10 +21041,11 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
  let tete=t;while(tete.parentElement!==fb)tete=tete.parentElement;
  const dit=h('div',{class:'v353-dit'});const card=fb.closest('.card[data-subj]');const bloc=h('div',{class:'v353-tete'+(vif&&juste?' fete':'')},v353Decor(card),v353Zeze(juste?'joie':'courage',vif),dit);
  tete.before(bloc);dit.append(t);if(tete!==t){[...tete.children].forEach(b=>{if(b.matches('button')){b.classList.add('v353-son');if(!b.getAttribute('aria-label'))b.setAttribute('aria-label','Écouter la correction');b.replaceChildren(ico('vol'));bloc.append(b)}});if(!tete.children.length)tete.remove()}v354Expl(fb);
+ if(vif&&r&&['mental','trace','probleme'].includes(Q.qs[Q.i].type))try{zezeReagit(juste?'juste':'faux','')}catch(e){}
  /* le cadre a grandi : on le garde entier à l'écran ; s'il est plus haut que l'écran (dictée), on montre son début */
  if(vif)setTimeout(()=>{if(!fb.isConnected)return;const z=fb.parentElement;if(z.getBoundingClientRect().height<innerHeight-120)fbShow(z);else bloc.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},70)}
 {const _vq353=viewQuiz;let vu='';viewQuiz=function(){const w=_vq353.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');if(!q||!card||Q.examMode){v354Fond('');return w}
- v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage'].forEach(v354Prete)},300);
+ v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse','zeze_courage'].forEach(v354Prete);if(!isMuted())['coach_ok','coach_streak','hug_2'].forEach(f=>zezeBuf(f).catch(()=>0))},300);
  const bande=card.querySelector('.v350-q');
  if(bande){const [mot,clip]=v353Mot(Q);bande.classList.add('v353-sol');
   /* en haut de l'écran : le décor, avec la ligne « question 1/6 » et les petites barres posées sur le ciel */
@@ -21043,7 +21077,8 @@ try{document.head.append(h('style',{id:'v353zeze'},`.v353{display:block;position
 body.in-quiz .v354-fond{display:block}
 .v354-fond img{display:block;position:absolute;max-width:none}.v354-fond .net{left:50%;top:var(--it,0);width:var(--iw,100%);height:var(--ih,100%);transform:translateX(-50%)}.v354-fond .flou{display:none}
 .v353-decor.im svg,.v353.im>svg{display:none}.v353-decor img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-body.in-quiz.v354 header.top{--b:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));margin-inline:calc(-1*var(--b));padding-inline:var(--b)}
+body.in-quiz.v354{--b:16px;max-width:var(--vvl,100%)}@media (max-width:560px){body.in-quiz.v354{--b:12px}}@media (max-width:380px){body.in-quiz.v354{--b:10px}}
+body.in-quiz.v354 header.top{--bg0:max(var(--b),env(safe-area-inset-left,0px));--bd0:max(var(--b),env(safe-area-inset-right,0px));margin-left:calc(-1*var(--bg0));margin-right:calc(-1*var(--bd0));padding-left:var(--bg0);padding-right:var(--bd0)}
 body.v354 .card[data-subj]{background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.28);gap:11px}
 body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
 .v354-ciel{position:relative;margin-bottom:-18px}.v354-ciel .v353-haut{right:6px;bottom:-5px;z-index:1}
@@ -21052,6 +21087,13 @@ body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
 :is(.v354-q>.row:first-child,.v353-sol+.row){flex-wrap:nowrap!important;gap:8px}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex:1 1 0;min-width:0}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 92px;min-width:0;line-height:1.15}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{flex:0 0 auto}
 body.v354 .card[data-subj]>.v353-sol{flex-wrap:nowrap;gap:10px;padding:5px 10px 14px}.v353-sol>.segs{position:absolute;left:12px;right:12px;bottom:5px;height:5px;margin:0;display:flex}.v353-sol .segs .seg{height:5px}.v353-sol .segs .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.75)}.v353-sol .segs .seg.cur{background:#13251B}
 body.v354 .v353-sol .v350-ic{width:36px;height:36px}body.v354 .v353-sol>.v350-ic+span{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.12rem}.v353-sol>.v350-ic+span>b{flex:0 0 100%}body.v354 .v353-sol small{font-size:.8rem}body.v354 .v353-sol .v354-no .eyebrow{font-size:.8rem}body.v354 .v353-sol>.btn{min-height:40px;padding:6px 14px}
+/* petit téléphone : tout tient en largeur, et la question prend moins de hauteur pour laisser voir les réponses */
+@media (max-width:430px){.v354-mq{display:none}body.v354 .v353-sol>.btn{padding:6px 10px}body.v354 .card[data-subj]>.v353-sol{gap:8px}
+:is(.v354-q>.row:first-child,.v353-sol+.row),:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{gap:6px!important}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex-wrap:nowrap!important}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{min-height:42px;padding:4px 9px;font-size:.88rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>.btn>span:has(svg){display:none}
+:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 0!important;gap:5px!important;padding:0!important;min-height:42px!important;font-size:.76rem}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label input{flex:0 0 auto;width:18px;height:18px;margin:0}
+.v354-q>.q-notion{margin:0;font-size:.82rem}}
+@media (max-width:430px) and (max-height:740px){body.in-quiz.v354 .top{padding-top:6px}body.in-quiz.v354 .top-row{padding-bottom:5px}body.in-quiz.v354 .pagne{height:5px}
+.v354-q{gap:6px!important}body.v354:not(.v354-large) .card.verre>.v354-q{padding:8px 11px}body.v354 .v354-q>.qtext{font-size:1.12rem;line-height:1.35;margin:0}body.v354:not(.v354-large) .card.verre>.choices{gap:7px}body.v354 .card.verre .choice{padding:8px 12px;min-height:48px}body.v354 .v353-sol .v350-ic{width:32px;height:32px}}
 .v354-q{display:flex;flex-direction:column;gap:9px}.v354-large .v354-ciel{display:none}
 .v354-ciel>.v353-mot{display:none}.v354-ciel.grand>.v353-mot{display:block;position:absolute;right:calc(var(--zh)*.87 + 16px);bottom:26px;max-width:46%}
 
@@ -21086,8 +21128,8 @@ body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:
 body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
 body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
 body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:22px;margin:0;padding:0 16px;box-sizing:border-box}
-.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%}.v353.im .p1{position:absolute;left:0;top:0;opacity:0}
-.v353.im img{display:block;position:relative;width:100%;height:100%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%;aspect-ratio:528/604}
+.v353.im img{display:block;position:relative;width:100%;height:100%}/* la danse dépasse en haut : c'est la place du saut */.v353.im canvas{display:block;position:absolute;left:0;bottom:0;width:100%;height:121.2%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .v353-haut .v353.im{width:auto;height:var(--zh,110px)}
 .v353-tete:has(.im){min-height:146px;gap:22px}.v353-tete .v353.im{height:130px}
 @media (max-height:700px){.v353-tete:has(.im){min-height:122px}.v353-tete .v353.im{height:110px}}
@@ -21134,13 +21176,9 @@ body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:2
 .fete .v353-flotte{animation:v353flotte .8s .1s ease-in-out 2}
 .fete .v353-brille path{animation:v353brille .35s .1s ease-out backwards}.fete .v353-brille path:nth-child(3n+1){animation-delay:.5s}.fete .v353-brille path:nth-child(3n+2){animation-delay:.9s}
 .v353.im.calme{animation:v354calme 4.2s ease-in-out infinite}
-.v353.im.joie.vif{animation:v354danse 1.6s .2s ease-in-out}
-.v353.im.joie.vif .p0{animation:v354pas0 1.6s .2s step-end}.v353.im.joie.vif .p1{animation:v354pas1 1.6s .2s step-end}
+.v353.im.joie.vif{animation:none}
 .v353.im.courage.vif{animation:v354allez .8s .2s ease-in-out 2}}
 @keyframes v354calme{0%,100%{transform:none}50%{transform:scale(1.008,.985)}}
-@keyframes v354danse{0%,25%,50%,75%,100%{transform:scale(1.05,.94)}0%,100%{transform:none}12%,62%{transform:translateY(-11px) rotate(-6deg)}37%,87%{transform:translateY(-11px) rotate(6deg)}}
-@keyframes v354pas0{0%{opacity:1}25%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:1}}
-@keyframes v354pas1{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}100%{opacity:0}}
 @keyframes v354allez{0%,100%{transform:none}30%{transform:rotate(-4deg)}70%{transform:translateY(-4px) rotate(4deg)}}
 @keyframes v353glisse{from{transform:translateX(-150px)}}
 @keyframes v353vole{from{transform:translate(-190px,16px)}}
@@ -21157,7 +21195,7 @@ body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:2
 @keyframes v353oui{0%,100%{transform:none}50%{transform:translateY(2.5px) rotate(4deg)}}`))}catch(e){}
 
 try{ccApplyStored()}catch(e){}
-window.__S=S;window.__render=()=>render();window.__isRight=(a,b)=>isRight(a,b);window.__lieux=Object.keys(V354_LIEUX);window.__v354Lieu=v354Lieu;window.__zeze=(p,v)=>v353Zeze(p,v);window.__ent=v354Entre;window.__hab=v354Habits;boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
+window.__S=S;window.__render=()=>render();window.__isRight=(a,b)=>isRight(a,b);window.__lieux=Object.keys(V354_LIEUX);window.__v354Lieu=v354Lieu;window.__zeze=(p,v)=>v353Zeze(p,v);window.__ent=v354Tete;window.__da=V354_DANSE;window.__hab=v354Habits;boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
 </script>
 </body>

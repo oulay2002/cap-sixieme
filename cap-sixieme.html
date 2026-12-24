@@ -20947,7 +20947,7 @@ function v353SVG(acc,mood){
  const bras=(c,x,d)=>`<g class="v353-bras ${c}"><path d="M${x} 91 Q${x+d*7} 100 ${x+d*7} 112" stroke="${V353_P}" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M${x+d*7-3.6} 116.5 v-2.5 M${x+d*7} 117.4 v-2.5 M${x+d*7+3.6} 116.5 v-2.5" stroke="#E9EEF2" stroke-width="2" stroke-linecap="round"/></g>`;
  return zezeSVG(0,acc,mood,{dos:`<path d="M71 116 q11 2 12 -8" stroke="${V353_P}" stroke-width="3.4" fill="none" stroke-linecap="round"/>${pied(31)}${pied(52)}<ellipse cx="50" cy="101" rx="24" ry="27" fill="${V353_G}"/><ellipse cx="50" cy="107" rx="15" ry="18" fill="#C2CBD4" opacity=".75"/>`,bras:bras('g',31,-1)+bras('d',69,1)})}
 function v353Zeze(pose,vif,cls){const ac=curZezeAcc(),z=h('span',{class:`v353 ${pose}${vif?' vif':''}${cls?' '+cls:''}`,'aria-hidden':'true',html:v353SVG(ac,pose==='joie'?'happy':pose==='courage'?'courage':'')});
- if(pose==='joie'&&V354_OK.has(V354_DANSE.n)){z.classList.add('im');v354Danse(z,vif)}else{/* danse pas encore arrivée : il salue */const p=V354_Z[pose]||V354_Z.courage;v354Avec([p.n],()=>{z.classList.add('im');const [dos,dev]=v354Habits(p);z.append(h('span',{class:'v354-p',html:dos+`<img src="${v354Src(p.n)}" alt="" width="280" height="338">`+dev}))})}return z}
+ if(pose==='joie'&&V354_OK.has(V354_DANSE.n)){z.classList.add('im');v354Danse(z,vif)}else{/* danse pas encore arrivée : il salue */const p=V354_Z[pose]||V354_Z.courage;v354Avec([p.n],()=>{z.classList.add('im');const [dos,dev]=v354Habits(v354Tete(p.tete));z.append(h('span',{class:'v354-p',html:dos+`<img src="${v354Src(p.n)}" alt="" width="350" height="400">`+dev}))})}return z}
 /* le décor : cinq coins de Côte d'Ivoire dessinés pour l'appli, un par matière, dans sa couleur. Rien ne bouge pendant la question ; à la bonne réponse, un détail s'anime une fois :
    maths = la lagune (la pirogue arrive), français = le marché (les fanions et les fruits sautent), éveil = le village vert (les oiseaux passent),
    dictée = le village le soir (les étoiles s'allument), EDHC = la cour de l'école (le drapeau monte). */
@@ -21021,24 +21021,17 @@ function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=docume
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
  const n=v354Lieu();if(!n)return d;v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
-/* les huit poses de la planche de Zézé (même échelle, pieds sur la même ligne), et la danse : une seule image de 40 vues, 8 par ligne.
-   Entre deux poses, quatre vues les rapprochent sans jamais les superposer. Pour changer de danse : l'image et cette ligne (ms : durée de chaque vue, suite : l'ordre des vues) */
-const V354_POSES=[{t:[149.1,45.0,0,2.25],y:[114.6,109.0,17,182.1,108.3,17],c:[149.1,180.7,2.35],s:149.1},
- {t:[148.4,80.2,0,2.25],y:[113.2,146.2,17,180.7,146.2,17],c:[148.4,215.9,2.35],s:149.1},
- {t:[169.5,43.6,19,2.25],y:[116.7,93.5,17,178.6,115.3,17],c:[140.6,168.8,2.35],s:149.1},
- {t:[154.7,29.5,17,2.25],y:[104.1,84.4,17,165.9,92.8,17],c:[133.6,159.6,2.35],s:149.1},
- {t:[149.1,60.5,0,2.25],y:[114.6,127.3,17,182.8,125.9,17],c:[149.1,192.7,2.35],s:149.1},
- {t:[122.3,46.4,-19,2.25],y:[113.9,116.7,17,175.8,94.9,17],c:[156.8,175.1,2.35],s:149.1},
- {t:[173.0,36.6,16,2.25],y:[118.8,91.4,17,182.1,107.6,17],c:[149.1,175.1,2.35],s:149.1},
- {t:[122.3,40.8,-8,2.25],y:[94.9,110.4,17,159.6,100.5,17],c:[147.7,178.6,2.35],s:149.1}];
-const V354_Z={calme:Object.assign({n:'zeze_calme'},V354_POSES[0]),courage:Object.assign({n:'zeze_courage'},V354_POSES[7])};
-const V354_DANSE={n:'zeze_danse',l:280,h:338,col:8,ms:[115,38,38,38,46],suite:[...Array(40).keys(),...Array(21).keys()],saut:{13:2,14:5,15:8,16:5,17:2}};
-const v354Entre=k=>{const a=V354_POSES[k/5|0],b=V354_POSES[((k/5|0)+1)%8],t=[0,.12,.28,.72,.88][k%5],m=(x,y)=>Array.isArray(x)?x.map((v,i)=>m(v,y[i])):x+(y-x)*t;return{t:m(a.t,b.t),y:m(a.y,b.y),c:m(a.c,b.c),s:m(a.s,b.s)}};
-function v354Danse(z,vif){const d=V354_DANSE,im=V354_IM[d.n].im,c=h('canvas',{width:d.l,height:d.h}),x=c.getContext('2d'),p=h('span',{class:'v354-p'},c),S=d.suite,avec=!!curZezeAcc()&&Object.values(zezeSVG(0,curZezeAcc(),'','habits')).some(Boolean);
- const vue=k=>{x.clearRect(0,0,d.l,d.h);x.drawImage(im,k%d.col*d.l,(k/d.col|0)*d.h,d.l,d.h,0,0,d.l,d.h);c.style.transform=d.saut[k]?`translateY(${-d.saut[k]}%)`:'';if(avec){p.querySelectorAll('svg').forEach(e=>e.remove());const [dos,dev]=v354Habits(v354Entre(k));c.insertAdjacentHTML('beforebegin',dos);c.insertAdjacentHTML('afterend',dev);if(c.style.transform)p.querySelectorAll('svg').forEach(e=>e.style.transform=c.style.transform)}};
- z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(S[S.length-1]);return}
- vue(S[0]);let i=0,fin=0;const pas=t=>{if(!fin)fin=t+200;else if(!z.isConnected)return;while(t>=fin&&i<S.length-1){i++;fin+=d.ms[S[i]%5];if(t<fin||i===S.length-1)vue(S[i])}if(i<S.length-1)requestAnimationFrame(pas)};requestAnimationFrame(pas)}
-function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 298 360" aria-hidden="true" focusable="false">${t}</svg>`;
+/* Zézé vient de la vidéo de sa danse, fond et ombre retirés. calme et courage : une vue fixe ; la danse : une image qui range ses vues, 8 par ligne.
+   Pour changer de danse : l'image et ce tableau (ms : durée de chaque vue ; tetes : [haut de la tête x, y, angle, œil gauche x, y, œil droit x, y] sur 315 x 360, pour poser ses accessoires gagnés) */
+const V354_Z={calme:{n:'zeze_calme',tete:[161,11,0,124,80,197,78]},courage:{n:'zeze_courage',tete:[157,26,0,122,103,197,102]}};
+const V354_DANSE={n:'zeze_danse',l:290,h:402,col:8,ms:[83,83,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,42,83,83,83,83,83,83,42,83,83,83,83,125,125,167,167,170,170,42],
+ tetes:[[151,17,-15,121,97,191,77],[155,24,-11,122,107,195,92],[159,31,-7,123,117,198,107],[158,22,-5,123,105,198,99],[158,12,-2,123,94,198,90],[157,3,0,123,83,198,82],[159,-13,0,123,63,198,62],[162,-29,0,124,42,197,42],[164,-36,0,124,31,199,30],[166,-43,0,125,20,200,19],[166,-46,0,125,16,200,15],[166,-48,0,125,12,201,12],[166,-50,0,125,8,201,8],[166,-52,0,126,4,201,5],[165,-52,0,126,3,201,4],[164,-52,0,125,3,201,4],[163,-53,0,125,3,201,4],[162,-53,0,125,2,201,3],[162,-53,0,125,2,201,3],[162,-50,0,125,4,201,6],[163,-47,0,125,7,201,8],[164,-44,1,125,9,201,11],[165,-41,1,125,12,200,14],[166,-38,1,125,14,200,17],[166,-24,0,124,31,201,32],[166,-10,0,124,48,203,48],[166,5,0,124,66,201,66],[164,24,0,124,91,198,91],[161,31,0,124,106,198,105],[159,33,0,124,112,197,111],[158,31,0,123,109,197,108],[158,29,0,122,106,197,105],[157,26,0,122,103,197,102],[157,21,0,123,101,195,100],[157,19,0,122,96,195,95],[157,16,0,122,91,195,91],[157,14,0,121,87,195,86],[157,11,0,120,82,194,81],[155,11,-1,120,83,193,80],[153,11,-2,119,83,192,79],[150,11,-4,118,83,190,77],[151,11,-4,119,83,191,78],[153,11,-3,120,82,192,78],[161,11,0,124,80,197,78]]};
+const v354Tete=([x,y,a,gx,gy,dx,dy])=>({t:[x,y,a,2.45],y:[gx,gy,18,dx,dy,18],c:[(gx+dx)/2-1,(gy+dy)/2+82,2.6],s:158});
+function v354Danse(z,vif){const d=V354_DANSE,im=V354_IM[d.n].im,c=h('canvas',{width:d.l,height:d.h}),x=c.getContext('2d'),p=h('span',{class:'v354-p'},c),n=d.ms.length,avec=Object.values(zezeSVG(0,curZezeAcc(),'','habits')).some(Boolean);
+ const vue=k=>{x.clearRect(0,0,d.l,d.h);x.drawImage(im,k%d.col*d.l,(k/d.col|0)*d.h,d.l,d.h,0,0,d.l,d.h);if(avec){p.querySelectorAll('svg').forEach(e=>e.remove());const [dos,dev]=v354Habits(v354Tete(d.tetes[k]));c.insertAdjacentHTML('beforebegin',dos);c.insertAdjacentHTML('afterend',dev)}};
+ z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(n-1);return}
+ vue(0);let i=0,fin=0;const pas=t=>{if(!fin)fin=t+d.ms[0]+60;else if(!z.isConnected)return;const a=i;while(t>=fin&&i<n-1){i++;fin+=d.ms[i]}if(i!==a)vue(i);if(i<n-1)requestAnimationFrame(pas)};requestAnimationFrame(pas)}
+function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 315 360" aria-hidden="true" focusable="false">${t}</svg>`;
  return [H.dos?svg('dos',`<g transform="translate(${cx} ${cy}) scale(${ce}) translate(-50 -60)">${H.dos}</g>`):'',
   svg('dev',`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e}) translate(-50 -26)">${H.tete}</g>${H.sac?`<g transform="translate(${p.s} 358) scale(2) translate(-83 -88)">${H.sac}</g>`:''}${H.lunettes?`<g fill="rgba(191,219,254,.25)" stroke="#1D4ED8" stroke-width="5"><circle cx="${g}" cy="${gy}" r="${gr}"/><circle cx="${d}" cy="${dy}" r="${dr}"/><path d="M${g+gr} ${gy}L${d-dr} ${dy}"/></g>`:''}`)]}
 /* dans la correction : en haut, Zézé dans le décor avec le titre dans sa bulle ; dessous, l'explication sur fond uni et toute la largeur */
@@ -21135,8 +21128,8 @@ body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:
 body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
 body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
 body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:22px;margin:0;padding:0 16px;box-sizing:border-box}
-.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%;aspect-ratio:280/338}
-.v353.im :is(img,canvas){display:block;position:relative;width:100%;height:100%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.v353.im{width:auto;height:var(--zh,110px)}.v353.im .v354-p{display:block;position:relative;height:100%;aspect-ratio:528/604}
+.v353.im img{display:block;position:relative;width:100%;height:100%}/* la danse dépasse en haut : c'est la place du saut */.v353.im canvas{display:block;position:absolute;left:0;bottom:0;width:100%;height:121.2%}.v354-p>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .v353-haut .v353.im{width:auto;height:var(--zh,110px)}
 .v353-tete:has(.im){min-height:146px;gap:22px}.v353-tete .v353.im{height:130px}
 @media (max-height:700px){.v353-tete:has(.im){min-height:122px}.v353-tete .v353.im{height:110px}}

@@ -1119,7 +1119,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
     const f = path.join(ROOT, "images_quiz", n + ".webp");
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
-    assert(t < (n === "zeze_danse" ? 320 : 130) * 1024, "image du quiz trop lourde : " + n);
+    assert(t < (n === "zeze_danse" ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
     /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
     if (/^zeze_c/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
@@ -1129,7 +1129,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
   assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
   assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
-  assert(!/v353danse[^;}]*infinite/.test(blk) && /if\(i<S\.length-1\)requestAnimationFrame\(pas\)/.test(blk), "la danse doit s'arrêter toute seule");
+  assert(!/v353danse[^;}]*infinite/.test(blk) && /if\(i<n-1\)requestAnimationFrame\(pas\)/.test(blk), "la danse doit s'arrêter toute seule");
   assert(/!vif\|\|matchMedia\('\(prefers-reduced-motion:reduce\)'\)\.matches/.test(blk), "la danse doit respecter « réduire les animations »");
   assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
   assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
