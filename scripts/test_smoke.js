@@ -1117,7 +1117,7 @@ test("79. v353 : Zézé réagit au quiz sans rien cacher, sans tristesse et sans
   assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
   assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
   assert(!/v353danse[^;}]*infinite/.test(blk), "la danse doit s'arrêter toute seule");
-  assert(/\.v353-sol\{[^}]*padding-right:9\dpx/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
+  assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
   assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
   assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk), "ni étincelles, ni écriture dans les progrès");
   assert(/cap6-offline-v3(5[3-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v353");
