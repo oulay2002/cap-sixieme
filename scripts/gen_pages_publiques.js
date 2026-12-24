@@ -12,7 +12,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MAT = {
   maths: "Mathématiques", fr: "Français", sci: "Sciences et technologie", sciences: "Sciences et technologie",
-  hg: "Histoire-Géographie", histoire: "Histoire", geo: "Géographie", edhc: "EDHC (éducation civique et morale)"
+  hg: "Histoire-Géographie", histoire: "Histoire", geo: "Géographie", edhc: "EDHC (éducation aux droits de l’homme et à la citoyenneté)"
 };
 const ORDER = ["maths", "fr", "sci", "sciences", "hg", "histoire", "geo", "edhc"];
 

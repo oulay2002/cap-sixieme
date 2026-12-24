@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v359';
+const CACHE_NAME = 'cap6-offline-v360';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -36,7 +36,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=359", "./boot.js?v=359"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=360", "./boot.js?v=360"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -342,6 +342,7 @@ const HOME_IMG = [
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
 const IMG_REV = {
+  "./croquis/fcfa/coin_500.svg": 360,
   "./images_cine/ep01_maths.jpg": 350,
   "./images_cine/ep02_eveil.jpg": 350,
   "./images_cine/ep03_francais.jpg": 350,
