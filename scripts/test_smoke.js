@@ -1161,4 +1161,19 @@ test("81. v356 : le fond acheté entre dans le tour des lieux, et les blocs du q
   for (const m of ["bg_etoiles", "bg_galaxie"]) assert(new RegExp(`:root\\[data-theme\\]\\[data-world="${m}"\\]\\{--vt:\\d`).test(html), "verre foncé absent pour " + m);
   assert(/(^|\n)body\.in-quiz \.tabs\{display:none\}/.test(html), "les onglets ne doivent pas rester coupés sous l'en-tête pendant un quiz");
 });
+test("82. v359 : brûlure (l'adulte avant les 20 minutes d'eau), sujets officiels (unités, rangement de décimaux), Maire en CE2", () => {
+  const br = (html.match(/\{t:'Une brûlure'[^\n]*?steps:\[([^\]]*)\]/) || [])[1] || "";
+  const pas = br.split("','");
+  const iA = pas.findIndex((x) => /adulte/.test(x)), iE = pas.findIndex((x) => /eau fraîche/.test(x));
+  assert(iA > 0 && iE > iA && /20 minutes/.test(pas[iE]), "brûlure : s'éloigner, appeler un adulte, puis 20 minutes d'eau fraîche");
+  const a = html.indexOf("const _N=(l,v,u)"), b = html.indexOf("/* v313 · chaque case de réponse juste", a);
+  assert(a > 0 && b > a, "correcteur des sujets introuvable");
+  const nf = (n) => String(n).replace(".", ",");
+  const { SO_A, soEval } = new Function("nf", "SE_DICT", "S", "h", html.slice(a, b) + ";return{SO_A,soEval}")(nf, [{}, {}, {}, {}, {}], {}, () => null);
+  const note = (sid, deb, v) => soEval(SO_A[sid].filter(Boolean).flatMap((e) => e.a || []).find((x) => x.l.startsWith(deb)), v).f;
+  for (const [sid, l, v] of [["S1M", "a) 25", "900"], ["S1M", "a) 25", "900 F"], ["S1M", "a) 25", "900 FCFA"], ["S2M", "a) Longueur", "31,4 cm"], ["S2M", "b) Aire", "78,5 cm²"], ["M24", "a) Nombre", "6 parts"], ["M17", "45 hg", "4,5 kg"], ["M17", "320 min", "5 heures 20 minutes"], ["S1M", "c) Ordre", "0,07 ; 0,7 ; 0,707 ; 0,77"], ["S1M", "c) Ordre", "0,07 < 0,7 < 0,707 < 0,77"]]) assert.strictEqual(note(sid, l, v), 1, `« ${v} » doit être juste (${sid} ${l})`);
+  for (const [sid, l, v] of [["S1M", "a) 25", "900 kg"], ["S1M", "a) 25", "90 F"], ["S2M", "a) Longueur", "31,4 m"], ["S2M", "b) Aire", "78,5 cm"], ["M24", "a) Nombre", "6 livres"], ["M24", "a) 15 %", "300 F"], ["M17", "45 hg", "45 kg"], ["S1M", "c) Ordre", "0,07 ; 0,707 ; 0,7 ; 0,77"], ["S1M", "c) Ordre", "0,77 ; 0,707 ; 0,7 ; 0,07"]]) assert.strictEqual(note(sid, l, v), 0, `« ${v} » ne doit pas être juste (${sid} ${l})`);
+  assert(!html.includes("Qui choisit le Maire et les conseillers municipaux"), "les habitants n'élisent pas directement le Maire");
+  assert(/cap6-offline-v3(59|[6-9]\d)/.test(sw), "sw.js doit passer en v359");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
