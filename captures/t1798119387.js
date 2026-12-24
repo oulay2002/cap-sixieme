@@ -9,7 +9,7 @@ function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(
  if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='fini'){mk(0);L('cap6:cineJour:'+ymd(new Date()),1);L('cap6:marche:'+ymd(new Date()),1);L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5);L('cap6:entrainements',{b:{date:ymd(new Date()),lecon:'DEFI_JOUR_ZEZE',score:5,total:5,xp:5,reponses:[1,2,3,4,5].map(i=>({l:'M1',m:'maths',ok:1,q:'q'+i})),ts:Date.now()}})}if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
  L('cap6:jours',j)}
 async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElement('iframe');f.width=w;f.height=ht;f.style.width=w+'px';f.style.height=ht+'px';z.append(f);f._e=[];
- f.src=app+'1798119285.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
+ f.src=app+'1798119387.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
  for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}'+(Q.get('sd')?'.v353-decor{visibility:hidden}':'');D(f).head.append(st);await wait(400);return f}
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
@@ -76,7 +76,7 @@ async function film(){const [app,cl,mat,etat,type,choix]=Q.get('film').split(':'
 async function bande(){const [app,cl,mat,etat,type,choix]=Q.get('bande').split(':'),ts=Q.get('ts').split(',').map(Number),w=+(Q.get('w')||384),ht=+(Q.get('h')||800),k='bq'+Q.get('bande').split(':').slice(1,3);
  for(const t of ts){const f=await quizZ(app,cl,mat,'q',w,ht,type,choix),W=f.contentWindow,QZ=W.__S.quiz;let g=JSON.parse(sessionStorage.getItem(k)||'null');if(!g){g=f._q;sessionStorage.setItem(k,JSON.stringify(g))}
   QZ.qs=[JSON.parse(JSON.stringify(g))].concat(QZ.qs.slice(1));W.__render();W.scrollTo(0,0);await wait(300);
-  const rep=ok=>{const B=[...D(f).querySelectorAll('.choice')],b=B.find((b,i)=>!b.disabled&&W.__isRight(QZ.qs[0],g.ch[i])===ok);b.click()};
+  W.Math.random=()=>0;const rep=ok=>{const B=[...D(f).querySelectorAll('.choice')],b=B.find((b,i)=>!b.disabled&&W.__isRight(QZ.qs[0],g.ch[i])===ok);b.click()};
   if(etat==='joie')rep(true);if(etat==='erreur'||etat==='indice'){rep(false);await wait(80);if(etat==='erreur'&&D(f).querySelector('.fb.hint'))rep(false)}
   await wait(700);fige(f,t);f._t=t}
  await wait(200);document.title='PRET'}
