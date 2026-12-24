@@ -1129,6 +1129,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
   assert(rm > 0 && fin > rm, "les animations doivent respecter « réduire les animations »");
   assert(!/animation:(?!none)/.test(blk.slice(0, rm)) && !/animation:/.test(blk.slice(fin)), "une animation échappe au réglage « réduire les animations »");
+  assert((html.match(/focusSansIndice\(/g) || []).length === 3 && !/\.choice:not\(\[disabled\]\)[^;]{0,60};if\(nx\)/.test(html), "après une erreur, le cadre du clavier ne doit pas se poser sur une réponse");
   assert(!/v353danse[^;}]*infinite/.test(blk) && /if\(i<n-1\)requestAnimationFrame\(pas\)/.test(blk), "la danse doit s'arrêter toute seule");
   assert(/!vif\|\|matchMedia\('\(prefers-reduced-motion:reduce\)'\)\.matches/.test(blk), "la danse doit respecter « réduire les animations »");
   assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
