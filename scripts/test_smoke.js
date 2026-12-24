@@ -1101,4 +1101,9 @@ test("77. v351 : une couleur et une icône par matière, la même partout, avec 
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "les couleurs n'écrivent ni n'effacent aucun progrès");
   assert(/cap6-offline-v3(5[1-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v351");
 });
+test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et Zézé restent visibles)", () => {
+  const regles = [...html.matchAll(/\.v350-ics(?:\.plusieurs)?\{([^}]*)\}/g)].map((x) => x[1]);
+  assert(regles.length >= 3, "règles .v350-ics introuvables");
+  for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
