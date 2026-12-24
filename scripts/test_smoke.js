@@ -1051,4 +1051,21 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
   assert(js.includes("addSafe(noelCard,storageFullCard,updateCard,pwaCard,"), "affiché en haut de l'accueil");
   assert(/cap6-offline-v3(4[7-9]|[5-9]\d)/.test(sw), "sw.js doit passer en v347");
 });
+test("76. v348 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
+  const i = html.indexOf("/* ===== v348 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
+  assert(i > 0 && i < fin, "le bloc v348 doit précéder boot()");
+  const blk = html.slice(i, fin);
+  // chaque ancienne rubrique, et chaque partie de « S'entraîner », garde une entrée
+  const m = html.match(/const TABS=\[([\s\S]*?)\n \];/);
+  assert(m, "liste des rubriques introuvable");
+  const ids = [...m[1].matchAll(/\['([a-z]+)','[a-z]+',/g)].map((x) => x[1]).filter((x) => x !== "jour");
+  assert(ids.includes("cepe") && ids.length === 5, "rubriques attendues : entrainer, cepe, cine, jeux, aventure ; lu : " + ids.join(", "));
+  for (const id of ids) assert(blk.includes(`v348Aller('${id}'`) && new RegExp(`\\b${id}:`).test(blk), `la rubrique « ${id} » n'est plus accessible`);
+  for (const id of ["lecon", "ateliers", "ecrire"]) assert(blk.includes(`v348Aller('entrainer','${id}')`), `« S'entraîner » : la partie ${id} n'est plus accessible`);
+  for (const fn of ["startMaths", "startFrancais", "startSci", "startHG(false)", "startEdhc", "startPasserelle(cl,m)"]) assert(blk.includes(fn), "quiz par matière : manque " + fn);
+  for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du jour'", "'Mes 3 étapes du jour'", "'Finis ta séance pour lire la suite.'", "v348Plus(_vt348.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
+  assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "le nouvel accueil n'écrit ni n'efface aucun progrès");
+  assert(html.includes("&&v348Parent())v348Retour();"), "la touche Retour du téléphone doit remonter d'une page");
+  assert(/cap6-offline-v3(4[89]|[5-9]\d)/.test(sw), "sw.js doit passer en v348");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

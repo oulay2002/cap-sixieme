@@ -3228,7 +3228,7 @@ function parentCepeMat(){const sec=h('section',{class:'card'},h('h3',null,'Mini-
    miniChart(notes.slice(-10),l.slice(-10).map(e=>e.date)),
    h('p',{class:'small muted'},'Notes : '+l.slice().reverse().slice(0,8).map(e=>`${shortDate(e.date)} ${nf(cepeNote(e))}/20`).join(' · ')),
    wrong.length?h('div',{class:'list'},h('span',{class:'small',style:'font-weight:700'},`Erreurs du dernier (${wrong.length})`),wrong.slice(0,6).map(x=>h('div',{class:'li small'},h('span',{class:'muted'},(LBY[x.l]||{}).t||''),h('span',null,x.q),h('span',null,h('b',null,'Sa réponse : '),x.r||'—',' · ',h('b',null,'Attendu : '),x.c)))):h('p',{class:'small',style:'color:var(--good-ink)'},'Aucune erreur au dernier examen.')))});
- if(!any)sec.append(h('p',{class:'muted'},`Aucun mini-CEPE par matière pour l’instant. ${prenom()} peut en passer depuis « S’entraîner » : maths, français, éveil ou EDHC.`));
+ if(!any)sec.append(h('p',{class:'muted'},`Aucun mini-CEPE par matière pour l’instant. ${prenom()} peut en passer depuis « Examens CEPE », dans « Quiz par matière » : maths, français, éveil ou EDHC.`));
  return sec}
 
 
@@ -14685,10 +14685,11 @@ try{window.addEventListener('popstate',()=>{try{const ov=[...document.querySelec
  else if(S.quiz&&!S.result)pauseQuiz(true);
  else if(S.result&&!S.result.err){S.result=null;S.quiz=null;render()}
  else if(S.route==='aujourdhui'&&S.todayTab==='cine'&&S.cineEp){S.cineAuto=false;cineStopAudio();S.cineEp=null;render()}
+ else if(S.route==='aujourdhui'&&v348Parent())v348Retour();
  else if(S.route!=='aujourdhui'||S.todayTab!=='jour'){S.todayTab='jour';go('aujourdhui')}
  else{history.back();return}
  setTimeout(backGuard,0)}catch(e){}})}catch(e){}
-function go(r){if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}if(r!=='parent'){S.parentOk=false;S.adultOk=false;try{S._stopParentVoice&&S._stopParentVoice()}catch(e){}}if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'&&S.route==='aujourdhui'&&S.todayTab==='revisions')S.todayTab='jour';if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(history.state,'','#'+r);render();window.scrollTo(0,0)}
+function go(r){if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}if(r!=='parent'){S.parentOk=false;S.adultOk=false;try{S._stopParentVoice&&S._stopParentVoice()}catch(e){}}if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'){if(S.todayTab==='cine'){S.cineAuto=false;cineStopAudio()}S.todayTab='jour'}/* v348 · « Accueil » ramène toujours à l'accueil */if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(history.state,'','#'+r);render();window.scrollTo(0,0)}
 function render(){setTimeout(backGuard,0);try{document.body.classList.toggle('in-quiz',!!S.quiz&&!S.result&&S.route==='aujourdhui');document.body.classList.toggle('in-onb',!S.booting&&needOnboard())}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
  if(S.booting||(S.loaded.size<COLS.length&&Store.mode==='db'))node=h('div',{class:'skeleton'},h('p',{class:'muted'},S.slow?'La connexion est lente… tes données arrivent.':'Chargement de tes progrès…'),h('div'),h('div'));
  else if(needOnboard())node=viewOnboard();
@@ -15921,7 +15922,7 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
      h('span',{class:'ico-h'},ico(lessonsMode?'book':'star'),lessonsMode?'Leçons du jour et plus':'Envie de plus ?'),
      satCepe?h('span',{class:'pill '+(satNote?'good':'warn')+' ico-h'},ico('medal'),satNote?`Mini-CEPE ${satNote}/20`:'Mini-CEPE du samedi'):null)),
-    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le bouton « Commencer ma journée ». Ici, des activités en plus.'),moreBox));
+    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le grand bouton de l’accueil. Ici, des activités en plus.'),moreBox));
   }
   if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
@@ -16172,7 +16173,7 @@ function viewResult(){const r=S.result,d=r.doc,p=d.score/d.total;const wrap=h('d
  wrap.append(h('div',{class:'row',style:'gap:10px;flex-wrap:wrap'},
   redoQs.length?h('button',{class:'btn orange',onclick:redoNow},'🎯 ',`Retravailler ${redoQs.length} question${redoQs.length>1?'s':''}`):null,
   h('button',{class:'btn'+(redoQs.length?' ghost':''),onclick:quitNow},'Terminer')));
- {const ex=wrong.filter(x=>!redo.includes(x));const ty=[ex.some(x=>x.pb)?'les problèmes':null,ex.some(x=>x.d)?'la dictée':null,ex.some(x=>x.mental)?'le calcul de tête':null,ex.some(x=>x.geo||x.croq)?'les figures et les croquis':null].filter(Boolean);if(redoQs.length&&ty.length)wrap.append(h('p',{class:'small muted',style:'margin-top:-4px'},(ty.length>1?ty.slice(0,-1).join(', ')+' et '+ty[ty.length-1]:ty[0]).replace(/^./,c=>c.toUpperCase())+' se refont dans « S’entraîner ».'))}
+ {const ex=wrong.filter(x=>!redo.includes(x));const ty=[ex.some(x=>x.pb)?'les problèmes':null,ex.some(x=>x.d)?'la dictée':null,ex.some(x=>x.mental)?'le calcul de tête':null,ex.some(x=>x.geo||x.croq)?'les figures et les croquis':null].filter(Boolean);if(redoQs.length&&ty.length)wrap.append(h('p',{class:'small muted',style:'margin-top:-4px'},(ty.length>1?ty.slice(0,-1).join(', ')+' et '+ty[ty.length-1]:ty[0]).replace(/^./,c=>c.toUpperCase())+' se refont dans « Quiz par matière », puis « Choisir une leçon ».'))}
  {const zc=zezeResultCard(r);if(zc)wrap.append(zc)}
  /* v135 · niveau, stade et badges gagnés : une seule carte au lieu de trois */
  if(r.lvlUp||r.newStade||r.newB.length){const gains=h('section',{class:'card pop',style:'border:2px solid var(--orange);background:var(--orange-soft)'},h('h2',{style:'font-size:1.25rem'},'🎁 Gagné aujourd’hui'));
@@ -20188,6 +20189,132 @@ function cineParentLine(sep){try{const d=cineDoneList();const last=d.length?CINE
   if(first)first.before(nav);else host.prepend(nav)}}catch(e){}return w}}
 /* finitions : bulle de Zézé sur 3 lignes, boutons d'en-tête de 44 px */
 try{document.head.append(h('style',{},'.card.hero.v312 .v312-zz .mascot-talk{-webkit-line-clamp:3!important}button[aria-label="Changer de thème"],button[aria-label="Mode confort de lecture"],button[aria-label="Son des jeux"]{min-width:44px!important;min-height:44px!important}.v345-jump .btn{min-height:44px}'))}catch(e){}
+
+/* ===== v348 · Accueil simplifié (demande de Jean Paul, 24/12) =====
+   Un seul grand bouton (la séance du jour, puis l'épisode de l'histoire que la séance vient d'ouvrir), puis deux entrées :
+   « Quiz par matière » et « Autres activités ». Rien n'est supprimé : les anciennes rubriques sont rangées derrière ces deux entrées,
+   et les 3 étapes du jour, Zézé et la semaine sont repliés sous le grand bouton. Aucune nouvelle donnée enregistrée. */
+const V348_TITRES={cepe:()=>curClasse()==='6e'?'Revoir le CM2':'Examens CEPE',cine:cineNom,jeux:()=>'Jeux & Mots',aventure:()=>'Aventure',
+ entrainer:()=>{const s=trainSecs().find(x=>x[0]===S.trainSec);return s?s[2]:'S’entraîner'}};
+/* la page d'où l'on vient ; sinon, l'entrée où l'activité est rangée */
+function v348Parent(){const t=S.todayTab||'jour';if(t==='quiz'||t==='activites')return 'jour';if(!V348_TITRES[t])return null;
+ if(S.retour&&S.retour.t===t)return S.retour.de;return t==='cepe'||(t==='entrainer'&&S.trainSec==='lecon')?'quiz':'activites'}
+function v348Aller(tab,sec){playSfx('tap');S.cineAuto=false;cineStopAudio();const de=S.todayTab||'jour';
+ if(tab==='aventure')S.episode=null;if(tab==='cine'){S.cineEp=null;S.cineSc=0;S.cineMode='capsule';S.cineAns={}}if(tab==='entrainer')S.trainSec=sec||null;
+ S.retour={t:tab,de};S.todayTab=tab;render();window.scrollTo(0,0)}
+function v348Retour(){const p=v348Parent();if(!p)return;S.cineAuto=false;cineStopAudio();S.todayTab=p;render();window.scrollTo(0,0)}
+function v348Barre(titre){const p=v348Parent(),lab=p==='quiz'?'Quiz par matière':p==='activites'?'Autres activités':'Accueil';
+ return h('div',{class:'v348-bar'},h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');v348Retour()}},'← '+lab),h('h1',null,titre))}
+function v348Tuile(ic,titre,sous,go,o){o=o||{};return h('button',{type:'button',class:'v348-tuile'+(o.large?' large':''),onclick:go},
+ h('span',{class:'v348-ic','aria-hidden':'true'},ico(ic)),h('span',{class:'v348-tx'},h('b',null,titre),sous?h('span',null,sous):null,o.fait?h('span',{class:'v348-fait'},'✓ Fait aujourd’hui'):null))}
+function v348Quiz(){const cl=curClasse(),ce=['CE1','CE2','CM1'].includes(cl),g=h('div',{class:'v348-grille'});
+ const go=fn=>()=>{playSfx('tap');fn()};
+ [['calcul','Maths','maths',startMaths],['book','Français','fr',startFrancais],['loupe','Sciences','sci',startSci],['map','Histoire-Géo','hg',()=>startHG(false)],['users','EDHC','edhc',startEdhc]]
+  .forEach(([ic,lab,m,cm])=>g.append(v348Tuile(ic,lab,null,go(ce?()=>startPasserelle(cl,m):cm))));
+ g.append(ce?v348Tuile('grille','Un peu de tout',null,go(()=>startPasserelle(cl))):v348Tuile('grad',V348_TITRES.cepe(),null,()=>v348Aller('cepe')));
+ g.append(v348Tuile('target','Choisir une leçon','Pour travailler une leçon précise',()=>v348Aller('entrainer','lecon'),{large:1}));
+ return h('div',{class:'wrap'},v348Barre('Quiz par matière'),g)}
+function v348Activites(plus){const secs=trainSecs(),sous=id=>(secs.find(x=>x[0]===id)||[])[3]||'',ds=today();
+ const jeux=(S.entr||[]).some(e=>e&&e.date===ds&&e.game)||marcheToday();
+ const w=h('div',{class:'wrap'},v348Barre('Autres activités'),h('div',{class:'v348-grille'},
+  v348Tuile('film',cineNom(),CINE_EPISODES.length+' dessins animés',()=>v348Aller('cine'),{fait:cineToday()}),
+  v348Tuile('game','Jeux & Mots','Jeux, défis et mots croisés',()=>v348Aller('jeux'),{fait:jeux}),
+  v348Tuile('compass','Ateliers',sous('ateliers'),()=>v348Aller('entrainer','ateliers')),
+  v348Tuile('map','Aventure','L’histoire et la maison de Zézé',()=>v348Aller('aventure')),
+  v348Tuile('pen','Écrire',sous('ecrire'),()=>v348Aller('entrainer','ecrire'),{large:1})));
+ if(plus.length)w.append(foldBox('v348plus','Les petits plus du jour','Défis, révisions et leçons du jour',plus));
+ return w}
+/* ce qui suivait les rubriques sur l'ancien accueil : montré dans « Autres activités » */
+function v348Plus(w){const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');const out=[];if(!st)return out;
+ for(let e=st.nextElementSibling;e;e=e.nextElementSibling){if(e.classList.contains('sr-only'))continue;
+  if(e.classList.contains('v285-plus')){const b=e.querySelector('div');if(b)out.push(...b.children)}else out.push(e)}
+ return out}
+/* l'histoire à épisodes : à lire maintenant, à gagner avec la séance, ou finie */
+function v348Histoire(){const N=FEUILLETON.ep.length,n=feuDispo(stats().sessions),lu=Math.min(LS.get(feuLuKey())||0,N);
+ return lu<n?{etat:'lire',i:lu}:n<N?{etat:'attente',i:n}:{etat:'fini',i:N-1}}
+function v348Lire(i){playSfx('tap');S.retour={t:'aventure',de:'jour'};S.routeSel=null;S.todayTab='aventure';S.episode=i;render();window.scrollTo(0,0)}
+function v348Grand(b,ic,titre){b.className='btn light hero-cta v348-grand';b.removeAttribute('style');b.replaceChildren(h('span',{class:'v348-rond','aria-hidden':'true'},ico(ic,ic==='play')),h('span',null,titre));return b}
+function v348Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]'),path=hero&&hero.querySelector('.v312-path'),cta=hero&&hero.querySelector('.hero-cta');
+ if(!st||!path||!cta)return w;
+ const H=v348Histoire(),E=FEUILLETON.ep[H.i],fait=(S.jours||[]).some(j=>j.date===today()&&j.fini);
+ const nom=cta.textContent.trim()==='Commencer ma journée'?'Ma séance du jour':cta.textContent.trim();
+ const row=cta.parentElement,s1=path.querySelector('.v312-s1'),s1ok=!!path.querySelector('.v312-s1 .v312-n.ok'),cnt=path.querySelector('.v312-cnt');
+ const suite=(t,s,go,verrou)=>{const kids=[h('span',{class:'v348-zz','aria-hidden':'true',html:zezeSVG(52,curZezeAcc(),'happy')}),h('span',{class:'v348-stx'},h('b',null,t),h('span',null,s)),h('span',{class:'v348-fl','aria-hidden':'true'},verrou?ico('lock'):'›')];
+  return go?h('button',{type:'button',class:'v348-suite',onclick:go},...kids):h('div',{class:'v348-suite'},...kids)};
+ let gros,apres;
+ if(fait&&H.etat==='lire'){/* la séance est faite : le grand bouton devient l'épisode, la suite du parcours passe dessous */
+  gros=v348Grand(h('button',{type:'button',onclick:()=>v348Lire(H.i)}),'book','Lire l’épisode '+(H.i+1));
+  apres=suite('Ensuite : '+nom.charAt(0).toLowerCase()+nom.slice(1),'« '+E.t+' » d’abord, si tu veux.',()=>cta.click());cta.remove();
+ }else{gros=v348Grand(cta,/progrès/.test(nom)?'trophy':'play',nom);
+  apres=H.etat==='lire'?suite('Ensuite : Zézé, épisode '+(H.i+1),'« '+E.t+' »',()=>v348Lire(H.i))
+   :H.etat==='attente'?suite((fait?'À ta prochaine séance : épisode ':'Ensuite : Zézé, épisode ')+(H.i+1),fait?'Zézé te garde la suite de l’histoire.':'Finis ta séance pour lire la suite.',null,true)
+   :suite('Tu as lu toute l’histoire !','Relis l’épisode que tu préfères.',()=>v348Aller('aventure'))}
+ row.className='v348-row';row.prepend(gros);
+ if(s1)s1.append(h('div',{class:'v312-step'+(s1ok?' done':'')},h('span',{class:'v312-lab'},'Ma séance du jour')));
+ const alt=path.querySelector('.v318-alt'),prime=path.querySelector('.v312-claim'),ph=path.querySelector('.v312-ph');
+ const reste=[];for(let e=path.nextElementSibling;e;e=e.nextElementSibling)if(!e.classList.contains('v312-stars'))reste.push(e);
+ path.before(row);row.after(apres);if(alt)row.after(alt);
+ const q=questsState();
+ const det=h('details',{class:'v348-jour'},h('summary',null,h('span',null,'Mes 3 étapes du jour'),h('span',{class:'v348-cnt num'},cnt?cnt.textContent:''),h('span',{class:'v348-50'},q.chest?'+50 ⭐ reçues':'+50 ⭐')));
+ if(ph)ph.remove();S.fold=S.fold||{};det.open=!!S.fold.v348jour;det.addEventListener('toggle',()=>{S.fold.v348jour=det.open});
+ det.append(path,...reste);apres.after(det);if(prime)apres.after(prime);
+ hero.classList.add('v348');
+ while(st.nextSibling)st.nextSibling.remove();/* rangé dans « Autres activités » par v348Plus */
+ st.replaceWith(h('h2',{class:'v348-h2'},'Tu veux faire autre chose ?'),h('div',{class:'v348-grille deux'},
+  v348Tuile('quiz','Quiz par matière',isCepeCl()?'Avec les sujets du CEPE':'Français, maths et les autres',()=>v348Aller('quiz')),
+  v348Tuile('grille','Autres activités','Ateliers, jeux, aventure, ciné',()=>v348Aller('activites'))));
+ return w}
+function v348Interieur(w){const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');if(!st)return w;
+ const hero=w.querySelector('.card.hero');if(hero)hero.remove();
+ [...w.children].forEach(e=>{if(e.tagName==='H2'&&e.classList.contains('sr-only'))e.remove();
+  else if(e.classList.contains('row')&&e.firstElementChild&&e.firstElementChild.textContent==='← Retour')e.remove()});
+ st.remove();if(!(S.todayTab==='cine'&&S.cineEp))w.prepend(v348Barre(V348_TITRES[S.todayTab]()));return w}
+{const _vt348=viewToday;viewToday=function(){if(S.quiz||S.result||S.redacOpen)return _vt348.apply(this,arguments);
+ const tab=S.todayTab||'jour';
+ if(tab==='quiz')return v348Quiz();
+ if(tab==='activites'){let plus=[];S.todayTab='jour';try{plus=v348Plus(_vt348.apply(this,arguments))}catch(e){}finally{S.todayTab='activites'}return v348Activites(plus)}
+ const w=_vt348.apply(this,arguments);if(!w)return w;const t2=S.todayTab||'jour';
+ return t2==='jour'?v348Accueil(w):V348_TITRES[t2]?v348Interieur(w):w}}
+try{Object.assign(ICONS,{quiz:'<path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.5"/><path d="M12 17.5v.01"/>',grille:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8" fill="currentColor"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" fill="currentColor"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" fill="currentColor"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" fill="currentColor"/>',
+ calcul:'<path d="M4 7.5h6M7 4.5v6M14 7.5h6M4.8 14.8l4.4 4.4M9.2 14.8l-4.4 4.4M14 15h6M14 19h6"/>',loupe:'<circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/>'});
+document.head.append(h('style',{id:'v348accueil'},`.card.hero.v348{gap:14px}
+.v348-row{position:relative;z-index:1;display:block;margin-bottom:8px}
+.card.hero.v348 .btn.hero-cta.v348-grand{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:16px;min-height:112px;padding:18px 20px!important;border-radius:26px;text-align:left!important;font-size:clamp(1.5rem,7.4vw,2.05rem)!important;line-height:1.12!important}
+.v348-rond{flex:0 0 62px;width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.card.hero.v348 .v348-rond svg{width:32px;height:32px;color:#E06F00}
+.v348-suite{position:relative;z-index:1;display:flex;align-items:center;gap:10px;width:100%;min-height:72px;padding:9px 12px;border-radius:18px;border:1.5px solid rgba(255,255,255,.34);background:rgba(0,0,0,.36);color:#fff;font:inherit;text-align:left}
+button.v348-suite{cursor:pointer}button.v348-suite:active{transform:translateY(1px)}
+.v348-zz{flex:0 0 52px;line-height:0}
+.v348-stx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.92rem;line-height:1.25}
+.v348-stx b{font-family:var(--f-display);font-size:1.06rem;line-height:1.15}
+.v348-fl{flex:0 0 auto;font-size:1.5rem;font-weight:800;line-height:1;opacity:.9}.v348-fl svg{width:20px;height:20px}
+.v348-jour{position:relative;z-index:1;color:#fff}
+.v348-jour>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 4px;cursor:pointer;list-style:none;font-weight:700;font-size:.92rem}
+.v348-jour>summary::-webkit-details-marker{display:none}
+.v348-jour>summary::after{content:"⌄";margin-left:auto;font-size:1.25rem;line-height:1;transform:translateY(-3px)}
+.v348-jour[open]>summary::after{transform:rotate(180deg) translateY(-3px)}
+.v348-cnt{padding:1px 9px;border-radius:999px;background:rgba(0,0,0,.36)}
+.v348-jour[open]{display:flex;flex-direction:column;gap:10px}
+.v348-jour>*+*{margin-top:8px}
+.v348-h2{margin:10px 4px 0;font-size:1.2rem}
+:root[data-world] #view .v348-h2{align-self:flex-start;background:rgba(255,255,255,.9);color:#0B2E1E;padding:2px 12px;border-radius:12px}
+.v348-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.v348-tuile{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;min-height:128px;padding:16px 10px 14px;border-radius:22px;border:2.5px solid #C9DFCF;background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .12s ease}
+:root[data-theme="dark"] .v348-tuile{border-color:var(--line)}
+.v348-tuile:active{transform:translateY(2px)}
+.v348-tuile:focus-visible,.v348-suite:focus-visible,.v348-jour>summary:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+.v348-ic{flex:0 0 auto;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#0D7A4D;color:#fff}
+.v348-ic svg{width:28px;height:28px}
+.v348-tx{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.v348-tx b{font-family:var(--f-display);font-size:1.12rem;line-height:1.15;overflow-wrap:break-word}
+.v348-tx>span{font-size:.88rem;line-height:1.25;color:var(--muted)}
+.v348-tx>.v348-fait{color:var(--good,#1A9356);font-weight:800}
+.v348-grille.deux .v348-tuile{min-height:176px}.v348-grille.deux .v348-ic{width:62px;height:62px}.v348-grille.deux .v348-tx b{font-size:1.22rem}
+.v348-tuile.large{grid-column:1/-1;flex-direction:row;min-height:78px;padding:12px 16px;text-align:left}
+.v348-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:2px 2px 0}
+.v348-bar .btn{min-height:44px}.v348-bar h1{margin:0;font-size:1.5rem}
+@media (max-width:300px){.v348-grille{grid-template-columns:1fr}.v348-rond{flex-basis:46px;width:46px;height:46px}}
+@media (min-width:700px){.v348-grille.deux .v348-tuile{min-height:150px}}`))}catch(e){}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
