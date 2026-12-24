@@ -1115,13 +1115,13 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   assert((blk.match(/position:fixed/g) || []).length === 2 && /body\.v354-large \.v354-sol\{position:fixed/.test(blk) && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "calques fixes : le lieu derrière tout, sans prise au doigt, et Zézé à côté de la carte sur ordinateur seulement");
   assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
   let poids = 0;
-  for (const n of ["basilique", "zeze_calme", "zeze_danse", "zeze_courage"]) {
+  for (const n of ["basilique", "zeze_repos", "zeze_danse", "zeze_bras"]) {
     const f = path.join(ROOT, "images_quiz", n + ".webp");
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
     assert(t < (n === "zeze_danse" ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
     /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
-    if (/^zeze_c/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
+    if (/^zeze_[rb]/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
   assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
