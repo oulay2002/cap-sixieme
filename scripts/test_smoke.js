@@ -1253,7 +1253,7 @@ test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", (
   assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
   assert(/cap6-offline-v3(6[5-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v365");
 });
-test("89. v370 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
+test("89. v372 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
   const f7 = html.slice(html.indexOf("{id:'CE2_F7'"), html.indexOf("{id:'CE2_S1'"));
   const q7 = [...f7.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
   const a = html.indexOf("const ADD7="), b = html.indexOf(";\n", a);
@@ -1269,7 +1269,7 @@ test("89. v370 : CE2, première série du programme officiel (vocabulaire, ortho
   }
   assert(/CE2_F7:'Les mots pour bien vivre'/.test(html) && /CE2_F7:\['Les mots se rangent/.test(html), "leçon de vocabulaire : titre court et résumé de l'enfant");
   assert(/22 leçons de CE2/.test(html) && /Les 22 leçons de CE2/.test(fs.readFileSync(path.join(ROOT, "programme-ce2.html"), "utf8")), "22 leçons annoncées partout");
-  assert(/cap6-offline-v3[7-9]\d/.test(sw), "sw.js doit passer en v370");
+  assert(/cap6-offline-v3(7[2-9]|[89]\d)/.test(sw), "sw.js doit passer en v372");
 });
 test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   const a = html.indexOf("const C1D={"), b = html.indexOf("{const mkq=", a), c = html.indexOf("/* semaine de chaque question nouvelle", b);
@@ -1304,5 +1304,16 @@ test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jama
   assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
   assert(!/lettre de (?:sa|la) colonne/.test(html), "plus de règle « la lettre d'abord »");
   assert(/cap6-offline-v3(6[89]|[7-9]\d)/.test(sw), "sw.js doit passer en v368");
+});
+test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication sans retenue, carré et rectangle", () => {
+  const i = html.indexOf("Quelle heure le soir ?`"), gen = html.slice(i, i + 200);
+  assert(i > 0 && gen.includes("[`${H(h)} du matin`") && gen.includes("${H(h)} du soir"), "question tirée au sort : « 8 heures » tout court n'est plus un mauvais choix");
+  assert(html.includes("fmtH(h12,m)+' du matin'") && html.includes("fmtH(cq.h12,cq.m)} du soir"), "atelier horloge : même règle");
+  const a = html.indexOf("{const _srS=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const old = { l: "CE1_M8", p: "Petite aiguille sur 8, grande aiguille sur 12. Quelle heure le soir ?", a: "20 heures", ch: ["8 heures", "20 heures", "18 heures"], e: "" };
+  const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
+  assert(String(z.ch) === "8 heures du matin,20 heures,18 heures" && /8 heures du soir/.test(z.e), "ancienne erreur en révision corrigée");
+  for (const tok of ["k:'mus',w:18", "P.mus=()=>", "Entre quels nombres se trouve la petite aiguille ?", "ses deux premières droites", "vérifie-t-il les angles droits ?"]) assert(html.includes(tok), "manque " + tok);
+  assert(/cap6-offline-v3(7[1-9]|[89]\d)/.test(sw), "sw.js doit passer en v371");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
