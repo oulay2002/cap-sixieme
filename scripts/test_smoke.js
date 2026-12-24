@@ -1275,4 +1275,16 @@ test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   assert(c1Dessin("Combien font 3 × 4 ?") === "" && c1Dessin("Un quadrillage a 4 lignes et 7 colonnes. Combien a-t-il de cases ?") === "", "les autres questions gardent leur écran");
   assert(/cap6-offline-v36[6-9]/.test(sw), "sw.js doit passer en v366");
 });
+test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jamais une erreur", () => {
+  const q = html.match(/\['Un point est sur la ligne E et sur la ligne 4\.[^\n]*\]/);
+  assert(q && /\['\(E ; 4\)','\(D ; 4\)','\(E ; 5\)'\]/.test(q[0]) && /aussi écrire \(4 ; E\)/.test(q[0]), "question fixe : pas de (4 ; E) dans les mauvais choix");
+  const i = html.indexOf("Comment le noter ?`"), gen = html.slice(i, i + 120);
+  assert(i > 0 && !gen.includes("[`(${r} ; ${L})`"), "question tirée au sort : pas d'écriture inversée dans les mauvais choix");
+  const a = html.indexOf("{const _srQ=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const old = { l: "CE1_M7", a: "(D ; 5)", ch: ["(5 ; D)", "(D ; 5)", "(E ; 5)"], e: "" };
+  const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
+  assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
+  assert(!/lettre de (?:sa|la) colonne/.test(html), "plus de règle « la lettre d'abord »");
+  assert(/cap6-offline-v36[89]/.test(sw), "sw.js doit passer en v368");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
