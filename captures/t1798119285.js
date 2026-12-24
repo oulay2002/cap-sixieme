@@ -9,7 +9,7 @@ function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(
  if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='fini'){mk(0);L('cap6:cineJour:'+ymd(new Date()),1);L('cap6:marche:'+ymd(new Date()),1);L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5);L('cap6:entrainements',{b:{date:ymd(new Date()),lecon:'DEFI_JOUR_ZEZE',score:5,total:5,xp:5,reponses:[1,2,3,4,5].map(i=>({l:'M1',m:'maths',ok:1,q:'q'+i})),ts:Date.now()}})}if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
  L('cap6:jours',j)}
 async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElement('iframe');f.width=w;f.height=ht;f.style.width=w+'px';f.style.height=ht+'px';z.append(f);f._e=[];
- f.src=app+'1798119170.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
+ f.src=app+'1798119285.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
  for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}'+(Q.get('sd')?'.v353-decor{visibility:hidden}':'');D(f).head.append(st);await wait(400);return f}
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
@@ -59,7 +59,7 @@ async function quizZ(app,cl,mat,etat,w,ht,type,choix,garde){const f=garde||await
  if(etat==='q')return f;const juste=etat==='joie';
  const rep=ok=>{const d=D(f);if(q.type==='qcm'){const B=[...d.querySelectorAll('.choice')],ib=q.ch.findIndex(c=>W.__isRight(q,c));const b=B.find((b,k)=>!b.disabled&&(k===ib)===ok);if(!b)throw new Error('réponse introuvable '+JSON.stringify([q.p,q.ch,q.a]));b.click()}else{const i=d.querySelector('#ans');i.value=ok?String(q.a).replace('.',','):'99999';[...d.querySelectorAll('.answer button')].pop().click()}};
  rep(juste);if(etat==='erreur'){await wait(80);if(D(f).querySelector('.fb.hint'))rep(false)}await wait(60);return f}
-function fige(f,t){D(f).getAnimations().forEach(a=>{try{if(/^v353|^zeze/.test(a.animationName||'')){a.pause();a.currentTime=t}else a.finish()}catch(e){}});D(f).querySelectorAll('.xp-pop').forEach(e=>{if(Q.get('pop')!=='1')e.remove()})}
+function fige(f,t){D(f).getAnimations().forEach(a=>{try{if(/^v353|^zeze/.test(a.animationName||'')){a.pause();a.currentTime=t}else a.finish()}catch(e){try{a.pause();a.currentTime=0}catch(_){}}});D(f).querySelectorAll('.xp-pop').forEach(e=>{if(Q.get('pop')!=='1')e.remove()})}
 function sansMouvement(f){for(const s of D(f).styleSheets)try{for(const r of s.cssRules)if(r.media){if(/no-preference/.test(r.media.mediaText))r.media.mediaText='not all';else if(/reduce\)/.test(r.media.mediaText))r.media.mediaText='all'}}catch(e){}}
 function chocs(f){const d=D(f),z=[...d.querySelectorAll('.v353 svg')].filter(e=>vis(e.closest('.v353')));const P=z.flatMap(e=>[...e.querySelectorAll('path,ellipse,circle,polygon,rect')].map(p=>p.getBoundingClientRect()));
  const T1=[];d.querySelectorAll('.qtext,.choice,.answer,.fb p,.fb strong,.fb button,#nextBtn,.seg,.q-notion,.v353-mot,.v350-q>span,.eyebrow,.combo-pill,.hgpic').forEach(e=>{if(!vis(e))return;if(e.matches('.choice,.fb button,#nextBtn,.hgpic,.seg,.combo-pill'))T1.push([e,[e.getBoundingClientRect()]]);else{const g=d.createRange();g.selectNodeContents(e);T1.push([e,[...g.getClientRects()]])}});
