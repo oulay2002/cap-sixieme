@@ -1206,7 +1206,7 @@ test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, vers
   const abc = ["a", "b", "c"], h = { a: abc.map((v) => ({ k: "c", o: abc, v })) };
   assert(String(soMenu(h.a[0], h)) !== String(abc), "menu : jamais dans l'ordre de la réponse");
   assert(!/IGR, taxe de marché/.test(html), "épisode 18 : impôt sur les salaires");
-  assert(/cap6-offline-v36[1-9]/.test(sw), "sw.js doit passer en v361");
+  assert(/cap6-offline-v3(6[1-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v361");
 });
 test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choix et corrigé)", () => {
   assert(!/escH\(ev\.q\)/.test(html), "l'énoncé calculé ne doit plus être échappé");
@@ -1218,7 +1218,7 @@ test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choi
   assert(/a\) x.*b\) y.*c\) z/.test(b.q) && b.a === "b) y", "choix affichés, bonne lettre au corrigé");
   const c = ex({ type: "trace", p: "", at: "", a: null, task: { kind: "poly", p: "Trace un carré.", e: "4 côtés égaux." } });
   assert(c.q === "Trace un carré." && c.a === "4 côtés égaux.", "figure à tracer : énoncé et conseil");
-  assert(/cap6-offline-v36[2-9]/.test(sw), "sw.js doit passer en v362");
+  assert(/cap6-offline-v3(6[2-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v362");
 });
 test("86. v364 : CE1, première série du programme officiel (vocabulaire, grammaire, conjugaison, maths)", () => {
   const f6 = html.slice(html.indexOf("{id:'CE1_F6'"), html.indexOf("{id:'CE1_S1'"));
@@ -1233,7 +1233,7 @@ test("86. v364 : CE1, première série du programme officiel (vocabulaire, gramm
   const g = html.slice(html.indexOf(" const c1Montre="), html.indexOf("CE1_M2:[", html.indexOf("const GEN_CE=({")));
   assert(/<svg viewBox="0 0 200 200"/.test(g) && /q\.pic=c1Montre\(h,m\)/.test(html), "la montre est dessinée avec la question de l'heure");
   assert(/25 leçons de CE1/.test(html) && /Les 25 leçons de CE1/.test(fs.readFileSync(path.join(ROOT, "programme-ce1.html"), "utf8")), "25 leçons annoncées partout");
-  assert(/cap6-offline-v36[4-9]/.test(sw), "sw.js doit passer en v364");
+  assert(/cap6-offline-v3(6[4-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v364");
 });
 test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", () => {
   const a = html.indexOf("const C1_GARDE="), b = html.indexOf("let c1Jour=null", a);
@@ -1251,9 +1251,9 @@ test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", (
   assert(c1SemQ("CE1_M8", "Petite aiguille entre 6 et 7, grande aiguille sur 11. Quelle heure est-il le matin ?", "6 h 55 min", "") === 17, "heure en semaine 17");
   for (const id in C1_OUV) assert(id === "CE1_F1" || id.startsWith("CE1_F") || C1_CAL[id][0] === C1_OUV[id], `première semaine de ${id}`);
   assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
-  assert(/cap6-offline-v36[5-9]/.test(sw), "sw.js doit passer en v365");
+  assert(/cap6-offline-v3(6[5-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v365");
 });
-test("89. v367 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
+test("89. v370 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
   const f7 = html.slice(html.indexOf("{id:'CE2_F7'"), html.indexOf("{id:'CE2_S1'"));
   const q7 = [...f7.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
   const a = html.indexOf("const ADD7="), b = html.indexOf(";\n", a);
@@ -1269,6 +1269,18 @@ test("89. v367 : CE2, première série du programme officiel (vocabulaire, ortho
   }
   assert(/CE2_F7:'Les mots pour bien vivre'/.test(html) && /CE2_F7:\['Les mots se rangent/.test(html), "leçon de vocabulaire : titre court et résumé de l'enfant");
   assert(/22 leçons de CE2/.test(html) && /Les 22 leçons de CE2/.test(fs.readFileSync(path.join(ROOT, "programme-ce2.html"), "utf8")), "22 leçons annoncées partout");
-  assert(/cap6-offline-v3(6[7-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v367");
+  assert(/cap6-offline-v3[7-9]\d/.test(sw), "sw.js doit passer en v370");
+});
+test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jamais une erreur", () => {
+  const q = html.match(/\['Un point est sur la ligne E et sur la ligne 4\.[^\n]*\]/);
+  assert(q && /\['\(E ; 4\)','\(D ; 4\)','\(E ; 5\)'\]/.test(q[0]) && /aussi écrire \(4 ; E\)/.test(q[0]), "question fixe : pas de (4 ; E) dans les mauvais choix");
+  const i = html.indexOf("Comment le noter ?`"), gen = html.slice(i, i + 120);
+  assert(i > 0 && !gen.includes("[`(${r} ; ${L})`"), "question tirée au sort : pas d'écriture inversée dans les mauvais choix");
+  const a = html.indexOf("{const _srQ=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const old = { l: "CE1_M7", a: "(D ; 5)", ch: ["(5 ; D)", "(D ; 5)", "(E ; 5)"], e: "" };
+  const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
+  assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
+  assert(!/lettre de (?:sa|la) colonne/.test(html), "plus de règle « la lettre d'abord »");
+  assert(/cap6-offline-v3(6[89]|[7-9]\d)/.test(sw), "sw.js doit passer en v368");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
