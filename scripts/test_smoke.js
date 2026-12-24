@@ -1316,4 +1316,23 @@ test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication san
   for (const tok of ["k:'mus',w:18", "P.mus=()=>", "Entre quels nombres se trouve la petite aiguille ?", "ses deux premières droites", "vérifie-t-il les angles droits ?"]) assert(html.includes(tok), "manque " + tok);
   assert(/cap6-offline-v3(7[1-9]|[89]\d)/.test(sw), "sw.js doit passer en v371");
 });
+test("92. v373 : CE2 dans l'ordre du programme officiel, semaine par semaine", () => {
+  const a = html.indexOf("const C2_GARDE="), b = html.indexOf("/* leçons gardées ouvertes en entier : celles de l'ancienne règle, au plus tard à la date C2_GARDE", a);
+  assert(a > 0 && b > a, "bloc v373 présent");
+  const { C2_OUV, C2_SEM, c2SemQ, C2_CAL } = new Function(html.slice(a, b) + ";return {C2_OUV,C2_SEM,c2SemQ,C2_CAL}")();
+  const bloc = html.slice(html.indexOf("const CE2_LESSONS="), html.indexOf("{id:'CE2_S1'"));
+  const i = html.indexOf("const ADD7="), ADD7 = new Function(html.slice(i, html.indexOf(";\n", i)) + ";return ADD7")();
+  const f7 = bloc.slice(bloc.indexOf("{id:'CE2_F7'")), q7 = [...f7.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
+  const sem = (id, Q) => String(Q.map((q) => c2SemQ(id, q[0], q[1][0], q[2])));
+  assert(sem("CE2_F7", q7) === "3,4,5,6,8,9,10,11,13,14,15,16,18,19,20,21,23,24,25,26", "un thème de vocabulaire par semaine de cours");
+  assert(sem("CE2_F1", ADD7.CE2_F1) === "4,4,5,5", "orthographe (1) : semaines du programme");
+  assert(sem("CE2_F2", ADD7.CE2_F2) === "11,13,14,15,16,16,18,19,20,21", "orthographe (2) : semaines du programme");
+  assert(sem("CE2_F3", ADD7.CE2_F3) === "3,3,4,4,5,5,6,8,8,9,10,11,13,13,14,14,15,15,18,19,21", "grammaire : semaines du programme");
+  assert(sem("CE2_F5", ADD7.CE2_F5) === "4,4,8,9,9,11,11,13,13,14,14,15,16,16,18,18,19,19,20,21,23,23,24,24,25,26,23,23,24,24,25,25,26,26", "conjugaison : futur en semaine 13, imparfait en semaine 18, passé composé en semaine 23");
+  assert(c2SemQ("CE2_M2", "Pose et effectue : 702 − 358 = ?", "344", "") === 18 && c2SemQ("CE2_M2", "Calcul mental : 54 ÷ 6 = ?", "9", "9 × 6 = 54") === 19, "opérations : soustraction avec retenue, puis division");
+  assert(c2SemQ("CE2_M1", "Compare : 5 309 ___ 5 390.", "<", "") === 3 && c2SemQ("CE2_M1", "Trouve le nombre manquant : 37 850 ; ___ ; 57 850 ; 67 850.", "47 850", "") === 20, "nombres : la semaine suit la tranche étudiée");
+  assert(Object.keys(C2_SEM).length === 12 && Object.keys(C2_OUV).length === 13 && Object.keys(C2_CAL).every((id) => C2_CAL[id][0] === (id === "CE2_M1" ? 2 : C2_OUV[id])), "chaque leçon a sa première semaine");
+  assert(/if\(cid!=='CE2'\)return _cl\.apply\(this,arguments\)/.test(html) && /curClasse\(\)!=='CE2'\)return 0/.test(html), "les autres classes ne changent pas");
+  assert(/cap6-offline-v3(7[3-9]|[89]\d)/.test(sw), "sw.js doit passer en v373");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

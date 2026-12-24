@@ -22134,6 +22134,54 @@ function c1Filtre(l){if(c1Tout||S.route==='maitre'||!l||!C1_SEM[l.id]||curClasse
 /* la fiche à imprimer aussi, même ouverte depuis l'Espace Parent */
 {const _fm=openFicheMaitre;openFicheMaitre=function(){const o=c1Tout;c1Tout=true;try{return _fm.apply(this,arguments)}finally{c1Tout=o}}}
 
+/* ── v373 · CE2 : l'ordre du programme officiel, semaine par semaine ──
+   Sources : progression annuelle de français du PNAPAS CE2 (document de formation 2025-2026) et les 63 séances de maths CE2 2026-2027 (semaines 2 à 25).
+   Même règle qu'en CE1 : une leçon s'ouvre à sa première semaine du programme, avec les seules questions déjà vues en classe ; la suite arrive semaine après semaine.
+   Au début d'une leçon, on garde au moins cinq questions, prises parmi les premières du programme. « Lire et écrire » est ouverte en entier dès la rentrée.
+   Sciences, histoire-géo et EDHC gardent l'ancienne règle. Les autres classes ne changent pas.
+   C2_GARDE : ce que l'ancienne règle avait ouvert à cette date reste ouvert en entier jusqu'à la fin de l'année scolaire 2026-2027
+   (rien ne se referme pour un enfant). À avancer si la version est publiée après cette date. */
+const C2_GARDE='2027-01-10';
+const C2_OUV={CE2_M1:1,CE2_M2:2,CE2_M6:2,CE2_M4:3,CE2_M5:4,CE2_M3:20,
+ CE2_F6:1,CE2_F1:3,CE2_F3:3,CE2_F5:3,CE2_F7:3,CE2_F2:11,CE2_F4:16};
+/* le plus grand nombre d'un énoncé, et la semaine où cette tranche de nombres est étudiée */
+function c2Max(t){let x=0;for(const m of String(t).replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g,'$1').matchAll(/\d+/g))x=Math.max(x,+m[0]);return x}
+const c2Tr=(a,b,c)=>t=>{const x=c2Max(t.split(' | ')[0]);return x<=10000?a:x<=50000?b:c};
+/* semaine du programme d'une question : [motif cherché dans « énoncé | bonne réponse | explication », semaine] ; le premier motif trouvé gagne */
+const C2_SEM={
+ CE2_M1:[[/^[^|]*(?:nombre manquant|suite)/,c2Tr(6,13,20)],[/^(?:Range|Compare)/,c2Tr(3,4,14)],[/^Entre quelles centaines/,3],[/./,c2Tr(2,4,11)]],
+ CE2_M2:[[/nombre total de points/,2],[/faut-il ajouter/,5],[/double|^Complète/,6],[/× 100 /,9],[/130 − 9/,10],[/^Calcule : [^|]*\+/,14],[/^Pose[^|]*\+/,16],[/différence/,17],[/^Pose[^|]*−/,18],[/43 × 25/,23],[/^[^|]* × \d /,18],[/^[^|]*(?:partage|÷|On range)/,19]],
+ CE2_M3:[[/colliers/,21],[/coûte|proportionnalité/,20],[/./,23]],
+ CE2_M4:[[/Quelles données|tirelire/,3],[/ont gagné/,5],[/absents/,7],[/de MOINS que/,13],[/trois classes/,14],[/de plus que/,16],[/prête|reste-t-il|rend-on/,17],[/boîtes|kg de riz/,18],[/paquets de/,19],[/rangées/,25]],
+ CE2_M5:[[/même longueur/,5],[/périmètre/,6],[/^[^|]*diagonales/,11],[/^[^|]*symétrie/,14],[/^[^|]*(?:angle droit|appelle-t-on un angle)/,23],[/./,4]],
+ CE2_M6:[[/longueur d’un crayon/,2],[/distance/,3],[/ km /,5],[/ F et |pièces/,10],[/ dL /,12],[/masse d’un sac|^Compare : 1 kg/,17],[/ kg = /,20],[/semaines/,24],[/./,21]],
+ CE2_F1:[[/dictionnaire|ordre alphabétique/,3],[/craie|-aie|monnaie/,4],[/pluie|bougie|fourmi/,5],[/« ç »|\| ç|cédille/,6],[/m devant m|ombre|tambour|important/,8],[/muette/,9],[/./,10]],
+ CE2_F2:[[/« é »/,11],[/\| (?:sont|son)\b/,13],[/\| (?:Où|où|ou) /,14],[/\| (?:ses|Ces)\b/,15],[/J’aime|l’orange/,16],[/journal/,18],[/cheval|jeu/,19],[/caillou|genou|trou/,20],[/pluriel/,21],[/./,11]],
+ CE2_F3:[[/IMPÉRATIVE|impérative|conseil|^Remets/,3],[/EXCLAMATIVE|surprise|interrogative/,4],[/affirmative/i,5],[/NÉGATIVE|ne dort plus/,6],[/peut-on enlever|deux groupes obligatoires/,8],[/puis le verbe|est le VERBE|\(GV\)|groupe verbal/,10],[/SUJET|\(GS\)|groupe sujet/,9],[/groupe nominal « des|NOMS PROPRES|est un groupe nominal/,11],[/DÉFINI/,13],[/\| (?:mon|son) \|/,14],[/\| Cet \||DÉMONSTRATIF/,15],[/nos cahiers/,18],[/grande maison|blanches/,19],[/PLURIEL/,20],[/./,21]],
+ CE2_F4:[[/arrivent/,21],[/COI par un pronom/,26],[/COD par un pronom|pronom personnel COD/,25],[/^[^|]*COI|\| (?:un )?COI/,24],[/^[^|]*COD/,23],[/./,16]],
+ CE2_F5:[[/chanter » au présent/,3],[/« (?:saluer|secouer) »|« jouer » au présent/,4],[/^[^|]*« (?:choisir|finir) » au présent/,5],[/^[^|]*« (?:manger|lancer|tracer) » au présent|« jouer » et « ranger »/,6],[/« aller » au présent/,8],[/« venir »/,9],[/« (?:être|avoir) » au présent/,10],[/« (?:dire|faire) » au présent/,11],[/« (?:chanter|jouer) » au futur/,13],[/« (?:finir|choisir) » au futur/,14],[/« avoir » au futur/,15],[/« être » au futur/,16],[/« (?:parler|habiter) » à l’imparfait/,18],[/« (?:finir|grandir) » à l’imparfait/,19],[/« avoir » à l’imparfait/,20],[/« être » à l’imparfait/,21],[/« (?:danser|manger) » au passé|poussées|\| lavé/,23],[/« (?:choisir|finir) » au passé|allée \||entrés/,24],[/« faire » au passé|\| (?:chanté|rangé) \|/,25],[/./,26]],
+ CE2_F7:[[/véranda/,3],[/directrice/,4],[/tailleur/,5],[/héroïne/,6],[/\| unie/,8],[/tolérants/,9],[/entrepreneure/,10],[/plus âgées/,11],[/manioc/,13],[/potable/,14],[/salubre/,15],[/drogue/,16],[/budget/,18],[/médiateur/,19],[/triche/,20],[/patrie/,21],[/clavier/,23],[/téléphone/,24],[/aéroport/,25],[/./,26]]};
+function c2SemQ(id,p,a,e){const t=`${String(p).replace(/<[^>]*>/g,' ')} | ${a} | ${e||''}`;for(const [r,s] of C2_SEM[id]||[])if(r.test(t))return typeof s==='function'?s(t):s;return C2_OUV[id]||1}
+/* semaines des questions d'une leçon, de la première à la dernière */
+function c2Sems(l){return C2_SEM[l.id]?(l.q||[]).map(x=>c2SemQ(l.id,x[0],x[1][0],x[2])).sort((a,b)=>a-b):[]}
+/* maths : semaines du programme de chaque leçon (pour la « leçon du jour ») ; à partir de la semaine 26, révision de toutes les leçons */
+const C2_CAL={CE2_M1:[2,3,4,6,11,13,14,19,20],CE2_M2:[2,5,6,7,9,10,11,12,14,16,17,18,19,21,23,24,25],CE2_M3:[20,21,23,24],CE2_M4:[3,5,7,10,12,13,16,17,19,25],CE2_M5:[4,6,7,11,14,18,23],CE2_M6:[2,3,5,9,10,12,13,16,17,20,21,24]};
+/* leçons gardées ouvertes en entier : celles de l'ancienne règle, au plus tard à la date C2_GARDE */
+function c2Garde(ds){const d=ds||c1Jour||today(),r=String((S.profil&&S.profil.rentree)||DEFAULT_RENTREE);if(r<'2026-08-01'||r>'2027-06-30'||d>'2027-07-31')return [];
+ return _cldV365('CE2',d<C2_GARDE?d:C2_GARDE).filter(l=>l.m==='maths'||l.m==='fr').map(l=>l.id)}
+{const _cl=classLessonsToDate;classLessonsToDate=function(cid,ds){if(cid!=='CE2')return _cl.apply(this,arguments);
+ const w=c1Sem(ds),g=new Set(c2Garde(ds)),old=_cl('CE2',ds),out=[],jr=[3,0,1,1,2,3,3][pYmd(ds||c1Jour||today()).getDay()];
+ const ouv=m=>classLessons('CE2').filter(l=>l.m===m&&(g.has(l.id)||(C2_OUV[l.id]||99)<=w)),der=l=>c2Sems(l).filter(x=>x<=w).pop()||0,fin=(A,l)=>l?A.filter(x=>x!==l).concat(l):A;
+ /* la leçon du jour (la dernière de sa matière) suit la semaine du programme : en français, un jour vocabulaire, un jour orthographe, un jour grammaire, un jour conjugaison */
+ const M=ouv('maths'),s=Math.max(0,...M.flatMap(l=>C2_CAL[l.id]||[]).filter(x=>x<=w)),C=w>25||!s?M:M.filter(l=>(C2_CAL[l.id]||[]).includes(s));out.push(...fin(M,C[jr%C.length]));
+ const F=ouv('fr'),T=[['CE2_F7'],['CE2_F1','CE2_F2'],['CE2_F3','CE2_F4'],['CE2_F5']].map(I=>F.filter(l=>I.includes(l.id)).sort((a,b)=>der(b)-der(a))[0]).filter(Boolean);out.push(...fin(F,T[jr%T.length]));
+ old.forEach(l=>{if(l.m!=='maths'&&l.m!=='fr')out.push(l)});return out}}
+/* tirer seulement parmi les questions déjà ouvertes (0 = pas de limite : espace du maître, devoir, fiche à imprimer, leçon gardée en entier) */
+function c2Filtre(l){if(c1Tout||S.route==='maitre'||!l||!C2_SEM[l.id]||curClasse()!=='CE2')return 0;const w=c1Sem();if(w>=26||w<(C2_OUV[l.id]||1)||c2Garde().includes(l.id))return 0;return l.id==='CE2_M3'?w:Math.max(w,c2Sems(l)[4]||w)}
+{const _mq=makeQ;makeQ=function(l,R){const w=c2Filtre(l);if(!w)return _mq.apply(this,arguments);
+ if(l.m!=='maths'){const q=l.q.filter(x=>c2SemQ(l.id,x[0],x[1][0],x[2])<=w);return _mq(q.length?Object.assign({},l,{q}):l,R)}
+ let q=null;for(let k=0;k<400;k++){q=_mq(l,R);if(q&&c2SemQ(l.id,q.p,q.a,q.e)<=w)return q}return q}}
+
 /* ── v366 · CE1, maths : les séances du programme qui demandent un dessin ──
    Droite graduée, grille de nombres, plaques de 100, tableau de numération, calendrier, longueur et largeur, construire un rectangle ou un carré.
    Chaque énoncé se suffit à lui-même (jeux, voix, papier) ; le dessin est refait à partir du texte (c1Dessin) : la même question garde son dessin
