@@ -20955,7 +20955,7 @@ const V353_D=(()=>{
 /* Un vrai lieu de Côte d'Ivoire remplit l'écran derrière la carte (images_quiz/<lieu>.webp, 9:16) ; le dessin SVG ci-dessus sert de secours tant que l'image manque.
    Ajouter un lieu : le fichier, une ligne dans V354_LIEUX (haut et bas : ce qui doit rester visible au-dessus de la carte, en part de la hauteur ; bande : cadrage dans la correction), puis son nom dans V354_LIEU.
    Changer une image : garder le même nom tant que rien n'est en ligne ; ensuite, un nouveau nom, sinon les téléphones gardent l'ancienne. */
-const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12}};
+const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12},cathedrale:{haut:.09,bas:.45,bande:20},pont:{haut:.105,bas:.45,bande:22}};
 const V354_LIEU={maths:'basilique',fr:'basilique',eveil:'basilique',dictee:'basilique',edhc:'basilique'}; /* essai : le lieu de chaque matière reste à choisir */
 const V354_OK=new Set(),V354_IM={};
 const v354Src=n=>'./images_quiz/'+n+'.webp';
@@ -20969,20 +20969,26 @@ function v354Fond(k){document.body.classList.remove('v354','v354-large','v354-ba
  v354Avec([n],()=>{if(f.dataset.lieu===n)f.replaceChildren(h('img',{class:'flou',src:v354Src(n),alt:''}),h('img',{class:'net',src:v354Src(n),alt:''}))})}
 /* l'image est prête : le décor simple laisse la place, les repères (1/6, Arrêter, petites barres) passent sur la carte */
 function v354Monte(w,card){const haut=w.querySelector('.v353-scene'),bande=card.querySelector('.v353-sol'),z=bande&&bande.querySelector('.v353-haut');if(!haut||!z)return;
- const ligne=haut.querySelector(':scope>.row'),mot=haut.querySelector('.v353-mot'),bt=ligne.querySelector('button');
- bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.append(bt);bande.after(haut.querySelector('.segs'));
- haut.replaceWith(h('div',{class:'v354-ciel'},z));card.after(h('div',{class:'v354-sol'},mot));document.body.classList.add('v354');
+ const ligne=haut.querySelector(':scope>.row'),mot=haut.querySelector('.v353-mot'),bt=ligne.querySelector('button'),ciel=h('div',{class:'v354-ciel'},z);
+ bande.querySelector('.v350-ic+span').append(h('small',{class:'v354-no'},...ligne.firstElementChild.childNodes));bande.append(bt,haut.querySelector('.segs'));
+ /* choix ou réponse à écrire : pas de grande carte, chaque bloc est posé sur l'image. Les autres exercices (dictée, problème, tracé…) gardent leur carte unie */
+ const fin=card.querySelector(':scope>.choices,:scope>.answer'),verre=!!fin&&!!card.querySelector(':scope>.qtext');
+ if(verre){const q=h('div',{class:'v354-q'});while(bande.nextSibling&&bande.nextSibling!==fin)q.append(bande.nextSibling);bande.after(ciel,q);card.classList.add('verre');haut.remove()}else haut.replaceWith(ciel);
+ card.after(h('div',{class:'v354-sol'},mot));document.body.classList.add('v354');card.querySelectorAll('.fb').forEach(v354Expl);
  v354Place();requestAnimationFrame(v354Place);new ResizeObserver(()=>v354Place()).observe(card)}
-/* cadre l'image (le haut du monument juste sous l'en-tête) et pose Zézé : sur le sol en bas à droite s'il y a la place, sinon debout sur la carte */
-function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=c&&c.nextElementSibling;if(!s||!f||!z||!card)return;
- const B=document.body,P=V354_LIEUX[f.dataset.lieu],V=innerHeight,W=document.documentElement.clientWidth,hd=Math.round(document.querySelector('header.top').getBoundingClientRect().height),px=(n,v)=>B.style.setProperty(n,Math.round(v)+'px');
- const large=!!P&&W>=1100&&V>=560;B.classList.toggle('v354-large',large);
- if(large){const on=document.querySelector('#tabs'),ob=on&&on.offsetHeight?Math.round(on.getBoundingClientRect().bottom)+8:0;const ht=Math.max(hd,ob<V/3?ob:0),l=Math.min((V-ht)*.5625,W-760-72),x=(W-l-760-28)/2;px('--lx',x);px('--ll',l);px('--hd',ht);px('--zh',Math.min(l*.5,(V-ht)*.27));c.style.height='0px';s.style.marginTop='';if(z.parentElement!==s)s.append(z);return}
- let ciel=110;if(P){const cible=hd+8,H=Math.max((V+80-cible)/(1-P.haut),W/.5625),T=cible-P.haut*H;px('--ih',H);px('--it',T);px('--iw',H*.5625);ciel=Math.max(96,Math.min(T+P.bas*H-(c.getBoundingClientRect().top+scrollY),V*.24))}
- c.style.height=Math.round(ciel)+'px';
- const libre=V-12-(c.getBoundingClientRect().bottom+scrollY+card.offsetHeight+10),sol=libre>=96;
- px('--zh',sol?Math.min(libre,170,W*.4):Math.min(ciel+4,150,W*.36));B.classList.toggle('v354-bas',sol);
- if(sol)s.style.marginTop=Math.round(libre-Math.min(libre,170,W*.4)-8)+'px';const ou=sol?s:c;if(z.parentElement!==ou)ou.append(z)}
+/* dans la correction : l'explication a son propre fond, Zézé danse au-dessus, devant le vrai décor */
+function v354Expl(fb){const t=fb.querySelector(':scope>.v353-tete');if(!t||!fb.closest('.verre')||fb.querySelector(':scope>.v354-expl'))return;const x=h('div',{class:'v354-expl'});while(t.nextSibling)x.append(t.nextSibling);t.after(x)}
+/* cadre l'image (le haut du monument juste sous la barre) et pose Zézé */
+function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=document.querySelector('#view .v354-sol'),f=document.querySelector('.v354-fond'),z=document.querySelector('#view .v353-haut'),card=document.querySelector('#view .card[data-subj]');if(!c||!s||!f||!z||!card)return;
+ const B=document.body,P=V354_LIEUX[f.dataset.lieu],V=innerHeight,W=document.documentElement.clientWidth,hd=Math.round(document.querySelector('header.top').getBoundingClientRect().height),px=(n,v)=>B.style.setProperty(n,Math.round(v)+'px'),mot=document.querySelector('#view .v353-mot'),mettre=ou=>{if(z.parentElement!==ou){if(mot)ou.append(mot);ou.append(z)}};
+ const large=!!P&&W>=1100&&V>=560,verre=card.classList.contains('verre');B.classList.toggle('v354-large',large);
+ if(large){const on=document.querySelector('#tabs'),ob=on&&on.offsetHeight?Math.round(on.getBoundingClientRect().bottom)+8:0;const ht=Math.max(hd,ob<V/3?ob:0),l=Math.min((V-ht)*.5625,W-760-72),x=(W-l-760-28)/2;px('--lx',x);px('--ll',l);px('--hd',ht);px('--zh',Math.min(l*.5,(V-ht)*.27));c.style.height='0px';s.style.marginTop='';mettre(s);return}
+ const haut=card.parentElement.getBoundingClientRect().top+scrollY;let bas=0;
+ if(P){const cible=(verre?haut+card.firstElementChild.offsetHeight:hd)+8,H=Math.max((V+80-cible)/(1-P.haut),W/.5625),T=Math.min(cible-P.haut*H,hd);px('--ih',H);px('--it',T);px('--iw',H*.5625);bas=T+P.bas*H}
+ if(verre){const fini=!!card.querySelector('.fb .v353'),ciel=Math.max(fini?6:100,V-12-haut-(card.offsetHeight-c.offsetHeight));c.style.height=Math.round(ciel)+'px';px('--zh',Math.min(ciel+2,136,W*.34));B.classList.remove('v354-bas');mettre(c);c.classList.toggle('grand',ciel>=230);return}
+ const ciel=P?Math.max(96,Math.min(bas-haut,V*.24)):110;c.style.height=Math.round(ciel)+'px';
+ const libre=V-12-(c.getBoundingClientRect().bottom+scrollY+card.offsetHeight+10),sol=libre>=96,zh=sol?Math.min(libre,170,W*.4):Math.min(ciel+4,150,W*.36);
+ px('--zh',zh);B.classList.toggle('v354-bas',sol);if(sol)s.style.marginTop=Math.round(libre-zh-8)+'px';mettre(sol?s:c)}
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
  const n=V354_LIEU[k];v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
@@ -20997,7 +21003,7 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
  const juste=/Phrase-réponse/.test(t.textContent)?!!r&&r.ok===1:fb.classList.contains('good');
  let tete=t;while(tete.parentElement!==fb)tete=tete.parentElement;
  const dit=h('div',{class:'v353-dit'});const card=fb.closest('.card[data-subj]');const bloc=h('div',{class:'v353-tete'+(vif&&juste?' fete':'')},v353Decor(card),v353Zeze(juste?'joie':'courage',vif),dit);
- tete.before(bloc);dit.append(t);if(tete!==t){[...tete.children].forEach(b=>{if(b.matches('button')){b.classList.add('v353-son');if(!b.getAttribute('aria-label'))b.setAttribute('aria-label','Écouter la correction');b.replaceChildren(ico('vol'));bloc.append(b)}});if(!tete.children.length)tete.remove()}
+ tete.before(bloc);dit.append(t);if(tete!==t){[...tete.children].forEach(b=>{if(b.matches('button')){b.classList.add('v353-son');if(!b.getAttribute('aria-label'))b.setAttribute('aria-label','Écouter la correction');b.replaceChildren(ico('vol'));bloc.append(b)}});if(!tete.children.length)tete.remove()}v354Expl(fb);
  /* le cadre a grandi : on le garde entier à l'écran ; s'il est plus haut que l'écran (dictée), on montre son début */
  if(vif)setTimeout(()=>{if(!fb.isConnected)return;const z=fb.parentElement;if(z.getBoundingClientRect().height<innerHeight-120)fbShow(z);else bloc.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},70)}
 {const _vq353=viewQuiz;let vu='';viewQuiz=function(){const w=_vq353.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');if(!q||!card||Q.examMode){v354Fond('');return w}
@@ -21039,12 +21045,31 @@ body.v354 .card[data-subj]>.v353-sol{padding-right:12px;gap:10px}
 .v354-ciel{position:relative;margin-bottom:-18px}.v354-ciel .v353-haut{right:6px;bottom:-5px;z-index:1}
 .v354-no{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.v354-no .eyebrow{color:#13251B;letter-spacing:.03em;text-transform:none;font-size:.88rem}.v354-no .combo-pill{padding:1px 8px;font-size:.8rem}
 .v353-sol>.btn{margin-left:auto;flex:0 0 auto;background:var(--surface);color:var(--ink)}
-body.v354 .card[data-subj]>.segs+.row{flex-wrap:nowrap;gap:8px}body.v354 .segs+.row>.row{flex:1 1 0;min-width:0}body.v354 .segs+.row>.row>label{flex:1 1 92px;min-width:0;line-height:1.15}body.v354 .segs+.row .btn{flex:0 0 auto}
+:is(.v354-q>.row:first-child,.v353-sol+.row){flex-wrap:nowrap!important;gap:8px}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row{flex:1 1 0;min-width:0}:is(.v354-q>.row:first-child,.v353-sol+.row)>.row>label{flex:1 1 92px;min-width:0;line-height:1.15}:is(.v354-q>.row:first-child,.v353-sol+.row) .btn{flex:0 0 auto}
+body.v354 .card[data-subj]>.v353-sol{flex-wrap:wrap;gap:6px 10px;padding:6px 10px 8px}.v353-sol .segs{flex:0 0 100%;height:5px;margin:0}.v353-sol .segs .seg{height:5px}.v353-sol .segs .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.75)}.v353-sol .segs .seg.cur{background:#13251B}
+body.v354 .v353-sol .v350-ic{width:36px;height:36px}body.v354 .v353-sol>.v350-ic+span{flex:1 1 0;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:1.12rem}.v353-sol>.v350-ic+span>b{flex:0 0 100%}body.v354 .v353-sol small{font-size:.8rem}body.v354 .v353-sol .v354-no .eyebrow{font-size:.8rem}body.v354 .v353-sol>.btn{min-height:40px;padding:6px 14px}
+.v354-q{display:flex;flex-direction:column;gap:9px}.v354-large .v354-ciel{display:none}
+.v354-ciel>.v353-mot{display:none}.v354-ciel.grand>.v353-mot{display:block;position:absolute;right:calc(var(--zh)*.87 + 16px);bottom:26px;max-width:46%}
+
 .v354-sol{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-bottom:-18px;padding-right:4px}
 .v354-sol .v353-haut{position:static;flex:0 0 auto}body.v354:not(.v354-bas):not(.v354-large) .v354-sol,.wrap:has(.fb .v353) .v354-sol{display:none}
 .wrap:has(.fb .v353) .v353-haut{visibility:hidden}
 .v354-sol .v353-mot{box-shadow:0 2px 8px rgba(0,0,0,.22)}
 .v354-ciel .v353.im,.v354-sol .v353.im{filter:drop-shadow(0 3px 5px rgba(40,25,10,.35))}
+/* les blocs posés sur l'image : --va = opacité du fond, --vb = flou derrière. Sans flou possible, le fond est presque opaque */
+:root{--vt:255,255,255;--va:.94;--vb:0px}@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){:root{--va:.8;--vb:6px}}
+body.v354:not(.v354-large) .card.verre[data-subj]{--p:0px;padding:0;gap:9px;background:none;border:0;box-shadow:none;overflow:visible}
+body.v354:not(.v354-large) .card.verre>.v353-sol{border-radius:16px;margin:0;width:100%;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+body.v354:not(.v354-large) .card.verre>.v354-ciel{margin:-9px 0}
+body.v354:not(.v354-large) .card.verre :is(.v354-q,.choice:not(.right):not(.wrong)),body.v354:not(.v354-large) .card.verre>:is(details,.answer){background:rgba(var(--vt),var(--va));-webkit-backdrop-filter:blur(var(--vb));backdrop-filter:blur(var(--vb));border:1px solid rgba(var(--vt),.55);box-shadow:0 2px 10px rgba(0,0,0,.18);color:var(--ink)}
+body.v354:not(.v354-large) .card.verre>.v354-q{border-radius:16px;padding:10px 12px}body.v354:not(.v354-large) .card.verre>.v354-q :is(.muted,.q-notion,label){color:var(--ink)}
+body.v354:not(.v354-large) .card.verre>.answer{border-radius:16px;padding:8px}body.v354:not(.v354-large) .card.verre>details{border-radius:14px;padding:2px 12px;margin:0}
+body.v354:not(.v354-large) .card.verre>.choices{gap:9px;margin:0}body.v354:not(.v354-large) .card.verre .choice:is(.right,.wrong){box-shadow:0 2px 10px rgba(0,0,0,.25)}
+body.v354:not(.v354-large) .card.verre .choices:has(>.choice.right) .choice:not(.right):not(.wrong){opacity:.85}
+body.v354:not(.v354-large) .card.verre .fb:has(>.v354-expl){background:none;border:0;padding:0;margin:0;box-shadow:none}
+body.v354:not(.v354-large) .card.verre .fb>.v353-tete{margin:0;min-height:112px;padding:0 6px;overflow:visible;border-radius:0}body.v354:not(.v354-large) .card.verre .fb>.v353-tete>.v353-decor{display:none}body.v354:not(.v354-large) .card.verre .fb>.v353-tete .v353.im{height:112px;filter:drop-shadow(0 3px 5px rgba(40,25,10,.35))}
+body.v354:not(.v354-large) .card.verre .v354-expl{border-radius:16px;padding:11px 14px;background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.25)}body.v354:not(.v354-large) .card.verre .good>.v354-expl{background:var(--good-soft)}body.v354:not(.v354-large) .card.verre .bad>.v354-expl{background:var(--bad-soft)}.v354-expl>*+*{margin-top:6px}
+:root[data-world] .card.verre :is(.v354-q,.choice:not(.right):not(.wrong)),:root[data-world] .card.verre>:is(details,.answer){background:var(--surface)!important}
 body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:var(--ll);height:calc(100vh - var(--hd));transform:none;object-fit:cover;object-position:50% 0;border-radius:18px 18px 0 0}
 body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
 body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
@@ -21080,8 +21105,8 @@ body.v354-large .v354-sol{position:fixed;left:var(--lx);width:var(--ll);bottom:2
 @media (max-width:345px){.card[data-subj]>.v353-sol{padding-right:78px;gap:8px;font-size:1.12rem}.v353-haut{right:4px}.v353-haut .v353{width:70px;height:84px}.v353-air{padding-right:76px}}
 @media (max-height:600px){.v353-air{min-height:40px}}
 @media (min-width:700px){.v353{width:90px;height:108px}.v353-haut{right:22px}.v353-haut .v353{width:97px;height:116px}.v353-air{min-height:84px;padding-right:128px}.v353-tete{min-height:140px;padding-left:20px}.v353-tete:has(.im){min-height:176px}.v353-tete .v353.im{height:160px}.card[data-subj]>.v353-sol{padding-right:128px}}
-:root[data-theme="dark"] .v354-fond::after{content:"";position:absolute;inset:0;background:rgba(6,14,10,.42)}:root[data-theme="dark"] .d-maths{--ci:#12304A;--lo:#1F4E73;--so:#1B5F95;--as:#F3E7B3}:root[data-theme="dark"] .d-fr{--ci:#3A2817;--lo:#5A3D20;--so:#7D5630;--as:#F3E7B3}:root[data-theme="dark"] .d-eveil{--ci:#14301F;--lo:#1F4A30;--pr:#2A6340;--so:#337A4E;--as:#F3E7B3;--oi:#D9F3E2}:root[data-theme="dark"] .d-dictee{--ci:#241B47;--lo:#362A66;--so:#4B3C8A}:root[data-theme="dark"] .d-edhc{--ci:#3A1D2B;--lo:#5B2F43;--so:#7E4A3A;--as:#F3E7B3}:root[data-theme="dark"] .v353-decor{--nu:.16}:root[data-theme="dark"] .v353-decor:not(.d-dictee){--fe:#2A7A4B;--mu:#B08A5C;--to:#7E4A2C}:root[data-theme="dark"] .v353-scene .eyebrow{color:#fff}:root[data-theme="dark"] .v353-scene .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.35)}:root[data-theme="dark"] .v353-scene .seg.ko{background:#C3CEC7;opacity:.6}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .v354-fond::after{content:"";position:absolute;inset:0;background:rgba(6,14,10,.42)}:root:not([data-theme="light"]) .d-maths{--ci:#12304A;--lo:#1F4E73;--so:#1B5F95;--as:#F3E7B3}:root:not([data-theme="light"]) .d-fr{--ci:#3A2817;--lo:#5A3D20;--so:#7D5630;--as:#F3E7B3}:root:not([data-theme="light"]) .d-eveil{--ci:#14301F;--lo:#1F4A30;--pr:#2A6340;--so:#337A4E;--as:#F3E7B3;--oi:#D9F3E2}:root:not([data-theme="light"]) .d-dictee{--ci:#241B47;--lo:#362A66;--so:#4B3C8A}:root:not([data-theme="light"]) .d-edhc{--ci:#3A1D2B;--lo:#5B2F43;--so:#7E4A3A;--as:#F3E7B3}:root:not([data-theme="light"]) .v353-decor{--nu:.16}:root:not([data-theme="light"]) .v353-decor:not(.d-dictee){--fe:#2A7A4B;--mu:#B08A5C;--to:#7E4A2C}:root:not([data-theme="light"]) .v353-scene .eyebrow{color:#fff}:root:not([data-theme="light"]) .v353-scene .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.35)}:root:not([data-theme="light"]) .v353-scene .seg.ko{background:#C3CEC7;opacity:.6}}
+:root[data-theme="dark"] .v354-fond::after{content:"";position:absolute;inset:0;background:rgba(6,14,10,.42)}:root[data-theme="dark"]{--vt:18,30,23}:root[data-theme="dark"] .d-maths{--ci:#12304A;--lo:#1F4E73;--so:#1B5F95;--as:#F3E7B3}:root[data-theme="dark"] .d-fr{--ci:#3A2817;--lo:#5A3D20;--so:#7D5630;--as:#F3E7B3}:root[data-theme="dark"] .d-eveil{--ci:#14301F;--lo:#1F4A30;--pr:#2A6340;--so:#337A4E;--as:#F3E7B3;--oi:#D9F3E2}:root[data-theme="dark"] .d-dictee{--ci:#241B47;--lo:#362A66;--so:#4B3C8A}:root[data-theme="dark"] .d-edhc{--ci:#3A1D2B;--lo:#5B2F43;--so:#7E4A3A;--as:#F3E7B3}:root[data-theme="dark"] .v353-decor{--nu:.16}:root[data-theme="dark"] .v353-decor:not(.d-dictee){--fe:#2A7A4B;--mu:#B08A5C;--to:#7E4A2C}:root[data-theme="dark"] .v353-scene .eyebrow{color:#fff}:root[data-theme="dark"] .v353-scene .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.35)}:root[data-theme="dark"] .v353-scene .seg.ko{background:#C3CEC7;opacity:.6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .v354-fond::after{content:"";position:absolute;inset:0;background:rgba(6,14,10,.42)}:root:not([data-theme="light"]){--vt:18,30,23}:root:not([data-theme="light"]) .d-maths{--ci:#12304A;--lo:#1F4E73;--so:#1B5F95;--as:#F3E7B3}:root:not([data-theme="light"]) .d-fr{--ci:#3A2817;--lo:#5A3D20;--so:#7D5630;--as:#F3E7B3}:root:not([data-theme="light"]) .d-eveil{--ci:#14301F;--lo:#1F4A30;--pr:#2A6340;--so:#337A4E;--as:#F3E7B3;--oi:#D9F3E2}:root:not([data-theme="light"]) .d-dictee{--ci:#241B47;--lo:#362A66;--so:#4B3C8A}:root:not([data-theme="light"]) .d-edhc{--ci:#3A1D2B;--lo:#5B2F43;--so:#7E4A3A;--as:#F3E7B3}:root:not([data-theme="light"]) .v353-decor{--nu:.16}:root:not([data-theme="light"]) .v353-decor:not(.d-dictee){--fe:#2A7A4B;--mu:#B08A5C;--to:#7E4A2C}:root:not([data-theme="light"]) .v353-scene .eyebrow{color:#fff}:root:not([data-theme="light"]) .v353-scene .seg:not(.ok):not(.half):not(.ko):not(.cur){background:rgba(255,255,255,.35)}:root:not([data-theme="light"]) .v353-scene .seg.ko{background:#C3CEC7;opacity:.6}}
 @media (prefers-reduced-motion:no-preference){
 .v353.calme{animation:v353calme 4.2s ease-in-out infinite}
 .v353.calme .zz-yeux{animation:v353yeux 4.2s 1s linear 5}
