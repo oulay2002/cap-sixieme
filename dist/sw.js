@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v355';
+const CACHE_NAME = 'cap6-offline-v357';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -36,7 +36,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=355", "./boot.js?v=355"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=357", "./boot.js?v=357"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -337,7 +337,7 @@ const HOME_IMG = [
   "./images_accueil/matin1.webp",
   "./images_accueil/melange.webp",
   "./images_accueil/quiz.webp",
-  "./croquis/jeux/mot_mystere.jpg"
+  "./images_accueil/jeux.webp"
 ];
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
@@ -359,7 +359,10 @@ const IMG_REV = {
   "./images_cine/ep15_fr_conjugaison.jpg": 350,
   "./images_cine/ep16_hist_independance.jpg": 350,
   "./images_cine/ep17_geo_economie_ci.jpg": 350,
-  "./images_cine/ep18_edhc_impots_instit.jpg": 350
+  "./images_cine/ep18_edhc_impots_instit.jpg": 350,
+  "./images_accueil/ateliers.webp": 357,
+  "./images_accueil/ecrire.webp": 357,
+  "./images_accueil/jeux.webp": 357
 };
 const IMG_REV_KEY = './__cap6_img_rev';
 const revPath = (u) => { try { return new URL(u, self.location.href).pathname; } catch (e) { return ''; } };
