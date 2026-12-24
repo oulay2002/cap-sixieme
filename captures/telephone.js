@@ -1,5 +1,5 @@
 const Q=new URLSearchParams(location.search),z=document.getElementById('z'),o=document.getElementById('o');
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+if(Q.get('monde2'))0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const ymd=d=>d.toISOString().slice(0,10);
 function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));
  localStorage.setItem('cap6cnt:off','1');localStorage.setItem('cap6obs:off','1');L('cap6:imgLater',Date.now());L('cap6:onb:v1',1);if(Q.get('noel')==='0')L('cap6:noelFerme',true);
