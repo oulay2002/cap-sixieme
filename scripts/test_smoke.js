@@ -1145,4 +1145,20 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   for (const n of lieux) { const f = path.join(ROOT, "images_quiz", n + ".webp"); assert(fs.existsSync(f) && fs.statSync(f).size < 130000, `images_quiz/${n}.webp : absente ou trop lourde`); }
   assert(/cap6-offline-v3(5[4-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v354");
 });
+test("81. v355 : le fond acheté entre dans le tour des lieux, et les blocs du quiz restent transparents sur tous les fonds", () => {
+  const f = html.match(/function v354Lieu\(Q\)\{[\s\S]*?return Q\.lieu=n\}/), l = html.match(/const V354_LIEUX=\{[^\n]*\};/);
+  assert(f && l, "v354Lieu introuvable");
+  const tour = (monde, enLigne) => { const m = {}; const g = new Function("LS", "mondeAchete", "navigator", "S", l[0] + f[0] + ";return v354Lieu")({ get: (k) => m[k], set: (k, v) => { m[k] = v; } }, () => monde, { onLine: enLigne }, {}); return Array.from({ length: 18 }, () => g({})); };
+  const sans = tour("", true), avec = tour("bg_savane", true);
+  assert(!sans.includes("univers") && new Set(sans).size === 8, "sans fond acheté : les huit lieux seulement");
+  assert(new Set(avec.slice(0, 9)).size === 9 && avec.filter((x) => x === "univers").length === 2, "le fond acheté doit passer une fois par tour, comme chaque lieu");
+  assert(avec[0] !== "univers" && avec.every((x, i) => !i || x !== avec[i - 1]), "un décor différent à chaque quiz");
+  assert(tour("bg_savane", false).every((x) => x === "univers"), "sans Internet et sans lieu déjà reçu, le fond acheté sert");
+  assert(/Q&&!S\.result&&!Q\.examMode&&S\.route==='aujourdhui'&&v354Lieu\(Q\)!=='univers'\)w=''/.test(html), "hors du quiz et pendant un examen, le fond acheté reste");
+  assert(!/data-world\][^{}]*\.verre[^{}]*\{background:var\(--surface\)/.test(html), "avec un fond acheté, la question et A, B, C ne doivent pas redevenir blancs");
+  const va = +(html.match(/@supports \(\(backdrop-filter[^{]*\{:root\{--va:([.\d]+)/) || [])[1];
+  assert(va >= 0.45 && va <= 0.6, "transparence du verre hors des limites lisibles : " + va);
+  for (const m of ["bg_etoiles", "bg_galaxie"]) assert(new RegExp(`:root\\[data-theme\\]\\[data-world="${m}"\\]\\{--vt:\\d`).test(html), "verre foncé absent pour " + m);
+  assert(/(^|\n)body\.in-quiz \.tabs\{display:none\}/.test(html), "les onglets ne doivent pas rester coupés sous l'en-tête pendant un quiz");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
