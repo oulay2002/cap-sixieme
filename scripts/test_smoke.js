@@ -1062,8 +1062,21 @@ test("76. v348 : accueil simplifié (un grand bouton, deux entrées) sans perdre
   assert(ids.includes("cepe") && ids.length === 5, "rubriques attendues : entrainer, cepe, cine, jeux, aventure ; lu : " + ids.join(", "));
   for (const id of ids) assert(blk.includes(`v348Aller('${id}'`) && new RegExp(`\\b${id}:`).test(blk), `la rubrique « ${id} » n'est plus accessible`);
   for (const id of ["lecon", "ateliers", "ecrire"]) assert(blk.includes(`v348Aller('entrainer','${id}')`), `« S'entraîner » : la partie ${id} n'est plus accessible`);
-  for (const fn of ["startMaths", "startFrancais", "startSci", "startHG(false)", "startEdhc", "startPasserelle(cl,m)"]) assert(blk.includes(fn), "quiz par matière : manque " + fn);
-  for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du jour'", "'Mes 3 étapes du jour'", "'Finis ta séance pour lire la suite.'", "v348Plus(_vt348.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
+  for (const fn of ["startMaths", "startFrancais", "startEveil", "startDictee", "openDicteeAudio()", "startEdhc", "startPasserelle(cl,'eveil')", "startPasserelle(cl)"]) assert(blk.includes(fn), "quiz par matière : manque " + fn);
+  // chaque image de l'accueil existe, reste légère et peut être gardée hors ligne
+  const imgs = [...blk.matchAll(/(?:v348Tuile\(|\bt\(|\[+)'([a-z]+\d?)',/g)].map((x) => x[1]).filter((x) => !/^(Séance)$/.test(x));
+  assert(new Set(imgs).size >= 20, "images de l'accueil lues : " + new Set(imgs).size);
+  for (const n of new Set(imgs)) {
+    const f = path.join(ROOT, "images_accueil", n + ".webp");
+    assert(fs.existsSync(f), "image manquante : " + n + ".webp");
+    assert(fs.statSync(f).size < 100 * 1024, "image trop lourde : " + n);
+  }
+  // hors ligne : les images de l'accueil de base sont gardées d'avance, les autres à la première visite
+  for (const n of ["matin1", "quiz", "autres"]) assert(sw.includes(`"./images_accueil/${n}.webp"`), "image absente de sw.js : " + n);
+  assert(blk.includes("i.src='./images_accueil/matin1.webp'"), "image de secours de la scène");
+  assert(!/✨/.test(blk), "pas d'étincelles");
+  assert(blk.includes("prefers-reduced-motion:reduce") && blk.includes("prefers-reduced-motion:no-preference"), "respecter « réduire les animations »");
+  for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du\\u00a0jour'", "Mes 3 étapes du jour : ", "'Finis ta séance pour lire la suite.'", "v348Plus(_vt348.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "le nouvel accueil n'écrit ni n'efface aucun progrès");
   assert(html.includes("&&v348Parent())v348Retour();"), "la touche Retour du téléphone doit remonter d'une page");
   assert(/cap6-offline-v3(4[89]|[5-9]\d)/.test(sw), "sw.js doit passer en v348");
