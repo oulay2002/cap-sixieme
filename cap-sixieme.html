@@ -16046,16 +16046,38 @@ function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'
 async function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isExamDraft(Q)&&Q.res.length&&!(await uiConfirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`,'Arrêter'))){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isExamDraft(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
-function zezeThenSay(clipId,afterText,rate){
- if(isMuted())return;
+/* v354 : la voix de Zézé juste après la réponse. Des morceaux des enregistrements déjà présents dans audio/zeze/ : fichier, début, fin en secondes (coupés dans les silences entre deux phrases) */
+const ZEZE_MOTS={
+ superSerie:['coach_ok',0,1.04],        // « Super série ! »
+ continue:['coach_ok',1.05,2.8],        // « Continue sur cette lancée ! »
+ waouh:['coach_streak',0,2.25],         // « Waouh, quelle série de bonnes réponses ! »
+ incroyable:['coach_streak',2.27,3.72], // « Tu es incroyable ! »
+ genial:['hug_4',2.23,3.6],             // « Tu es génial ! »
+ geniale:['hug_4_f',2.4,3.7],           // « Tu es géniale ! »
+ jecrois:['hug_2',1.56,2.9],            // « Je crois fort en toi ! »
+ pasgrave:['coach_retry',0,3.55]        // « Pas grave, on respire tranquillement et on essaie encore ! »
+};
+const ZEZE_BUF={};
+function zezeBuf(id){return ZEZE_BUF[id]||(ZEZE_BUF[id]=fetch(`./audio/zeze/${id}.mp3`).then(x=>{if(!x.ok)throw new Error('audio');return x.arrayBuffer()}).then(b=>new Promise((ok,ko)=>getAudioCtx().decodeAudioData(b,ok,ko))).catch(e=>{delete ZEZE_BUF[id];throw e}))}
+/* sit : juste, rattrape, faux ou indice. Une seule voix à la fois : la lecture en cours s'arrête, le texte « apres » n'est lu qu'une fois la phrase finie */
+function zezeReagit(sit,apres){
+ const Q=S.quiz,fini=typeof apres==='function'?apres:()=>{if(apres&&S.tts&&!isMuted())say(apres,0.9)};if(!Q||isMuted())return;
+ const cle=[Q.start,Q.i,sit==='indice'?'i':'r'].join('|');if(S._zDit===cle){fini();return}S._zDit=cle;
+ const n=Q.res.length,c=Q.combo||0,g=curGenre();let mot;
+ if(sit==='indice'){mot=Q._zGrave?'jecrois':'pasgrave';Q._zGrave=1}
+ else if(sit==='faux')mot='jecrois';else if(sit==='rattrape')mot='continue';
+ else if(c&&c%3===0)mot='waouh';else if(c===2)mot='superSerie';
+ else mot=['incroyable',g==='F'?'geniale':g==='G'?'genial':'incroyable','continue'][n%3];
  try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
  try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}
- const a=new Audio(`./audio/zeze/${clipId}.mp3`);S._zAud=a;a.volume=1;
- let done=false;
- const next=()=>{if(done)return;done=true;if(afterText&&S.tts&&!isMuted())say(afterText,rate||0.9)};
- a.onended=next;a.onerror=next;
- a.play().catch(next);
-}
+ let src=null,clos=false;const t0=Date.now(),fin=()=>{if(clos)return;clos=true;clearTimeout(garde);fini()};
+ const garde=setTimeout(fin,5200); /* si le son ne part pas, la lecture n'attend pas */
+ S._zAud={currentTime:0,pause(){if(clos)return;clos=true;clearTimeout(garde);try{src&&src.stop()}catch(e){}}};
+ try{const ac=getAudioCtx();if(!ac){fin();return}const [f,d,e]=ZEZE_MOTS[mot];
+  zezeBuf(f).then(b=>{if(clos)return;if(isMuted()||Date.now()-t0>1500){fin();return}
+   const a=Math.max(ac.currentTime+.02,ac.currentTime+.38-(Date.now()-t0)/1000),L=Math.min(e,b.duration)-d,v=ac.createGain();src=ac.createBufferSource();src.buffer=b;src.connect(v);v.connect(ac.destination);
+   v.gain.setValueAtTime(0,a);v.gain.linearRampToValueAtTime(1,a+.015);v.gain.setValueAtTime(1,a+L-.03);v.gain.linearRampToValueAtTime(0,a+L);
+   src.onended=fin;src.start(a,d,L)}).catch(fin)}catch(e){fin()}}
 function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,' ').replace(/<svg[\s\S]*?<\/svg>/gi,' ').replace(/<figure[\s\S]*?<\/figure>/gi,' ');
  const t=stripHtml(raw).replace(/\[\s*\?\s*\]/g,' quel nombre ').replace(/_{3,}/g,' … ');
  if(Array.isArray(q.ch)&&q.ch.length){
@@ -16103,10 +16125,10 @@ function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('di
    ok<1?h('p',null,h('b',null,'Bonne réponse : '),q.at):null,h('p',null,q.e),q.epic?h('div',{html:q.epic}):null,ok<1?whyBox(q):null,proveBox(q)),
    h('div',{style:'margin-top:12px'},h('button',{class:'btn block',id:'nextBtn',onclick:nextQ},Q.i+1<Q.qs.length?'Question suivante':'Voir mon résultat')));
   setTimeout(()=>{const b=$('#nextBtn');b&&b.focus({preventScroll:true});fbShow(fb)},50);
-  try{if(S.tts&&autoListenOn()){if(ok>=1)zezeThenSay((Q.combo||0)>=3?'coach_streak':'coach_ok',stripHtml(String(q.e||'')),0.9);else say('Bonne réponse : '+stripHtml(String(q.at))+'. '+stripHtml(String(q.e||'')),0.9)}}catch(e){}}
+  try{zezeReagit(ok>=1?'juste':ok>0?'rattrape':'faux',S.tts&&autoListenOn()?(ok<1?'Bonne réponse : '+stripHtml(String(q.at))+'. ':'')+stripHtml(String(q.e||'')):'')}catch(e){}}
  function wrongFirst(given,btn){Q.tries=1;Q.firstWrong=given;Q.combo=0;playSfx('ko');if(btn){Q.elim.push(given);btn.classList.add('wrong');btn.disabled=true}saveDraft();
   const ht=q.h||hintFor(q);fb.replaceChildren(h('div',{class:'fb hint'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},h('strong',null,'Pas encore ! Réessaie.'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter l’indice',onclick:()=>say(stripHtml(String(ht)),0.9)},'🔊'):null),h('p',null,ht)));fbShow(fb);
-  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}if(S.tts&&autoListenOn())zezeThenSay('coach_retry',stripHtml(String(ht)),0.9)}catch(e){}}
+  try{if(btn){const nx=btn.parentElement&&btn.parentElement.querySelector('.choice:not([disabled])');if(nx)setTimeout(()=>nx.focus({preventScroll:true}),30)}zezeReagit('indice',S.tts&&autoListenOn()?stripHtml(String(ht)):'')}catch(e){}}
  if(q.type==='qcm'){const box=h('div',{class:'choices'});const LETS='ABCDE';const v285Let=v285LettresSeules(q);q.ch.forEach((c,ci)=>{const b=h('button',{class:'choice','data-let':v285Let?null:(LETS[ci]||String(ci+1)),disabled:Q.elim.includes(c)||Q.locked||null},c);if(Q.elim.includes(c))b.classList.add('wrong');
    b.onclick=()=>{if(Q.locked)return;if(Q.examMode){box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(isRight(q,c)?1:0,c);return}if(isRight(q,c)){b.classList.add('right');box.querySelectorAll('button').forEach(x=>x.disabled=true);finishQ(Q.tries?((q.ch||[]).length<=3?0.25:0.5):1,c)}
     else if(!Q.tries&&!/^(CEPE|ANNALE_)/.test(Q.lecon||'')&&(q.ch||[]).length>2)wrongFirst(c,b);else{b.classList.add('wrong');box.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('right')});finishQ(0,c)}};box.append(b)});card.append(box)}
@@ -16391,7 +16413,7 @@ function makeWebTTS(){const ss=window.speechSynthesis;if(!ss||typeof window.Spee
      const u=new SpeechSynthesisUtterance(list[i++]);u.lang=voice?voice.lang:'fr-FR';if(voice)u.voice=voice;u.rate=rate;u.pitch=(opt&&opt.pitch!=null)?opt.pitch:ZEZE_TTS_PITCH;u.volume=1;
      u.onend=()=>setTimeout(next,i>0&&/[.!?]$/.test(list[i-1])?350:120);u.onerror=ev=>{if(my!==gen||ev.error==='interrupted'||ev.error==='canceled'){rej({code:'stopped'})}else{const e=new Error(ev.error||'tts');e.code=ev.error==='not-allowed'?'no_gesture':'tts';rej(e)}};
      ss.speak(u)};next()})}}}
-async function say(what,rate,pitch){if(!S.tts)return;const pVal=pitch!=null?pitch:ZEZE_TTS_PITCH;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
+async function say(what,rate,pitch){if(!S.tts)return;try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}const pVal=pitch!=null?pitch:ZEZE_TTS_PITCH;try{await S.tts.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e){if(e&&e.code==='stopped')return;if(!S.tts.web&&e&&e.code!=='no_gesture'){const w=makeWebTTS();if(w){S.tts=w;render();try{await w.speak(what,{language:'fr',rate:rate||0.85,pitch:pVal})}catch(e2){}return}}if(e&&e.code==='not_granted'){S.tts=null;render()}else if(e&&e.code!=='stopped')toast(e&&e.code==='no_gesture'?'Appuie encore sur le bouton pour écouter.':'Lecture impossible pour le moment, réessaie.')}}
 const DICT_HOMO=[['a','à'],['et','est'],['on','ont'],["on","on n'"],['son','sont'],['ou','où'],['ce','se'],['ces','ses',"c'est","s'est"],['la','là',"l'a"],['leur','leurs'],['mais','mes','met','mets','mai'],['tout','tous','toute','toutes'],['peu','peut','peux'],['sans',"s'en",'cent'],['pret','près','prêt'],['quand','quant',"qu'en"],['ver','verre','vert'],['mer','mere','mère','maire'],['cour','cours','court'],['quel','quelle','quels','quelles',"qu'elle"],['sa','ça','ca'],['ma',"m'a"]];
 function dictSansAcc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function dictClassify(exp,got){
@@ -21008,10 +21030,11 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
  let tete=t;while(tete.parentElement!==fb)tete=tete.parentElement;
  const dit=h('div',{class:'v353-dit'});const card=fb.closest('.card[data-subj]');const bloc=h('div',{class:'v353-tete'+(vif&&juste?' fete':'')},v353Decor(card),v353Zeze(juste?'joie':'courage',vif),dit);
  tete.before(bloc);dit.append(t);if(tete!==t){[...tete.children].forEach(b=>{if(b.matches('button')){b.classList.add('v353-son');if(!b.getAttribute('aria-label'))b.setAttribute('aria-label','Écouter la correction');b.replaceChildren(ico('vol'));bloc.append(b)}});if(!tete.children.length)tete.remove()}v354Expl(fb);
+ if(vif&&r&&['mental','trace','probleme'].includes(Q.qs[Q.i].type))try{zezeReagit(juste?'juste':'faux','')}catch(e){}
  /* le cadre a grandi : on le garde entier à l'écran ; s'il est plus haut que l'écran (dictée), on montre son début */
  if(vif)setTimeout(()=>{if(!fb.isConnected)return;const z=fb.parentElement;if(z.getBoundingClientRect().height<innerHeight-120)fbShow(z);else bloc.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},70)}
 {const _vq353=viewQuiz;let vu='';viewQuiz=function(){const w=_vq353.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');if(!q||!card||Q.examMode){v354Fond('');return w}
- v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage'].forEach(v354Prete)},300);
+ v354Fond(v354Cle(card.dataset.subj));/* les autres poses se préparent pendant que l'enfant réfléchit */setTimeout(()=>{['zeze_danse1','zeze_danse2','zeze_courage'].forEach(v354Prete);if(!isMuted())['coach_ok','coach_streak','hug_2'].forEach(f=>zezeBuf(f).catch(()=>0))},300);
  const bande=card.querySelector('.v350-q');
  if(bande){const [mot,clip]=v353Mot(Q);bande.classList.add('v353-sol');
   /* en haut de l'écran : le décor, avec la ligne « question 1/6 » et les petites barres posées sur le ciel */
