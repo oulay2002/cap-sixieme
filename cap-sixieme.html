@@ -796,7 +796,7 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
   .rt-board-frame{max-width:900px}
 }
 
-@media (max-width:819px){body.in-quiz .tabs{display:none}body.in-quiz{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}}
+body.in-quiz .tabs{display:none}@media (max-width:819px){body.in-quiz{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}}
 #view .cm-v,.gameOv .cm-v{display:grid;gap:8px}.cm-v .cm-c{background:#FFF7E6;border:2px solid #E8800F;border-radius:16px;padding:10px 12px;font-weight:800;text-align:center;color:#3B2A06}.cm-v .cm-i{display:flex;gap:10px;align-items:flex-start;border:1.5px solid;border-radius:14px;padding:9px 11px;background:var(--surface,#fff);cursor:pointer;min-height:44px}.cm-v .cm-i b{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:.85rem}.cm-v .cm-i.on{border-color:var(--sky,#0284C7);background:var(--sky-soft,#DCEEF8)}
 @media print{@page{size:A4;margin:12mm}h1,h2,h3{break-after:avoid;page-break-after:avoid}li,tr,.ex,figure{break-inside:avoid;page-break-inside:avoid}}
 /* v248 · Sharp 1px borders & flat fills (no frosted blur, no colored halos) */
@@ -7846,7 +7846,9 @@ const AV_SHOP=[
  {id:'rm_coupe',type:'room',em:'🏆',sw:'#D9A714',lab:'Coupe dorée des champions (Maison)',desc:'Brille sur le bureau de Zézé',prix:280}
 ];
 const WORLD_IDS=new Set(AV_SHOP.filter(x=>x.type==='bg').map(x=>x.id));
-function applyWorld(){try{const w=(S&&S.avatar&&S.avatar.bg)||'';if(WORLD_IDS.has(w))document.documentElement.dataset.world=w;else delete document.documentElement.dataset.world}catch(e){}}
+/* v355 · l'univers acheté. Pendant un quiz il entre dans le tour des lieux : quand c'est le tour d'un lieu, l'écran reprend ses couleurs normales */
+const mondeAchete=()=>{const w=(S&&S.avatar&&S.avatar.bg)||'';return WORLD_IDS.has(w)?w:''};
+function applyWorld(){try{let w=mondeAchete();const Q=S.quiz;if(w&&Q&&!S.result&&!Q.examMode&&S.route==='aujourdhui'&&v354Lieu(Q)!=='univers')w='';if(w)document.documentElement.dataset.world=w;else delete document.documentElement.dataset.world}catch(e){}}
 function avShopSpent(){const a=S.avatar||{};return (Array.isArray(a.achats)?a.achats:[]).reduce((s,id)=>{const it=AV_SHOP.find(x=>x.id===id);return s+(it?it.prix:0)},0)}
 function shopCard(){const a=Object.assign({},S.avatar||{});const ach=Array.isArray(a.achats)?a.achats:[];const cag=cagnotte()-(()=>{try{return recoPending(recoDoc())}catch(e){return 0}})();
  const save=async n=>{S.avatar=n;applyWorld();render();try{await Store.put('config','avatar',n)}catch(e){toast('Enregistrement impossible.')}};
@@ -20980,17 +20982,17 @@ const V353_D=(()=>{
    Ajouter un lieu : le fichier, une ligne dans V354_LIEUX (haut et bas : ce qui doit rester visible au-dessus de la carte, en part de la hauteur ; bande : cadrage dans la correction ; gauche : Zézé se met à gauche quand le monument est à droite), c'est tout : il entre dans le tour. Un lieu par quiz, à tour de rôle.
    Changer une image : garder le même nom tant que rien n'est en ligne ; ensuite, un nouveau nom, sinon les téléphones gardent l'ancienne. */
 const V354_LIEUX={basilique:{haut:.098,bas:.29,bande:12},cathedrale:{haut:.09,bas:.45,bande:20},pont:{haut:.105,bas:.47,bande:22,gauche:1},lianes:{haut:.13,bas:.4,bande:24},kong:{haut:.09,bas:.49,bande:36,gauche:1},nimba:{haut:.17,bas:.42,bande:26},marche:{haut:.16,bas:.53,bande:36},ecole:{haut:.15,bas:.5,bande:34,gauche:1}};
-/* le lieu est choisi une fois et gardé dans le quiz (reprise comprise) ; sans Internet, on reste parmi les lieux déjà reçus sur ce téléphone */
-function v354Lieu(Q){Q=Q||S.quiz;if(!Q)return'';if(V354_LIEUX[Q.lieu])return Q.lieu;const T=Object.keys(V354_LIEUX),vus=LS.get('cap6:lieuxvus')||[],ok=navigator.onLine===false?T.filter(n=>vus.includes(n)):T,d=T.indexOf(LS.get('cap6:lieu'));
+/* le lieu est choisi une fois et gardé dans le quiz (reprise comprise) ; 'univers' = le fond acheté à la boutique, un tour parmi les autres ; sans Internet, on reste parmi les lieux déjà reçus sur ce téléphone */
+function v354Lieu(Q){Q=Q||S.quiz;if(!Q)return'';const monde=mondeAchete();if(V354_LIEUX[Q.lieu]||(monde&&Q.lieu==='univers'))return Q.lieu;const T=Object.keys(V354_LIEUX).concat(monde?'univers':[]),vus=(LS.get('cap6:lieuxvus')||[]).concat('univers'),ok=navigator.onLine===false?T.filter(n=>vus.includes(n)):T,d=T.indexOf(LS.get('cap6:lieu'));
  let n=T[(d+1)%T.length];for(let i=1;i<=T.length;i++){const x=T[(d+i+T.length)%T.length];if(ok.includes(x)){n=x;break}}LS.set('cap6:lieu',n);return Q.lieu=n}
 const V354_OK=new Set(),V354_IM={};
 const v354Src=n=>'./images_quiz/'+n+'.webp';
 function v354Prete(n){return V354_IM[n]||(V354_IM[n]=Object.assign(new Promise(fin=>{const i=new Image();setTimeout(()=>{if(V354_IM[n])V354_IM[n].im=i},0);i.onload=()=>{V354_IM[n].im=i;V354_OK.add(n);if(V354_LIEUX[n]){const v=LS.get('cap6:lieuxvus')||[];if(!v.includes(n))LS.set('cap6:lieuxvus',[...v,n])}fin(true)};i.onerror=()=>{delete V354_IM[n];fin(false)};i.src=v354Src(n)}),{im:null}))}
 const v354Avec=(N,met)=>{if(N.every(n=>V354_OK.has(n)))met();else Promise.all(N.map(v354Prete)).then(R=>{if(R.every(Boolean))met()}).catch(()=>0)};
 const v354Cle=m=>V350_MAT[m]&&V350_MAT[m]===V350_MAT.eveil?'eveil':V353_D[m]?m:'';
-/* k vide : pas d'illustration (examen). Si l'enfant a choisi son propre univers, on garde le sien. */
+/* k vide : pas d'illustration (examen). 'univers' : c'est le tour du fond acheté par l'enfant, déjà posé sur la page. */
 function v354Fond(k){document.body.classList.remove('v354','v354-large','v354-bas','v354-g');let f=document.querySelector('.v354-fond');if(!f){f=h('div',{class:'v354-fond','aria-hidden':'true'});document.body.prepend(f);addEventListener('resize',()=>v354Place())}
- const n=!k?'':document.documentElement.dataset.world?'univers':v354Lieu();if(f.dataset.lieu===n)return;
+ const n=!k?'':v354Lieu();if(f.dataset.lieu===n)return;
  f.dataset.lieu=n;f.replaceChildren();if(!n||n==='univers')return;
  v354Avec([n],()=>{if(f.dataset.lieu===n)f.replaceChildren(h('img',{class:'flou',src:v354Src(n),alt:''}),h('img',{class:'net',src:v354Src(n),alt:''}))})}
 /* l'image est prête : le décor simple laisse la place, les repères (1/6, Arrêter, petites barres) passent sur la carte */
@@ -21021,7 +21023,7 @@ function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=docume
  const libre=V-12-(c.getBoundingClientRect().bottom+scrollY+card.offsetHeight+10),sol=libre>=96,zh=sol?Math.min(libre,170,W*.4):Math.min(ciel+4,150,W*.36);
  px('--zh',zh);B.classList.toggle('v354-bas',sol);if(sol)s.style.marginTop=Math.round(libre-zh-8)+'px';mettre(sol?s:c)}
 function v353Decor(card){const k=v354Cle(card.dataset.subj);if(!k)return null;const d=h('div',{class:'v353-decor d-'+k,'aria-hidden':'true',html:V353_D[k]});
- const n=v354Lieu();if(!n)return d;v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
+ const n=v354Lieu();if(!V354_LIEUX[n])return d;v354Avec([n],()=>{d.classList.add('im');d.append(h('img',{src:v354Src(n),alt:'',style:`object-position:50% ${V354_LIEUX[n].bande}%`}))});return d}
 /* le Zézé de Ciné Zézé, découpé ; t : haut de la tête, y : les yeux, c : le cou, s : le sol (pour poser ses accessoires gagnés) */
 /* Zézé vient de la vidéo de sa danse, fond et ombre retirés. calme et courage : une vue fixe ; la danse : une image qui range ses vues, 8 par ligne.
    Pour changer de danse : l'image et ce tableau (ms : durée de chaque vue ; tetes : [haut de la tête x, y, angle, œil gauche x, y, œil droit x, y] sur 315 x 360, pour poser ses accessoires gagnés) */
@@ -21056,7 +21058,7 @@ function v353Reaction(fb,vif){const t=fb.querySelector('strong');if(!t||fb.query
   /* en haut de l'écran : le décor, avec la ligne « question 1/6 » et les petites barres posées sur le ciel */
   const segs=w.querySelector(':scope>.segs'),ligne=segs&&segs.previousElementSibling,dec=v353Decor(card);
   if(dec&&ligne){const air=h('div',{class:'v353-air'});const haut=h('div',{class:'v353-scene '+dec.classList[1]},dec);ligne.before(haut);haut.append(ligne,segs,air);if(Q.i===0&&!Q.res.length)air.append(h('p',{class:'v353-mot'},mot));
-   const lieu=document.documentElement.dataset.world?'':v354Lieu(Q);Promise.resolve().then(()=>v354Avec(lieu?[lieu]:[],()=>{if(card.isConnected)v354Monte(w,card)}))}
+   const lieu=v354Lieu(Q);Promise.resolve().then(()=>v354Avec(V354_LIEUX[lieu]?[lieu]:[],()=>{if(card.isConnected)v354Monte(w,card)}))}
   bande.append(h('button',{type:'button',class:'v353-haut',title:'Touche Zézé pour l’écouter','aria-label':'Écouter Zézé',onclick:()=>zezeSpeak(mot,clip)},v353Zeze('calme')));}
  /* la réaction bouge une seule fois ; si l'écran se redessine (pause, thème), Zézé garde la pose sans rejouer */
  const pose=(vif)=>card.querySelectorAll('.fb.good,.fb.bad,.fb.hint').forEach(f=>v353Reaction(f,vif));
@@ -21108,7 +21110,11 @@ body.v354 .v353-sol .v350-ic{width:36px;height:36px}body.v354 .v353-sol>.v350-ic
 .v354-sol .v353-mot{box-shadow:0 2px 8px rgba(0,0,0,.22)}
 .v354-ciel .v353.im,.v354-sol .v353.im{filter:drop-shadow(0 3px 5px rgba(40,25,10,.35))}
 /* les blocs posés sur l'image : --va = opacité du fond, --vb = flou derrière. Sans flou possible, le fond est presque opaque */
-:root{--vt:255,255,255;--va:.94;--vb:0px}@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){:root{--va:.6;--vb:2px}}
+:root{--vt:255,255,255;--va:.94;--vb:0px}@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){:root{--va:.5;--vb:3px}}
+/* la nuit étoilée et la galaxie écrivent en clair : leur verre est foncé */
+:root[data-theme][data-world="bg_etoiles"]{--vt:17,25,54}:root[data-theme][data-world="bg_galaxie"]{--vt:22,15,46}
+/* un léger halo de la couleur du verre garde les mots nets sur une herbe ou un feuillage */
+.card.verre :is(.v354-q :is(.qtext,.q-notion,label),.choice:not(.right):not(.wrong)){text-shadow:0 0 2px rgba(var(--vt),.95),0 0 7px rgba(var(--vt),.8)}
 body.v354:not(.v354-large) .card.verre[data-subj]{--p:0px;padding:0;gap:9px;background:none;border:0;box-shadow:none;overflow:visible;animation-fill-mode:backwards}
 body.v354:not(.v354-large) .card.verre>.v353-sol{border-radius:16px;margin:0;width:100%;box-shadow:0 3px 12px rgba(0,0,0,.25)}
 body.v354:not(.v354-large) .card.verre>.v354-ciel{margin:-9px 0}
@@ -21128,7 +21134,6 @@ body.v354:not(.v354-large) .card.verre.perche .fb>.v353-tete .v353.im{height:var
 .v354-g .v354-ciel .v353-haut{right:auto;left:6px}.v354-g .v353.im .v354-p{transform:scaleX(-1)}.v354-g .v354-ciel.grand>.v353-mot{right:auto;left:calc(var(--zh)*.87 + 16px)}.v354-g .v354-ciel>.v353-mot::before{right:auto;left:-9px;border:7px solid transparent;border-left:0;border-right:10px solid var(--surface)}
 body.v354.v354-g:not(.v354-large) .card.verre.perche .fb>.v353-tete{flex-direction:row}body.v354-g .card.verre.perche .v353-dit::before{right:auto;left:-9px;border:7px solid transparent;border-left:0;border-right:10px solid var(--surface)}
 .card.verre.repondu .v354-q{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}.card.verre.repondu .v354-q>*{flex:0 0 100%;min-width:0}.card.verre.repondu .v354-q>.row:first-child{flex:0 0 auto;width:auto}.card.verre.repondu .v354-q>.row:first-child :is(label,.btn:not([aria-label="Écouter la question"])),.card.verre.repondu .v354-q>.q-notion{display:none!important}.card.verre.repondu .v354-q>.qtext{flex:1 1 210px;margin:0}.card.verre.repondu .v354-q>.row:first-child{max-width:100%}
-:root[data-world] .card.verre :is(.v354-q,.choice:not(.right):not(.wrong)),:root[data-world] .card.verre>:is(details,.answer){background:var(--surface)!important}
 body.v354-large.in-quiz.v354 .v354-fond .net{left:var(--lx);top:var(--hd);width:var(--ll);height:calc(100vh - var(--hd));transform:none;object-fit:cover;object-position:50% 0;border-radius:18px 18px 0 0}
 body.v354-large.in-quiz.v354 .v354-fond .flou{display:block;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;object-position:50% 20%;filter:blur(26px) brightness(.92)}
 body.v354-large.in-quiz.v354 #view{margin-left:calc(var(--lx) + var(--ll) + 28px - 16px);margin-right:0;width:760px;max-width:760px}
