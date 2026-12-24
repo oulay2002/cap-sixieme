@@ -1206,7 +1206,7 @@ test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, vers
   const abc = ["a", "b", "c"], h = { a: abc.map((v) => ({ k: "c", o: abc, v })) };
   assert(String(soMenu(h.a[0], h)) !== String(abc), "menu : jamais dans l'ordre de la réponse");
   assert(!/IGR, taxe de marché/.test(html), "épisode 18 : impôt sur les salaires");
-  assert(/cap6-offline-v36[1-9]/.test(sw), "sw.js doit passer en v361");
+  assert(/cap6-offline-v3(6[1-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v361");
 });
 test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choix et corrigé)", () => {
   assert(!/escH\(ev\.q\)/.test(html), "l'énoncé calculé ne doit plus être échappé");
@@ -1218,7 +1218,7 @@ test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choi
   assert(/a\) x.*b\) y.*c\) z/.test(b.q) && b.a === "b) y", "choix affichés, bonne lettre au corrigé");
   const c = ex({ type: "trace", p: "", at: "", a: null, task: { kind: "poly", p: "Trace un carré.", e: "4 côtés égaux." } });
   assert(c.q === "Trace un carré." && c.a === "4 côtés égaux.", "figure à tracer : énoncé et conseil");
-  assert(/cap6-offline-v36[2-9]/.test(sw), "sw.js doit passer en v362");
+  assert(/cap6-offline-v3(6[2-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v362");
 });
 test("86. v364 : CE1, première série du programme officiel (vocabulaire, grammaire, conjugaison, maths)", () => {
   const f6 = html.slice(html.indexOf("{id:'CE1_F6'"), html.indexOf("{id:'CE1_S1'"));
@@ -1233,7 +1233,7 @@ test("86. v364 : CE1, première série du programme officiel (vocabulaire, gramm
   const g = html.slice(html.indexOf(" const c1Montre="), html.indexOf("CE1_M2:[", html.indexOf("const GEN_CE=({")));
   assert(/<svg viewBox="0 0 200 200"/.test(g) && /q\.pic=c1Montre\(h,m\)/.test(html), "la montre est dessinée avec la question de l'heure");
   assert(/25 leçons de CE1/.test(html) && /Les 25 leçons de CE1/.test(fs.readFileSync(path.join(ROOT, "programme-ce1.html"), "utf8")), "25 leçons annoncées partout");
-  assert(/cap6-offline-v36[4-9]/.test(sw), "sw.js doit passer en v364");
+  assert(/cap6-offline-v3(6[4-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v364");
 });
 test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", () => {
   const a = html.indexOf("const C1_GARDE="), b = html.indexOf("let c1Jour=null", a);
@@ -1251,7 +1251,7 @@ test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", (
   assert(c1SemQ("CE1_M8", "Petite aiguille entre 6 et 7, grande aiguille sur 11. Quelle heure est-il le matin ?", "6 h 55 min", "") === 17, "heure en semaine 17");
   for (const id in C1_OUV) assert(id === "CE1_F1" || id.startsWith("CE1_F") || C1_CAL[id][0] === C1_OUV[id], `première semaine de ${id}`);
   assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
-  assert(/cap6-offline-v36[5-9]/.test(sw), "sw.js doit passer en v365");
+  assert(/cap6-offline-v3(6[5-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v365");
 });
 test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   const a = html.indexOf("const C1D={"), b = html.indexOf("{const mkq=", a), c = html.indexOf("/* semaine de chaque question nouvelle", b);
@@ -1273,7 +1273,7 @@ test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   const S = (id) => String([...sem[id]].sort((x, y) => x - y));
   assert(S("CE1_M1") === "6,10,22" && S("CE1_M2") === "4" && S("CE1_M3") === "10,14" && S("CE1_M7") === "25,27" && S("CE1_M8") === "15", "chaque notion à sa semaine");
   assert(c1Dessin("Combien font 3 × 4 ?") === "" && c1Dessin("Un quadrillage a 4 lignes et 7 colonnes. Combien a-t-il de cases ?") === "", "les autres questions gardent leur écran");
-  assert(/cap6-offline-v36[6-9]/.test(sw), "sw.js doit passer en v366");
+  assert(/cap6-offline-v3(6[6-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v366");
 });
 test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jamais une erreur", () => {
   const q = html.match(/\['Un point est sur la ligne E et sur la ligne 4\.[^\n]*\]/);
@@ -1285,6 +1285,17 @@ test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jama
   const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
   assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
   assert(!/lettre de (?:sa|la) colonne/.test(html), "plus de règle « la lettre d'abord »");
-  assert(/cap6-offline-v36[89]/.test(sw), "sw.js doit passer en v368");
+  assert(/cap6-offline-v3(6[89]|[7-9]\d)/.test(sw), "sw.js doit passer en v368");
+});
+test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication sans retenue, carré et rectangle", () => {
+  const i = html.indexOf("Quelle heure le soir ?`"), gen = html.slice(i, i + 200);
+  assert(i > 0 && gen.includes("[`${H(h)} du matin`") && gen.includes("${H(h)} du soir"), "question tirée au sort : « 8 heures » tout court n'est plus un mauvais choix");
+  assert(html.includes("fmtH(h12,m)+' du matin'") && html.includes("fmtH(cq.h12,cq.m)} du soir"), "atelier horloge : même règle");
+  const a = html.indexOf("{const _srS=srQuestion;"), b = html.indexOf("try{ccApplyStored()}", a);
+  const old = { l: "CE1_M8", p: "Petite aiguille sur 8, grande aiguille sur 12. Quelle heure le soir ?", a: "20 heures", ch: ["8 heures", "20 heures", "18 heures"], e: "" };
+  const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
+  assert(String(z.ch) === "8 heures du matin,20 heures,18 heures" && /8 heures du soir/.test(z.e), "ancienne erreur en révision corrigée");
+  for (const tok of ["k:'mus',w:18", "P.mus=()=>", "Entre quels nombres se trouve la petite aiguille ?", "ses deux premières droites", "vérifie-t-il les angles droits ?"]) assert(html.includes(tok), "manque " + tok);
+  assert(/cap6-offline-v3(7[1-9]|[89]\d)/.test(sw), "sw.js doit passer en v371");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
