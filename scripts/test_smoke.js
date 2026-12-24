@@ -1054,7 +1054,8 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
 test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
   const i = html.indexOf("/* ===== v349 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
   assert(i > 0 && i < fin, "le bloc v349 doit précéder boot()");
-  const blk = html.slice(i, fin);
+  const fin2 = html.indexOf("/* ── ", i);  // v350 : les blocs suivants (critique 42) ne font pas partie de l'accueil v349
+  const blk = html.slice(i, fin2 > i && fin2 < fin ? fin2 : fin);
   // chaque ancienne rubrique, et chaque partie de « S'entraîner », garde une entrée
   const m = html.match(/const TABS=\[([\s\S]*?)\n \];/);
   assert(m, "liste des rubriques introuvable");
