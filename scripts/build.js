@@ -60,6 +60,13 @@ if (imgBlock) {
 if (missing.length) {
   throw new Error(`Médias manquants sur disque (${missing.length}) : ${missing.slice(0, 5).join(", ")}`);
 }
+// 4 bis (v350) · toute affiche du Ciné doit être préchargée pour le hors ligne (les scènes se gardent avec le film)
+{
+  const listed = new Set(imgBlock ? [...imgBlock[1].matchAll(/["']\.\/(images_cine\/[^"']+)["']/g)].map((m) => m[1]) : []);
+  const dir = path.join(ROOT, "images_cine");
+  const oublis = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f) && !/_s\d+\./i.test(f) && !listed.has("images_cine/" + f)) : [];
+  if (oublis.length) throw new Error(`Images du Ciné absentes de IMAGE_ASSETS dans sw.js (${oublis.length}) : ${oublis.slice(0, 5).join(", ")}`);
+}
 
 // 5. Génération et synchronisation de dist/
 function syncTree(srcDir, dstDir) {

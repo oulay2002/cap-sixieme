@@ -1054,7 +1054,8 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
 test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
   const i = html.indexOf("/* ===== v349 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
   assert(i > 0 && i < fin, "le bloc v349 doit précéder boot()");
-  const blk = html.slice(i, fin);
+  const fin2 = html.indexOf("/* ── ", i);  // v350 : les blocs suivants (critique 42) ne font pas partie de l'accueil v349
+  const blk = html.slice(i, fin2 > i && fin2 < fin ? fin2 : fin);
   // chaque ancienne rubrique, et chaque partie de « S'entraîner », garde une entrée
   const m = html.match(/const TABS=\[([\s\S]*?)\n \];/);
   assert(m, "liste des rubriques introuvable");
@@ -1081,9 +1082,9 @@ test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre
   assert(html.includes("&&v349Parent())v349Retour();"), "la touche Retour du téléphone doit remonter d'une page");
   assert(/cap6-offline-v3(49|[5-9]\d)/.test(sw), "sw.js doit passer en v349");
 });
-test("77. v350 : une couleur et une icône par matière, la même partout, avec un texte lisible", () => {
-  const i = html.indexOf("/* ===== v350 · Une couleur"), blk = html.slice(i, html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/));
-  assert(i > 0, "bloc v350 introuvable");
+test("77. v351 : une couleur et une icône par matière, la même partout, avec un texte lisible", () => {
+  const i = html.indexOf("/* ===== v351 · Une couleur"), blk = html.slice(i, html.indexOf("/* ── ", i));
+  assert(i > 0, "bloc v351 introuvable");
   const pal = {}; for (const x of blk.matchAll(/\b([a-z]+):\['(#[0-9A-F]{6})','(#[0-9A-F]{6})','([a-z]+)'\]/g)) pal[x[1]] = { fond: x[2], bord: x[3], ic: x[4] };
   const mats = ["maths", "fr", "eveil", "dictee", "edhc"];
   for (const m of mats) assert(pal[m], "couleur manquante : " + m);
@@ -1098,6 +1099,6 @@ test("77. v350 : une couleur et une icône par matière, la même partout, avec 
   for (const [m, c] of [["maths", "maths"], ["fr", "fr"], ["edhc", "edhc"], ["sci", "eveil"], ["hg", "eveil"], ["histoire", "eveil"], ["geo", "eveil"]])
     assert(html.includes(`.card[data-subj="${m}"]`) && new RegExp(`\\[data-subj="${m}"\\][^{]*\\{border-top-color:${pal[c].fond}\\}`).test(html), "couleur différente dans l'écran de la question : " + m);
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "les couleurs n'écrivent ni n'effacent aucun progrès");
-  assert(/cap6-offline-v3[5-9]\d/.test(sw), "sw.js doit passer en v350");
+  assert(/cap6-offline-v3(5[1-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v351");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
