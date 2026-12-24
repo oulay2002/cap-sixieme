@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v348';
+const CACHE_NAME = 'cap6-offline-v349';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -7,13 +7,16 @@ const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
 const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
 const VIDEO_CACHE = 'cap6-video-v1';
+let _vidKey = '', _vidBuf = null; /* v348 : dernière vidéo lue gardée en mémoire (pas de relecture à chaque saut) */
 async function serveSavedVideo(req, url) {
   const c = await caches.open(VIDEO_CACHE);
   const hit = await c.match(url.origin + url.pathname);
   if (!hit) return null;
   const range = req.headers.get('range');
   if (!range) return hit;
-  const buf = await hit.arrayBuffer();
+  const key = url.origin + url.pathname;
+  const buf = (_vidKey === key && _vidBuf) ? _vidBuf : await hit.arrayBuffer();
+  _vidKey = key; _vidBuf = buf;
   const total = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
   let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : total - 1;
@@ -32,7 +35,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=348", "./boot.js?v=348"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=349", "./boot.js?v=349"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
