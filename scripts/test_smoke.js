@@ -1220,4 +1220,19 @@ test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choi
   assert(c.q === "Trace un carré." && c.a === "4 côtés égaux.", "figure à tracer : énoncé et conseil");
   assert(/cap6-offline-v36[2-9]/.test(sw), "sw.js doit passer en v362");
 });
+test("86. v364 : CE1, première série du programme officiel (vocabulaire, grammaire, conjugaison, maths)", () => {
+  const f6 = html.slice(html.indexOf("{id:'CE1_F6'"), html.indexOf("{id:'CE1_S1'"));
+  const q6 = [...f6.matchAll(/^   (\[".*\]),?$/gm)].map((m) => JSON.parse(m[1]));
+  const a = html.indexOf("const ADD6="), b = html.indexOf(";\n", a);
+  const ADD6 = new Function(html.slice(a, b) + ";return ADD6")();
+  assert(q6.length === 20 && ADD6.CE1_F4.length === 14 && ADD6.CE1_F5.length === 16, "20 questions de vocabulaire, 14 de grammaire, 16 de conjugaison");
+  for (const [p, ch, e] of [...q6, ...ADD6.CE1_F4, ...ADD6.CE1_F5]) {
+    assert(p && ch.length === 3 && new Set(ch).size === 3 && e && !/'|undefined/.test(p + ch.join("") + e), `question incomplète : ${p}`);
+  }
+  assert(/CE1_F6:'Les mots de tous les jours'/.test(html) && /CE1_F6:\['Les mots se rangent/.test(html), "leçon de vocabulaire : titre court et résumé de l'enfant");
+  const g = html.slice(html.indexOf(" const c1Montre="), html.indexOf("CE1_M2:[", html.indexOf("const GEN_CE=({")));
+  assert(/<svg viewBox="0 0 200 200"/.test(g) && /q\.pic=c1Montre\(h,m\)/.test(html), "la montre est dessinée avec la question de l'heure");
+  assert(/25 leçons de CE1/.test(html) && /Les 25 leçons de CE1/.test(fs.readFileSync(path.join(ROOT, "programme-ce1.html"), "utf8")), "25 leçons annoncées partout");
+  assert(/cap6-offline-v36[4-9]/.test(sw), "sw.js doit passer en v364");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
