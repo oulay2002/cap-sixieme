@@ -1132,7 +1132,10 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   assert(!/v353danse[^;}]*infinite/.test(blk), "la danse doit s'arrêter toute seule");
   assert(/\.v353-sol\{[^}]*padding-right:100px/.test(blk), "la place de Zézé doit être réservée sur le bandeau");
   assert(!html.includes("zezeQuizCoach"), "l'ancien bandeau de Zézé doit être remplacé, pas doublé");
-  assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk), "ni étincelles, ni écriture dans les progrès");
+  assert(!/✨|LS\.(set|del)|localStorage|Store\./.test(blk.replace(/LS\.set\('cap6:lieu(xvus)?'/g, "")), "ni étincelles, ni écriture dans les progrès (sauf le tour des lieux)");
+  const lieux = [...(blk.match(/const V354_LIEUX=\{([^\n]*)\};/) || ["", ""])[1].matchAll(/(\w+):\{/g)].map((m) => m[1]);
+  assert(lieux.length >= 8, "huit lieux au moins dans le tour des quiz");
+  for (const n of lieux) { const f = path.join(ROOT, "images_quiz", n + ".webp"); assert(fs.existsSync(f) && fs.statSync(f).size < 130000, `images_quiz/${n}.webp : absente ou trop lourde`); }
   assert(/cap6-offline-v3(5[4-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v354");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
