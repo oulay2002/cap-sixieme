@@ -1112,7 +1112,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   for (const p of ["'joie'", "'courage'", "'calme'"]) assert(blk.includes(p), "pose absente : " + p);
   assert(!/'sad'|triste/.test(blk.replace(/jamais triste/, "")), "Zézé ne doit jamais être triste après une erreur");
   assert(!/new Audio|playSfx/.test(blk), "aucun son ajouté");
-  assert((blk.match(/position:fixed/g) || []).length === 1 && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "un seul calque fixe, derrière tout et sans prise au doigt");
+  assert((blk.match(/position:fixed/g) || []).length === 2 && /body\.v354-large \.v354-sol\{position:fixed/.test(blk) && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "calques fixes : le lieu derrière tout, sans prise au doigt, et Zézé à côté de la carte sur ordinateur seulement");
   assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
   let poids = 0;
   for (const n of ["basilique", "zeze_calme", "zeze_danse1", "zeze_danse2", "zeze_courage"]) {
