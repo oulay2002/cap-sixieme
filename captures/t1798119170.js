@@ -9,8 +9,8 @@ function seed(cl,etat){localStorage.clear();const L=(k,v)=>localStorage.setItem(
  if(etat!=='neuf'){mk(1);mk(2);mk(3);L('cap6:feuilletonLu',4);L('cap6:feuilletonLuCE',4)}if(etat==='fait'||etat==='lu')mk(0);if(etat==='fini'){mk(0);L('cap6:cineJour:'+ymd(new Date()),1);L('cap6:marche:'+ymd(new Date()),1);L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5);L('cap6:entrainements',{b:{date:ymd(new Date()),lecon:'DEFI_JOUR_ZEZE',score:5,total:5,xp:5,reponses:[1,2,3,4,5].map(i=>({l:'M1',m:'maths',ok:1,q:'q'+i})),ts:Date.now()}})}if(etat==='lu'){L('cap6:feuilletonLu',5);L('cap6:feuilletonLuCE',5)}
  L('cap6:jours',j)}
 async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElement('iframe');f.width=w;f.height=ht;f.style.width=w+'px';f.style.height=ht+'px';z.append(f);f._e=[];
- f.src=app+'1798118847.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
- for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}';D(f).head.append(st);await wait(400);return f}
+ f.src=app+'1798119170.html?t='+Date.now();await new Promise(r=>f.onload=r);f.contentWindow.addEventListener('error',e=>f._e.push(e.message));
+ for(let i=0;i<60&&!f.contentDocument.querySelector('#view .hero');i++)await wait(150);const st=D(f).createElement('style');st.textContent='::-webkit-scrollbar{display:none}html{scrollbar-width:none}'+(Q.get('sd')?'.v353-decor{visibility:hidden}':'');D(f).head.append(st);await wait(400);return f}
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
 async function clic(f,re){const b=[...D(f).querySelectorAll('#view button,#tabs button,#view summary')].find(b=>re.test(T(b)));if(!b)throw new Error('introuvable '+re+' ['+[...D(f).querySelectorAll('#view h1')].map(T)+']');b.click();await wait(120)}
@@ -72,6 +72,14 @@ async function film(){const [app,cl,mat,etat,type,choix]=Q.get('film').split(':'
  const f=await quizZ(app,cl,mat,etat,w,ht,type,choix);await wait(700);const D0=D(f),sy=f.contentWindow.scrollY;
  z.replaceChildren(f);for(const t of ts){fige(f,t);}
  window.__f=f;window.__t=t=>{fige(f,t)};z.style.transform=`scale(${s})`;const b=document.createElement('div');b.style.cssText='position:fixed;right:0;top:0';ts.forEach(t=>{const k=document.createElement('button');k.textContent='t'+t;k.onclick=()=>fige(f,t);b.append(k)});document.body.append(b);fige(f,ts[0]);document.title='PRET'}
+/* bande : même question dans plusieurs téléphones, chacun figé à un instant (image par image) */
+async function bande(){const [app,cl,mat,etat,type,choix]=Q.get('bande').split(':'),ts=Q.get('ts').split(',').map(Number),w=+(Q.get('w')||384),ht=+(Q.get('h')||800),k='bq'+Q.get('bande').split(':').slice(1,3);
+ for(const t of ts){const f=await quizZ(app,cl,mat,'q',w,ht,type,choix),W=f.contentWindow,QZ=W.__S.quiz;let g=JSON.parse(sessionStorage.getItem(k)||'null');if(!g){g=f._q;sessionStorage.setItem(k,JSON.stringify(g))}
+  QZ.qs=[JSON.parse(JSON.stringify(g))].concat(QZ.qs.slice(1));W.__render();W.scrollTo(0,0);await wait(300);
+  const rep=ok=>{const B=[...D(f).querySelectorAll('.choice')],b=B.find((b,i)=>!b.disabled&&W.__isRight(QZ.qs[0],g.ch[i])===ok);b.click()};
+  if(etat==='joie')rep(true);if(etat==='erreur'||etat==='indice'){rep(false);await wait(80);if(etat==='erreur'&&D(f).querySelector('.fb.hint'))rep(false)}
+  await wait(700);fige(f,t);f._t=t}
+ await wait(200);document.title='PRET'}
 async function verifZ(){const out=[];const say=t=>{out.push(t);o.textContent=out.join('\n')};let n=0,pb=0;const [w,ht]=(Q.get('t')||'360x640').split('x').map(Number);
  const cls=(Q.get('cl')||'CE1,CE2,CM1,CM2').split(','),F=[];for(const cl of cls)F.push([cl,await phone('apres',cl,'',w,ht)]);
  if(Q.get('sombre'))F.forEach(([,f])=>D(f).documentElement.dataset.theme='dark');
@@ -90,4 +98,4 @@ async function perf(){const L=[];const say=t=>{L.push(t);o.textContent=L.join('\
    const q=f._q,b=[...D(f).querySelectorAll('.choice')].find(b=>W.__isRight(q,b.textContent));const T0=[];let on=true,last=0;const tick=t=>{if(!on)return;if(last)T0.push(t-last);last=t;const e=performance.now()+c;while(performance.now()<e);W.requestAnimationFrame(tick)};b.click();W.requestAnimationFrame(tick);await wait(1900);on=false;
    const s=T0.slice().sort((a,b)=>a-b),fps=1000*T0.length/T0.reduce((a,b)=>a+b,0);say(`${app} ${mat} charge ${c} ms : ${fps.toFixed(0)} images/s, pire image ${s[s.length-1].toFixed(0)} ms, 95 % sous ${s[Math.floor(s.length*.95)].toFixed(0)} ms ; dessin d'une question ${rd.toFixed(1)} ms ; éléments ${D(f).querySelectorAll('#view *').length}`)}f.remove()}
  localStorage.clear();say('BILAN');document.title='PRET'}
-(Q.get('perf')?perf():Q.get('z')?montreZ():Q.get('film')?film():Q.get('vz')?verifZ():Q.get('p')?montre():verif()).catch(e=>{o.textContent+='\nERR '+e.message;document.title='ERR'});
+(Q.get('perf')?perf():Q.get('bande')?bande():Q.get('z')?montreZ():Q.get('film')?film():Q.get('vz')?verifZ():Q.get('p')?montre():verif()).catch(e=>{o.textContent+='\nERR '+e.message;document.title='ERR'});
