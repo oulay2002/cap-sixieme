@@ -1115,15 +1115,20 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   assert((blk.match(/position:fixed/g) || []).length === 2 && /body\.v354-large \.v354-sol\{position:fixed/.test(blk) && /\.v354-fond\{display:none;position:fixed;z-index:-1;[^}]*pointer-events:none/.test(blk), "calques fixes : le lieu derrière tout, sans prise au doigt, et Zézé à côté de la carte sur ordinateur seulement");
   assert(/body\.v354 \.card\[data-subj\]\{background:var\(--surface\)/.test(blk), "la question doit rester sur une carte unie");
   let poids = 0;
-  for (const n of ["basilique", "zeze_repos", "zeze_danse", "zeze_bras"]) {
+  for (const n of ["basilique", "zeze_repos", "zeze_danse", "zeze_encourage", "zeze_bras"]) {
     const f = path.join(ROOT, "images_quiz", n + ".webp");
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
-    assert(t < (n === "zeze_danse" ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
+    assert(t < (/danse|encourage/.test(n) ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
     /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
     if (/^zeze_[rb]/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
-  assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
+  {
+    /* chaque film : une durée par vue montrée, des vues qui existent, un point pour les accessoires sur chacune */
+    const f = (k) => new Function("return " + blk.match(new RegExp("const " + k + "=(\\{[\\s\\S]*?\\n tetes:.*\\});\\n"))[1])();
+    for (const k of ["V354_DANSE", "V354_COURAGE"]) { const d = f(k), S = d.suite || d.ms.map((_, i) => i); assert(S.length === d.ms.length && Math.max(...S) === d.tetes.length - 1, k + " : vues et durées ne correspondent pas"); }
+  }
+  assert(poids < 960 * 1024, "images du quiz trop lourdes au total");
   assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
   assert(/Q\.examMode\)\{v354Fond\(''\);return w\}/.test(blk), "pas de Zézé pendant une copie d'examen");
   const rm = blk.indexOf("@media (prefers-reduced-motion:no-preference){"), fin = blk.indexOf("@keyframes v353calme");
