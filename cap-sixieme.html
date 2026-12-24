@@ -324,7 +324,7 @@ h1 svg,h2 svg,h3 svg,h4 svg,.ico-h svg{width:19px;height:19px;flex:0 0 auto}
 .pill.neutral{background:var(--surface-2);color:var(--muted)}
 .subj{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700}
 .subj i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.m-maths i{background:var(--green)} .m-sciences i,.m-sci i{background:var(--sky)} .m-hg i{background:var(--orange)} .m-histoire i{background:var(--orange)} .m-geo i{background:var(--warn)} .m-fr i{background:#2563A6} .m-edhc i{background:#C85A32}
+.m-maths i{background:#2F9BF0} .m-sciences i,.m-sci i,.m-hg i,.m-histoire i,.m-geo i{background:#2FB765} .m-fr i{background:#F58A1F} .m-edhc i{background:#EE6A97}
 
 /* Mini-cours */
 .lesson{border-left:0;display:flex;flex-direction:column;gap:8px;transition:border-color .16s ease}
@@ -809,11 +809,10 @@ h3{font-size:clamp(1.02rem,2.4vw,1.22rem)}
 .kid-tile,.choice{border:1px solid var(--line);box-shadow:none;transition:transform .12s ease,border-color .15s ease,background-color .15s ease}
 .kid-tile:active,.choice:active:not(:disabled){transform:translateY(1px)}
 .card[data-subj]{position:relative;overflow:hidden;border-top-width:4px}
-.card[data-subj="maths"]{border-top-color:var(--green)}
-.card[data-subj="fr"]{border-top-color:var(--orange)}
-.card[data-subj="sci"],.card[data-subj="sciences"]{border-top-color:var(--sky)}
-.card[data-subj="hg"],.card[data-subj="histoire"],.card[data-subj="geo"]{border-top-color:#D97706}
-.card[data-subj="edhc"]{border-top-color:#7C3AED}
+.card[data-subj="maths"]{border-top-color:#5AB4FF}
+.card[data-subj="fr"]{border-top-color:#FFA13D}
+.card[data-subj="sci"],.card[data-subj="sciences"],.card[data-subj="hg"],.card[data-subj="histoire"],.card[data-subj="geo"]{border-top-color:#4FCB7E}
+.card[data-subj="edhc"]{border-top-color:#FF93B8}
 .choice[data-let]{display:flex;align-items:center;gap:12px;text-align:left}
 .choice[data-let]::before{content:attr(data-let);flex:0 0 auto;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font:800 .86rem/1 var(--f-display);background:var(--surface-2);color:var(--ink);border:1.5px solid var(--line);transition:background-color .15s,color .15s,border-color .15s}
 .choice[data-let].right::before{background:var(--good);color:#fff;border-color:var(--good)}
@@ -18284,8 +18283,8 @@ function qNotion(q){if(q.type==='conj')return{t:'La conjugaison',det:true};const
   sec.replaceChildren(
    h('h3',null,'📖 Choisis ta leçon'),
    h('p',{class:'small muted',style:'margin:0'},'Touche une matière, puis la leçon que tu veux travailler. Les plus récentes sont en haut.'),
-   h('div',{class:'ce-subj',role:'group','aria-label':'Matière'},SUB.map(([k,em,lab])=>h('button',{type:'button',class:'btn small '+(k===S.ceSubj?'':'ghost'),'aria-pressed':k===S.ceSubj?'true':'false',onclick:()=>{playSfx('tap');S.ceSubj=k;draw()}},em+' '+lab))),
-   h('div',{class:'ce-lessons'},ls.map(l=>{const b=st.by[l.id];const a=b&&b.n?acc(b):null;
+   h('div',{class:'ce-subj',role:'group','aria-label':'Matière'},SUB.map(([k,em,lab])=>h('button',{type:'button',class:'btn small ghost v350-mat',style:v350Style(k),'aria-pressed':k===S.ceSubj?'true':'false',onclick:()=>{playSfx('tap');S.ceSubj=k;draw()}},v350Ico(k),lab))),
+   h('div',{class:'ce-lessons',style:v350Style(cur[0])},ls.map(l=>{const b=st.by[l.id];const a=b&&b.n?acc(b):null;
     return h('button',{type:'button',class:'ce-les',onclick:()=>{playSfx('tap');startPractice(l.id)}},h('span',{class:'ce-les-t'},CT[l.id]||shortLesson(l.t)),h('span',{class:'ce-les-s'+(a!=null&&a>=.8?' ok':'')},a==null?'À découvrir':a>=.8?'⭐ Réussie':a>=.6?'Presque !':'À revoir'))})),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn ghost small',onclick:startErrors},'Mes erreurs'),
     cl==='CE2'?h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');startPasserelle('CE1')}},'🔄 Révision du CE1'):null))};
@@ -19352,7 +19351,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v350'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v351'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20274,6 +20273,59 @@ function v348After(){
 {const _r348=render;render=function(){const x=_r348.apply(this,arguments);try{setTimeout(v348After,0)}catch(e){}return x}}
 {const st=document.createElement('style');st.textContent='.v348-off{display:none;margin-top:6px;width:max-content}.v348-off.on{display:inline-flex}.v348-give{border:2px solid var(--orange,#E8800F)}.v348-more{margin-top:8px;min-height:44px}';document.head.appendChild(st)}
 
+/* ===== v351 · Une couleur et une grosse icône par matière (demande de Jean Paul, 24/12) =====
+   La même partout : tuiles, titre de la page, écran de la question, choix d'une leçon, mini-CEPE.
+   La couleur va sur les fonds, jamais sur les lettres : le texte reste en encre foncée (contraste d'au moins 6 pour 1),
+   et le nom et l'icône disent toujours la matière sans la couleur. [fond, ombre du bouton, icône] */
+const V350_IC={
+ maths:'<rect x="4" y="4" width="40" height="40" rx="9" fill="var(--mc)"/><path d="M11 16.5h10M16 11.5v10M28 16.5h9M29 28.5l7 7M36 28.5l-7 7M11 32h10"/><g fill="currentColor" stroke="none"><circle cx="16" cy="26.6" r="2.1"/><circle cx="16" cy="37.5" r="2.1"/></g>',
+ fr:'<path d="M24 13c-4-3.5-10-4.5-17-4v27c7-.5 13 .5 17 4 4-3.5 10-4.5 17-4V9c-7-.5-13 .5-17 4z" fill="var(--mc)"/><path d="M24 13v27M12.5 17c2.5 0 4.5.4 6.5 1.2M12.5 24c2.5 0 4.5.4 6.5 1.2M35.5 17c-2.5 0-4.5.4-6.5 1.2M35.5 24c-2.5 0-4.5.4-6.5 1.2"/>',
+ eveil:'<path d="M24 41V22"/><path d="M24 25C13 26 7 20 7 9c11-.5 17 5 17 16z" fill="var(--mc)"/><path d="M24 30c0-9 6-14 17-14 0 10-6 15-17 14z" fill="var(--mc)"/><path d="M11 41h26"/>',
+ dictee:'<path d="M8 30v-5a16 16 0 0 1 32 0v5"/><rect x="5.5" y="27" width="9" height="14" rx="4" fill="var(--mc)"/><rect x="33.5" y="27" width="9" height="14" rx="4" fill="var(--mc)"/><path d="M20 33v4M24 30v10M28 33v4"/>',
+ edhc:'<circle cx="16" cy="14" r="5.5" fill="var(--mc)"/><circle cx="32" cy="14" r="5.5" fill="var(--mc)"/><path d="M6 39c0-9 4-14 10-14 3.5 0 6.3 1.7 8 5 1.7-3.3 4.5-5 8-5 6 0 10 5 10 14z" fill="var(--mc)"/><path d="M24 30v9"/>',
+ melange:'<rect x="8" y="8" width="32" height="32" rx="8" fill="var(--mc)"/><g fill="currentColor" stroke="none"><circle cx="17" cy="17" r="3"/><circle cx="31" cy="17" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="17" cy="31" r="3"/><circle cx="31" cy="31" r="3"/></g>',
+ cepe:'<path d="M16 25l-5 16 7-3 5 5 1-14M32 25l5 16-7-3-5 5"/><circle cx="24" cy="18" r="12" fill="var(--mc)"/><path d="M24 11.5l2 4.3 4.7.6-3.5 3.2.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.5-3.2 4.7-.6z" fill="#fff" stroke-width="2"/>',
+ lecon:'<rect x="9" y="6" width="30" height="36" rx="5" fill="var(--mc)"/><path d="M15 16l2 2 4-4M15 26l2 2 4-4M26 16h7M26 26h7M16 35h17"/>',
+ cine:'<rect x="6" y="19" width="36" height="22" rx="4" fill="var(--mc)"/><path d="M6 19l34-9 1.5 5.5L16 22M14 17l4 5M24 14l4 5M34 11.5l4 5"/><path d="M21 25.5v10l8-5z" fill="#fff"/>',
+ jeux:'<path d="M15 14h18c7 0 10 9 10 17 0 6-6 8-10 3l-3-4H18l-3 4c-4 5-10 3-10-3 0-8 3-17 10-17z" fill="var(--mc)"/><path d="M12 22h7M15.5 18.5v7"/><g fill="currentColor" stroke="none"><circle cx="30" cy="24" r="2.2"/><circle cx="35" cy="20" r="2.2"/></g>',
+ ateliers:'<circle cx="24" cy="24" r="17" fill="var(--mc)"/><path d="M32 16l-4.5 11.5L16 32l4.5-11.5z" fill="#fff"/><path d="M24 7v3M24 38v3M7 24h3M38 24h3"/>',
+ aventure:'<path d="M12 42V7"/><path d="M12 9c6-4 11 3 17 1 3-1 5-2 8-2v17c-3 0-5 1-8 2-6 2-11-5-17-1z" fill="var(--mc)"/><path d="M6 42h13"/>',
+ ecrire:'<path d="M9 39l2.5-10L31 9.5c2-2 5-2 7 0s2 5 0 7L18.5 36z" fill="var(--mc)"/><path d="M27 13.5l7 7M11.5 29l7 7M25 41h15"/>'};
+const V350_MAT={maths:['#5AB4FF','#1A6BB8','maths'],fr:['#FFA13D','#BD5F00','fr'],eveil:['#4FCB7E','#14804A','eveil'],dictee:['#BFA0FF','#6D45C2','dictee'],edhc:['#FF93B8','#BF3A6B','edhc'],
+ melange:['#FFD24A','#B48200','melange'],cepe:['#FFD24A','#B48200','cepe'],lecon:['#58D3C9','#0F817A','lecon'],
+ cine:['#FF8E7A','#BF4630','cine'],jeux:['#FFD24A','#B48200','jeux'],ateliers:['#58D3C9','#0F817A','ateliers'],aventure:['#BFDD55','#72911A','aventure'],ecrire:['#FFA13D','#BD5F00','ecrire'],
+ quiz:['#9FDCF7','#2F86AE','lecon'],activites:['#FFDF7A','#B8912A','jeux']};
+['sci','sciences','hg','histoire','geo'].forEach(k=>{V350_MAT[k]=V350_MAT.eveil});
+function v350Style(m){const c=V350_MAT[m]||V350_MAT.lecon;return `--mc:${c[0]};--md:${c[1]}`}
+function v350Ico(m){const c=V350_MAT[m]||V350_MAT.lecon;return h('span',{class:'v350-ic','aria-hidden':'true',style:v350Style(m),html:`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${V350_IC[c[2]]}</svg>`})}
+/* les petits boutons qui portent le nom d'une matière prennent sa couleur et son icône */
+const V350_NOMS=[[/^(Maths|Mathématiques|Mélange maths)$/,'maths'],[/^(Français|Mélange français)$/,'fr'],[/^(Éveil|Éveil au milieu|Mélange éveil|Sciences|Histoire-géo|H-Géo|Histoire-Géographie)$/,'eveil'],[/^EDHC$/,'edhc'],[/^Dictée$/,'dictee']];
+function v350Boutons(w){w.querySelectorAll('button.btn').forEach(b=>{if(b.querySelector('.v350-ic')||b.children.length)return;const t=b.textContent.replace(/^[^\p{L}]+/u,'').trim(),n=t.replace(/ C[EM][12]$/,''),m=V350_NOMS.find(x=>x[0].test(n));
+ if(!m)return;b.classList.add('v350-mat');b.style.cssText+=';'+v350Style(m[1]);b.replaceChildren(v350Ico(m[1]),t)})}
+/* l'écran de la question : un bandeau à la couleur de la matière, avec son icône et son nom */
+{const _vq350=viewQuiz;viewQuiz=function(){const w=_vq350.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i],card=w.querySelector('.card[data-subj]');
+ if(q&&card){const m=q.type==='dictee'?'dictee':q.m,sj=card.querySelector('.subj');if(V350_MAT[m]){card.dataset.subj=m;
+  const nom=m==='dictee'?'Dictée':sj?sj.textContent.trim():SUBJ[q.m]||'';const lab=sj&&sj.getAttribute('aria-label');if(sj)sj.remove();
+  card.prepend(h('p',{class:'v350-bande v350-q',style:v350Style(m),'aria-label':lab||null},v350Ico(m),h('span',null,h('b',null,V350_MAT[m]===V350_MAT.eveil?'Éveil au milieu':nom),V350_MAT[m]===V350_MAT.eveil?h('small',null,nom):null)))}}}catch(e){}return w}}
+/* la dictée audio du CE et du CM1 s'ouvre par-dessus la page : même violet, même casque */
+{const _od350=openDicteeAudio;openDicteeAudio=function(){const r=_od350.apply(this,arguments);try{const bar=document.querySelector('#dictAudView .bar');if(bar&&!bar.querySelector('.v350-ic')){bar.classList.add('v350-barre');bar.style.cssText+=';'+v350Style('dictee');const b=bar.querySelector('b');if(b){b.textContent=b.textContent.replace(/^[^\p{L}]+/u,'');b.prepend(v350Ico('dictee'))}}}catch(e){}return r}}
+try{document.head.append(h('style',{id:'v350couleurs'},`.v350-ic{flex:0 0 auto;display:inline-grid;place-items:center;box-sizing:border-box;width:46px;height:46px;border-radius:50%;border:3px solid var(--md);background:#fff;color:#13251B}
+.v350-ic svg{display:block;width:70%;height:70%}
+.v350-bande{display:flex;align-items:center;gap:12px;color:#13251B;background:var(--mc)}
+:root #view .v349-bar h1.v350-bande{display:flex;align-self:stretch;padding:8px 14px 8px 8px;border-radius:18px;color:#13251B;background:var(--mc);box-shadow:0 5px 0 var(--md)}
+.v349-bar h1.v350-bande .v350-ic{width:52px;height:52px}
+.card[data-subj]>.v350-q{box-sizing:border-box;align-self:stretch;width:calc(100% + 36px);max-width:none;margin:-18px -18px 0;padding:9px 16px 9px 12px;font-family:var(--f-display);font-size:1.3rem;line-height:1.1}
+.v350-q>span:last-child{display:flex;flex-direction:column}.v350-q small{font-family:var(--f-body);font-size:.92rem;font-weight:700;line-height:1.2}
+.card[data-subj]:has(>.v350-q){border-top-width:0}
+.card[data-subj="dictee"]{border-top-color:#BFA0FF}
+.btn.v350-mat{gap:8px;padding:5px 15px 5px 6px;border:2px solid var(--md);background:var(--mc);color:#13251B;font-size:1.02rem;box-shadow:0 3px 0 var(--md)}
+.btn.v350-mat .v350-ic{width:36px;height:36px;border-width:2px}
+.btn.v350-mat[aria-pressed="false"]{background:var(--surface);color:var(--ink);box-shadow:none}
+.btn.v350-mat[aria-pressed="true"]{outline:3px solid #13251B;outline-offset:2px}
+.ce-subj{gap:10px 8px!important}.ce-lessons[style] .ce-les{border-left:10px solid var(--mc)}.ce-lessons[style] .ce-les-t{font-size:1.06rem}
+.gameOv .bar.v350-barre{background:var(--mc);border-color:var(--md);color:#13251B}.gameOv .bar.v350-barre b{display:flex;align-items:center;gap:10px}
+:root[data-theme="dark"] .btn.v350-mat[aria-pressed="true"]{outline-color:#fff}`))}catch(e){}
+
 /* ===== v349 · Accueil simplifié (demande de Jean Paul, 24/12) =====
    Un seul grand bouton (la séance du jour, puis l'épisode de l'histoire que la séance vient d'ouvrir), puis deux entrées :
    « Quiz par matière » et « Autres activités ». Rien n'est supprimé : les anciennes rubriques sont rangées derrière ces deux entrées,
@@ -20291,28 +20343,31 @@ function v349Aller(tab,sec){playSfx('tap');S.cineAuto=false;cineStopAudio();cons
 function v349Retour(){const p=v349Parent();if(!p)return;S.cineAuto=false;cineStopAudio();S.todayTab=p;render();window.scrollTo(0,0)}
 function v349Barre(titre){const p=v349Parent(),lab=p==='quiz'?'Quiz par matière':p==='activites'?'Autres activités':'Accueil';
  return h('div',{class:'v349-bar'},h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');v349Retour()}},'← '+lab),h('h1',null,titre))}
-function v349Tuile(img,titre,sous,go,o){o=o||{};return h('button',{type:'button',class:'v349-tuile'+(o.large?' large':''),style:'--t:'+(o.c||'var(--green)'),onclick:go},
+/* la page garde la couleur et l'icône de la tuile qui l'a ouverte */
+function v350Page(b){const t=S.todayTab,m=t==='entrainer'?S.trainSec:t,c=V350_MAT[m];if(c){const h1=b.querySelector('h1');h1.classList.add('v350-bande');h1.style.cssText=v350Style(m);h1.prepend(v350Ico(m))}return b}
+function v349Tuile(img,titre,sous,go,o){o=o||{};return h('button',{type:'button',class:'v349-tuile'+(o.large?' large':''),style:v350Style(o.m),onclick:go},
  h('span',{class:'v349-im','aria-hidden':'true'},h('img',{src:'./images_accueil/'+img+'.webp',alt:'',width:400,height:225,decoding:'async',onerror:e=>{e.target.style.visibility='hidden'}}),o.film?h('span',{class:'v349-lect'},ico('play',true)):null),
+ h('span',{class:'v350-ics'+(o.ics?' plusieurs':''),'aria-hidden':'true'},(o.ics||[o.m]).map(v350Ico)),
  h('span',{class:'v349-tx'},h('b',null,titre),sous?h('span',null,sous):null,o.fait?h('span',{class:'v349-fait'},'✓ Fait aujourd’hui'):null))}
 /* matières : mêmes noms qu'au CEPE (français, mathématiques, éveil au milieu, dictée), plus l'EDHC */
 function v349Quiz(){const cl=curClasse(),ce=['CE1','CE2','CM1'].includes(cl),g=h('div',{class:'v349-grille'});
- const go=fn=>()=>{playSfx('tap');fn()},t=(img,lab,c,fn)=>g.append(v349Tuile(img,lab,null,go(fn),{c}));
- t('francais','Français','#1C76AE',ce?()=>startPasserelle(cl,'fr'):startFrancais);
- t('maths','Mathématiques','#E8800F',ce?()=>startPasserelle(cl,'maths'):startMaths);
- t('eveil','Éveil au milieu','#1A9356',ce?()=>startPasserelle(cl,'eveil'):startEveil);
- t('dictee','Dictée','#8A5A2B',ce?()=>openDicteeAudio():startDictee);
- t('edhc','EDHC','#C9413C',ce?()=>startPasserelle(cl,'edhc'):startEdhc);
- if(ce)t('melange','Un peu de tout','#B98300',()=>startPasserelle(cl));else g.append(v349Tuile('cepe',V349_TITRES.cepe(),null,()=>v349Aller('cepe'),{c:'#0D7A4D'}));
- g.append(v349Tuile('quiz','Choisir une leçon','Toutes les leçons de ta classe, une par une',()=>v349Aller('entrainer','lecon'),{large:1,c:'#1C76AE'}));
+ const go=fn=>()=>{playSfx('tap');fn()},t=(img,lab,m,fn)=>g.append(v349Tuile(img,lab,null,go(fn),{m}));
+ t('francais','Français','fr',ce?()=>startPasserelle(cl,'fr'):startFrancais);
+ t('maths','Mathématiques','maths',ce?()=>startPasserelle(cl,'maths'):startMaths);
+ t('eveil','Éveil au milieu','eveil',ce?()=>startPasserelle(cl,'eveil'):startEveil);
+ t('dictee','Dictée','dictee',ce?()=>openDicteeAudio():startDictee);
+ t('edhc','EDHC','edhc',ce?()=>startPasserelle(cl,'edhc'):startEdhc);
+ if(ce)t('melange','Un peu de tout','melange',()=>startPasserelle(cl));else g.append(v349Tuile('cepe',V349_TITRES.cepe(),null,()=>v349Aller('cepe'),{m:'cepe'}));
+ g.append(v349Tuile('quiz','Choisir une leçon','Toutes les leçons de ta classe, une par une',()=>v349Aller('entrainer','lecon'),{large:1,m:'lecon'}));
  return h('div',{class:'wrap'},v349Barre('Quiz par matière'),g)}
 function v349Activites(plus){const secs=trainSecs(),sous=id=>(secs.find(x=>x[0]===id)||[])[3]||'',ds=today();
  const jeux=(S.entr||[]).some(e=>e&&e.date===ds&&e.game)||marcheToday();
  const w=h('div',{class:'wrap'},v349Barre('Autres activités'),h('div',{class:'v349-grille'},
-  v349Tuile('cine',cineNom(),CINE_EPISODES.length+' dessins animés',()=>v349Aller('cine'),{fait:cineToday(),film:1,c:'#C9413C'}),
-  v349Tuile('jeux','Jeux & Mots','Jeux, défis et mots croisés',()=>v349Aller('jeux'),{fait:jeux,c:'#E8800F'}),
-  v349Tuile('ateliers','Ateliers','Tables, cartes, boussole, récitation',()=>v349Aller('entrainer','ateliers'),{c:'#1C76AE'}),
-  v349Tuile('aventure','Aventure','L’histoire et la maison de Zézé',()=>v349Aller('aventure'),{c:'#1A9356'}),
-  v349Tuile('ecrire','Écrire',sous('ecrire'),()=>v349Aller('entrainer','ecrire'),{large:1,c:'#8A5A2B'})));
+  v349Tuile('cine',cineNom(),CINE_EPISODES.length+' dessins animés',()=>v349Aller('cine'),{fait:cineToday(),film:1,m:'cine'}),
+  v349Tuile('jeux','Jeux & Mots','Jeux, défis et mots croisés',()=>v349Aller('jeux'),{fait:jeux,m:'jeux'}),
+  v349Tuile('ateliers','Ateliers','Tables, cartes, boussole, récitation',()=>v349Aller('entrainer','ateliers'),{m:'ateliers'}),
+  v349Tuile('aventure','Aventure','L’histoire et la maison de Zézé',()=>v349Aller('aventure'),{m:'aventure'}),
+  v349Tuile('ecrire','Écrire',sous('ecrire'),()=>v349Aller('entrainer','ecrire'),{large:1,m:'ecrire'})));
  if(plus.length)w.append(foldBox('v349plus','Les petits plus du jour','Défis, révisions et leçons du jour',plus));
  return w}
 /* ce qui suivait les rubriques sur l'ancien accueil : montré dans « Autres activités » */
@@ -20367,14 +20422,14 @@ function v349Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelec
  hero.replaceChildren(scene,h('div',{class:'v349-panneau'},...autre,row,alt,prime,apres,det));hero.classList.add('v349');
  while(st.nextSibling)st.nextSibling.remove();/* rangé dans « Autres activités » par v349Plus */
  st.replaceWith(h('h2',{class:'v349-h2'},'Tu veux faire autre chose ?'),h('div',{class:'v349-grille deux'},
-  v349Tuile('quiz','Quiz par matière',isCepeCl()?'Avec les sujets du CEPE':'Français, maths, éveil, dictée',()=>v349Aller('quiz'),{c:'#1C76AE'}),
-  v349Tuile('autres','Autres activités','Ateliers, jeux, aventure, ciné',()=>v349Aller('activites'),{c:'#E8800F'})));
+  v349Tuile('quiz','Quiz par matière',isCepeCl()?'Avec les sujets du CEPE':'Français, maths, éveil, dictée',()=>v349Aller('quiz'),{m:'quiz',ics:['maths','fr','eveil','dictee']}),
+  v349Tuile('autres','Autres activités','Ateliers, jeux, aventure, ciné',()=>v349Aller('activites'),{m:'activites',ics:['cine','jeux','ateliers','aventure']})));
  return w}
 function v349Interieur(w){const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');if(!st)return w;
  const hero=w.querySelector('.card.hero');if(hero)hero.remove();
  [...w.children].forEach(e=>{if(e.tagName==='H2'&&e.classList.contains('sr-only'))e.remove();
   else if(e.classList.contains('row')&&e.firstElementChild&&e.firstElementChild.textContent==='← Retour')e.remove()});
- st.remove();if(!(S.todayTab==='cine'&&S.cineEp))w.prepend(v349Barre(V349_TITRES[S.todayTab]()));return w}
+ st.remove();if(!(S.todayTab==='cine'&&S.cineEp))w.prepend(v350Page(v349Barre(V349_TITRES[S.todayTab]())));if(S.todayTab==='cepe'||S.todayTab==='entrainer')v350Boutons(w);return w}
 {const _vt349=viewToday;viewToday=function(){if(S.quiz||S.result||S.redacOpen)return _vt349.apply(this,arguments);
  const tab=S.todayTab||'jour';
  if(tab==='quiz')return v349Quiz();
@@ -20432,26 +20487,29 @@ button.v349-suite{cursor:pointer;transition:transform .1s ease}button.v349-suite
 .v349-h2{margin:10px 4px 0;font-size:1.25rem}
 :root[data-world] #view .v349-h2{align-self:flex-start;background:rgba(255,255,255,.9);color:#0B2E1E;padding:2px 12px;border-radius:12px}
 .v349-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding-bottom:6px}
-.v349-tuile{display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;border:0;border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 0 1.5px var(--line),0 6px 0 var(--t);transition:transform .1s ease,box-shadow .1s ease}
-.v349-tuile:active{transform:translateY(4px);box-shadow:0 0 0 1.5px var(--line),0 2px 0 var(--t)}
+.v349-tuile{position:relative;display:flex;flex-direction:column;min-width:0;padding:6px 6px 0;border:0;border-radius:22px;background:var(--mc);color:#13251B;font:inherit;text-align:left;cursor:pointer;box-shadow:0 7px 0 var(--md);transition:transform .1s ease,box-shadow .1s ease}
+.v349-tuile:active{transform:translateY(5px);box-shadow:0 2px 0 var(--md)}
 .v349-tuile:focus-visible,.v349-suite:focus-visible,.v349-jour>summary:focus-visible{outline:4px solid #FFD166;outline-offset:2px}
-.v349-im{position:relative;display:block;flex:0 0 auto;aspect-ratio:16/9;background:var(--surface-2)}
+.v349-im{position:relative;display:block;flex:0 0 auto;overflow:hidden;border-radius:17px;aspect-ratio:16/9;background:rgba(255,255,255,.45)}
 .v349-im>img{display:block;width:100%;height:100%;object-fit:cover}
 :root[data-theme="dark"] .v349-im>img,:root[data-theme="dark"] .v349-cadre>img{filter:brightness(.82)}
 .v349-lect{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#C9413C}
-.v349-tx{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 12px 13px}
-.v349-tx b{font-family:var(--f-display);font-size:min(1.12rem,4.9vw);line-height:1.12;letter-spacing:0;overflow-wrap:break-word}
-.v349-tx>span{font-size:.88rem;line-height:1.25;color:var(--muted)}
-.v349-tx>.v349-fait{color:var(--good,#1A9356);font-weight:800}
+.v350-ics{position:relative;z-index:1;display:flex;gap:4px;height:26px;margin:-26px 0 0 4px;align-items:center}
+.v350-ics>.v350-ic{width:clamp(44px,14.2vw,56px);height:clamp(44px,14.2vw,56px)}
+.v350-ics.plusieurs{height:20px;margin:-20px 4px 0;justify-content:space-between}.v350-ics.plusieurs>.v350-ic{width:clamp(30px,9.4vw,40px);height:clamp(30px,9.4vw,40px);border-width:2.5px}
+.v349-tx{display:flex;flex-direction:column;gap:3px;min-width:0;padding:15px 6px 13px 8px}
+.v349-tx b{font-family:var(--f-display);font-weight:800;font-size:min(1.28rem,calc(7vw - 6.9px));line-height:1.1;letter-spacing:0;overflow-wrap:break-word}
+.v349-tx>span{font-size:min(.92rem,4.3vw);line-height:1.25;color:#13251B}
+.v349-tx>.v349-fait{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:999px;background:#fff;font-weight:800}
 .v349-grille.deux .v349-tx b{font-size:clamp(1.12rem,5vw,1.3rem)}
 .v349-tuile.large{grid-column:1/-1;flex-direction:row;align-items:center}
-.v349-tuile.large .v349-im{width:38%;max-width:220px;align-self:stretch}
+.v349-tuile.large{padding:6px}.v349-tuile.large .v349-im{width:38%;max-width:220px;align-self:stretch}.v349-tuile.large .v350-ics{height:auto;margin:0 0 0 -28px}.v349-tuile.large .v349-tx{padding:12px 8px 12px 10px;flex:1 1 auto}
 .v349-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:2px 2px 0}
 .v349-bar .btn{min-height:44px}.v349-bar h1{margin:0;font-size:1.55rem}
 @media (prefers-reduced-motion:no-preference){.v349-pop{animation:v349pop .42s .12s cubic-bezier(.3,1.5,.5,1) both;transform-origin:30% 120%}@keyframes v349pop{from{transform:scale(.2);opacity:0}}}
 @media (prefers-reduced-motion:reduce){.v349-suite,.v349-tuile{transition:none!important}}
 @media (max-width:300px){.v349-grille{grid-template-columns:1fr}.v349-rond{flex-basis:46px;width:46px;height:46px}}
-@media (min-width:640px){.v349-grille:not(.deux){grid-template-columns:repeat(3,minmax(0,1fr))}.v349-grille:not(.deux) .v349-tuile.large{grid-column:span 1;flex-direction:column;align-items:stretch}.v349-grille:not(.deux) .v349-tuile.large .v349-im{width:auto;max-width:none}.v349-grille:not(.deux) .v349-tuile.large:nth-child(3n+1){grid-column:1/-1;flex-direction:row;align-items:center}.v349-grille:not(.deux) .v349-tuile.large:nth-child(3n+1) .v349-im{width:220px}.v349-grille.deux .v349-tuile{flex-direction:row;align-items:center}.v349-grille.deux .v349-im{width:46%;align-self:stretch}.v349-grille.deux .v349-tx{padding:14px 16px}}
+@media (min-width:640px){.v349-grille:not(.deux){grid-template-columns:repeat(3,minmax(0,1fr))}.v349-grille:not(.deux) .v349-tuile.large{grid-column:span 1;flex-direction:column;align-items:stretch}.v349-grille:not(.deux) .v349-tuile.large .v349-im{width:auto;max-width:none;align-self:auto}.v349-grille:not(.deux) .v349-tuile.large .v350-ics{height:26px;margin:-26px 0 0 4px}.v349-grille:not(.deux) .v349-tuile.large .v349-tx{padding:15px 8px 13px}.v349-grille:not(.deux) .v349-tuile.large:nth-child(3n+1){grid-column:1/-1;flex-direction:row;align-items:center}.v349-grille:not(.deux) .v349-tuile.large:nth-child(3n+1) .v349-im{width:220px}.v349-grille:not(.deux) .v349-tuile.large:nth-child(3n+1) .v350-ics{height:auto;margin:0 0 0 -28px}.v349-tuile .v349-tx b{font-size:min(1.28rem,3.4vw)}.v349-grille.deux .v350-ics.plusieurs{justify-content:flex-start;gap:10px;margin-left:12px}.v349-grille.deux .v350-ics.plusieurs>.v350-ic{width:46px;height:46px}.v349-grille.deux .v349-im{aspect-ratio:5/2}.v349-grille.deux .v349-tx{padding:18px 14px 16px}}
 @media (min-width:820px){.card.hero.v349{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
 .v349-scene{aspect-ratio:auto;min-height:400px}.v349-cadre{inset:0 auto 0 50%;height:100%;aspect-ratio:16/9;transform:translateX(-52%)}
 .card.hero.v349>.v349-panneau{max-width:none;margin:0 0 0 -22px;padding:24px 22px 18px;border-radius:26px 0 0 26px;justify-content:center}
