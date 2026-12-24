@@ -1176,4 +1176,21 @@ test("82. v359 : brûlure (l'adulte avant les 20 minutes d'eau), sujets officiel
   assert(!html.includes("Qui choisit le Maire et les conseillers municipaux"), "les habitants n'élisent pas directement le Maire");
   assert(/cap6-offline-v3(59|[6-9]\d)/.test(sw), "sw.js doit passer en v359");
 });
+test("83. v360 : relecture complète (secours, indices selon la classe, images, version)", () => {
+  const sec = html.slice(html.indexOf("const SECOURS=["), html.indexOf("const SECOURS_NUM="));
+  for (const n of ["Un saignement de nez", "Une coupure", "Une morsure de serpent", "Quelqu’un qui se noie", "La diarrhée"]) {
+    const st = (sec.match(new RegExp("\\{t:'" + n + "'[^\\n]*?steps:\\[([^\\]]*)\\]")) || [])[1] || "";
+    assert(/adulte|maître/.test(st.split("','").slice(0, 2).join(" ")), `${n} : prévenir un adulte dès le début`);
+  }
+  const f = html.slice(html.indexOf("function ceNumQ("), html.indexOf("// F2 · « mes dernières leçons »"));
+  const mk = (seq) => ({ pick: () => seq.op, int: () => seq.v.shift() });
+  const ceNumQ = new Function("num", "nf", f + ";return ceNumQ")((p, a, h) => ({ p, a, h }), String);
+  assert(/asse une dizaine/.test(ceNumQ("CE1", mk({ op: "−", v: [52, 17] })).h), "CE1 : casser une dizaine");
+  assert(!/asse une dizaine|trop petit/.test(ceNumQ("CE1", mk({ op: "−", v: [59, 17] })).h), "CE1 : rien à casser");
+  assert(/ajoute 10 en haut et 1 au rang suivant en bas/.test(ceNumQ("CM1", mk({ op: "−", v: [4000, 1450] })).h), "CM1 : compensation");
+  assert(!/pense à l’emprunt/.test(html), "« emprunt » n'est plus dans les indices");
+  assert(/hgPicFor\(q\)\{if\(q&&\/combien de poumons/.test(html), "l'image ne donne plus le nombre de poumons");
+  assert(!/La régularité est \+/.test(html), "CE1 : « le saut »");
+  assert(/cap6-offline-v3[6-9]\d/.test(sw), "sw.js doit passer en v360");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
