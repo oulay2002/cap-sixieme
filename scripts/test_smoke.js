@@ -1106,4 +1106,21 @@ test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et
   assert(regles.length >= 3, "règles .v350-ics introuvables");
   for (const r of regles) assert(!/margin[^;]*-\d|position:absolute|translate/.test(r), "une icône remonte sur l'image : " + r);
 });
+test("79. v353 : dictée, un mot pour monter le son après l'appui, et la vraie cause si la lecture échoue", () => {
+  const i = js.indexOf("function dictPanne("), src = js.slice(i, js.indexOf("\nasync function dictSay(", i));
+  assert(i > 0 && src.length > 200, "dictPanne introuvable");
+  const cause = (code, { enLigne = true, voix = [{ name: "Hortense", localService: true }], zeze = true } = {}) =>
+    Function("S", "navigator", src + "\nreturn dictPanne")({ tts: { voices: () => voix, getVoice: () => (voix[0] ? voix[0].name : "") } }, { onLine: enLigne })(code, zeze);
+  const distante = [{ name: "Google français", localService: false }];
+  assert(/pas connecté à Internet/.test(cause("muet", { enLigne: false, voix: distante })), "hors connexion, voix en ligne");
+  assert(!/Internet/.test(cause("muet", { enLigne: false })), "une voix installée n'a pas besoin d'Internet");
+  assert(/pas de voix française/.test(cause("muet", { voix: [] })), "aucune voix française");
+  assert(/n’a pas démarré/.test(cause("muet")), "voix bloquée");
+  assert(/Zézé/.test(cause("muet")) && /adulte/.test(cause("muet", { zeze: false })), "solution de repli");
+  const d = js.slice(js.indexOf("function renderDictee("), js.indexOf("function startDictee("));
+  assert(/chunks\.map\(\(c,k\)=>.*dire\(.*\n\s*aide\.el,/.test(d), "le rappel doit être juste sous les boutons « Morceau »");
+  assert(js.includes("'Tu n’entends rien ? Monte le son.'"), "texte du rappel");
+  assert(!/son de (l’|ton )(appareil|ordinateur|téléphone) est coupé/i.test(d + src), "ne jamais prétendre savoir que le son est coupé");
+  assert(/cap6-offline-v3(5[3-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v353");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
