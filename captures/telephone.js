@@ -14,7 +14,7 @@ async function phone(app,cl,etat,w,ht){seed(cl,etat);const f=document.createElem
 const D=f=>f.contentDocument;
 const T=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
 async function clic(f,re){const b=[...D(f).querySelectorAll('#view button,#tabs button,#view summary')].find(b=>re.test(T(b)));if(!b)throw new Error('introuvable '+re+' ['+[...D(f).querySelectorAll('#view h1')].map(T)+']');b.click();await wait(120)}
-const VUES={cine:[/^Autres activités/,/^(Mon petit ciné|Ciné Zézé)/],histoire:[/^Lire l’épisode/],cepe:[/^Quiz par matière/,/^Examens CEPE/],accueil:[],quiz:[/^Quiz par matière/],activites:[/^Autres activités/],etapes:[/^Mes 3 étapes/],plus:[/Plus d’activités/],bas:[]};
+const VUES={cine:[/^Autres activités/,/^(Mon petit ciné|Ciné Zézé)/],histoire:[/^Lire l’épisode/],cepe:[/^Quiz par matière/,/^Examens CEPE/],accueil:[],quiz:[/^Quiz par matière/],activites:[/^Autres activités/],etapes:[/Séance.*[+]50/],plus:[/Plus d’activités/],bas:[]};
 async function montre(){const s=+(Q.get('s')||1),y=+(Q.get('y')||0),ht=+(Q.get('h')||844),w=+(Q.get('w')||390);
  for(const p of (Q.get('p')||'').split(',')){const [app,cl,vue,etat]=p.split(':');const f=await phone(app,cl,etat||'',w,ht);for(const re of VUES[vue]||[])await clic(f,re);if(vue==='calin'){D(f).querySelector('.v348-calin').click()}if(vue==='bas'){f.contentWindow.scrollTo(0,99999)}}
  await wait(800);z.style.transform=`translateY(${-y}px) scale(${s})`;document.title='PRET'}
