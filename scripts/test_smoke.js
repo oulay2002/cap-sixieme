@@ -1120,7 +1120,8 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
     assert(fs.existsSync(f), "image du quiz absente : " + n);
     const t = fs.statSync(f).size; poids += t;
     assert(t < 130 * 1024, "image du quiz trop lourde : " + n);
-    assert(sw.includes(`"./images_quiz/${n}.webp"`), "image du quiz absente du mode hors ligne : " + n);
+    /* Zézé est dans le lot hors ligne ; les cinq décors sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    if (/^zeze_/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   assert(poids < 700 * 1024, "images du quiz trop lourdes au total");
   assert(/onerror=\(\)=>\{delete V354_IM\[n\];fin\(false\)\}/.test(blk) && /html:V353_D\[k\]/.test(blk), "si une image manque, le dessin d'origine doit rester");
