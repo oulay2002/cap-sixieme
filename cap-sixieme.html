@@ -9238,7 +9238,7 @@ const CE2_LESSONS=[
    ['Convertis : 750 dL = ___ L.',['75 L','7 500 L','7 L'],'1 L = 10 dL, donc 750 dL = 75 L.'],
    ['Combien de semaines et de jours y a-t-il dans 100 jours ?',['14 semaines et 2 jours','10 semaines et 0 jour','12 semaines et 6 jours'],'100 = (14 × 7) + 2 → 14 semaines et 2 jours.'],
    ['Un cahier coûte 650 F et un stylo 150 F. Koffi paie avec 1 000 F. Combien lui rend-on ?',['200 F','300 F','800 F'],'Total = 650 + 150 = 800 F ; monnaie rendue = 1 000 − 800 = 200 F.'],
-   ['Un cours de lecture commence à 8 h 15 et dure 45 minutes. À quelle heure se termine-t-il ?',['9 h 00','8 h 60','9 h 15'],'15 min + 45 min = 60 min = 1 h ; donc 8 h 15 + 45 min = 9 h 00.'],
+   ['Un cours de lecture commence à 8 h 15 et dure 45 minutes. À quelle heure se termine-t-il ?',['9 h 00','8 h 50','9 h 15'],'15 min + 45 min = 60 min = 1 h ; donc 8 h 15 + 45 min = 9 h 00.'],
    ['Quelle unité choisis-tu pour mesurer la longueur d’un crayon ?',['Le centimètre (cm)','Le kilomètre (km)','Le kilogramme (kg)'],'Un crayon mesure quelques centimètres ; le kg sert aux masses.'],
    ['Quelle unité choisis-tu pour la distance entre Abidjan et Yamoussoukro ?',['Le kilomètre (km)','Le mètre (m)','Le centimètre (cm)'],'Les grandes distances entre villes se mesurent en kilomètres.'],
    ['Quelle unité choisis-tu pour la masse d’un sac de riz ?',['Le kilogramme (kg)','Le centilitre (cL)','Le kilomètre (km)'],'Une masse se mesure en kg ou en g ; le litre sert aux liquides.'],
@@ -22321,6 +22321,203 @@ C1_SEM.CE1_M7.unshift([/deux premières droites|vérifie-t-il les angles droits/
    Une ancienne erreur gardée en révision ne propose plus « 8 heures » tout court comme un mauvais choix du soir. */
 {const _srS=srQuestion;srQuestion=function(){const q=_srS.apply(this,arguments);try{if(q&&q.l==='CE1_M8'&&Array.isArray(q.ch)&&/le soir \?$/.test(q.p)){const m=String(q.a).match(/^(\d+) heures$/),b=m&&`${+m[1]-12} heures`;
  if(b&&q.ch.includes(b)){q.ch=q.ch.map(c=>c===b?b+' du matin':c);q.e=`Le soir, on ajoute 12 : ${+m[1]-12} + 12 = ${m[1]} heures. On dit aussi ${b} du soir.`}}}catch(e){}return q}}
+/* ── v374 · CE2, maths : les séances du programme qui n'avaient pas de question, puis les plus faibles ──
+   Source de l'ordre et de la méthode : les 63 séances de maths CE2 2026-2027 (semaines 2 à 25). Énoncés, nombres et contextes écrits pour l'appli, rien n'est recopié.
+   Les nombres changent à chaque fois. Méthode : soustraction en cassant une dizaine, multiplication et division posées comme dans les séances.
+   « 125 × 7 » et « 7 × 125 » disent la même chose : l'un n'est jamais proposé comme une erreur de l'autre. Un nombre en lettres n'est jamais jugé sur ses traits d'union.
+   La révision du CE2 faite en CM1 ne change pas ; le devoir et la fiche du maître ont les nouvelles questions dans toutes les classes. */
+{const mkq=(R,p,a,w,e)=>{const A=String(a),W=[];w.map(String).forEach(x=>{if(x!==A&&!W.includes(x))W.push(x)});if(W.length<2)return null;return{p:esc(p),type:'qcm',a:A,at:A,ch:R.shuffle([A,W[0],W[1]]),e}},
+ /* réponse en nombre : n = la valeur, u = l'unité écrite derrière ; peut devenir une réponse à taper */
+ nb=(R,p,n,w,e,u)=>{const f=v=>nf(v)+(u?' '+u:''),q=mkq(R,p,f(n),w.filter(v=>v>=0).map(f),e);if(q)q._n=n,q._u=u||'';return q},
+ fixe=L=>R=>{const x=R.pick(L);return mkq(R,x[0],x[1],x[2],x[3])},
+ qui=R=>R.pick([['Awa','elle'],['Koffi','il'],['Aya','elle'],['Yao','il'],['Mariam','elle'],['Moussa','il'],['Adjoua','elle'],['Konan','il']]),
+ deux=R=>{const a=qui(R);let b;do{b=qui(R)}while(b[0]===a[0]);return[a,b]},
+ que=s=>/^[AEIOUÉÈ]/.test(s)?`qu’${s}`:`que ${s}`,cap=s=>s[0].toUpperCase()+s.slice(1),pl=(k,w)=>`${k} ${w}${k>1?'s':''}`,
+ chif=n=>String(n).split('').reverse().map(Number),
+ /* deux nombres de n chiffres qui s'ajoutent sans retenue (le second peut avoir moins de chiffres) */
+ sansRet=(R,n,m)=>{let a=0,b=0;for(let i=0;i<n;i++){const t=i===n-1,x=R.int(t?1:0,8),y=i<m?R.int(i===m-1?1:0,Math.min(9-x,8)):0;if(i===m-1&&x===9)return null;a+=x*10**i;b+=y*10**i}return a>b?[a,b]:[b,a]},
+ addS=R=>{const g=R.f()<.5,p=sansRet(R,g?5:4,g?R.pick([4,5]):4);if(!p||p[0]+p[1]>99999)return null;const s=p[0]+p[1];
+  return nb(R,`Addition sans retenue : ${nf(p[0])} + ${nf(p[1])} = ?`,s,R.shuffle([s+100,s-10,s+1000]),`Commence par les unités, puis les dizaines, puis les centaines : ${nf(p[0])} + ${nf(p[1])} = ${nf(s)}.`)},
+ souS=R=>{const g=R.f()<.5,p=sansRet(R,g?5:4,g?R.pick([4,5]):4);if(!p||p[0]+p[1]>99999)return null;const s=p[0]+p[1];
+  return nb(R,`Soustraction sans retenue : ${nf(s)} − ${nf(p[1])} = ?`,p[0],R.shuffle([p[0]+100,p[0]-10,p[0]+1000]),`Commence par les unités. Vérifie : ${nf(p[0])} + ${nf(p[1])} = ${nf(s)}.`)},
+ manque=R=>{const p=sansRet(R,3,R.pick([2,3]));if(!p)return null;const [a,b]=p,s=a+b,plus=R.f()<.5;
+  return plus?nb(R,`Quel nombre manque ? ${a} + ___ = ${s}`,b,[s+a,b+10,b+100],`Le nombre qui manque = le total − ce qu’on connaît : ${s} − ${a} = ${b}.`)
+   :nb(R,`Quel nombre manque ? ${s} − ___ = ${a}`,b,[s+a,b+10,b+100],`Le nombre qui manque = le départ − ce qui reste : ${s} − ${a} = ${b}.`)},
+ /* fonctions « ajouter n », « retrancher n », « multiplier par n » */
+ opr=R=>{const o=R.pick(['+','−','×']),n=o==='×'?R.int(2,5):R.pick([3,4,5,6,7,8,9,10,20,50]),f=v=>o==='+'?v+n:o==='−'?v-n:v*n;return[o,n,f]},
+ tir=(R,o,n)=>o==='×'?R.int(11,40):R.pick([R.int(120,980),R.int(1100,9800),R.int(10100,48000)]),
+ corr=R=>{const [o,n,f]=opr(R),x=tir(R,o,n),y=f(x),inv=o==='+'?x-n:o==='−'?x+n:x+n;
+  return nb(R,`Tableau de correspondance, opérateur « ${o} ${n} » : quel nombre va avec ${nf(x)} ?`,y,[inv,o==='×'?y+n:y+(o==='+'?10:-10),y+1],`On applique l’opérateur : ${nf(x)} ${o} ${n} = ${nf(y)}.`)},
+ oper=R=>{const [o,n,f]=opr(R),x=tir(R,o,n);let z;do{z=tir(R,o,n)}while(z===x);
+  return mkq(R,`Dans un tableau de correspondance, ${nf(x)} donne ${nf(f(x))} et ${nf(z)} donne ${nf(f(z))}. Quel est l’opérateur ?`,`${o} ${n}`,o==='×'?[`+ ${f(x)-x}`,`× ${n+1}`]:[`${o==='+'?'−':'+'} ${n}`,`${o} ${n+(n>9?10:1)}`],`${nf(x)} ${o} ${n} = ${nf(f(x))} et ${nf(z)} ${o} ${n} = ${nf(f(z))}.`)},
+ /* multiplications posées */
+ mul1=R=>{const k=R.int(2,4),m=Math.floor(9/k),a=R.int(1,m)*100+R.int(0,m)*10+R.int(1,m),r=a*k,[u,d,c]=chif(a);
+  if(u===d&&d===c)return null;return nb(R,`Pose et effectue sans retenue : ${a} × ${k} = ?`,r,[r+10,r-100>0?r-100:r+100,a+k],`Unités : ${k} × ${u} = ${k*u} ; dizaines : ${k} × ${d} = ${k*d} ; centaines : ${k} × ${c} = ${k*c}. Résultat : ${r}.`)},
+ mulCtx=R=>{const k=R.int(2,4),m=Math.floor(9/k),a=R.int(1,m)*100+R.int(0,m)*10+R.int(1,m),[lot,x,de]=R.pick([['cartons','cahiers','de '],['caisses','savons','de '],['sacs','oranges','d’'],['paquets','feuilles','de ']]);
+  return mkq(R,`Il y a ${k} ${lot} de ${a} ${x}. Quelle opération donne le nombre ${de}${x} ?`,`${a} × ${k}`,[`${a} + ${k}`,`${a} − ${k}`],`${Array(k).fill(a).join(' + ')} = ${a} × ${k} = ${a*k}. On peut aussi écrire ${k} × ${a}.`)},
+ mul2=R=>{const x=R.int(1,3),y=R.int(1,4),m=Math.floor(9/Math.max(x,y)),a=R.int(1,m)*10+R.int(1,m),b=x*10+y,r=a*b;if(a===b||a<11||r>9999)return null;
+  return nb(R,`Pose et effectue sans retenue : ${a} × ${b} = ?`,r,[a*y+a*x,r+10,r-100],`${a} × ${y} = ${a*y} ; ${a} × ${x*10} = ${nf(a*x*10)} (on décale d’un rang) ; ${a*y} + ${nf(a*x*10)} = ${nf(r)}.`)},
+ mulDec=R=>{const a=R.int(12,43),x=R.int(1,3),y=R.int(2,4),b=10*x+y;
+  return mkq(R,`Pour calculer ${a} × ${b}, tu fais d’abord ${a} × ${y}. Qu’est-ce que tu dois ajouter ensuite ?`,`${a} × ${10*x}`,[`${a} × ${x}`,`${a} × ${b}`],`${b} = ${10*x} + ${y}, donc ${a} × ${b} = ${a} × ${y} + ${a} × ${10*x} = ${a*y} + ${nf(a*10*x)} = ${nf(a*b)}.`)},
+ mulR=R=>{const a=R.f()<.5?R.int(23,89):R.int(112,289),x=R.int(1,3),y=R.int(3,8),b=10*x+y,r=a*b;if(r>9999||(a%10)*y<10)return null;
+  return nb(R,`Pose et effectue : ${a} × ${b} = ?`,r,[a*y+a*x,r+100,r-10],`${a} × ${y} = ${nf(a*y)} ; ${a} × ${10*x} = ${nf(a*10*x)} (on décale d’un rang) ; ${nf(a*y)} + ${nf(a*10*x)} = ${nf(r)}.`)},
+ mulU=R=>{const a=R.int(112,489),k=R.int(3,9),r=a*k,[u,d,c]=chif(a),t=u*k,rt=Math.floor(t/10);if(!rt)return null;const v=d*k+rt,rv=Math.floor(v/10);
+  return nb(R,`Pose et effectue : ${a} × ${k} = ?`,r,[r-10*rt,r+100,r+10],`${k} × ${u} = ${t} : je pose ${t%10}, je retiens ${rt}. ${k} × ${d} = ${d*k}, plus ${rt} = ${v}${rv?` : je pose ${v%10}, je retiens ${rv}`:''}. ${k} × ${c} = ${c*k}${rv?`, plus ${rv} = ${c*k+rv}`:''}. Résultat : ${nf(r)}.`)},
+ addR=R=>{const a=R.int(1200,6800),b=R.int(1200,3100),r=a+b,[u,d]=chif(a),[v,w]=chif(b);if(u+v<10)return null;
+  return nb(R,`Pose et effectue : ${nf(a)} + ${nf(b)} = ?`,r,[r-10,r-100,r+100],`Unités : ${u} + ${v} = ${u+v}, je pose ${(u+v)%10}, je retiens 1. Dizaines : ${d} + ${w} + 1 = ${d+w+1}. Continue de même : ${nf(r)}.`)},
+ souR=R=>{const c=R.int(3,9),d=R.int(2,9),u=R.int(0,7),bu=R.int(u+1,9),bd=R.int(0,d-1),bc=R.int(1,c-1),a=100*c+10*d+u,b=100*bc+10*bd+bu,r=a-b;
+  return nb(R,`Pose et effectue : ${a} − ${b} = ?`,r,[r+10,(c-bc)*100+(d-bd)*10+(bu-u),r+100],`${u} − ${bu} : impossible. On casse une dizaine : ${10+u} − ${bu} = ${10+u-bu}. Il reste ${d-1} dizaine${d-1>1?'s':''} : ${d-1} − ${bd} = ${d-1-bd}. Centaines : ${c} − ${bc} = ${c-bc}. Résultat : ${r}.`)},
+ /* partages et divisions */
+ enleve=R=>{const d=R.int(3,9),q=R.int(3,5),n=d*q,s=Array.from({length:q+1},(_,i)=>n-i*d);
+  return mkq(R,`On range ${n} chaises en rangées de ${d}. On enlève ${d} chaque fois : ${s.join(' → ')}. Combien de rangées obtient-on ?`,`${q} rangées`,[`${q+1} rangées`,`${d===q+1?q-1:d} rangées`],`On a enlevé ${d} chaises ${q} fois : ${q} rangées, car ${q} × ${d} = ${n}.`)},
+ egalite=R=>{const d=R.int(3,9),q=R.int(4,9),r=R.int(1,d-1),n=d*q+r;
+  return mkq(R,`On divise ${n} par ${d}. Quelle égalité est juste ?`,`${n} = ${d} × ${q} + ${r}`,[`${n} = ${d} × ${q+1} + ${r}`,`${n} = ${d} × ${q} + ${r+1}`],`${d} × ${q} = ${d*q} et ${d*q} + ${r} = ${n}. Le quotient est ${q}, le reste est ${r}.`)},
+ divP=R=>{const d=R.int(2,9),q=R.int(d>5?4:11,d>5?12:Math.min(29,Math.floor(98/d))),r=R.int(0,d-1),n=d*q+r;if(n>99||n<20||q%10===0)return null;const f=(a,b)=>`quotient ${a}, reste ${b}`,t=Math.floor(n/10),m=t>=d;
+  const e=m?`Dans ${t}, il y a ${Math.floor(t/d)} fois ${d}, il reste ${t%d}. J’abaisse ${n%10} : dans ${(t%d)*10+n%10}, il y a ${Math.floor(((t%d)*10+n%10)/d)} fois ${d}, il reste ${r}.`:`${t} est plus petit que ${d} : je prends ${n}. Dans ${n}, il y a ${q} fois ${d} = ${d*q}, il reste ${r}.`;
+  return mkq(R,`Pose et effectue : ${n} ÷ ${d}. Quels sont le quotient et le reste ?`,f(q,r),[f(q-1,r+d),f(q+1,r)],`${e} Vérifie : ${d} × ${q} + ${r} = ${n}.`)},
+ divD=R=>{const d=R.int(4,9),t=R.int(2,d-1),n=10*t+R.int(0,9);
+  return mkq(R,`Tu poses ${n} ÷ ${d}. ${t} est plus petit que ${d}. Que fais-tu d’abord ?`,`Je prends les deux chiffres : ${n}`,[`J’écris ${d} au quotient`,`Je change ${d} en ${t}`],`On ne peut pas partager ${t} dizaine${t>1?'s':''} en ${d} : on prend ${n}. Dans ${n}, il y a ${Math.floor(n/d)} fois ${d}.`)};
+ /* nombres jusqu'à 100 000 */
+ const grand=R=>{const t=R.pick([1,1,2]);return t===1?R.int(10100,49999):R.int(50100,99899)},
+ compa=R=>{const n=grand(R),i=R.int(1,3),p=10**i,m=n+(R.f()<.5?1:-1)*p*R.int(1,3);if(m<10000||m>99999||(n<=50000)!==(m<=50000))return null;const k=R.f()<.12?n:m,a=k>n?'<':k<n?'>':'=';
+  return mkq(R,`Compare : ${nf(n)} ___ ${nf(k)}.`,a,['<','>','='],k===n?'Les deux nombres ont les mêmes chiffres, à la même place : ils sont égaux.':`On compare les chiffres de la gauche vers la droite : ${nf(Math.min(n,k))} < ${nf(Math.max(n,k))}.`)},
+ range=R=>{const n=grand(R),b=Math.floor(n/1000)*1000;const S=new Set();while(S.size<3)S.add(b+R.int(1,9)*100+R.int(0,9)*10+R.int(0,9));const A=R.shuffle([...S]),O=[...S].sort((x,y)=>x-y),up=R.f()<.5;if(b>=50000&&n<=50000)return null;
+  return nb(R,`Range dans l’ordre ${up?'croissant':'décroissant'} : ${A.map(nf).join(' · ')}. Quel nombre vient en premier ?`,up?O[0]:O[2],[up?O[2]:O[0],O[1]],`${up?'Croissant : du plus petit au plus grand':'Décroissant : du plus grand au plus petit'}. ${(up?O:O.slice().reverse()).map(nf).join(up?' < ':' > ')}.`)},
+ somme=R=>{const g=R.f()<.6,D=g?R.pick([1,2,3,4,6,7,8,9]):0,m=R.int(1,9),c=R.int(1,9),d=R.int(1,9),u=R.int(1,9);if(c===d)return null;const n=D*10000+m*1000+c*100+d*10+u;
+  return nb(R,`Quel nombre est égal à ${[D*10000,m*1000,c*100,d*10,u].filter(Boolean).map(nf).join(' + ')} ?`,n,[n-c*100-d*10+d*100+c*10,g?n-D*10000+D*1000:n+1000,n+100],`${D*10+m} milliers, ${pl(c,'centaine')}, ${pl(d,'dizaine')}, ${pl(u,'unité')} : ${nf(n)}.`)},
+ milliers=R=>{const n=grand(R),m=Math.floor(n/1000);if(m%10===0||m===m%10)return null;
+  return mkq(R,`Combien de milliers y a-t-il en tout dans ${nf(n)} ?`,`${m} milliers`,[`${m%10} millier${m%10>1?'s':''}`,`${Math.floor(n/100)} milliers`],`${nf(n)} = ${m} milliers et ${n%1000} unités.`)},
+ lettres=R=>{const n=R.pick([R.int(10,49)*1000,R.int(50,99)*1000])+R.int(1,9)*100+R.int(11,99),a=Math.floor(n/1000),b=n%1000,c=Math.floor(b/100)*10+b%10;if(!(b%100%10))return null;
+  return nb(R,`Écris en chiffres : « ${nbFr(n)} ».`,n,[a*1000+(b%100)*10+Math.floor(b/100),a*100+Math.floor(b/10),n+1000],`${a} mille, puis ${b} : ${nf(n)}. Il y a toujours trois chiffres après les mille.`)},
+ suite=R=>{const [s,lo,hi]=R.pick([[1000,100,9900],[5000,10000,50000],[10000,50000,100000]]),k=s===10000?R.pick([5,5,6]):5,dec=R.f()<.35,off=R.int(0,9)*100;let a=s===1000?R.int(0,5)*1000+off:s===5000?10000+R.int(0,3)*5000+off:50000+(k===6?0:off);
+  if(a<lo||a+(k-1)*s>hi)return null;let V=Array.from({length:k},(_,i)=>a+i*s);if(dec)V.reverse();const i=R.int(1,k-2),x=V[i],d=dec?-1:1;
+  return nb(R,`Trouve le nombre manquant : ${V.map((v,j)=>j===i?'___':nf(v)).join(' ; ')}.`,x,[x+s/2,x-s/2],`La suite ${dec?'recule':'avance'} toujours de ${nf(s)} : ${nf(V[i-1])} ${dec?'−':'+'} ${nf(s)} = ${nf(x)}.`)},
+ cent=R=>{const k=R.int(1,9)*10000,x=100000-k;return nb(R,`Combien faut-il ajouter à ${nf(k)} pour faire ${nf(100000)} ?`,x,[x+10000,x-10000,k],`${k/10000} + ${x/10000} = 10 dizaines de mille, donc ${nf(k)} + ${nf(x)} = ${nf(100000)}.`)},
+ centF=fixe([['Quel nombre vient juste après 99 999 ?','100 000',['99 998','99 910'],'99 999 + 1 = 100 000 : cent mille.'],['Quel nombre vient juste avant 100 000 ?','99 999',['99 990','90 999'],'100 000 − 1 = 99 999.'],
+  ['Combien de milliers faut-il pour faire 100 000 ?','100 milliers',['10 milliers','1 000 milliers'],'100 × 1 000 = 100 000 : il faut 100 milliers.'],['Combien de paquets de 10 000 faut-il pour faire 100 000 ?','10 paquets',['100 paquets','9 paquets'],'10 × 10 000 = 100 000.'],
+  ['Comment s’écrit en chiffres le nombre cent mille ?','100 000',['10 000','1 000 100'],'Cent mille, c’est 100 milliers : 100, puis trois zéros.']]),
+ /* problèmes */
+ vendu=R=>{const p=sansRet(R,3,R.pick([2,3]));if(!p)return null;const [r,v]=p,t=r+v,[n,g]=qui(R),o=R.pick(['mangues','œufs','beignets','avocats']);
+  return nb(R,`Le matin, ${n} a ${t} ${o}. Le soir, il lui en reste ${r}. Combien ${o==='œufs'?'d’œufs':o==='avocats'?'d’avocats':'de '+o} a-t-${g} vendu${o==='mangues'?'es':'s'} ?`,v,[t+r,r,v+100],`Départ − vendus = ce qui reste. Vendus = ${t} − ${r} = ${v}.`,o)},
+ reunis=R=>{const p=sansRet(R,3,R.pick([2,3]));if(!p)return null;const [a,b]=p,t=a+b,[x,y]=deux(R),o=R.pick(['billes','capsules','coquillages']);
+  return nb(R,`${x[0]} et ${y[0]} ont ${t} ${o} en tout. ${x[0]} en a ${a}. Combien ${y[0]} en a-t-${y[1]} ?`,b,[t+a,b+10,t],`${a} + ___ = ${t}. On calcule ${t} − ${a} = ${b}.`,o)},
+ revient=R=>{const p=sansRet(R,2,1);if(!p)return null;const a=p[0]*500,f=p[1]*500,t=a+f,[n,g]=qui(R),o=R.pick(['des ignames','des sacs d’oignons','des régimes de bananes','des poulets']),k=R.pick(['le transport','le déchargement']);
+  return a>f*2&&nb(R,`${n} achète ${o} à ${nf(a)} F et paie ${nf(f)} F pour ${k}. Quel est le prix de revient ?`,t,[a-f,a,t+1000],`Prix de revient = prix d’achat + frais : ${nf(a)} + ${nf(f)} = ${nf(t)} F.`,'F')},
+ vente=R=>{const p=sansRet(R,2,1);if(!p)return null;const x=p[0]*500,d=p[1]*500,[n,g]=qui(R),o=R.pick(['un pagne','un vélo','une radio','un téléphone','une chèvre']),b=R.f()<.55,A=b?x:x+d,V=b?x+d:x,G=cap(g);if(x<=d)return null;
+  return mkq(R,`${n} achète ${o} à ${nf(A)} F et ${o.startsWith('une')?'la':'le'} revend ${nf(V)} F. Que fait-${g} ?`,`${b?'un bénéfice':'une perte'} de ${nf(d)} F`,[`${b?'une perte':'un bénéfice'} de ${nf(d)} F`,`${b?'un bénéfice':'une perte'} de ${nf(A+V)} F`],`Le prix de vente est plus ${b?'grand':'petit'} que le prix d’achat : c’est ${b?'un bénéfice':'une perte'}. ${nf(Math.max(A,V))} − ${nf(Math.min(A,V))} = ${nf(d)} F.`)},
+ venteT=R=>{const k=R.int(2,4),m=Math.floor(9/k),u=R.int(1,m)*1000+R.int(0,m)*100,[n]=qui(R),o=R.pick(['nattes','paniers','pagnes','lampes']);
+  return nb(R,`${n} vend ${k} ${o} à ${nf(u)} F l’un${/nattes|lampes/.test(o)?'e':''}. Quel est le prix de vente total ?`,u*k,[u+k*100,u*(k+1),u],`Prix de vente = ${nf(u)} × ${k} = ${nf(u*k)} F.`,'F')},
+ affaire=fixe([['Que faut-il ajouter au prix d’achat pour trouver le prix de revient ?','les frais, comme le transport',['le bénéfice','la monnaie rendue'],'Prix de revient = prix d’achat + frais.'],
+  ['Comment s’appelle l’argent donné pour acheter une marchandise ?','le prix d’achat',['le bénéfice','la perte'],'Le prix d’achat est la somme que l’on donne pour acheter.']]),
+ affaire2=fixe([['Quand une vendeuse fait-elle un bénéfice ?','quand elle vend plus cher qu’elle n’a acheté',['quand elle vend moins cher qu’elle n’a acheté','quand elle vend au prix où elle a acheté'],'Il y a bénéfice quand le prix de vente est plus grand que le prix d’achat.'],
+  ['Quand un vendeur fait-il une perte ?','quand il vend moins cher qu’il n’a acheté',['quand il vend plus cher qu’il n’a acheté','quand il vend au prix où il a acheté'],'Il y a perte quand le prix de vente est plus petit que le prix d’achat.']]),
+ ecart=moins=>R=>{const [x,y]=deux(R),a=R.int(4,40)*500,d=R.pick([200,300,500,1000]);if(d>=a)return null;
+  return moins?nb(R,`${x[0]} a ${nf(a)} F. ${cap(x[1])} a ${nf(d)} F de moins ${que(y[0])}. Combien ${y[0]} a-t-${y[1]} ?`,a+d,[a-d,a,a+2*d],`${y[0]} a plus ${que(x[0])} : ${nf(a)} + ${nf(d)} = ${nf(a+d)} F.`,'F')
+   :nb(R,`${x[0]} a ${nf(a)} F. ${cap(x[1])} a ${nf(d)} F de plus ${que(y[0])}. Combien ${y[0]} a-t-${y[1]} ?`,a-d,[a+d,a,a-2*d],`${y[0]} a moins ${que(x[0])} : ${nf(a)} − ${nf(d)} = ${nf(a-d)} F.`,'F')},
+ paquets=R=>{const k=R.int(3,9),v=R.pick([20,30,50,100,200]),[n]=qui(R),[c,o]=R.pick([['cageots','oranges'],['sachets','bonbons'],['cartons','craies'],['paniers','noix']]);
+  return nb(R,`${n} a ${k} ${c} de ${v} ${o}. Combien ${/^o/.test(o)?'d’':'de '}${o} y a-t-il en tout ?`,k*v,[k+v,(k+1)*v,(k-1)*v],`${k} fois ${v} : ${k} × ${v} = ${nf(k*v)} ${o}.`,o)},
+ parts=R=>{const v=R.int(3,9),q=R.int(4,9),[n,g]=qui(R),[c,o,e]=R.pick([['sachets','beignets',''],['paniers','avocats',''],['boîtes','savons','']]);if(v===q)return null;
+  return nb(R,`${n} range ${v*q} ${o} par ${v} dans des ${c}. Combien de ${c} remplit-${g} ?`,q,[v*q-v,q+1,q-1],`Nombre de parts = ${v*q} ÷ ${v} = ${q}, car ${q} × ${v} = ${v*q}.`,c)},
+ partage=R=>{const d=R.int(3,6),q=R.int(12,Math.floor(96/d)),t=d*q,[w,o]=R.pick([['familles','ignames'],['équipes','maillots'],['classes','ballons'],['amis','mangues']]);
+  return nb(R,`On partage ${t} ${o} en parts égales entre ${d} ${w}. Combien chaque ${{familles:'famille',équipes:'équipe',classes:'classe',amis:'ami'}[w]} en reçoit-${w==='amis'?'il':'elle'} ?`,q,[t-d,q+1,q-2],`Valeur d’une part = ${t} ÷ ${d} = ${q}, car ${d} × ${q} = ${t}.`,o)},
+ epargne=R=>{const b=R.int(5,30)*1000,i=R.int(1,Math.floor(b/2000))*1000,[n,g]=qui(R),x=R.pick(['une nouvelle marmite pour son restaurant','des semences pour son champ','du tissu pour son atelier de couture']);if(2*i===b)return null;
+  return nb(R,`${n} a gagné ${nf(b)} F de bénéfice. ${cap(g)} dépense ${nf(i)} F pour acheter ${x} et garde le reste. Combien épargne-t-${g} ?`,b-i,[b+i,i,b],`L’épargne est l’argent gardé : ${nf(b)} − ${nf(i)} = ${nf(b-i)} F.`,'F')},
+ epargneF=fixe([['Comment appelle-t-on l’argent que l’on met de côté ?','l’épargne',['la perte','le prix d’achat'],'L’argent gardé pour plus tard s’appelle l’épargne.'],
+  ['Une couturière achète une deuxième machine pour coudre plus de robes. Comment s’appelle cette dépense ?','un investissement',['une épargne','une perte'],'L’argent utilisé pour produire plus est un investissement.'],
+  ['Un planteur garde 5 000 F dans sa caisse et achète des plants avec 8 000 F. Quelle somme est l’investissement ?','8 000 F',['5 000 F','13 000 F'],'Les plants vont produire plus : 8 000 F investis. Les 5 000 F gardés sont l’épargne.']]);
+ /* figures */
+ const milieu=R=>{const m=R.int(2,9),L=2*m;return R.f()<.6?nb(R,`Le segment [AB] mesure ${L} cm. Le point I est son milieu. Combien mesure le segment [AI] ?`,m,[L,L*2,m+1],`Le milieu partage le segment en deux parties égales : la moitié de ${L}, c’est ${m} cm.`,'cm')
+   :nb(R,`Le point O est le milieu du segment [EF]. Le segment [EO] mesure ${m} cm. Combien mesure [EF] ?`,L,[m,L+2,L*2],`[EO] et [OF] ont la même longueur : ${m} + ${m} = ${L} cm.`,'cm')},
+ milieu2=R=>{const m=R.int(3,9),d=R.int(1,2);if(R.f()<.5)return mkq(R,`Le point M est sur le segment [CD]. [CM] mesure ${m} cm et [MD] mesure ${m} cm. Que peux-tu dire de M ?`,'M est le milieu de [CD]',['M est plus près de C','M est plus près de D'],`[CM] et [MD] ont la même longueur, ${m} cm : M est le milieu.`);
+  return mkq(R,`Le point M est sur le segment [CD]. [CM] mesure ${m} cm et [MD] mesure ${m+d} cm. M est-il le milieu de [CD] ?`,'Non, les deux parties ne sont pas égales',['Oui, car M est sur le segment','Oui, car M est entre C et D'],`${m} cm et ${m+d} cm : les deux parties n’ont pas la même longueur.`)},
+ milieu3=R=>{const m=R.int(2,8),[n]=qui(R);return nb(R,`${n} trace un segment de ${2*m} cm et veut placer son milieu. À combien de centimètres du bout met-on le point ?`,m,[2*m,m+1,2*m-1],`On prend la moitié de la longueur : la moitié de ${2*m}, c’est ${m} cm.`,'cm')},
+ perim=R=>{if(R.f()<.45){const c=R.int(3,15);if(c===4)return null;return nb(R,`Un carré a des côtés de ${c} cm. Quel est son périmètre ?`,4*c,[2*c,c+4,3*c],`Le carré a 4 côtés égaux : 4 × ${c} = ${4*c} cm.`,'cm')}const L=R.int(5,15),l=R.int(2,L-2);
+  return nb(R,`Un rectangle a une longueur de ${L} cm et une largeur de ${l} cm. Quel est son périmètre ?`,2*(L+l),[L+l,2*L+l,2*(L+l)+2],`On fait tout le tour : (${L} + ${l}) × 2 = ${L+l} × 2 = ${2*(L+l)} cm.`,'cm')},
+ diagR=R=>{const m=R.int(3,9),d=2*m;return R.f()<.5?nb(R,`Dans le rectangle ABCD, la diagonale [AC] mesure ${d} cm. Combien mesure la diagonale [BD] ?`,d,[m,2*d,d+1],`Les deux diagonales d’un rectangle ont la même longueur : ${d} cm.`,'cm')
+   :nb(R,`Dans le rectangle ABCD, la diagonale [AC] mesure ${d} cm. Les diagonales se coupent en O. Combien mesure [AO] ?`,m,[d,2*d,m+1],`Les diagonales se coupent en leur milieu : la moitié de ${d}, c’est ${m} cm.`,'cm')},
+ diagC=fixe([['Comment sont les deux diagonales d’un carré ?','de même longueur et perpendiculaires',['de longueurs différentes','parallèles'],'Les diagonales du carré ont la même longueur, se coupent en leur milieu et forment un angle droit.'],
+  ['Où se coupent les deux diagonales d’un carré ?','en leur milieu',['sur un côté','sur un sommet'],'Les diagonales du carré se coupent en leur milieu, au centre du carré.']]),
+ axes=fixe([['Un rectangle a une longueur et une largeur différentes. Combien a-t-il d’axes de symétrie ?','2 axes de symétrie',['4 axes de symétrie','1 axe de symétrie'],'On peut plier le rectangle dans le sens de la longueur ou dans le sens de la largeur : 2 axes.'],
+  ['Tu plies une feuille en deux. Quand le pli est-il un axe de symétrie ?','quand les deux parties se recouvrent exactement',['quand une partie dépasse','quand le pli est long'],'L’axe de symétrie partage la figure en deux parties superposables.']]),
+ consR=R=>{const m=R.int(3,6),d=2*m,[n,g]=qui(R);return R.f()<.5?nb(R,`Pour construire un rectangle, ${n} trace une première diagonale de ${d} cm. Combien doit mesurer la deuxième diagonale ?`,d,[m,2*d,d-1],`Les diagonales d’un rectangle ont la même longueur : ${d} cm.`,'cm')
+   :mkq(R,`Pour construire un rectangle, ${n} trace une première diagonale de ${d} cm. Par quel point passe la deuxième diagonale ?`,'par le milieu de la première',['par un bout de la première','à côté de la première, sans la toucher'],`Les diagonales d’un rectangle se coupent en leur milieu, à ${m} cm de chaque bout.`)},
+ consF=fixe([['Pour construire un rectangle, tu as tracé les deux diagonales. Que fais-tu pour finir ?','Je relie les quatre bouts',['Je trace une troisième diagonale','J’efface le milieu'],'Les bouts des diagonales sont les quatre sommets : on les relie.'],
+  ['Pour construire un rectangle, tu traces deux diagonales. Comment doivent-elles être ?','de même longueur, avec le même milieu',['de longueurs différentes','l’une à côté de l’autre'],'Deux segments de même longueur et de même milieu donnent les quatre sommets d’un rectangle.']]),
+ angles=fixe([['Comment appelle-t-on un angle plus grand que l’angle droit ?','un angle obtus',['un angle aigu','un petit angle'],'Aigu : plus petit que l’angle droit. Obtus : plus grand que l’angle droit.'],
+  ['Un angle a deux côtés. D’où partent ces deux côtés ?','du même sommet',['de deux sommets différents','du milieu d’un segment'],'Un angle est formé de deux côtés qui partent d’un même sommet.'],
+  ['Tu poses le coin de l’équerre sur un angle : l’angle est plus fermé que l’équerre. Quel est cet angle ?','un angle aigu',['un angle droit','un angle obtus'],'Plus fermé que l’angle droit : c’est un angle aigu.']]);
+ /* mesures : complète les égalités et convertis */
+ const F=[['m','dm',10,2],['m','cm',100,2],['m','mm',1000,2],['L','dL',10,9],['L','cL',100,9],['L','mL',1000,9],['daL','L',10,10],['hL','L',100,10],['hL','daL',10,10],['g','dg',10,16],['g','cg',100,16],['g','mg',1000,16],['kg','g',1000,17],['hg','g',100,17],['dag','g',10,17],['kg','hg',10,17]],
+ un=R=>{const [a,b,k]=R.pick(F);return mkq(R,`Complète : 1 ${a} = ___ ${b}.`,nf(k),[10,100,1000].filter(v=>v!==k).map(nf),`Dans le tableau des unités, 1 ${a} = ${nf(k)} ${b}.`)},
+ conv=R=>{const [a,b,k]=R.pick([['m','dm',10],['m','cm',100],['m','mm',1000],['km','m',1000],['hm','m',100],['L','dL',10],['L','cL',100],['daL','L',10],['hL','L',100],['daL','dL',100],['g','dg',10],['g','mg',1000],['kg','g',1000],['hg','g',100],['dag','g',10],['dag','dg',100]]),n=R.int(2,19),W=[10,100,1000].filter(v=>v!==k);
+  return nb(R,`Convertis : ${n} ${a} = ___ ${b}.`,n*k,W.map(v=>n*v),`1 ${a} = ${nf(k)} ${b}, donc ${n} ${a} = ${n} × ${nf(k)} = ${nf(n*k)} ${b}.`,b)},
+ fut=R=>{const n=R.int(1,5);return nb(R,`Un fût contient ${n*100} L d’eau. Combien de bidons de 10 L peut-on remplir ?`,n*10,[n*100,n,n*10+10],`Un bidon de 10 L, c’est 1 daL. ${n*100} L = ${n} hL = ${n*10} daL : ${n*10} bidons.`,'bidons')},
+ unites=fixe([['Quelle est l’unité principale pour mesurer une longueur ?','le mètre (m)',['le litre (L)','le gramme (g)'],'Le mètre mesure les longueurs, le litre les capacités, le gramme les masses.'],
+  ['Quelle est l’unité principale pour mesurer une capacité ?','le litre (L)',['le mètre (m)','le gramme (g)'],'La capacité dit combien de liquide un récipient peut contenir : on la mesure en litres.'],
+  ['Quelle unité choisis-tu pour une petite cuillère d’huile ?','le millilitre (mL)',['l’hectolitre (hL)','le mètre (m)'],'Une petite cuillère contient environ 5 mL.'],
+  ['Quelle unité est plus grande que le litre ?','le décalitre (daL)',['le décilitre (dL)','le millilitre (mL)'],'1 daL = 10 L, mais il faut 10 dL pour faire 1 L.'],
+  ['Au marché, sur quoi pèse-t-on un poulet ?','la balance',['la règle graduée','l’équerre'],'La balance mesure les masses.'],
+  ['Quelle est l’unité principale pour mesurer une masse ?','le gramme (g)',['le litre (L)','le mètre (m)'],'Toutes les unités de masse sont construites avec le gramme : kilogramme, décigramme, milligramme.'],
+  ['Quelle unité est plus petite que le gramme ?','le milligramme (mg)',['le kilogramme (kg)','l’hectogramme (hg)'],'1 g = 1 000 mg : le milligramme est très petit.']]),
+ annee=fixe([['Combien de mois y a-t-il dans une année ?','12 mois',['10 mois','52 mois'],'De janvier à décembre, il y a 12 mois.'],['Environ combien de semaines y a-t-il dans une année ?','52 semaines',['12 semaines','30 semaines'],'Une année a environ 52 semaines, car 52 × 7 = 364 jours.'],
+  ['Combien de jours a le mois de février ?','28 ou 29 jours',['30 ou 31 jours','25 ou 26 jours'],'Février est le mois le plus court : 28 jours, ou 29 jours tous les 4 ans environ.'],['Combien de jours a une année ?','365 ou 366 jours',['300 ou 301 jours','120 ou 121 jours'],'Une année a 365 jours, ou 366 quand février a 29 jours.']]),
+ mois=R=>{const n=R.int(2,6);return nb(R,`Combien de mois y a-t-il dans ${n} années ?`,12*n,[10*n,12+n,12*n+2],`1 année = 12 mois : ${n} × 12 = ${12*n} mois.`,'mois')};
+ const N={CE2_M1:[.45,[cent,centF,compa,range,somme,milliers,lettres,suite,suite]],
+  CE2_M2:[.62,[addS,souS,manque,corr,oper,mul1,mulCtx,mul2,mulDec,mulR,mulU,addR,souR,enleve,egalite,divP,divP,divD]],
+  CE2_M4:[.6,[vendu,reunis,revient,revient,vente,vente,venteT,affaire,affaire2,ecart(1),ecart(0),paquets,parts,partage,epargne,epargneF]],
+  CE2_M5:[.62,[milieu,milieu2,milieu3,perim,diagR,diagC,axes,consR,consF,angles]],
+  CE2_M6:[.5,[un,un,conv,conv,fut,unites,unites,annee,mois]]};
+ window.__c2N=N;
+ /* une question nouvelle attend toujours sa semaine, même dans une leçon déjà ouverte en entier. Une réponse sur trois est à taper, comme dans les anciennes questions ; toujours pour une opération posée */
+ const fin=(q,R)=>{const n=q._n,u=q._u;delete q._n;delete q._u;if(typeof n!=='number')return q;const op=/^Pose et effectue/.test(q.p);if(!op&&R.f()>=.35)return q;if(/^(?:Range|Compare)/.test(q.p))return q;return{p:q.p,type:'num',a:n,u:u||'',at:q.at,e:q.e}};
+ Object.keys(N).forEach(id=>{const old=G[id],[pr,L]=N[id];if(typeof old!=='function')return;G[id]=function(R){if((curClasse()==='CM1'&&!c1Tout)||R.f()>=pr)return old.apply(this,arguments);const w=curClasse()==='CE2'&&!c1Tout&&S.route!=='maitre'?c1Sem():99;for(let t=0;t<80;t++){const q=R.pick(L)(R);if(q&&(w>=26||c2SemQ(id,q.p,q.a,q.e)<=w))return fin(q,R)}return old.apply(this,arguments)}})}
+/* semaine du programme de chaque question nouvelle (même principe que la v373) */
+C2_SEM.CE2_M1.unshift([/^Écris en chiffres : «|^Quel nombre est égal à/,t=>{const x=c2Max(t.split(' | ')[1]);return x<=10000?2:x<=50000?4:11}],[/^[^|]*nombre manquant/,c2Tr(6,13,20)],[/^(?:Combien faut-il ajouter|Quel nombre vient juste|Combien de milliers faut-il|Combien de paquets)[^|]*(?:100\s000|99\s999)|nombre cent mille/,19]);
+C2_SEM.CE2_M2.unshift([/^Addition sans retenue/,t=>c2Max(t.split('=')[0])>9999?7:2],[/^Soustraction sans retenue/,t=>c2Max(t.split('=')[0])>9999?7:5],[/^Quel nombre manque \? \d+ \+/,5],[/^Quel nombre manque \? \d+ −/,7],
+ [/correspondance, opérateur « \+|^Dans un tableau de correspondance[^|]*\| \+/,9],[/correspondance, opérateur « −|^Dans un tableau de correspondance[^|]*\| −/,10],[/correspondance, opérateur « ×|^Dans un tableau de correspondance[^|]*\| ×/,11],
+ [/^Pose et effectue sans retenue : \d+ × \d /,12],[/Quelle opération donne le nombre/,12],[/^Pose et effectue sans retenue : \d+ × \d\d|^Pour calculer \d+ ×/,21],[/^Pose et effectue : \d+ × \d\d /,23],[/^On range \d+ chaises/,19],[/Quelle égalité est juste/,24],[/^Pose et effectue : \d+ ÷|^Tu poses \d+ ÷/,25]);
+C2_SEM.CE2_M4.unshift([/^Le matin, /,7],[/ en tout\. .* en a \d/,5],[/prix de revient|une marchandise/,10],[/revend|prix de vente|^Quand (?:un vendeur|une vendeuse)/,12],[/de moins qu/,13],[/de plus qu/,16],[/^\S+ a \d+ \S+ de \d+ [^|]*y a-t-il en tout \?/,17],[/^[^|]* range \d+ .* par \d/,19],[/^On partage|épargne|investissement/,25]);
+C2_SEM.CE2_M5.unshift([/segment \[(?:AB|EF|CD)\]|veut placer son milieu/,4],[/rectangle ABCD/,7],[/^(?:Comment sont|Où se coupent) les deux diagonales/,11],[/d’axes de symétrie \?|^Tu plies/,14],[/^Pour construire un rectangle/,18],[/plus grand que l’angle droit \?|^Un angle a|coin de l’équerre/,23]);
+C2_SEM.CE2_M6.unshift([/^Complète : 1 m |mesurer une longueur/,2],[/^Convertis : \d+ (?:hm|km|m) = ___ (?:m|dm|cm|mm)\./,5],[/^Complète : 1 L |mesurer une capacité|cuillère/,9],[/^Complète : 1 (?:daL|hL) |^Un fût|plus grande que le litre/,10],[/^Convertis : \d+ (?:hL|daL|L) /,12],[/pèse-t-on un poulet/,13],[/^Complète : 1 g |mesurer une masse|plus petite que le gramme/,16],[/^Complète : 1 (?:kg|hg|dag) /,17],[/^Convertis : \d+ (?:kg|hg|dag|g) /,20],[/dans une année|mois de février|a une année|dans \d années/,24]);
+/* les dessins : un tableau de correspondance, un segment et son milieu, un rectangle et ses diagonales. Ils ne montrent jamais la réponse. */
+function c2Dessin(p){try{const t=stripHtml(String(p||'')).replace(/[\u00A0\u202F]/g,' ').replace(/(\d) (?=\d{3}(?!\d))/g,'$1');let m;
+ const tab=(o,A,B)=>{let s='';A.forEach((v,i)=>{[v,B[i]].forEach((w,j)=>{s+=`<rect x="${12+i*82}" y="${8+j*34}" width="82" height="34" fill="${w==='?'?C1D.j:'#FFFFFF'}" stroke="${C1D.n}" stroke-width="1.6"/>`+c1T(53+i*82,31+j*34,typeof w==='number'?nf(w):w,{s:17,c:w==='?'?C1D.o:C1D.n})})});return c1Svg(320,84,'Un tableau de correspondance',s+c1T(24+A.length*82,48,o,{s:18,c:C1D.v,a:'start'}))};
+ if((m=t.match(/^Tableau de correspondance, opérateur « ([+−×]) (\d+) » : quel nombre va avec (\d+)/))){const n=+m[2],x=+m[3],y=m[1]==='×'?10:x>100?100:20,f=v=>m[1]==='+'?v+n:m[1]==='−'?v-n:v*n;return tab(`${m[1]} ${n}`,[y,x],[f(y),'?'])}
+ if((m=t.match(/^Dans un tableau de correspondance, (\d+) donne (\d+) et (\d+) donne (\d+)/)))return tab('?',[+m[1],+m[3]],[+m[2],+m[4]]);
+ const seg=(a,o,b,l,k)=>c1Svg(320,92,'Un segment et un point placé dessus',c1L(40,46,280,46,C1D.n,4)+c1L(40,38,40,54,C1D.n,3)+c1L(280,38,280,54,C1D.n,3)+c1L(160,38,160,54,C1D.o,3)+c1T(40,74,a)+c1T(280,74,b)+c1T(160,74,o,{c:C1D.o})+(l?c1T(160,22,l,{s:15,c:C1D.v}):'')+(k?c1T(100,32,k,{s:15,c:C1D.v}):''));
+ if((m=t.match(/^Le segment \[AB\] mesure (\d+) cm\. Le point I est son milieu/)))return seg('A','I','B',m[1]+' cm','');
+ if((m=t.match(/^Le point O est le milieu du segment \[EF\]\. Le segment \[EO\] mesure (\d+) cm/)))return seg('E','O','F','',m[1]+' cm');
+ if((m=t.match(/^Dans le rectangle ABCD, la diagonale \[AC\] mesure (\d+) cm\.( Les diagonales)?/)))return c1Svg(320,140,'Un rectangle et ses deux diagonales',`<rect x="70" y="24" width="180" height="92" fill="#E8F5EE" stroke="${C1D.n}" stroke-width="3"/>`+c1L(70,24,250,116,C1D.o,3)+c1L(250,24,70,116,C1D.v,3)+c1T(58,24,'A')+c1T(262,24,'B')+c1T(262,126,'C')+c1T(58,126,'D')+(m[2]?c1T(160,62,'O'):''));
+ }catch(e){}return ''}
+{const _cd=c1Dessin;c1Dessin=function(p){return _cd.apply(this,arguments)||c2Dessin(p)}}
+{const _mq=makeQ;makeQ=function(l){const q=_mq.apply(this,arguments);if(q&&l&&/^CE2_M/.test(l.id)){const d=c2Dessin(q.p);if(d)q.pic=d}return q}}
+{const _sr=srQuestion;srQuestion=function(e){const q=_sr.apply(this,arguments);if(q&&!q.pic&&e&&/^CE2_M/.test(e.l)){const d=c2Dessin(q.p);if(d)q.pic=d}return q}}
+/* l'aide après une première erreur : la méthode, jamais la réponse */
+const C2AIDE=[[/^\S+ a \d+ \S+ de \d+ /,'Chaque paquet a le même nombre d’objets : on répète ce nombre.'],[/prix de vente total/,'On vend plusieurs objets au même prix : répète ce prix autant de fois.'],[/^Quel nombre vient juste/,'Juste après, c’est un de plus. Juste avant, c’est un de moins.'],[/^Combien de (?:milliers faut-il|paquets de)/,'Compte par paquets, comme avec des billets de même valeur.'],[/^Addition sans|^Soustraction sans/,'Écris les nombres l’un sous l’autre, unités sous unités, et commence par les unités.'],[/^Quel nombre manque/,'Fais un schéma : le tout, la partie connue et la partie qui manque.'],[/^Tableau de correspondance/,'Fais la même opération que dans la première colonne du tableau.'],[/^Dans un tableau de correspondance/,'Essaie chaque opérateur sur les deux nombres : il doit marcher les deux fois.'],
+ [/^Pose et effectue : \d+ ÷/,'Regarde le premier chiffre. S’il est plus petit que le diviseur, prends deux chiffres. Le reste est toujours plus petit que le diviseur.'],[/^Pose et effectue[^×]*× \d\d /,'Multiplie par les unités, puis par les dizaines en décalant d’un rang, puis additionne.'],[/^Pose et effectue[^×]*× \d /,'Multiplie d’abord les unités, puis les dizaines, puis les centaines. N’oublie pas les retenues.'],[/^Pose et effectue[^−]*−/,'S’il n’y a pas assez d’unités, casse une dizaine : elle donne 10 unités.'],[/^Pose et effectue[^+]*\+/,'Commence par les unités. Si tu dépasses 9, retiens 1 dizaine.'],
+ [/^Pour calculer \d+ ×/,'Décompose le deuxième nombre en dizaines et unités.'],[/Quelle opération donne/,'On répète plusieurs fois le même nombre.'],[/^On range \d+ chaises/,'Compte les flèches : une flèche, c’est une rangée.'],[/Quelle égalité est juste/,'Refais chaque calcul : la multiplication d’abord, puis ajoute le reste.'],[/^Tu poses/,'Cherche un nombre assez grand pour être partagé.'],
+ [/^Compare : [\d\s]+ ___ [\d\s]+\.$/,'Compare les chiffres un par un, en partant de la gauche.'],[/^Range dans l’ordre/,'Regarde d’abord si on va du plus petit au plus grand, ou le contraire.'],[/^Quel nombre est égal à/,'Écris chaque chiffre dans sa colonne du tableau de numération.'],[/^Combien de milliers y a-t-il/,'Cache les trois chiffres de droite.'],[/^Écris en chiffres : «/,'Écris d’abord les mille, puis trois chiffres.'],[/^Trouve le nombre manquant/,'Cherche de combien on avance ou on recule à chaque fois.'],[/^Combien faut-il ajouter[^?]*100\s000/,'Compte de 10 000 en 10 000 jusqu’à 100 000.'],
+ [/^Le matin, /,'Fais un schéma : ce qu’il y avait, ce qui reste et ce qui est vendu.'],[/ en tout\. .* en a \d/,'Fais un schéma : le total est partagé en deux parties.'],[/le prix de revient \?/,'Compte tout l’argent dépensé : l’achat et les frais.'],[/revend/,'Compare le prix d’achat et le prix de vente, puis cherche la différence.'],[/de moins qu|de plus qu/,'Demande-toi d’abord : qui a le plus ? Fais un schéma avec deux barres.'],[/épargne-t/,'L’épargne, c’est ce qui n’est pas dépensé.'],
+ [/^Le segment|^Le point O|veut placer son milieu/,'Le milieu coupe le segment en deux parties égales.'],[/^Le point M/,'Compare les longueurs des deux parties.'],[/est son périmètre/,'Le périmètre, c’est la longueur de tout le tour.'],[/rectangle ABCD|^Pour construire un rectangle/,'Pense aux deux diagonales d’un rectangle : leur longueur et l’endroit où elles se coupent.'],[/^(?:Complète : 1|Convertis)/,'Dessine le tableau des unités et place le nombre dedans, puis lis-le dans l’unité demandée.'],[/^Un fût/,'Compte les bidons : 10 L, 20 L, 30 L…'],[/dans \d années/,'Une année a 12 mois. Compte année par année.']];
+{const _hf=hintFor;hintFor=function(q){if(q&&/^CE2_M/.test(q.l||'')&&curClasse()!=='CM1'){const t=stripHtml(String(q.p||'')),a=C2AIDE.find(x=>x[0].test(t));if(a)return a[1]}return _hf.apply(this,arguments)}}
+/* la leçon : les mots nouveaux du programme */
+{const plus=(id,L)=>{const l=LBY[id];if(!l)return;['cours','coursOff'].forEach(k=>{if(Array.isArray(l[k]))l[k]=l[k].concat(L.filter(t=>!l[k].includes(t)))})};
+ plus('CE2_M1',['100 000, c’est 100 milliers : cent mille. Il vient juste après 99 999.']);
+ plus('CE2_M2',['Dans un tableau de correspondance, l’opérateur fait toujours la même chose : avec « + 6 », 10 donne 16 et 20 donne 26.','Pour multiplier par 12, on multiplie par 2, puis par 10, et on additionne : 21 × 12 = 42 + 210 = 252.','Une division se vérifie : 47 = 5 × 9 + 2. Le quotient est 9 et le reste est 2.']);
+ plus('CE2_M4',['Prix de revient = prix d’achat + frais. Si on vend plus cher, on fait un bénéfice ; si on vend moins cher, on fait une perte.','L’argent gardé est l’épargne ; l’argent dépensé pour produire plus est un investissement.']);
+ plus('CE2_M5',['Le milieu d’un segment le coupe en deux parties de même longueur.','Les diagonales d’un rectangle ont la même longueur et se coupent en leur milieu.']);
+ plus('CE2_M6',['Pour les grands récipients : 1 daL = 10 L et 1 hL = 100 L. Pour les masses : 1 hg = 100 g et 1 dag = 10 g.','Une année a 12 mois, environ 52 semaines, et 365 ou 366 jours.'])}
+/* ── v374 · CE2 : la division s'écrit avec deux points, comme en classe (42 : 6) ──
+   Le code garde « ÷ » ; seul l'affichage change, et seulement en CE2 (écran, ateliers, fiches). La voix dit toujours « divisé par ». */
+function c2Div(){try{return curClasse()==='CE2'}catch(e){return false}}
+function c2Deux(n){if(!n)return;if(n.nodeType===3){if(n.data.includes('÷'))n.data=n.data.replace(/÷/g,':');return}if(n.nodeType!==1||!String(n.textContent).includes('÷'))return;
+ const w=document.createTreeWalker(n,4);let t;while((t=w.nextNode()))if(t.data.includes('÷')&&!/^(?:SCRIPT|STYLE|TEXTAREA)$/.test((t.parentNode||{}).nodeName||''))t.data=t.data.replace(/÷/g,':')}
+try{new MutationObserver(L=>{if(!c2Div())return;for(const m of L){if(m.type==='characterData')c2Deux(m.target);else m.addedNodes.forEach(c2Deux)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+function c2Voix(t){return c2Div()?String(t==null?'':t).replace(/(\d)[\s\u00A0\u202F]:[\s\u00A0\u202F](?=\d)/g,'$1 divisé par ').replace(/division \(:\)/g,'division'):t}
+{const _sp=speakable;speakable=function(t){return _sp.call(this,c2Voix(t))}}
+{const _ct=cleanForTTS;cleanForTTS=function(t){return _ct.call(this,c2Voix(t))}}
+{const _fm=openFicheMaitre;openFicheMaitre=function(id){const r=_fm.apply(this,arguments);if(/^CE2_/.test(String(id||'')))c2Deux(document.getElementById('ficheMaitreView'));return r}}
+{const _fh=ficheHtml;ficheHtml=function(){const F=_fh.apply(this,arguments);if(c2Div()&&F){F.inner=String(F.inner).replace(/÷/g,':');F.doc=String(F.doc).replace(/÷/g,':')}return F}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
