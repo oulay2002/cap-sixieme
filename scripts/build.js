@@ -123,3 +123,5 @@ fs.writeFileSync(idxPath, idxHtml, "utf8");
 
 const gzKB = (zlib.gzipSync(appJs).length / 1024).toFixed(1);
 console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(Buffer.byteLength(appJs) / 1024).toFixed(1)} Ko (src ${(Buffer.byteLength(js) / 1024).toFixed(1)} Ko, gzip ${gzKB} Ko) | confirm(): 0 | médias manquants: 0`);
+
+for (const f of ["avant.html", "apres.html", "telephone.html", "telephone.js"]) fs.copyFileSync(path.join(ROOT, "captures", f), path.join(distDir, f));
