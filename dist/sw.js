@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v395';
+const CACHE_NAME = 'cap6-offline-v402';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=395", "./boot.js?v=395"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=402", "./boot.js?v=402"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -359,7 +359,27 @@ const HOME_IMG = [
   "./images_accueil/matin1.webp",
   "./images_accueil/melange.webp",
   "./images_accueil/quiz.webp",
-  "./images_accueil/jeux.webp"
+  "./images_accueil/jeux.webp",
+  /* critique 51 C1 · le Grand voyage (carte, masque, nuages, monuments) et le Marché de Zézé (clients, décor) : gardés dès
+     l'installation (environ 0,6 Mo) et comptés dans « Marche sans Internet ». Hors du pack IMAGE_ASSETS, déjà à 19 Mo. */
+  "./images_voyage/carte.webp",
+  "./images_voyage/masque.webp",
+  "./images_voyage/nuage1.webp",
+  "./images_voyage/nuage2.webp",
+  "./images_voyage/couverture.webp",
+  "./images_voyage/basilique.webp",
+  "./images_voyage/kong.webp",
+  "./images_voyage/port.webp",
+  "./images_voyage/couverture2.webp",
+  "./images_marche/fond.webp",
+  "./images_marche/bananier_plantain.webp",
+  "./images_marche/jarres.webp",
+  "./images_marche/poules.webp",
+  "./images_marche/client_cuisiniere.webp",
+  "./images_marche/client_ecolier.webp",
+  "./images_marche/client_maman.webp",
+  "./images_marche/client_papi.webp",
+  "./images_quiz/marche.webp"
 ];
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
@@ -589,7 +609,7 @@ self.addEventListener('message', (event) => {
       const isIn = (u) => { try { const x = new URL(u, self.registration.scope); return have.has(x.search ? x.pathname + x.search : x.pathname); } catch (e) { return false; } };
       /* critique 47 C3 · la page peut joindre les sons des dictées (audio/voix) : « Marche sans Internet » seulement s’ils sont là */
       const voix = (Array.isArray(event.data.voix) ? event.data.voix : []).filter((u) => typeof u === 'string' && /^\.\/audio\/voix\/[0-9a-f-]{8,24}\.mp3$/.test(u)).slice(0, 1000);
-      const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);
+      const list = [...new Set(CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix))]; /* critique 51 C1 : les images de l'accueil et des jeux comptent aussi */
       const port = event.ports && event.ports[0];
       if (port) port.postMessage({ cached: list.filter(isIn).length, total: list.length });
     })());
