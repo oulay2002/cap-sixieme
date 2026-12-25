@@ -1613,11 +1613,12 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
   for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (let sem = 1; sem <= 34; sem++) for (const o of [{}, { pro: true, rem: true }]) {
     const N = M.mzNiveau(cl, sem, o);
     for (let k = 0; k < 12; k++) {
-      const t = M.mzTirage(N, alea), vus = new Set();
+      const t = M.mzTirage(N, alea), vus = new Set(), prix = {};
       for (let i = 0; i < 5; i++) {
         const x = t(i), ou = `${cl} semaine ${sem} : ${x && x.cle}`; assert(x && x.k === N.suite[i], "achat manquant " + ou);
         assert(x.but > 0 && x.pieces.reduce((s, v) => s + v, 0) === x.but && x.pieces.every((v) => N.caisse.includes(v)), "montant impossible à poser " + ou);
-        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle), "achat en double " + ou); vus.add(x.cle);
+        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle) || (cl === "CE1" && sem < 3), "achat en double " + ou); vus.add(x.cle); /* CE1 semaines 1-2 : 5 achats d’un article sous 100 F, il n’y a que 4 articles : un achat revient, au même prix */
+        for (const l of x.L) { assert(!prix[l.id] || prix[l.id] === l.prix, "un article change de prix pendant la partie (critique 51 B4) " + ou); prix[l.id] = l.prix; }
         if (cl === "CE1") { assert(sem >= 5 || x.total <= 100, "CE1 : 100 F au plus avant la semaine 5 " + ou); assert(sem >= 12 || !x.don, "CE1 : la monnaie à rendre vient avec la soustraction " + ou); assert(sem >= 16 || !x.don || x.total % 100 === 0, "CE1 : pas de retenue avant la leçon " + ou); assert(x.L.every((l) => l.q === 1), "CE1 : pas de multiplication " + ou);
           if (sem < 15 && x.L[1] && x.total !== 100) assert(!M.mzRetenue(x.L[0].prix, x.L[1].prix), "CE1 : addition sans retenue avant la semaine 15 " + ou); }
         if (cl === "CE2") assert(!x.extra && (sem >= 10 || !x.don), "CE2 : ni remise ni proportion " + ou);
