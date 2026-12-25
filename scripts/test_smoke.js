@@ -1414,4 +1414,24 @@ test("96. v377 : CE2, géographie, au moins 8 questions par leçon et une aide q
   for (const w of Object.keys(avant)) assert(avant[w] + (par[w] || 0) >= 8, "moins de 8 questions, semaine " + w);
   assert(/cap6-offline-v3(7[7-9]|[89]\d)/.test(sw), "sw.js doit passer en v377");
 });
+test("97. critique 45 : voix de Zézé (arrêts, hors ligne, phrases jetables, protections du service, sons hors ligne)", () => {
+  const i = html.indexOf("/* ── v380-voix2 ── */"); assert(i > 0, "bloc v380-voix2 introuvable");
+  const blk = html.slice(i, html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/));
+  assert(!/prenom/.test(blk), "aucun prénom dans le bloc");
+  for (const t of ["function voixSplit(", "function voixJetable(", "function voixAvant(", "function voixApres(", "function voixTester("]) assert(blk.includes(t), "manque " + t);
+  assert(html.includes("if(voixJetable(seg))return true;"), "les phrases jetables passent par la voix du téléphone");
+  assert(html.includes("'x-cap6-voix-seul':'1'") && html.includes("caches.open('cap6-voix-v1')"), "après une limite ou hors ligne, les phrases gardées restent lues");
+  assert(html.includes("say(words.map(w=>({text:w})),Math.max(0.62,S.dictRate-0.1),undefined,{noApi:true})"), "mot par mot : pas de service en ligne");
+  assert(html.includes("try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}if(tm){clearTimeout(tm);tm=null}"), "le karaoké coupe toujours la voix");
+  /* service worker : réponse 206 depuis le cache pour les sons */
+  assert(sw.includes("async function rangeFrom(") && sw.includes("if (!isAudioUrl(url.pathname)) return;"), "les sons avec Range sont servis depuis le cache");
+  assert(/status: 206[^\n]*Content-Range/.test(sw.slice(sw.indexOf("async function rangeFrom("))), "réponse 206 avec Content-Range");
+});
+test("98. critique 45 : /api/voix refuse les textes qui ne sont pas des phrases d'école", () => {
+  const v = require(path.join(ROOT, "api", "voix.js"));
+  for (const t of ["Combien font 7 plus 8 ?", "Bravo !", "Le petit singe descend de son arbre."]) assert(v.scolaire(v.norm(t)), "refusé à tort : " + t);
+  for (const t of ["Zézé est un gros con", "aaaaaaa", "va sur www.site.com", "xkcd qwerty asdf zxcv", "1234 5678 9012"]) assert(!v.scolaire(v.norm(t)), "accepté à tort : " + t);
+  const src = fs.readFileSync(path.join(ROOT, "api", "voix.js"), "utf8");
+  assert(src.includes("const MAX_LEN = 200;") && src.includes("VOIX_IP_HOUR") && src.includes('"x-cap6-voix-seul"'), "longueur, limite par IP et mode « phrases existantes »");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

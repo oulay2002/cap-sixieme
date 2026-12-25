@@ -10,6 +10,17 @@ const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
 /* v350 · même nom que CINE_VIDEO_CACHE dans la page ; jamais supprimé à l’activation (les films gardés survivent aux mises à jour) */
 const VIDEO_CACHE = 'cap6-video-v1';
 let _vidKey = '', _vidBuf = null; /* v348 : dernière vidéo lue gardée en mémoire (pas de relecture à chaque saut) */
+/* réponse partielle (206) découpée dans un son ou une vidéo gardés */
+async function rangeFrom(hit, range, type, buf) {
+  buf = buf || await hit.arrayBuffer();
+  const total = buf.byteLength;
+  const m = /bytes=(\d*)-(\d*)/.exec(range || '') || [];
+  let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : total - 1;
+  if (!m[1] && m[2]) { start = Math.max(0, total - +m[2]); end = total - 1; }
+  end = Math.min(end, total - 1);
+  if (start > end || start >= total) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': type, 'Content-Range': 'bytes ' + start + '-' + end + '/' + total, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
 async function serveSavedVideo(req, url) {
   const c = await caches.open(VIDEO_CACHE);
   const hit = await c.match(url.origin + url.pathname);
@@ -633,7 +644,16 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
+  /* critique 45 C8 · un son lu par <audio> envoie « Range: bytes=0- » : on le sert depuis le cache (réponse 206), sinon le réseau. Hors ligne, les sons gardés marchent. */
   if (req.headers.has('range')) {
+    if (!isAudioUrl(url.pathname)) return;
+    event.respondWith((async () => {
+      try {
+        const hit = (await (await caches.open(STATIC_AUDIO_CACHE)).match(url.origin + url.pathname, { ignoreSearch: true })) || (await (await caches.open(CACHE_NAME)).match(url.origin + url.pathname, { ignoreSearch: true }));
+        if (hit && hit.ok) return await rangeFrom(hit, req.headers.get('range'), hit.headers.get('Content-Type') || 'audio/mpeg');
+      } catch (e) {}
+      try { return await fetch(req); } catch (e) { return new Response('', { status: 404 }); }
+    })());
     return;
   }
 
