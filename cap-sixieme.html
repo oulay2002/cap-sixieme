@@ -23956,8 +23956,14 @@ try{const st=document.createElement('style');st.textContent='@media screen and (
    else r=', ';
    out+=s.slice(pos,x.i)+r;pos=x.j});
   return out+s.slice(pos)};
- const c50Avant=t=>{let s=String(t==null?'':t);if(s.indexOf('?')>=0&&s.indexOf('/')>=0)s=c50Frac(s);if(s.indexOf('/')>=0)s=c50Barres(s);return s};
+ /* vitesses et débits, collés ou avec espaces : « 60 km / h » → « 60 kilomètres par heure », « 3 m/s » → « 3 mètres par seconde », « en km/h » → « en kilomètres par heure » */
+ const UN50={km:['kilomètre','kilomètres'],hm:['hectomètre','hectomètres'],dam:['décamètre','décamètres'],m:['mètre','mètres'],dm:['décimètre','décimètres'],cm:['centimètre','centimètres'],mm:['millimètre','millimètres'],L:['litre','litres'],l:['litre','litres'],mL:['millilitre','millilitres'],kg:['kilogramme','kilogrammes'],g:['gramme','grammes']},PAR50={h:'heure',min:'minute',s:'seconde'};
+ const RE_VIT=/(\d(?:[\d \u00A0\u202F]*\d)?(?:,\d+)?[ \u00A0\u202F]*)?(?<![A-Za-zÀ-ÖØ-öø-ÿ])(km|hm|dam|dm|cm|mm|mL|m|L|l|kg|g)[ \t\u00A0\u202F]*\/[ \t\u00A0\u202F]*(h|min|s)(?![A-Za-zÀ-ÖØ-öø-ÿ0-9²³])/g;
+ const c50Vit=s=>s.replace(RE_VIT,(m,n,u,d)=>{const x=n?parseFloat(n.replace(/[ \u00A0\u202F]/g,'').replace(',','.')):2;return (n||'')+UN50[u][x<2?0:1]+' par '+PAR50[d]});
+ const c50Avant=t=>{let s=String(t==null?'':t);if(s.indexOf('?')>=0&&s.indexOf('/')>=0)s=c50Frac(s);if(s.indexOf('/')>=0)s=c50Vit(s);if(s.indexOf('/')>=0)s=c50Barres(s);return s};
  window.__c50Avant=c50Avant;
+ /* CE1_F5 « Choisis « être » ou « avoir » » : une aide qui fait chercher, sans la forme demandée */
+ {const _hf50=hintFor;hintFor=function(q){try{if(q&&/choisis\s*«\s*être\s*»\s*ou\s*«\s*avoir\s*»/i.test(stripHtml(String(q.p||''))))return 'Essaie les deux verbes dans la phrase : « avoir », c’est posséder quelque chose ou dire son âge ; « être », c’est dire comment on est ou où on est. Puis accorde le verbe avec le sujet.'}catch(e){}return _hf50.apply(this,arguments)}}
  {const _ct50=cleanForTTS;cleanForTTS=function(t){return _ct50.call(this,c50Avant(t))}}
 }
 try{ccApplyStored()}catch(e){}
