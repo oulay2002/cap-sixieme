@@ -147,7 +147,7 @@ function buildEpisode(ep) {
     }
     const dur = getDuration(audioPath) + 0.55;
     const clipPath = path.join(CLIPS_DIR, `${ep.id}_${sc.id}.mp4`);
-    const subClips = ["a", "b", "c", "d", "e", "f"]
+    const subClips = ["a", "b", "c", "d", "e", "f", "g", "h"]
       .map((s) => path.join(CLIPS_DIR, `${ep.id}_${sc.id}${s}.mp4`))
       .filter((p) => fs.existsSync(p));
     const segOut = path.join(TMP_DIR, `${ep.id}_${sc.id}.mp4`);

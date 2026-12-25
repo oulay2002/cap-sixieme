@@ -8,8 +8,8 @@ const path = require("path");
 const assert = require("assert");
 
 const ROOT = path.resolve(__dirname, "..");
-const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8");
-const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8").replace(/\r\n/g, "\n");
+const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/\r\n/g, "\n");
 
 let passed = 0;
 function test(name, fn) {
@@ -1125,7 +1125,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   }
   {
     /* chaque film : une durée par vue montrée, des vues qui existent, un point pour les accessoires sur chacune */
-    const f = (k) => new Function("return " + blk.match(new RegExp("const " + k + "=(\\{[\\s\\S]*?\\n tetes:.*\\});\\n"))[1])();
+    const f = (k) => new Function("return " + blk.match(new RegExp("const " + k + "=(\\{[\\s\\S]*?\\r?\\n tetes:.*\\});\\r?\\n"))[1])();
     for (const k of ["V354_DANSE", "V354_COURAGE"]) { const d = f(k), S = d.suite || d.ms.map((_, i) => i); assert(S.length === d.ms.length && Math.max(...S) === d.tetes.length - 1, k + " : vues et durées ne correspondent pas"); }
   }
   assert(poids < 960 * 1024, "images du quiz trop lourdes au total");
