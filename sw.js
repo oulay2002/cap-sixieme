@@ -1,9 +1,10 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v377';
+const CACHE_NAME = 'cap6-offline-v378';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
 const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
+const VOICE_CACHE = 'cap6-voix-v1';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
 const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
 /* v350 · même nom que CINE_VIDEO_CACHE dans la page ; jamais supprimé à l’activation (les films gardés survivent aux mises à jour) */
@@ -36,7 +37,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=377", "./boot.js?v=377"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=378", "./boot.js?v=378"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -508,7 +509,7 @@ self.addEventListener('activate', (event) => {
     if (keys.includes('cap6-static-v15')) await migrateLegacyStaticCache('cap6-static-v15').catch(() => {});
     await pruneObsoleteStaticMedia().catch(() => {});
     await Promise.all(
-      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE && k !== VIDEO_CACHE).map((k) => caches.delete(k))
+      keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE && k !== VIDEO_CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -550,6 +551,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/api/voix') {
+    event.respondWith((async () => {
+      const c = await caches.open(VOICE_CACHE);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try {
+        const net = await fetch(req);
+        if (net && net.status === 200) {
+          c.put(req, net.clone()).then(async () => { const ks = await c.keys(); if (ks.length > 1500) for (const k of ks.slice(0, 300)) await c.delete(k); }).catch(() => {});
+        }
+        return net;
+      } catch (e) {
+        return new Response('', { status: 503 });
+      }
+    })());
+    return;
+  }
   if (url.pathname.startsWith('/api/')) return;
 
   // Pages HTML / navigation : réseau d'abord avec repli immédiat sur le cache hors-ligne
