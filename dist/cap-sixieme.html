@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g3F4GLjUPRnCNdrNrUjN4pWbKl1+jcyieAFzhvS0UyQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MJgqCEgV1olmFmTU3itNL1hGnCWB63FQXKDUHvVZpKU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6294,6 +6294,13 @@ function v348Nom(){try{return prenom()||'ton enfant'}catch(e){return 'ton enfant
 function kidSwitch(id){try{if(id)localStorage.setItem('cap6:enfant',id);else localStorage.removeItem('cap6:enfant')}catch(e){}try{history.replaceState(null,'',location.pathname+'#aujourdhui')}catch(e){}location.reload()}
 function openKidPicker(){const ov=gameOverlay('kidPick','👥 Qui travaille maintenant ?','Touche ton prénom.');const body=ov.querySelector('.gbody');const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1';const all=[{id:'',prenom:mainName,genre:(S.mainProfil&&S.mainProfil.genre)||''}].concat(S.enfants||[]);
  body.append(h('div',{style:'display:grid;gap:10px'},all.map(k=>h('button',{type:'button',class:k.id===(KID||'')?'go':'cl',style:'min-height:56px;font-size:1.15rem',onclick:()=>{if(k.id===(KID||'')){ov.querySelector('[data-close]').click();return}kidSwitch(k.id)}},(k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'🧒 ')+k.prenom+(k.id===(KID||'')?' (c’est moi)':'')))))}
+/* critique 46 C2 · prénoms et noms écrits par les adultes (frères et sœurs, joueurs de la famille, élèves du maître) :
+   la voix de Zézé en ligne ne les reçoit jamais (voir v382Prive) */
+function v382NomsAdultes(){const T=[];const add=x=>{if(typeof x==='string'&&x.trim())T.push(x.trim())};
+ try{(S.enfants||[]).forEach(k=>{if(k){add(k.prenom);add(k.nom)}});add(S.mainProfil&&S.mainProfil.prenom)}catch(e){}
+ try{famDoc().scores.forEach(x=>{if(x){add(x.nom);add(x.prenom);add(x.name)}})}catch(e){}
+ try{(aserClasseLoad().eleves||[]).forEach(x=>{if(x){add(x.nom);add(x.prenom)}})}catch(e){}
+ return T}
 function kidsCard(){const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1';const mainGenre=(S.mainProfil&&S.mainProfil.genre)||'';const all=[{id:'',prenom:mainName,genre:mainGenre}].concat(S.enfants||[]);const msg=h('span',{class:'small muted'});const inp=h('input',{id:'kNom',placeholder:'Prénom du frère ou de la sœur',maxlength:30});
  const gSel=h('select',{id:'kGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G'},'👦 Garçon'),h('option',{value:'F'},'👧 Fille'));const cSel=h('select',{id:'kClasse'},h('option',{value:''},'Choisir…'),...['CE1','CE2','CM1','CM2'].map(c=>h('option',{value:c},c)));
  return h('section',{class:'card'},h('h3',null,'Enfants'),h('p',{class:'small muted'},`Profil affiché : ${(all.find(k=>k.id===KID)||all[0]).prenom}. Chaque enfant a sa propre progression, ses notes et ses récompenses.`),
@@ -7791,7 +7798,7 @@ function parentAlerts(){const st=stats();const out=[];const ans=st.ans.slice().s
  const byL={};ans.forEach(r=>{(byL[r.l]=byL[r.l]||[]).push(r)});Object.entries(byL).forEach(([l,rs])=>{const last=rs.slice(-3);if(last.length===3&&last.every(r=>r.ok===0)&&LBY[l])out.push(['⚠️',`3 erreurs de suite sur « ${LBY[l].t} ».`,'Proposez-lui de relire la fiche de la leçon, puis de faire le parcours de remise à niveau : Progrès (en bas de l’écran), carte « 🔁 Mes révisions », bouton « Ouvrir mes révisions ».'])});
  const mon=weekMon(today()),pmon=srAddDays(mon,-7);const inW=(d,m)=>d>=m&&d<=srAddDays(m,6);const dur=m=>{const js=S.jours.filter(j=>j.fini&&inW(j.date,m)&&j.duree);return js.length?js.reduce((a,j)=>a+j.duree,0)/js.length:null};
  const d1=dur(mon),d0=dur(pmon);if(d1!=null&&d0!=null&&d1<d0*0.6)out.push(['⏱️','Les séances sont nettement plus courtes cette semaine.',`Environ ${Math.round(d1/60)} min contre ${Math.round(d0/60)} min la semaine dernière : vérifiez ${gForm('qu’il','qu’elle',(/^d’/.test(deN(prenom()||'votre enfant'))?'qu’':'que ')+(prenom()||'votre enfant'))} prend le temps de lire les questions.`]);
- let miss=0;const act=new Set([...st.done,...st.ans.map(r=>r.date).filter(Boolean),...(S.entr||[]).filter(e=>e&&e.date&&+e.total>0&&!/^COFFRE_/.test(e.lecon||'')).map(e=>e.date)]);const first0=[...act].sort()[0];const d=pYmd(today());d.setDate(d.getDate()-1);for(let k=0;k<10&&!act.has(today());k++){const ds=ymd(d),wd=d.getDay();if(!first0||ds<first0)break;if(act.has(ds))break;if(!isNoSchool(d))miss++;d.setDate(d.getDate()-1)}if(miss>=2&&!isVacDay(today()))out.push(['📅',`${prenom()||'Votre enfant'} n’a pas travaillé sur Cap Sixième depuis ${miss} jours de classe.`,'Un petit mot d’encouragement de votre part peut l’aider à reprendre. Vous pouvez aussi lui laisser un message vocal, plus bas sur cette page.']);
+ let miss=0;const act=new Set([...st.done,...st.ans.map(r=>r.date).filter(Boolean),...(S.entr||[]).filter(e=>e&&e.date&&+e.total>0&&!/^COFFRE_/.test(e.lecon||'')).map(e=>e.date)]);const first0=[...act].sort()[0];const d=pYmd(today());d.setDate(d.getDate()-1);let lastDs='';for(let k=0;k<800&&!act.has(today());k++){const ds=ymd(d),wd=d.getDay();if(!first0||ds<first0)break;if(act.has(ds)){lastDs=ds;break}if(!isNoSchool(d))miss++;d.setDate(d.getDate()-1)}if(miss>=2&&!isVacDay(today()))out.push(['📅',`${prenom()||'Votre enfant'} n’a pas travaillé sur Cap Sixième depuis ${miss} jours de classe${lastDs?` (dernière séance : ${v382Jour(lastDs)})`:''}.`,'Un petit mot d’encouragement de votre part peut l’aider à reprendre. Vous pouvez aussi lui laisser un message vocal, plus bas sur cette page.']);
  let srN=0,erN=0;try{srN=revCountNow();erN=errList().length}catch(e){}if(erN>=10&&srN)out.push(['🔁',`${srN} question${srN>1?'s':''} à revoir aujourd’hui (${erN} dans le cahier d’erreurs).`,`${gForm('Encouragez-le','Encouragez-la','Encouragez '+(prenom()||'votre enfant'))} à ouvrir Progrès (en bas de l’écran), puis la carte « 🔁 Mes révisions » et le bouton « Ouvrir mes révisions », puis à toucher le bouton orange « Revoir mes erreurs ».`]);
  const subj={};ans.filter(r=>inW(r.date,mon)).forEach(r=>{const g=SEC_OF(r.m);const c=subj[g]=subj[g]||{n:0,s:0};c.n++;c.s+=r.ok});const subjP={};ans.filter(r=>inW(r.date,pmon)).forEach(r=>{const g=SEC_OF(r.m);const c=subjP[g]=subjP[g]||{n:0,s:0};c.n++;c.s+=r.ok});
  Object.keys(subj).forEach(g=>{const a=subj[g],b=subjP[g];if(a.n>=8&&b&&b.n>=8){const pa=a.s/a.n,pb=b.s/b.n;if(pa<pb-.15)out.push(['📉',`Baisse en ${g} cette semaine : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} %.`,'Regardez ensemble ses dernières erreurs dans le bilan imprimable.']);else if(pa>pb+.15)out.push(['📈',`Progrès en ${g} : ${Math.round(pa*100)} % contre ${Math.round(pb*100)} % la semaine dernière.`,`${gForm('Pensez à le féliciter','Pensez à la féliciter','Pensez à féliciter '+(prenom()||'votre enfant'))} !`])}});
@@ -16995,7 +17002,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
    h('b',{class:'small ico-h'},ico('vol'),'Voix & Audio'),
-   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées, lectures, poésies et messages de Zézé ont la voix de Zézé, même sans internet. Avec « 🐘 Voix de Zézé », les autres phrases des leçons sont créées par notre service de voix en ligne (ElevenLabs) puis gardées sur le téléphone : le prénom, les messages des parents et les réponses de l’enfant ne sont jamais envoyés. Choisissez une autre voix pour n’utiliser que la voix du téléphone.'),
+   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées, lectures, poésies et messages de Zézé ont la voix de Zézé, même sans internet (les sons des dictées, environ 4 Mo, se téléchargent en arrière-plan quand le téléphone est connecté). Avec « 🐘 Voix de Zézé », les autres phrases des leçons sont créées par notre service de voix en ligne (ElevenLabs) puis gardées sur le téléphone : le prénom, ce qu’écrivent les parents et le maître (messages, questions, poésies, noms) et les réponses de l’enfant ne sont jamais envoyés. Choisissez une autre voix pour n’utiliser que la voix du téléphone.'),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},ico('vol'),'Tester Zézé'),
     frVs.length?h('select',{style:'flex:1;min-width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.86rem','aria-label':'Voix de lecture française',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix de lecture enregistrée !')}},
@@ -21761,6 +21768,7 @@ function g4BuildCode(d,lim){
  try{o.cd=cineDoneList().filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,60)}catch(e){}
  try{o.col=colOwned().filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,80)}catch(e){}
  try{const b=LS.get(kidKey('cap6:zezeBosses'));if(Array.isArray(b))o.zb=b.filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,40)}catch(e){}
+ try{const r=rcProg(),rc={};Object.keys(r).slice(0,80).forEach(k=>{const v=Math.floor(+r[k]||0);if(G4_ID.test(k)&&v>0)rc[k]=Math.min(4,v)});if(Object.keys(rc).length)o.rc2=rc}catch(e){}
  try{const c=s=>String(s||'').slice(0,lim.jt);o.jn=journalList().filter(e=>e&&G4_DATE.test(String(e.date||''))).slice(0,lim.jn).map(e=>{const r={date:e.date,h:String(e.h||'').slice(0,8)};if(e.appris)r.appris=c(e.appris);if(e.diff)r.diff=c(e.diff);if(e.fier)r.fier=c(e.fier);if(e.rep)r.rep=c(e.rep);return r})}catch(e){}
  /* feuilleton déjà lu et records des jeux */
  try{const fl=['','CE'].map(c=>Math.floor(g4Num(LS.get('cap6:feuilletonLu'+c+(KID?'-'+KID:'')),100)));if(fl[0]||fl[1])o.fl=fl}catch(e){}
@@ -21789,13 +21797,14 @@ function g4Expand(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
 {const _im4=importTransferCode;importTransferCode=async function(){const d=await _im4.apply(this,arguments);try{if(d&&typeof d==='object'){const ids=(a,n)=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,n):[];
   if(Array.isArray(d.cd)){const cur=cineDoneList();const add=ids(d.cd,60).filter(x=>!cur.includes(x));if(add.length){const all=cur.concat(add);LS.set(cineDoneKey(),all);/* le film du jour choisi avant l'import ne doit pas être un film déjà vu */try{const pk=kidKey('cap6:cineDuJour:'+today()+':'+curClasse());if(all.includes(LS.get(pk)))LS.del(pk)}catch(e){}}}
   if(Array.isArray(d.col)){const a=ids(d.col,80);if(a.length)colSave(colOwned().concat(a))}
+  if(d.rc2&&typeof d.rc2==='object'&&!Array.isArray(d.rc2)){const cur=rcProg();let ch=0;Object.keys(d.rc2).slice(0,80).forEach(k=>{const v=Math.min(4,Math.floor(g4Num(d.rc2[k],4)));if(G4_ID.test(k)&&v>(+cur[k]||0)){cur[k]=v;ch++}});if(ch)LS.set(RC_KEY(),cur)}
   if(Array.isArray(d.zb)){const k=kidKey('cap6:zezeBosses');let cur=[];try{const c=LS.get(k);if(Array.isArray(c))cur=c}catch(e){}const a=ids(d.zb,40);if(a.length)LS.set(k,[...new Set(cur.concat(a))])}
   if(Array.isArray(d.jn)){const L=journalList();const have=new Set(L.map(x=>x&&x.date));const s=(v,n)=>String(v||'').replace(/[<>]/g,'').slice(0,n);
    const add=d.jn.slice(0,40).filter(x=>x&&typeof x==='object'&&G4_DATE.test(String(x.date||''))&&!have.has(x.date)).map(x=>{const r={date:x.date,h:s(x.h,8),appris:s(x.appris,300),diff:s(x.diff,300),fier:s(x.fier,300),ts:Date.parse(x.date)||0};if(x.rep)r.rep=s(x.rep,300);return r});
    if(add.length)await journalSave(L.concat(add).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,120))}
   if(Array.isArray(d.fl))['','CE'].forEach((c,i)=>{const k='cap6:feuilletonLu'+c+(KID?'-'+KID:'');const v=Math.floor(g4Num(d.fl[i],100));if(v>(+LS.get(k)||0))LS.set(k,v)});
   if(d.gb&&typeof d.gb==='object')G4_BEST.forEach(k=>{const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
-  if(d.cd||d.col||d.zb||d.jn||d.fl||d.gb)render()}}catch(e){}return d}}
+  if(d.cd||d.col||d.zb||d.jn||d.fl||d.gb||d.rc2)render()}}catch(e){}return d}}
 
 /* C8 · import depuis le premier écran : une vraie confirmation, fixée à l'écran, puis redémarrage */
 function g4ImportDone(){const old=document.getElementById('g4ImpOv');if(old)old.remove();try{window.scrollTo(0,0)}catch(e){}
@@ -22625,7 +22634,8 @@ function c2Div(){try{return curClasse()==='CE2'}catch(e){return false}}
 function c2Deux(n){if(!n)return;if(n.nodeType===3){if(n.data.includes('÷'))n.data=n.data.replace(/÷/g,':');return}if(n.nodeType!==1||!String(n.textContent).includes('÷'))return;
  const w=document.createTreeWalker(n,4);let t;while((t=w.nextNode()))if(t.data.includes('÷')&&!/^(?:SCRIPT|STYLE|TEXTAREA)$/.test((t.parentNode||{}).nodeName||''))t.data=t.data.replace(/÷/g,':')}
 try{new MutationObserver(L=>{if(!c2Div())return;for(const m of L){if(m.type==='characterData')c2Deux(m.target);else m.addedNodes.forEach(c2Deux)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
-function c2Voix(t){return c2Div()?String(t==null?'':t).replace(/(\d)[\s\u00A0\u202F]:[\s\u00A0\u202F](?=\d)/g,'$1 divisé par ').replace(/division \(:\)/g,'division'):t}
+/* critique 46 D2 · le « : » de ponctuation (« table de 7 : », « de 50 en 50 : ») n'est pas une division : même règle que voixAvant */
+function c2Voix(t){return c2Div()?v382Div(String(t==null?'':t),1).replace(/division \(:\)/g,'division'):t}
 {const _sp=speakable;speakable=function(t){return _sp.call(this,c2Voix(t))}}
 {const _ct=cleanForTTS;cleanForTTS=function(t){return _ct.call(this,c2Voix(t))}}
 {const _fm=openFicheMaitre;openFicheMaitre=function(id){const r=_fm.apply(this,arguments);if(/^CE2_/.test(String(id||'')))c2Deux(document.getElementById('ficheMaitreView'));return r}}
@@ -22829,6 +22839,7 @@ const voixParts=what=>{const arr=Array.isArray(what)?what.map(x=>typeof x==='str
 const voixOn=()=>LS.get('cap6:voixZeze')!=='0';
 /* v379 · vie privée : jamais de prénom, de message des parents ni de calcul unique envoyés au service de voix en ligne (voix du téléphone à la place) */
 const voixPrive=seg=>{const s=String(seg||'').toLowerCase();
+ if(v382Prive(seg))return true;
  try{const p=(n=>n==='ton enfant'||n==='Jeune génie'?'':n)(String(v348Nom()||'')).toLowerCase().normalize('NFC');for(const w of p.split(/[\s\-'’]+/))if(w.length>=2){const i=s.indexOf(w);if(i>=0){const b=s[i-1]||' ',a=s[i+w.length]||' ';if(!/[a-zà-ÿœ]/.test(b)&&!/[a-zà-ÿœ]/.test(a))return true}}}catch(e){}
  if(/message de|papa|maman|tonton|tantie|grand-mère|grand-père/.test(s)&&(S.messages||[]).length)return true;
  try{for(const m of (S.messages||[])){const t=voixNorm(cleanForTTS(m&&m.texte||'')).toLowerCase();if(t&&(t.includes(s)||s.includes(t.slice(0,40))))return true}}catch(e){}
@@ -22841,8 +22852,12 @@ function makeZezeTTS(web){
     pauseTout : après une erreur (404, 500, réponse qui n’est pas un son, réseau) → 5 min sans appel, on lit seulement les phrases gardées sur le téléphone ;
     pauseNeuf : après une limite (429) ou une panne (503) → le service ne crée plus de phrase, mais on lui demande encore celles qui existent déjà (en-tête x-cap6-voix-seul). */
  let pauseTout=0,pauseNeuf=0;
+ /* critique 46 C1 · une phrase refusée par le service (403, 400) n'est plus redemandée : voix du téléphone pour elle seule */
+ const refus=new Set((()=>{const a=LS.get('cap6:voixRefus');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]})());
+ const refuser=k=>{refus.add(k);try{LS.set('cap6:voixRefus',[...refus].slice(-400),1)}catch(e){}};
  const urlOf=(seg,o)=>{const k=voixKey(seg);if(VOIX_PACK.has(k))return './audio/voix/'+k+'.mp3';
   if(o&&o.noApi)return '';
+  if(refus.has(k))return '';
   if(voixPrive(seg))return '';
   if(seg.length>200||!ALLOWED.test(seg))return '';
   return '/api/voix?t='+encodeURIComponent(seg)};
@@ -22860,6 +22875,9 @@ function makeZezeTTS(web){
    p=fetch(u,{signal:ac?ac.signal:undefined,credentials:'same-origin',headers:hd}).then(r=>{
      clearTimeout(to);
      if(isApi){
+      if(r.status===403||r.status===400){refuser(k);mem.delete(k);return null}
+      /* critique 46 C5 · 503 du service worker = coupure réseau (pas une panne du service) : courte pause, comme sans service worker */
+      if(r.status===503&&r.headers.get('x-cap6-sw')==='reseau'){pauseTout=Math.max(pauseTout,Date.now()+60000);mem.delete(k);return fromCache(u)}
       if(r.status===429){pauseNeuf=Date.now()+30*60000;mem.delete(k);return fromCache(u)}
       if(r.status===503){pauseNeuf=Date.now()+10*60000;mem.delete(k);return fromCache(u)}
       if(r.status===404&&seul){mem.delete(k);return null}
@@ -22887,7 +22905,7 @@ function makeZezeTTS(web){
   stop(){gen++;stopAud();return web?web.stop():Promise.resolve()},
   /* phrase du paquet seulement (sans service en ligne) : adresse du son ou '' */
   packUrl(t){const L=voixParts(t);if(L.length!==1)return '';const k=voixKey(L[0]);return VOIX_PACK.has(k)?'./audio/voix/'+k+'.mp3':''},
-  _etat(){return {pauseTout,pauseNeuf}},
+  _etat(){return {pauseTout,pauseNeuf,refus:refus.size}},
   async speak(what,opt){
    if(!voixOn()){if(web)return web.speak(what,opt);return}
    const my=++gen;stopAud();stopOthers();if(web)try{web.stop()}catch(e){}
@@ -22915,8 +22933,12 @@ function voixSplit(s){s=String(s==null?'':s);const out=[];let depth=0,start=0;
  for(let i=0;i<s.length;i++){const c=s[i];
   if(c==='('){const j=s.indexOf(')',i);if(j>i&&j-i<=40)depth++}
   else if(c===')'){if(depth>0)depth--}
-  else if(depth===0&&(c==='.'||c==='!'||c==='?'||c===';'||c===':')&&/\s/.test(s[i+1]||'')){out.push(s.slice(start,i+1));let j=i+1;while(j<s.length&&/\s/.test(s[j]))j++;start=j;i=j-1}}
- if(start<s.length)out.push(s.slice(start));return out}
+  else if(depth===0&&(c==='.'||c==='!'||c==='?'||c===';'||c===':')&&/\s/.test(s[i+1]||'')){
+   if(c==='?'&&(/(?:égale|=)\s*$/.test(s.slice(start,i))||/^\s+\d/.test(s.slice(i+1))))continue;
+   out.push(s.slice(start,i+1));let j=i+1;while(j<s.length&&/\s/.test(s[j]))j++;start=j;i=j-1}}
+ if(start<s.length)out.push(s.slice(start));
+ for(let i=out.length-2;i>=0;i--)if(/^\s*\(?\d{1,2}[.)]\s*$/.test(out[i])){out[i+1]=out[i].trim()+' '+out[i+1];out.splice(i,1)}
+ return out}
 /* C7 · une phrase avec un nombre de 2 chiffres ou plus (calcul tiré au hasard, score, quantité) ne sert qu’une fois : voix du téléphone.
    Restent pour Zézé : les heures (« 8 heures 30 »), les années (« en 1960 »), les dizaines rondes jusqu’à 100 et 1000. */
 function voixJetable(seg){let s=String(seg||'');
@@ -22934,14 +22956,14 @@ function voixOrdFr(n){n=+n;if(n===1)return 'premier';let w=voixNbFr(n).replace(/
  if(/un$/.test(w))return w+'ième';if(/cinq$/.test(w))return w+'uième';if(/neuf$/.test(w))return w.slice(0,-1)+'vième';if(/e$/.test(w))return w.slice(0,-1)+'ième';return w+'ième'}
 const VOIX_ROM=/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 const VOIX_UNI={kg:'kilogramme',km:'kilomètre',cm:'centimètre',mm:'millimètre',dm:'décimètre',hm:'hectomètre',dam:'décamètre',cL:'centilitre',mL:'millilitre',dL:'décilitre',hL:'hectolitre'};
-function voixAvant(t){let s=String(t==null?'':t);
+function voixAvant(t){let s=v382Aires(v382Cache(String(t==null?'':t)));
  /* D2 · M. Kouassi → Monsieur Kouassi (pas « le point M. ») */
  s=s.replace(/(^|[^0-9A-Za-zÀ-ÿ])M\.\s+(?=[A-ZÀ-Ý][a-zà-ÿ])/g,(m,pre,off,full)=>/(point|milieu|lettre|sommet|centre|angle)\s*$/i.test(full.slice(Math.max(0,off-14),off+pre.length))?m:pre+'Monsieur ')
   .replace(/\bMme\.?\s+(?=[A-ZÀ-Ý])/g,'Madame ').replace(/\bMlle\.?\s+(?=[A-ZÀ-Ý])/g,'Mademoiselle ');
- /* D3 · 80 : 20 = 4 → 80 divisé par 20 égale 4 (toutes les classes) */
- s=s.replace(/(\d)[\s\u00A0\u202F]*:[\s\u00A0\u202F]*(?=\d[\d\s\u00A0\u202F]*(?:=|égale))/g,'$1 divisé par ');
+ /* D3 · 80 : 20 = 4 → 80 divisé par 20 égale 4 (toutes les classes) ; critique 46 D1 : seulement si le calcul est une vraie division */
+ s=v382Div(s);
  /* D4 · une question sur les chiffres romains : les lettres sont lues une à une, jamais le nombre (pas de réponse soufflée) */
- if(/chiffres?\s+romains?|nombres?\s+romains?/i.test(s)&&s.includes("?"))s=s.replace(/\b([IVXLCDM]{2,})(?:e|er|ème)?\b(\s+siècle)?/g,(m,r,si)=>VOIX_ROM.test(r)?(si?'siècle ':'')+r.split('').join(' '):m);
+ if(/chiffres?\s+(?:romains?|ordinaires|arabes|habituels)|nombres?\s+romains?|\bromains?\b/i.test(s)&&s.includes("?"))s=s.replace(/\b([IVXLCDM]{2,})(?:e|er|ème)?\b(\s+siècle)?/g,(m,r,si)=>VOIX_ROM.test(r)?(si?'siècle ':'')+r.split('').join(' '):m);
  else s=s.replace(/\b(Louis|Henri|Charles|Napoléon|François|Philippe|Pie|Léon|Benoît|Jean-Paul)\s+([IVX]{1,5})\b/g,(m,a,r)=>{const n=romanToInt(r);return VOIX_ROM.test(r)&&n?a+' '+(n===1?'premier':voixNbFr(n)):m});
  /* D5 · [AB] → segment A B ; [AB) → demi-droite A B */
  s=s.replace(/(segments?\s+)?\[([A-Z])([A-Z])\]/g,(m,seg,a,b,off,full)=>(seg||(/segments?\b[^.?!]{0,30}$/.test(full.slice(Math.max(0,off-34),off))?'':'segment '))+a+' '+b)
@@ -23099,6 +23121,98 @@ function cm1Habille(q,id){if(q&&CM1_OPS[id]){q.pic=cm1Dessin(q.p)||undefined;con
  const w=c1Sem(ds),T=classLessons('CM1').filter(l=>l.m==='maths'),A=T.filter(l=>!CM1_OPS[l.id]),old=A.slice(0,Math.min(A.length,Math.max(1,Math.ceil(A.length*Math.min(1,w/22))))),M=T.filter(l=>old.includes(l)||(CM1_OPS[l.id]||99)<=w);
  const s=w<3||w>7?null:w<5?(pYmd(ds||today()).getDay()%2?'CM1_M7':'CM1_M8'):w<6?'CM1_M9':'CM1_M10',j=s?T.find(l=>l.id===s):old[old.length-1];
  return M.filter(l=>l!==j).concat(j?[j]:[],L.filter(l=>l.m!=='maths'))}}
+
+/* ── v382-voix46 ── */
+/* critique 46 · voix de Zézé : rien de ce qu'écrit un adulte ne part en ligne, « : » lu comme une division seulement quand
+   le calcul en est une, chiffre caché, mesures agraires, pause avant une consigne, sons des dictées gardés pour le hors ligne */
+
+/* C2 · les textes écrits par un adulte : messages, questions du parent (question, réponses, explication), poésies ajoutées,
+   message vocal (« qui parle »), récompenses, prénoms des frères et sœurs et des joueurs, école, maître, élèves, devoir. */
+function v382Adultes(){const T=[];const add=x=>{if(typeof x==='string'){const v=x.trim();if(v&&v.length<4000&&!/^data:/.test(v))T.push(v)}};
+ const champs=(o,ks)=>{if(o&&typeof o==='object')ks.forEach(k=>{const v=o[k];if(Array.isArray(v))v.forEach(add);else add(v)})};
+ const liste=(a,ks)=>{if(Array.isArray(a))a.slice(0,300).forEach(o=>champs(o,ks))};
+ try{liste(S.messages,['texte','de','from'])}catch(e){}
+ try{liste(pqList(),['q','a','f','e'])}catch(e){}
+ try{liste(rcPerso(),['t','a','txt'])}catch(e){}
+ try{champs(getParentVoice(),['from'])}catch(e){}
+ try{const d=recoDoc();liste(d.list,['nom']);liste(d.demandes,['nom'])}catch(e){}
+ try{v382NomsAdultes().forEach(add)}catch(e){}
+ try{champs(mCfg(),['nom','ecole']);add(LS.get('cap6:ecole'))}catch(e){}
+ try{champs(aserClasseLoad(),['ecole','maitre'])}catch(e){}
+ try{liste(classeList(),['nom'])}catch(e){}
+ try{champs(S.quiz&&S.quiz.devoir,['t','m','e']);champs(S.profil,['de'])}catch(e){}
+ return T}
+const v382Nz=x=>' '+voixNorm(String(x||'')).toLowerCase().replace(/[^0-9a-zà-ÿœæ]+/g,' ').trim()+' ';
+let v382AdC={at:0,P:[]};
+function v382Prive(seg){try{
+  /* une série « Les questions de mon parent » : tout est lu par le téléphone */
+  if(S.quiz&&(S.quiz.lecon==='PARENT'||(S.quiz.qs||[]).some(q=>q&&q.l==='PARENT')))return true;
+  const now=Date.now();if(now-v382AdC.at>1500){const P=new Set();for(const t of v382Adultes()){P.add(v382Nz(t));try{for(const x of voixParts(t))P.add(v382Nz(x))}catch(e){}}P.delete('  ');v382AdC={at:now,P:[...P]}}
+  const n=v382Nz(seg);if(n.trim().length<1)return false;
+  for(const p of v382AdC.P){const pl=p.trim();if(!pl)continue;if(p===n)return true;
+   /* le texte de l'adulte est dans la phrase (« Premier choix : Affoué. »), ou la phrase est un morceau du texte de l'adulte */
+   if(/[a-zà-ÿ]/.test(pl)&&pl.replace(/[^a-zà-ÿœæ]/g,'').length>=3&&n.includes(p))return true;
+   if(n.trim().length>=6&&p.includes(n))return true}
+ }catch(e){}return false}
+
+/* D1/D2/D7a · « a : b » n'est lu « a divisé par b » que pour une vraie division : « 28 : 4 = 7 » (calcul juste), « 42 : 6 = ? »,
+   « Combien font 42 : 6 ? », « Calcule 42 : 6. ». Jamais « table de 7 : 7 × 9 », « de 50 en 50 : 2550 + 50 », « 70 : 70 = 10 + ? ».
+   « 12 : 4 = 12 ÷ 4 = 3 » (la phrase qui présente le signe) devient « 12 : 4 = 3 », lu une seule fois. */
+function v382Div(t,ce2){let s=String(t==null?'':t);const N='(\\d{1,3}(?:[\\u00A0\\u202F ]\\d{3})+|\\d+)',B='[\\s\\u00A0\\u202F]*';
+ const nb=x=>+String(x).replace(/[\s\u00A0\u202F]/g,'');
+ s=s.replace(new RegExp(N+B+':'+B+N+B+'='+B+N+B+'÷'+B+N+'(?='+B+'=)','g'),(m,a,b,c,d)=>nb(a)===nb(c)&&nb(b)===nb(d)?a+' : '+b:m);
+ const re=new RegExp('(^|[^\\d\\u00A0\\u202F ]|[^\\d][\\s\\u00A0\\u202F])'+N+B+':(?=('+B+')'+N+'(?![\\d,]))','g'),full=s;let out='',last=0,mt;
+ while((mt=re.exec(s))){const [mm,pre,a,sp,b]=mt,off=mt.index,fin=off+mm.length;if(off<last){re.lastIndex=fin;continue}
+  const rest=full.slice(off+mm.length+sp.length+b.length),A=nb(a),D=nb(b);let ok=false; /* b reste dans le texte (lookahead) : « dans 20 : 20 : 4 = 5 » */
+  const eq=rest.match(/^[\s\u00A0\u202F]*(?:=|égale)[\s\u00A0\u202F]*(\d{1,3}(?:[\u00A0\u202F ]\d{3})+|\d+|\?|…|_+|\.{3}|\[)?/);
+  if(eq){const apres=rest.slice(eq[0].length);const suite=/^[\s\u00A0\u202F]*(?:[+−×÷*\-]|plus\b|moins\b|fois\b)/.test(apres);
+   if(eq[1]&&/^\d/.test(eq[1]))ok=D>0&&Math.floor(A/D)===nb(eq[1])&&!suite;else ok=!suite}
+  else if(/^[\s\u00A0\u202F]*\?/.test(rest))ok=true;
+  else if(/^[\s\u00A0\u202F]*(?:[.!]?[\s\u00A0\u202F]*$|[.!]?[\s\u00A0\u202F]+(?=[A-ZÀ-Ý]))/.test(rest)){const avant=full.slice(0,off+pre.length).split(/[.!?;]\s/).pop();ok=/\b(calcule|calculez|effectue|effectuez|pose|posez|combien (?:font|fait)|résultat de|quotient de)\b/i.test(avant)}
+  if(ok){out+=s.slice(last,off)+(pre+a+':').replace(/^([\s\S]*?\d)[\s\u00A0\u202F]*:$/,'$1 divisé par ');last=fin+sp.length}
+  re.lastIndex=fin-1} /* le « : » peut ouvrir le calcul suivant : « dans 20 : 20 : 4 = 5 » */
+ return out+s.slice(last)}
+
+/* D3/A2 · « 66? 789 » : le chiffre caché est dit (« 6, 6, chiffre caché, 7, 8, 9 »), sans couper la phrase ; « « ? » » se dit */
+function v382Cache(t){let s=String(t==null?'':t);if(!s.includes('?'))return s;
+ s=s.replace(/«[\s\u00A0\u202F]*\?[\s\u00A0\u202F]*»/g,'un point d’interrogation');
+ return s.replace(/(^|[^\d?])([\d?]{1,3}(?:[\s\u202F\u00A0][\d?]{3})+|[\d?]*\d[\d?]*)(?![\d?])/g,(m,pre,n)=>{if(!n.includes('?')||!/\d/.test(n))return m;const G=n.split(/[\s\u202F\u00A0]/),d=G.join('');if(!/^[\d?]+$/.test(d))return m;
+  /* le « ? » est collé à des chiffres (« 66? 789 », « 9 787 ?41 ») ; « Quel nombre ? 125 » et « Combien font 7 × 8? » restent des questions */
+  if(!G.some(g=>g.includes('?')&&/\d/.test(g)))return m;
+  if(!(/\d[\d?]*\?[\d?]*\d/.test(d)||/caché/i.test(s)))return m;
+  return pre+d.split('').map(c=>c==='?'?'chiffre caché':c).join(', ')})}
+
+/* D4 · mesures agraires : « 4 430 ca » → centiares, « 6 a » → ares, « 2 ha » → hectares ; « 1 m² » → mètre carré (singulier) */
+function v382Aires(t){let s=String(t==null?'':t);if(!/²|\b(?:ha|ca|a)\b/.test(s))return s;
+ const N='(\\d{1,3}(?:[\\u00A0\\u202F ]\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)',B='[\\s\\u00A0\\u202F]*';
+ const val=x=>parseFloat(String(x).replace(/[\s\u00A0\u202F]/g,'').replace(',','.')),un=x=>val(x)<2;
+ const U={km:'kilomètre',hm:'hectomètre',dam:'décamètre',m:'mètre',dm:'décimètre',cm:'centimètre',mm:'millimètre'};
+ s=s.replace(new RegExp(N+B+'(km|hm|dam|dm|cm|mm|m)²','g'),(m,n,u)=>n+' '+U[u]+(un(n)?' carré':'s carrés'));
+ if(/\b(?:ha|ca|ares?|hectares?|centiares?|agraires?)\b|carrés?\b/.test(s)){
+  s=s.replace(/(hectares?|centiares?|ares?)[\s\u00A0\u202F]*\((?:ha|ca|a)\)/g,'$1');
+  s=s.replace(new RegExp(N+B+'(ha|ca)(?![0-9A-Za-zÀ-ÿ²])','g'),(m,n,u)=>n+' '+(u==='ha'?'hectare':'centiare')+(un(n)?'':'s'));
+  s=s.replace(new RegExp(N+B+'a(?=[\\s\\u00A0\\u202F]*(?:=|égale|[.,;:)?]|$)|\\s+(?:et|ou)\\s)','g'),(m,n)=>n+' are'+(un(n)?'':'s'))
+  s=s.replace(/(\?|…|\.\.\.|_{2,})[\s\u00A0\u202F]*(ha|ca|a)(?![0-9A-Za-zÀ-ÿ²])/g,(m,q,u)=>q+' '+{ha:'hectares',ca:'centiares',a:'ares'}[u])}
+ return s}
+
+/* D7b · « Pose et effectue : 12 919 ÷ 125<br>Écris seulement le quotient. » : une pause (un point) avant la consigne */
+{const _qs=qSpeakText;qSpeakText=function(q){try{if(q&&/<br/i.test(String(q.p||''))){const M='\u2063';const q2=Object.assign({},q,{p:String(q.p).replace(/<br\s*\/?>(?=(?:\s*<[^>]+>)*\s*[A-ZÀ-Ý])/gi,'<br>'+M+' ')});
+   const fix=x=>typeof x==='string'?x.replace(/([.?!:…;])?[\s\u00A0\u202F]*\u2063[\s\u00A0\u202F]*/g,(m,p)=>p?p+' ':'. '):x;const r=_qs.call(this,q2);return Array.isArray(r)?r.map(fix):fix(r)}}catch(e){}return _qs.apply(this,arguments)}}
+
+/* C6 · date de la dernière séance dans l'alerte des parents */
+function v382Jour(ds){try{const d=pYmd(ds);return ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getDay()]+' '+(d.getDate()===1?'1er':d.getDate())+' '+['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][d.getMonth()]}catch(e){return ds}}
+
+/* C4 · les 287 sons des dictées (audio/voix, environ 4,4 Mo) : gardés en arrière-plan quand le téléphone est en ligne,
+   sans bloquer l'installation. Le service worker les range dans le cache des sons ; on recommence tant qu'il en manque. */
+const v382PaqSig=()=>VOIX_PACK.size+':'+voixKey([...VOIX_PACK].join(','));
+function v382PaquetVoix(){try{
+  if(!voixOn()||typeof navigator==='undefined'||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false)return;
+  const c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(String(c.effectiveType||''))))return;
+  const sig=v382PaqSig();if(LS.get('cap6:voixPaquet')===sig||v382PaquetVoix._en)return;v382PaquetVoix._en=1;
+  const ch=new MessageChannel();ch.port1.onmessage=e=>{v382PaquetVoix._en=0;const d=e.data||{};if(d.total&&d.cached>=d.total)LS.set('cap6:voixPaquet',sig)};
+  setTimeout(()=>{v382PaquetVoix._en=0},10*60000);
+  navigator.serviceWorker.controller.postMessage({type:'CACHE_VOIX',urls:[...VOIX_PACK].map(k=>'./audio/voix/'+k+'.mp3')},[ch.port2])}catch(e){}}
+try{setTimeout(v382PaquetVoix,20000);window.addEventListener('online',()=>setTimeout(v382PaquetVoix,8000));navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(v382PaquetVoix,20000))}catch(e){}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);

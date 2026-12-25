@@ -1483,4 +1483,28 @@ test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
   assert(html.includes("ajoute 10 en haut, puis ajoute 1 en bas dans la colonne suivante"), "soustraction par compensation");
   assert(/cap6-offline-v3[89]\d/.test(sw), "sw.js doit passer en v380");
 });
+test("101. critique 46 : voix de Zézé (phrases d'école acceptées, textes des adultes, compteurs, paquet hors ligne, « : », chiffre caché, aires)", () => {
+  const v = require(path.join(ROOT, "api", "voix.js"));
+  for (const t of ["Pour le protéger, dors assez, porte un casque à moto ou à vélo, refuse la drogue et l’alcool, et évite le bruit trop fort.", "Respecte chacun, quels que soient son origine, son sexe ou son handicap ;", "il peut électriser, ou électrocuter, c’est-à-dire tuer.", "1.", "riz, igname, manioc, attiéké, maïs, huile, sucre.", "plusieurs partis peuvent exister.", "7 août 1960 :", "fois 10, 100, 1000 :", "nom, verbe, adjectif, déterminant, pronom, adverbe, préposition, conjonction."]) assert(v.scolaire(v.norm(t)), "phrase d'école refusée : " + t);
+  for (const t of ["Appelle le 07 07 07 07 07", "écris à papa@exemple.ci"]) assert(!v.scolaire(v.norm(t)), "accepté à tort : " + t);
+  const src = fs.readFileSync(path.join(ROOT, "api", "voix.js"), "utf8");
+  assert(src.includes("opt.ifMatch = etag") && src.includes("opt.allowOverwrite = false") && src.includes("prendreTour()") && src.includes("await rendreMois()"), "compteurs : écriture conditionnelle, réservation avant ElevenLabs, créations limitées par instance");
+  assert(src.indexOf("compteurBlob(blob, upath") < src.indexOf("api.elevenlabs.io"), "les caractères du mois sont réservés avant l'appel à ElevenLabs");
+  const a = html.indexOf("/* ── v382-voix46 ── */"); assert(a > 0, "bloc v382-voix46");
+  const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
+  assert(html.includes(" if(v382Prive(seg))return true;") && blk.includes("liste(pqList(),['q','a','f','e'])") && blk.includes("liste(rcPerso(),['t','a','txt'])"), "les questions et poésies du parent ne partent jamais en ligne");
+  assert(html.includes("if(r.status===403||r.status===400){refuser(k);mem.delete(k);return null}") && html.includes("if(refus.has(k))return '';"), "phrase refusée : lue par le téléphone, sans pause");
+  assert(html.includes("r.headers.get('x-cap6-sw')==='reseau'") && sw.includes("'x-cap6-sw': 'reseau'"), "coupure réseau marquée par le service worker");
+  assert(sw.includes("event.data.type === 'CACHE_VOIX'") && blk.includes("type:'CACHE_VOIX'"), "sons des dictées gardés en arrière-plan");
+  assert(!html.includes("for(let k=0;k<10&&!act.has(today());k++)"), "l'alerte compte tous les jours de classe manqués");
+  assert(html.includes("o.rc2=rc") && html.includes("if(d.rc2&&typeof d.rc2==='object'"), "le code de transfert garde « Ma récitation »");
+  const f = new Function(blk.slice(blk.indexOf("function v382Div("), blk.indexOf("/* D7b ·")) + ";return {v382Div,v382Cache,v382Aires}")();
+  const D = (x) => f.v382Div(x);
+  for (const [x, y] of [["28 : 4 = 7", "28 divisé par 4 = 7"], ["Combien font 42 : 6 ?", "Combien font 42 divisé par 6 ?"], ["Calcule 56 : 8.", "Calcule 56 divisé par 8."], ["80 : 20 = ?", "80 divisé par 20 = ?"], ["combien de fois 4 dans 20 : 20 : 4 = 5 tas.", "combien de fois 4 dans 20 : 20 divisé par 4 = 5 tas."], ["1 200 : 4 = 300", "1 200 divisé par 4 = 300"], ["deux points : 12 : 4 = 12 ÷ 4 = 3.", "deux points : 12 divisé par 4 = 3."]]) assert(D(x) === y, "division : " + x + " → " + D(x));
+  for (const x of ["Dans la table de 7 : 7 × 9 = 63.", "On avance de 50 en 50 : 2550 + 50 = 2600.", "Complète la décomposition de 70 : 70 = 10 + [ ? ].", "De 7 h 10 à 7 h 35 : 35 − 10 = 25 minutes.", "6247 : 6 milliers, 2 centaines.", "On multiplie par 4 : 2 × 4 = 8.", "en 2001 : 2026 est au XXIe siècle.", "I = 1 : 10 + 10 + 1 = 21.", "3 quarts : 3 est le numérateur.", "Il est 10 : 30.", "12 : 4 = 2"]) assert(D(x) === x, "pas une division : " + x);
+  assert(f.v382Cache("Un chiffre est caché par « ? » : 9\u202F787\u202F?41 + 1 = 2.") === "Un chiffre est caché par un point d’interrogation : 9, 7, 8, 7, chiffre caché, 4, 1 + 1 = 2.", "chiffre caché");
+  assert(f.v382Cache("Combien font 7 × 8?") === "Combien font 7 × 8?", "une vraie question reste une question");
+  assert(f.v382Aires("1 ca = 0,0001 hm². Donc 4 430 ca = 0,443 hm².") === "1 centiare = 0,0001 hectomètre carré. Donc 4 430 centiares = 0,443 hectomètre carré.", "centiares : " + f.v382Aires("1 ca = 0,0001 hm². Donc 4 430 ca = 0,443 hm²."));
+  assert(f.v382Aires("1 a = 1 dam² ; 1 m² = 100 dm².") === "1 are = 1 décamètre carré ; 1 mètre carré = 100 décimètres carrés.", "ares et mètre carré au singulier");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

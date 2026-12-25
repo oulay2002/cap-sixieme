@@ -407,8 +407,8 @@ function refreshImgRevs(force) {
   return _revP;
 }
 
-async function cacheBatch(cache, urls, reload) {
-  const CONCURRENCY = 8;
+async function cacheBatch(cache, urls, reload, conc) {
+  const CONCURRENCY = conc || 8;
   let idx = 0;
   let okCount = 0;
   async function worker() {
@@ -540,6 +540,20 @@ self.addEventListener('message', (event) => {
     event.waitUntil(refreshImgRevs(true).then(() => cacheStatic([...new Set(IMAGE_ASSETS.concat(HOME_IMG))])).catch(() => null));
     return;
   }
+  /* critique 46 C4 · sons des dictées de Zézé (audio/voix, 287 fichiers, environ 4,4 Mo) : la page envoie la liste (VOIX_PACK)
+     quand le téléphone est en ligne ; ils sont gardés en arrière-plan (3 à la fois), jamais pendant l'installation. */
+  if (event.data && event.data.type === 'CACHE_VOIX') {
+    const urls = [...new Set((Array.isArray(event.data.urls) ? event.data.urls : []).filter((u) => typeof u === 'string' && /^\.\/audio\/voix\/[0-9a-f-]{8,24}\.mp3$/.test(u)))].slice(0, 1000);
+    const port = event.ports && event.ports[0];
+    event.waitUntil((async () => {
+      const c = await caches.open(STATIC_AUDIO_CACHE);
+      const missing = [];
+      for (const u of urls) if (!(await c.match(u, { ignoreSearch: true }))) missing.push(u);
+      const got = missing.length ? await cacheBatch(c, missing, false, 3) : 0;
+      if (port) port.postMessage({ cached: urls.length - missing.length + got, total: urls.length });
+    })().catch(() => { if (port) port.postMessage({ cached: 0, total: urls.length }); }));
+    return;
+  }
   if (event.data && event.data.type === 'CACHE_STATUS') {
     event.waitUntil((async () => {
       /* v350 · on compte seulement les fichiers de la liste réellement présents (et non le nombre d’entrées des caches) */
@@ -574,7 +588,8 @@ self.addEventListener('fetch', (event) => {
         }
         return net;
       } catch (e) {
-        return new Response('', { status: 503 });
+        /* critique 46 C5 · coupure réseau : marquée, pour que la page ne la prenne pas pour une panne du service */
+        return new Response('', { status: 503, headers: { 'x-cap6-sw': 'reseau', 'Cache-Control': 'no-store' } });
       }
     })());
     return;
