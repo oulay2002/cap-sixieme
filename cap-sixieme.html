@@ -4814,6 +4814,7 @@ const VZ_IMG={
 /* la terre ferme : bord ouest et bord est du pays, tous les dixièmes de degré, de 10,4 à 4,5 au Nord (en centièmes de degré Ouest) */
 const VZ_T=[656,632,657,636,581,522,592,519,796,511,804,508,804,506,804,489,805,463,779,304,779,298,779,282,769,287,766,287,766,287,785,276,768,273,760,272,758,270,758,268,757,267,757,265,791,273,788,279,788,290,797,295,800,300,802,304,807,306,811,307,830,309,824,310,821,315,819,324,819,331,819,335,822,335,824,337,832,337,832,337,816,334,777,332,776,329,769,324,754,321,735,320,735,314,732,314,730,309,730,290,729,290,729,424,732,533,738,594,746,622,746,650,748,674,748,704,748,727,748,743];
 function vzTerre(a,b){const i=Math.round((10.4-b)*10)*2;return i>=0&&i<VZ_T.length&&-a*100<=VZ_T[i]&&-a*100>=VZ_T[i+1]}
+function vzSol(a,b){for(let r=0;r<1.5;r+=.04)for(const [x,y] of [[0,r],[r,0],[-r,0],[0,-r]])if(vzTerre(a+x,b+y))return[a+x,b+y];return[a,b]}
 const VZ_E={
 CE1:[
  {id:'n1',p:'nord',l:'CE1_G1',ic:'savane',ph:'savane',d:'Cap au Nord ! Touche le Nord de la carte.',c:'Zézé veut voir la savane. De quel côté va-t-il ?',q:[['Quelle végétation trouve-t-on au Nord ?',['La savane','La forêt','La steppe']]],f:'Au Nord de la Côte d’Ivoire, c’est la savane.'},
@@ -4933,8 +4934,8 @@ function openGameVilles(){const cl=VZ_E[curClasse()]?curClasse():'CM2',cle=kidKe
   zeze('joie',1);const N=Math.max(3,Math.round(D*2.4)),arc=e=>u=>{const cx=(a0+a1)/2+(b1-b0)*e,cy=(b0+b1)/2-(a1-a0)*e;return[(1-u)*(1-u)*a0+2*u*(1-u)*cx+u*u*a1,(1-u)*(1-u)*b0+2*u*(1-u)*cy+u*u*b1]},mer=f=>{let n=0;for(let i=1;i<40;i++)n+=vzTerre(...f(i/40))?0:1;return n};
   /* il marche toujours sur la terre : la première courbe qui ne passe pas par la mer */
   let pt=null,m=99;for(const e of [.16,-.16,.05,-.05,.3,-.3,.5,-.5,.75,-.75]){const f=arc(e),n=mer(f);if(n<m){m=n;pt=f}if(!n)break}let t0=0,pd=0;zz.classList.add('marche');
-  const avance=t=>{if(!vivant)return;if(!t0)t0=t;const k0=Math.min(1,(t-t0)/ms),u=k0<.5?2*k0*k0:1-Math.pow(-2*k0+2,2)/2,[a,b]=pt(u);pose(a,b);const saut=Math.abs(Math.sin(k0*Math.PI*N));corps.style.transform=`translateY(${(-saut*11).toFixed(1)}px)`;zz.style.setProperty('--om',(1-saut*.35).toFixed(2));
-   while(pd<u){pd+=.32/Math.max(D,.4);const [x,y]=pt(Math.min(1,pd)),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',X(x).toFixed(1));c.setAttribute('cy',Y(y).toFixed(1));c.setAttribute('r','5.5');route.append(c)}
+  const avance=t=>{if(!vivant)return;if(!t0)t0=t;const k0=Math.min(1,(t-t0)/ms),u=k0<.5?2*k0*k0:1-Math.pow(-2*k0+2,2)/2,[a,b]=vzSol(...pt(u));pose(a,b);const saut=Math.abs(Math.sin(k0*Math.PI*N));corps.style.transform=`translateY(${(-saut*11).toFixed(1)}px)`;zz.style.setProperty('--om',(1-saut*.35).toFixed(2));
+   while(pd<u){pd+=.32/Math.max(D,.4);const [x,y]=vzSol(...pt(Math.min(1,pd))),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',X(x).toFixed(1));c.setAttribute('cy',Y(y).toFixed(1));c.setAttribute('r','5.5');route.append(c)}
    if(k0<1)raf=requestAnimationFrame(avance);else{corps.style.transform='';zz.classList.remove('marche');zz.style.removeProperty('--om');fin()}};raf=requestAnimationFrame(avance)};
  /* une place sur la terre, tout près de c, où Zézé ne cache ni un point à toucher, ni un tampon, ni un nom */
  const boites=s=>{const u=mw/900,B=[],nomme=(x,y,t,l,p)=>B.push([x-t.length*l/2-9,y,x+t.length*l/2+9,y+(l>7?25:17),p]);if(!s)poi.querySelectorAll('.vz-b').forEach(b=>{const k=VZ_P[b.dataset.p],x=X(k[0])*u,y=Y(k[1])*u,t=b.querySelector('span').textContent;B.push([x-24,y-56,x+24,y+6,1]);nomme(b.classList.contains('dr')?x+22-t.length*4.2:b.classList.contains('ga')?x-22+t.length*4.2:x,y+4,t,8.4,b.classList.contains('nomme')?1:.35)});
