@@ -1437,6 +1437,16 @@ test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
     if (/^Pose/.test(p)) { const s = cm1Epic(q.e), col = {}; assert(s.includes("<svg"), "la correction montre l'opération posée : " + p); for (const t of s.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="21"[^>]*>\d</g)) col[t[2]] = Math.max(col[t[2]] || 0, +t[1]); if (!p.includes("÷")) assert(new Set(Object.values(col)).size === 1, "unités sous unités : " + p); }
   }
   assert(poses > 1000, "les opérations posées sont refaites");
+  /* même division posée que dans les ateliers du CM2 : mêmes lignes, mêmes colonnes, « −0 » compris */
+  const f2 = (n) => { const i = html.indexOf("\nfunction " + n + "("); return html.slice(i, html.indexOf("\nfunction ", i + 5)); };
+  const poDiv = new Function(f1("nf") + ";const r8=(x)=>x;" + f2("poDivSteps") + ";return poDivSteps")();
+  for (let k = 0; k < 600; k++) {
+    const d = k % 3 ? R.int(11, 99) : R.int(100, 999), qo = k % 4 ? R.int(11, 999) : R.int(1, 9) * 100 + R.int(0, 9), a = d * qo + R.int(0, d - 1), D = String(a), cm2 = [[D, D.length - 1]];
+    for (const s of poDiv(a, d).steps) { if (s.k === "m") cm2.push(["−" + s.v, s.end]); else if (s.k === "s") cm2.push([String(s.v), s.end]); else if (s.k === "b") cm2[cm2.length - 1] = [String(s.v), s.end]; }
+    const L = {}; for (const t of cm1Epic(`${a} ÷ ${d} : quotient ${Math.floor(a / d)}, reste ${a % d}`).matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle"[^>]*>([^<]*)</g)) (L[+t[2]] = L[+t[2]] || []).push([+t[1], t[3]]);
+    const lignes = Object.keys(L).map(Number).sort((x, y) => x - y).map((y) => L[y].sort((x, z) => x[0] - z[0])), col = lignes[0].map((t) => t[0]);
+    assert(lignes.map((l) => l.map((t) => t[1]).join("") + "@" + col.indexOf(l[l.length - 1][0])).join(" ") === cm2.map((l) => l.join("@")).join(" "), `division posée comme au CM2 : ${a} ÷ ${d}`);
+  }
   for (const id of Object.keys(EX)) for (const [c, E] of EX[id]) { juste(c); E.forEach(juste); assert(cm1Epic(c).includes("<svg"), "exemple posé : " + c); }
   for (const id of ["CM1_M7", "CM1_M8", "CM1_M9", "CM1_M10"]) assert(html.includes(`{id:'${id}',m:'maths',t:'CM1 · `) && html.includes(`"${id}": [`), "leçon et cours de l'enfant : " + id);
   assert(html.includes("const CM1_OPS={CM1_M7:3,CM1_M8:3,CM1_M9:5,CM1_M10:6}"), "semaines du programme");
