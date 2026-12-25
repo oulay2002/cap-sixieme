@@ -23926,8 +23926,8 @@ function mzAchat(N,k,f){f=f||Math.random;const pick=L=>L[Math.floor(f()*L.length
   const pieces=mzPieces(but,N.caisse);if(!pieces||pieces.length>7||(k!=='p1'&&!rendre&&!L[1]&&k[0]==='p'&&k!=='pro'))continue;
   return{k,L,total,don,but,dire,calc,indice:fin,extra,pieces,cle:L.map(l=>l.q+l.id+l.prix).sort().join('+')+'/'+don}}
  return null}
-/* les 5 achats : jamais deux fois le même, jamais deux fois de suite le même montant à poser */
-function mzTirage(N,f){const vus=new Set();let av=0;return i=>{let a=null,neuf=false;for(let t=0;t<40;t++){const b=mzAchat(N,N.suite[i%N.suite.length],f);if(!b)continue;const n=!vus.has(b.cle);if(!a||(n&&!neuf)){a=b;neuf=n}if(n&&b.but!==av){a=b;break}}if(!a)a=mzAchat(N,'p1',f);vus.add(a.cle);av=a.but;return a}}
+/* les 5 achats : jamais deux fois le même, le même prix pour le même article pendant toute la partie, et si possible jamais deux fois de suite le même montant à poser */
+function mzTirage(N,f){const vus=new Set(),prix={};let av=0;return i=>{let a=null,note=-1;for(let t=0;t<150&&note<7;t++){const b=mzAchat(N,N.suite[i%N.suite.length],f);if(!b)continue;const n=(vus.has(b.cle)?0:4)+(b.L.every(l=>!prix[l.id]||prix[l.id]===l.prix)?2:0)+(b.but!==av?1:0);if(n>note){a=b;note=n}}if(!a)a=mzAchat(N,'p1',f);vus.add(a.cle);a.L.forEach(l=>{prix[l.id]=prix[l.id]||l.prix});av=a.but;return a}}
 function mzOuvert(){const cl=curClasse();const o={};try{if(cl==='CM1')o.pro=o.rem=c49aOuverte('CM1_M2',cl);else if(!['CE1','CE2'].includes(cl)){const V=seen(MATHS,plan(today()).m).map(l=>l.id);o.pro=V.includes('M4');o.rem=V.includes('M16')}}catch(e){}return mzNiveau(cl,c1Sem(today()),o)}
 
 function openMarcheUnique(){
@@ -24021,7 +24021,7 @@ function openMarcheUnique(){
    h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,`Ton record : ${Math.max(servis,av)} client${Math.max(servis,av)>1?'s':''}${servis>av&&av>0?' · nouveau record !':''}`),
     (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
     h('div',{class:'mz-act'},r,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');partie(true)}},'⏱️ Défi 60 s'),g2FinBtn())));
-  if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*2);
+  if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*4);
   live(tit+' '+v348StarsMsg(got));r.focus({preventScroll:true})}
  ov.append(h('style',null,`
  #marcheOv{padding:0;overflow:hidden;background:#E9C893 url('./images_quiz/marche.webp') center bottom/cover}
