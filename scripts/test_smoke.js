@@ -1577,4 +1577,28 @@ test("103. critique 48 zone C : restauration sans recul (2e enfant, records, com
   const lune = new Function(html.slice(html.indexOf("const FERIES_LUNE="), html.indexOf("\n", html.indexOf("const FERIES_LUNE="))) + ";return FERIES_LUNE")();
   for (const y of ["2026", "2027", "2028"]) { const a = lune.filter((x) => x.startsWith(y)); const e = (new Date(a[1]) - new Date(a[0])) / 864e5; assert(e >= 3 && e <= 4, "Korité 3 ou 4 jours après le lendemain de la Nuit du Destin : " + y); }
 });
+test("104. critique 49 zone C : code de transfert sans perte (compressé, résumés par leçon), pastilles du devoir, fiche PNAPAS empilée, prénom en majuscule, cahier par classe, clés datées purgées", () => {
+  const a = html.indexOf("/* ── v388-c49c ── */"); assert(a > 0, "bloc v388-c49c");
+  const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
+  const fn = (n) => { const i = blk.indexOf("\nfunction " + n + "("); assert(i > 0, "fonction " + n); let j = blk.indexOf("\nfunction ", i + 1); const k = blk.indexOf("\n{", i + 1); if (k > 0 && (j < 0 || k < j)) j = k; return blk.slice(i, j); };
+  const Z = new Function(fn("c49Lzw") + fn("c49Unlzw") + ";return {z:c49Lzw,u:c49Unlzw}")();
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const big = JSON.stringify(Array.from({ length: 4000 }, (_, i) => ["2027-0" + (1 + (i % 9)) + "-1" + (i % 10), "CM2_M" + (i % 7), i % 3, 5, 30, 1797000000000 + i * 7919, [["CM2_M1", "maths", 3.5, 5, 3]]]));
+  for (const t of ["", "a", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "Écris en chiffres : trois mille deux — « 3 002 » 🐘", big]) {
+    const b = enc.encode(t), c = Z.z(b), back = dec.decode(Z.u(c, 1e8)); assert(back === t, "LZW aller-retour : " + t.slice(0, 30));
+  }
+  const rnd = new Uint8Array(200000); let s = 7; for (let i = 0; i < rnd.length; i++) { s = (s * 1103515245 + 12345) >>> 0; rnd[i] = s >>> 24; }
+  const rb = Z.u(Z.z(rnd), 1e8); assert(rb.length === rnd.length && rb.every((v, i) => v === rnd[i]), "LZW au-delà de 65 536 entrées");
+  assert(Z.z(enc.encode(big)).length * 4 < big.length, "le JSON se compresse au moins 4 fois");
+  assert(blk.includes("decodeUtf8B64=function(str){const s=String(str||'');if(s.charAt(0)==='Z')return c49Unpack(s.slice(1));return _dec.apply(this,arguments)}"), "les anciens codes (eyJ…) se lisent comme avant");
+  assert(blk.includes("ev.preventDefault();ev.stopImmediatePropagation();") && blk.includes("'Copier quand même'") && blk.includes("Télécharger la sauvegarde"), "l'adulte est prévenu avant de copier un code raccourci");
+  assert(blk.includes("if(Array.isArray(d.ag)&&d.ag.length)") && blk.includes("for(let i=0;i<n1;i++)out.push([l,m,1])"), "résumés par semaine et par leçon dépliés, réponses du premier coup exactes");
+  assert(html.includes("flex:0 0 44px;width:44px;min-width:44px;min-height:44px;margin:0;color:inherit") && !html.includes("margin:-10px -12px -10px -8px;color:inherit"), "× du devoir visible, 44 px");
+  assert(blk.includes("table.c49pile>thead{display:none}") && blk.includes("@media screen and (max-width:600px)"), "fiche PNAPAS en cartes sur téléphone");
+  assert(html.includes("const prenom=()=>onbMaj(") && html.includes("const n=onbMaj(inp.value.trim());") && html.includes("const d={prenom:onbMaj(f.prenom.value.trim())"), "prénom en majuscule partout");
+  assert(blk.includes("c49ErrAll=function(){return _el.apply(this,arguments)}") && blk.includes("(c49ErrAll||errList)()"), "cahier filtré par classe, transfert complet");
+  const re = /^cap6:(?:bonusBest|cineJour|marche|parcours):(\d{4}-\d{2}-\d{2})(@.*)?$/;
+  assert(html.includes("const m6=k.match(" + re.toString() + ");if(m6&&m6[1]<cut)"), "clés datées purgées après 60 jours");
+  assert(re.test("cap6:marche:2026-10-03@e1") && re.test("cap6:bonusBest:2026-10-03") && !re.test("cap6:marcheBest"), "motif des clés datées");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
