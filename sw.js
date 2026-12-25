@@ -1,9 +1,9 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v378';
+const CACHE_NAME = 'cap6-offline-v379';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
-const STATIC_AUDIO_CACHE = 'cap6-audio-v15';
+const STATIC_AUDIO_CACHE = 'cap6-audio-v16';
 const VOICE_CACHE = 'cap6-voix-v1';
 const isAudioUrl = (u) => /\/audio\/|\.mp3$/i.test(String(u || ''));
 const isObsoleteCineFallback = (u) => /\/audio\/cine\//i.test(String(u || ''));
@@ -37,7 +37,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=378", "./boot.js?v=378"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=379", "./boot.js?v=379"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",

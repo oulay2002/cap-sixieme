@@ -53,6 +53,8 @@ module.exports = async (req, res) => {
   const API_KEY = String(env.ELEVENLABS_API_KEY || "").trim();
   const VOICE = String(env.ELEVENLABS_VOICE_ZEZE || "").trim();
   if (!API_KEY || !VOICE || !env.BLOB_READ_WRITE_TOKEN) return fail(res, 503, "not_configured");
+  // seulement depuis l’application (fetch avec cet en-tête), pas depuis un lecteur audio ou un site extérieur
+  if (String((req.headers && req.headers["x-cap6-voix"]) || "") !== "1") return fail(res, 403, "app");
 
   let t = "";
   try {
@@ -99,7 +101,7 @@ module.exports = async (req, res) => {
         voice_settings: { stability: 0.56, similarity_boost: 0.86, style: 0.24, use_speaker_boost: true }
       })
     });
-    if (!r.ok) return fail(res, r.status === 401 || r.status === 429 ? 429 : 503, "tts_" + r.status);
+    if (!r.ok) return fail(res, r.status === 429 ? 429 : 503, "tts_" + r.status);
     buf = Buffer.from(await r.arrayBuffer());
   } catch (e) {
     return fail(res, 503, "tts");

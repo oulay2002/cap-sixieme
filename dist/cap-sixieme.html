@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DXw5tD7KiIzrYPoi+B/TPwoO80+kwaKcTWlhJ0bh7ZA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pFI4JO7FTnmXx+VVnOZhMb7BPpnMazHmcWzrdcNeGgs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11110,7 +11110,7 @@ function openLectureKaraoke(){
   ...(typeof LECT!=='undefined'?(['CE1','CE2'].includes(curClasse())?LECT_CE:LECT.flat().filter(x=>x&&x.x).slice(0,6)):[])
  ];
  let idx=0,speed=0.72,playing=false,tm=null,curW=-1,modAud=null,heard=false;
- const stopK=()=>{playing=false;if(tm){clearTimeout(tm);tm=null}try{if(modAud){modAud.pause();modAud.currentTime=0;modAud=null}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
+ const stopK=()=>{playing=false;try{if(S.tts&&S.tts.zeze)S.tts.stop()}catch(e){}if(tm){clearTimeout(tm);tm=null}try{if(modAud){modAud.pause();modAud.currentTime=0;modAud=null}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}};
  ov._stop=stopK;
  const draw=()=>{
   const cur=texts[idx%texts.length];
@@ -14202,7 +14202,7 @@ function recitationCard(){const p=rcProg();const sues=rcAll().filter(x=>(p[x.id]
 function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitation','Écoute la poésie, puis dis-la à voix haute. À chaque étape, des mots s’effacent : touche un trou si tu as oublié le mot.');const body=ov.querySelector('.gbody');let recAud=null;ov._stop=()=>{try{if(recAud){recAud.pause();recAud.currentTime=0;recAud=null}}catch(e){}try{if(S._recAud){S._recAud.pause();S._recAud.currentTime=0;S._recAud=null}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
  body.insertAdjacentHTML('beforebegin',ATELIER_CSS('recitView')+'<style>#recitView .poem{background:var(--surface,#fff);border:2px solid var(--line,#ddd);border-radius:16px;padding:14px 16px;font-size:1.12rem;line-height:1.9;margin:8px 0}#recitView .poem .v{display:block}#recitView .hole{display:inline-block;min-width:2.2em;border:0;border-bottom:2px dashed var(--orange,#E8800F);background:var(--orange-soft,#FDEBD3);border-radius:6px 6px 0 0;padding:0 4px;margin:0 1px;font:inherit;color:transparent;cursor:pointer;line-height:1.3}#recitView .hole.shown{color:var(--ink,#111);background:var(--warn-soft,#FBF0CF)}#recitView .lv{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#recitView .lv button.cur{outline:3px solid var(--green,#0D7A4D)}#recitView .pl button{display:flex;justify-content:space-between;width:100%;text-align:left;margin:6px 0}#recitView textarea,#recitView input.t{width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd)}</style>');
  const speakTts=txt=>{try{if(!S.tts){const w=makeWebTTS();if(w)S.tts=w}if(!S.tts){toast('La lecture à voix haute n’est pas disponible sur cet appareil.');return}say(txt,0.82)}catch(e){}};
- const speakPoem=(P0,btn)=>{if(btn&&btn.dataset.playing){ov._stop();btn.dataset.playing='';btn.textContent=btn.dataset.lbl;return}ov._stop();if(isMuted()){toast('Le son est coupé.');return}const builtIn=P0.id!=='coq'&&POEMES.some(x=>x.id===P0.id);if(builtIn){try{const a=new Audio(`./audio/recit/${P0.id}.mp3`);recAud=a;S._recAud=a;a.volume=1;a.playbackRate=1;if(btn){btn.dataset.playing='1';btn.textContent='⏹️ Stop'}a.onended=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}};a.onerror=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)};a.play().catch(()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)});return}catch(e){}}speakTts(P0.txt)};
+ const speakPoem=(P0,btn)=>{if(btn&&btn.dataset.playing){ov._stop();btn.dataset.playing='';btn.textContent=btn.dataset.lbl;return}ov._stop();if(isMuted()){toast('Le son est coupé.');return}const builtIn=POEMES.some(x=>x.id===P0.id);if(builtIn){try{const a=new Audio(`./audio/recit/${P0.id}.mp3`);recAud=a;S._recAud=a;a.volume=1;a.playbackRate=1;if(btn){btn.dataset.playing='1';btn.textContent='⏹️ Stop'}a.onended=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}};a.onerror=()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)};a.play().catch(()=>{if(btn){btn.dataset.playing='';btn.textContent=btn.dataset.lbl}speakTts(P0.txt)});return}catch(e){}}speakTts(P0.txt)};
  const list=()=>{ov._stop();const p=rcProg();body.replaceChildren(h('p',{class:'small muted'},'Choisis une poésie :'),h('div',{class:'pl'},...rcAll().map(x=>{const lv=p[x.id]||0;return h('button',{type:'button',class:'btn ghost',onclick:()=>learn(x)},h('span',null,h('b',null,x.t),h('br'),h('small',{class:'muted'},x.a)),h('span',{'aria-label':lv>=4?'Sue par cœur':`Étape ${lv} sur 4`},lv>=4?'🏅':'⭐'.repeat(lv)+'☆'.repeat(4-lv)))})),
   h('details',{style:'margin-top:12px'},h('summary',null,'➕ Ajouter la poésie de la classe (pour un parent ou le maître)'),addForm()))};
  const addForm=()=>{const ti=h('input',{class:'t',placeholder:'Titre de la poésie','aria-label':'Titre de la poésie',maxlength:80});const au=h('input',{class:'t',placeholder:'Auteur (facultatif)','aria-label':'Auteur',maxlength:60,style:'margin-top:6px'});const tx=h('textarea',{rows:8,placeholder:'Recopie la poésie ici, un vers par ligne.','aria-label':'Texte de la poésie',maxlength:3000,style:'margin-top:6px'});
@@ -14216,7 +14216,7 @@ function openRecitation(pid){const ov=gameOverlay('recitView','📜 Ma récitati
     if(lev>=4&&reveals===0){playSfx('win');body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.2rem'},`🏅 Bravo ! Tu sais « ${P0.t} » par cœur !`),h('p',null,'Récite-la à quelqu’un de ta famille ce soir : c’est la meilleure façon de ne pas l’oublier.'),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},h('button',{class:'go',onclick:list},'Autre poésie'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))}
     else if(reveals===0){playSfx('good');toast('Parfait, sans regarder ! On efface d’autres mots. ⭐');learn(P0,Math.min(4,lev+1))}
     else{playSfx('ok');toast(`Tu as regardé ${reveals} mot${reveals>1?'s':''} : recommence cette étape sans regarder !`);learn(P0,lev)}}},lev===0?'J’ai bien lu, on cache des mots':'Je l’ai récitée');
-  const builtIn=P0.id!=='coq'&&POEMES.some(x=>x.id===P0.id);const ecoLbl=builtIn?'🐘 Écouter Zézé (Audio HD)':'🔊 Écouter';const ecoBtn=h('button',{type:'button',class:'btn ghost small',onclick:e=>speakPoem(P0,e.currentTarget)},ecoLbl);ecoBtn.dataset.lbl=ecoLbl;
+  const builtIn=POEMES.some(x=>x.id===P0.id);const ecoLbl=builtIn?'🐘 Écouter Zézé (Audio HD)':'🔊 Écouter';const ecoBtn=h('button',{type:'button',class:'btn ghost small',onclick:e=>speakPoem(P0,e.currentTarget)},ecoLbl);ecoBtn.dataset.lbl=ecoLbl;
   body.replaceChildren(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',{style:'margin:0'},P0.t),h('small',{class:'muted'},P0.a)),ecoBtn),lvBar,
    h('p',{class:'small muted'},lev===0?'Lis la poésie deux ou trois fois à voix haute, en mettant le ton.':lev>=4?'Il ne reste que le premier mot de chaque vers : récite toute la poésie !':'Dis la poésie à voix haute. Si tu oublies un mot, touche le trou pour le voir.'),poem,
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},ok,h('button',{class:'cl',onclick:list},'Autre poésie')))};
@@ -16914,7 +16914,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
    h('b',{class:'small ico-h'},ico('vol'),'Voix & Audio'),
-   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées, lectures, poésies et messages de Zézé utilisent la voix de Zézé hors ligne. Vous pouvez aussi régler la voix de lecture pour les énoncés.'),
+   h('p',{class:'small muted',style:'margin:4px 0 8px'},'Les dictées, lectures, poésies et messages de Zézé ont la voix de Zézé, même sans internet. Avec « 🐘 Voix de Zézé », les autres phrases des leçons sont créées par notre service de voix en ligne (ElevenLabs) puis gardées sur le téléphone : le prénom, les messages des parents et les réponses de l’enfant ne sont jamais envoyés. Choisissez une autre voix pour n’utiliser que la voix du téléphone.'),
    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>zezeSpeak('Test Zézé',curGenre()==='F'?'hug_3_f':'hug_3')},ico('vol'),'Tester Zézé'),
     frVs.length?h('select',{style:'flex:1;min-width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.86rem','aria-label':'Voix de lecture française',onchange:e=>{S.tts.setVoice(e.target.value);toast('Voix de lecture enregistrée !')}},
@@ -19547,7 +19547,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v378'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v379'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -22699,28 +22699,37 @@ const voixKey=t=>{const s=voixNorm(t);let a=0x811c9dc5,b=0x01000193^s.length;for
 const voixParts=what=>{const arr=Array.isArray(what)?what.map(x=>typeof x==='string'?x:(x&&x.text)||''):[String(what)];const out=[];
  arr.forEach(t=>{cleanForTTS(t).split(/(?<=[.!?;:])\s+/).forEach(seg=>{seg=voixNorm(seg);while(seg.length>180){let k=seg.lastIndexOf(',',180);if(k<60)k=seg.lastIndexOf(' ',180);if(k<1)k=180;out.push(seg.slice(0,k+1).trim());seg=seg.slice(k+1).trim()}if(seg&&/[A-Za-zÀ-ÿ0-9]/.test(seg))out.push(seg)})});return out};
 const voixOn=()=>LS.get('cap6:voixZeze')!=='0';
+/* v379 · vie privée : jamais de prénom, de message des parents ni de calcul unique envoyés au service de voix en ligne (voix du téléphone à la place) */
+const voixPrive=seg=>{const s=String(seg||'').toLowerCase();
+ try{const p=(n=>n==='ton enfant'||n==='Jeune génie'?'':n)(String(v348Nom()||'')).toLowerCase().normalize('NFC');for(const w of p.split(/[\s\-'’]+/))if(w.length>=2){const i=s.indexOf(w);if(i>=0){const b=s[i-1]||' ',a=s[i+w.length]||' ';if(!/[a-zà-ÿœ]/.test(b)&&!/[a-zà-ÿœ]/.test(a))return true}}}catch(e){}
+ if(/message de|papa|maman|tonton|tantie|grand-mère|grand-père/.test(s)&&(S.messages||[]).length)return true;
+ try{for(const m of (S.messages||[])){const t=voixNorm(cleanForTTS(m&&m.texte||'')).toLowerCase();if(t&&(t.includes(s)||s.includes(t.slice(0,40))))return true}}catch(e){}
+ if(/\d\s?\d{3}|\d{3}/.test(seg))return true;
+ return false};
 function makeZezeTTS(web){
- const mem=new Map();let gen=0,aud=null,apiPause=0;
+ const mem=new Map();let gen=0,aud=null;
  const ALLOWED=/^[0-9A-Za-zÀ-ÖØ-öø-ÿŒœÆæ’'‘«»“”"\s.,;:!?…()\-–—\/%+=×÷°€]+$/u;
  const urlOf=seg=>{const k=voixKey(seg);if(VOIX_PACK.has(k))return './audio/voix/'+k+'.mp3';
+  if(voixPrive(seg))return '';
   if(seg.length>260||!ALLOWED.test(seg))return '';
-  if(Date.now()<apiPause||(navigator&&navigator.onLine===false))return '';
   return '/api/voix?t='+encodeURIComponent(seg)};
  const load=seg=>{const k=voixKey(seg);if(mem.has(k))return mem.get(k);
   const u=urlOf(seg);if(!u)return Promise.resolve(null);
-  const p=fetch(u,{credentials:'same-origin'}).then(r=>{
-    if(r.status===429||r.status===503){apiPause=Date.now()+(r.status===429?6*3600e3:10*60e3);mem.delete(k);return null}
+  const ac=typeof AbortController==='function'?new AbortController():null;const to=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}},u.startsWith('/api/')?5000:9000);
+  const p=fetch(u,{signal:ac?ac.signal:undefined,credentials:'same-origin',headers:u.startsWith('/api/')?{'x-cap6-voix':'1'}:{}}).then(r=>{
+    clearTimeout(to);if(r.status===429||r.status===503){mem.delete(k);return null}
     if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))  {mem.delete(k);return null}
     return r.blob().then(b=>b&&b.size>200?URL.createObjectURL(b):null)})
-   .catch(()=>{mem.delete(k);apiPause=Date.now()+60e3;return null});
+   .catch(()=>{clearTimeout(to);mem.delete(k);return null});
   mem.set(k,p);if(mem.size>80){const first=mem.keys().next().value;const old=mem.get(first);mem.delete(first);Promise.resolve(old).then(x=>{if(x)try{URL.revokeObjectURL(x)}catch(e){}})}
   return p};
- const stopAud=()=>{try{if(aud){aud.pause();aud.removeAttribute('src');aud.load&&aud.load()}}catch(e){}aud=null};
+ let curRej=null;
+ const stopAud=()=>{try{if(aud){aud.pause();aud.removeAttribute('src');aud.load&&aud.load()}}catch(e){}aud=null;if(curRej){const r=curRej;curRej=null;r({code:'stopped'})}};
  const stopOthers=()=>{for(const k of ['_dictAud','_zAud','_lectAud','_recAud']){try{if(S[k]){S[k].pause();S[k].currentTime=0}}catch(e){}}};
  const playUrl=(url,rate,my)=>new Promise((res,rej)=>{if(my!==gen){rej({code:'stopped'});return}
-  const a=new Audio();aud=a;a.src=url;a.playbackRate=Math.max(0.7,Math.min(1.25,(rate||0.88)/0.88));
+  curRej=rej;const a=new Audio();aud=a;a.src=url;a.playbackRate=Math.max(0.7,Math.min(1.25,(rate||0.88)/0.88));
   try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
-  a.onended=()=>res();a.onerror=()=>rej(Object.assign(new Error('audio'),{code:'audio'}));
+  a.onended=()=>{curRej=null;res()};a.onerror=()=>rej(Object.assign(new Error('audio'),{code:'audio'}));
   const p=a.play();if(p&&p.catch)p.catch(e=>rej(Object.assign(new Error('play'),{code:e&&e.name==='NotAllowedError'?'no_gesture':'audio'})))});
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const api={web:true,zeze:true,
@@ -22745,6 +22754,10 @@ function makeZezeTTS(web){
 {const _mw=makeWebTTS;makeWebTTS=function(){let w=null;try{w=_mw()}catch(e){}return makeZezeTTS(w)}}
 try{window.__voixSegs=what=>voixParts(what).map(s=>({s,k:voixKey(s)}))}catch(e){}
 
+/* ── v379-voix ── */
+/* v379 · fermer une fiche, un jeu ou changer d’onglet coupe la voix (Zézé ou téléphone) */
+{const _go=go;go=function(...a){try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}return _go.apply(this,a)}}
+try{new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes){if(n&&n.nodeType===1&&(n.classList.contains('gameOv')||n.getAttribute('role')==='dialog')){try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}return}}}).observe(document.body,{childList:true})}catch(e){}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
