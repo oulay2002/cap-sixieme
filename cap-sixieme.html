@@ -2846,9 +2846,12 @@ function isVacDay(ds){try{if(VACANCES.includes(mondayOf(ds)))return true;return 
 /* critique 42 F23 · pas de classe le mercredi, le samedi, le dimanche ni pendant les vacances */
 function isNoSchool(x){try{const d=typeof x==='string'?pYmd(x):x;const w=d.getDay();return w===0||w===3||w===6||isVacDay(ymd(d))||isFerie(ymd(d))}catch(e){return false}}
 /* critique 47 C7 · jours fériés de Côte d’Ivoire (pas d’école) : fixes, et mobiles calculés depuis Pâques (lundi de Pâques, Ascension, lundi de Pentecôte).
-   Fêtes musulmanes : dates prévues pour 2026 à 2028 (lendemain de la Nuit du Destin, Korité, Tabaski, Maouloud) ; l’État les fixe chaque année, à un jour près. */
-const FERIES_FIXES=['01-01','05-01','08-07','11-01','11-15','12-25'];
-const FERIES_LUNE=['2026-03-17','2026-03-20','2026-05-27','2026-08-26','2027-03-07','2027-03-10','2027-05-16','2027-08-15','2028-02-25','2028-02-27','2028-05-05','2028-08-03'];
+   Fêtes musulmanes (critique 48 C5) : dates PRÉVUES d’après le calendrier umm al-qura (Intl « islamic-umalqura »), à CONFIRMER CHAQUE ANNÉE :
+   l’État les annonce peu avant, parfois avec un jour d’écart. Par année : lendemain de la Nuit du Destin (27 ramadan), Korité (1er chawwal),
+   Tabaski (10 dhou al-hijja), lendemain du Maouloud (13 rabi al-awal). 2026 : le 16/03 et le 20/03 ont été confirmés par le gouvernement.
+   Fêtes fixes : 15 août (Assomption) ajouté. */
+const FERIES_FIXES=['01-01','05-01','08-07','08-15','11-01','11-15','12-25'];
+const FERIES_LUNE=['2026-03-16','2026-03-20','2026-05-27','2026-08-26','2027-03-06','2027-03-09','2027-05-16','2027-08-15','2028-02-23','2028-02-26','2028-05-05','2028-08-04'];
 function paquesDe(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,j)}
 function isFerie(ds){try{ds=String(ds||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return false;if(FERIES_FIXES.includes(ds.slice(5))||FERIES_LUNE.includes(ds))return true;
  const P=paquesDe(+ds.slice(0,4));return [1,39,50].some(n=>{const x=new Date(P.getFullYear(),P.getMonth(),P.getDate()+n);return ymd(x)===ds})}catch(e){return false}}
@@ -4161,21 +4164,64 @@ function cleanBackupVal(val,depth,strict){
  return undefined;
 }
 function safeAssignClean(dst,src){for(const k of Object.keys(src)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;dst[k]=src[k]}return dst}
-function backupRestoreLs(ls){if(!ls||typeof ls!=='object'||Array.isArray(ls))return 0;let n=0;for(const k of Object.keys(ls).slice(0,400)){if(!/^cap6:[A-Za-z0-9_:@.\-]{1,64}$/.test(k)||BACKUP_SKIP_KEYS.test(k))continue;const src=ls[k];const strict=/^cap6:(config|classeSuivi|aser|ecole|tournoi|enfant)/.test(k);let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=g3CleanLsVal(k,typeof src==='string'?JSON.parse(src):src,strict)}catch(e){continue}if(nv===undefined)continue;
-  try{localStorage.setItem(k,JSON.stringify(c47FusionLs(k,cur,nv)));n++}catch(e){throw new Error('quota')}}return n}
-/* critique 47 C1 · restaurer un fichier AJOUTE ses progrès à ceux du téléphone (comme le code de transfert) :
-   listes (films vus, boss, cartes trésors, badges…) réunies sans doublon ; records (…Best, jeuConjSprint) : la meilleure valeur ;
-   objets : les clés du fichier s’ajoutent, une liste ou un record à l’intérieur est fusionné de la même façon (récitation : le meilleur niveau).
-   Le profil, l’avatar et le code parent (dans cap6:config) sont remplacés, comme l’annonce l’écran. */
-function c47FusionLs(k,cur,nv){const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
- const rec=/(?:Best|best|Record|record|Sprint)(?::[^:]*)?$/.test(k)||/(?:^|:)recit$/.test(k);
- const num=v=>(typeof v==='number'||(typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)))&&isFinite(+v);
- const liste=(a,b)=>{const vu=new Set(),out=[];for(const x of a.concat(b)){const c=x&&typeof x==='object'?JSON.stringify(x):typeof x+':'+x;if(vu.has(c))continue;vu.add(c);out.push(x)}return out};
- const un=(a,b,record)=>{if(Array.isArray(a)&&Array.isArray(b))return liste(a,b);if(record&&num(a)&&num(b))return +b>=+a?b:a;return b};
- if(/^cap6:config$/.test(k)||cur==null)return isMap(cur)&&isMap(nv)?safeAssignClean(Object.assign({},cur),nv):nv;
- if(isMap(cur)&&isMap(nv)){const o=Object.assign({},cur);for(const x of Object.keys(nv)){if(x==='__proto__'||x==='constructor'||x==='prototype')continue;o[x]=x in cur?un(cur[x],nv[x],rec):nv[x]}return o}
- return un(cur,nv,rec)}
-async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const n=backupRestoreLs(obj.ls)+g3RestoreCols(obj);msg.textContent=`Restauration terminée : ${n} ensembles de données rétablis. L’application redémarre…`;setTimeout(()=>location.reload(),1500)}catch(e){msg.textContent='Restauration impossible : l’espace de stockage du navigateur est plein.'}return}
+/* critique 48 C3 · avant d’écrire, le type de chaque clé importante est vérifié : une valeur abîmée (liste à la place d’un objet, texte à la place d’un nombre…) est ignorée et le téléphone garde la sienne. c48Abime compte ces morceaux pour le message de fin. */
+var c48Abime=0;
+function backupRestoreLs(ls){c48Abime=0;if(!ls||typeof ls!=='object'||Array.isArray(ls)){c48Abime++;return 0}let n=0;for(const k of Object.keys(ls).slice(0,400)){if(!/^cap6:[A-Za-z0-9_:@.\-]{1,64}$/.test(k)||BACKUP_SKIP_KEYS.test(k))continue;const src=ls[k];const strict=/^cap6:(config|classeSuivi|aser|ecole|tournoi|enfant)/.test(k);let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=g3CleanLsVal(k,typeof src==='string'?JSON.parse(src):src,strict)}catch(e){c48Abime++;continue}if(nv===undefined)continue;
+  if(!c48TypeOk(k,cur,nv)){c48Abime++;continue}
+  const cpt={n:0},v=c47FusionLs(k,cur,nv,cpt);c48Abime+=cpt.n;
+  try{localStorage.setItem(k,JSON.stringify(v));n++}catch(e){throw new Error('quota')}}return n}
+/* critique 47 C1, revue en critique 48 C1-C2 · restaurer un fichier AJOUTE ses progrès à ceux du téléphone, pour chaque enfant ; aucun progrès ne recule.
+   - Le nom de la clé est lu sans le suffixe d’enfant (« @id » ajouté par kidKey ; « -id » et « :id » sont pris en compte par les règles).
+   - Réglages (cap6:config, voix, taille du texte, thème, brouillons…) : la valeur du fichier remplace celle du téléphone.
+     Dans cap6:config, le profil, l’avatar et le code parent sont remplacés, comme l’annonce l’écran.
+   - Records « plus petit = meilleur » ({errs,secs} : dates, paires, villes, carte de Côte d’Ivoire) : le meilleur en bloc (moins d’erreurs, puis moins de secondes).
+   - Flashcards : la carte la mieux sue ; câlins de Zézé : le plus grand total ; message vocal du parent : le plus récent, en bloc ; séances : la plus avancée (terminée, plus de réponses).
+   - Partout ailleurs : un nombre ne recule jamais (records Best, Défi Tables, Course de calcul, séries, compteurs, niveaux de récitation),
+     une date garde la plus récente, une case cochée reste cochée, un objet est fusionné clé par clé.
+   - Listes : réunies sans doublon ; une liste d’objets qui ont une identité (id, ou nom d’un élève ASER) est réunie sur cette identité :
+     une seule ligne par élève, la version la plus récente si l’objet porte une date, sinon celle du téléphone. */
+const C48_REGLAGE=/^(?:config|voixZeze|sgVoix|voiceName|voixPaquet|voixRefus|theme|mute|compact|comfort|full|slim|espace|aff|ecranCfg|rappelCfg|hideInst|autoListen|cepeChrono|cbExam|gslow|mode|lieu|mpin|pin|imgDL|imgLater|cbSeq|annonce|noelFerme|gameCat|mStartDone|onb|draft|rg|redac|redchk|ecole|maitre|cineDuJour)(?=$|[:\-])/;
+const C48_MOINS=/^(?:jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|:)/;
+const C48_TYPES=[[/^config$/,'objet'],[/^(?:jours|entrainements|aides|messages|redactions)(?=$|-)/,'objet'],
+ [/^(?:badgesWon|zezeBosses|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
+ [/^(?:recit|tables|sous|div2|aserClasse|aserCampagnes|aff|ecranCfg|rappelCfg|redacGot|cepe7)$|^(?:zezeHugs|parentVoice|flash|jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|[:\-])/,'objet'],
+ [/(?:Best|Sprint|Streak)(?=$|:)|^(?:defiTables|jeuCalcul)(?=$|:)|^feuilletonLu(?:CE)?(?=$|-)/,'nombre']];
+const c48Map=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const c48Num=v=>(typeof v==='number'||(typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)))&&isFinite(+v);
+const c48Date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v);
+const c48Nom=k=>String(k).slice(5).replace(/@[A-Za-z0-9_.\-]{1,48}$/,'');
+const c48Typ=v=>v==null?'nul':Array.isArray(v)?'liste':typeof v==='object'?'objet':c48Num(v)?'nombre':typeof v;
+function c48TypeOk(k,cur,nv){const nom=c48Nom(k),t=c48Typ(nv);for(const [re,tt] of C48_TYPES)if(re.test(nom))return t===tt;
+ if(cur==null)return true;const tc=c48Typ(cur),cl=x=>x==='liste'||x==='objet'?x:'valeur';if(cl(t)!==cl(tc))return false;
+ if(tc==='nombre'&&t!=='nombre'&&!C48_REGLAGE.test(nom))return false;return true}
+function c48Liste(a,b){const cle=x=>{if(!c48Map(x))return null;if(x.id!=null&&x.id!=='')return 'id:'+String(x.id);if(typeof x.nom==='string'&&x.nom.trim())return 'nom:'+x.nom.trim().toLowerCase();return null};
+ const quand=x=>{for(const f of ['date','d','maj','ts'])if(x&&(typeof x[f]==='string'||typeof x[f]==='number'))return String(x[f]);return ''};
+ const out=[],pos=new Map(),vu=new Set();
+ const add=(x,fic)=>{const c=cle(x);if(c){if(pos.has(c)){const i=pos.get(c);if(fic&&quand(x)>quand(out[i]))out[i]=x;return}pos.set(c,out.length);out.push(x);return}
+  const s=x&&typeof x==='object'?JSON.stringify(x):typeof x+':'+x;if(vu.has(s))return;vu.add(s);out.push(x)};
+ a.forEach(x=>add(x,false));b.forEach(x=>add(x,true));return out}
+function c48Gen(a,b,cpt,prof){if(a==null)return b;if(b==null)return a;if(prof>8)return a;
+ const A=Array.isArray(a),B=Array.isArray(b);if(A&&B)return c48Liste(a,b);
+ const ma=c48Map(a),mb=c48Map(b);
+ if(ma&&mb){const o=Object.assign({},a);for(const x of Object.keys(b)){if(x==='__proto__'||x==='constructor'||x==='prototype')continue;o[x]=x in a?c48Gen(a[x],b[x],cpt,prof+1):b[x]}return o}
+ if(A||B||ma||mb){cpt.n++;return a}
+ if(c48Num(a)&&c48Num(b))return +b>+a?b:a;
+ if(typeof a==='boolean'&&typeof b==='boolean')return a||b;
+ if(c48Date(a)&&c48Date(b))return b>a?b:a;
+ return b}
+function c48DocMieux(a,b){if(!c48Map(a))return b;if(!c48Map(b))return a;const r=d=>[d.fini?1:0,Array.isArray(d.reponses)?d.reponses.length:0,+d.xp||0,+d.score||0];const ra=r(a),rb=r(b);for(let i=0;i<4;i++){if(ra[i]>rb[i])return a;if(ra[i]<rb[i])return b}return b}
+function c47FusionLs(k,cur,nv,cpt){cpt=cpt||{n:0};const nom=c48Nom(k),M=c48Map,skip=x=>x==='__proto__'||x==='constructor'||x==='prototype';
+ if(nom==='config'){if(!M(nv))return cur!=null?cur:nv;const o=M(cur)?Object.assign({},cur):{};for(const x of Object.keys(nv)){if(skip(x))continue;if(!M(nv[x])){cpt.n++;continue}o[x]=nv[x]}return o}
+ if(G3_COLKEY.test(k)&&M(nv)){const o=M(cur)?Object.assign({},cur):{};for(const x of Object.keys(nv)){if(skip(x))continue;if(!M(nv[x])){cpt.n++;continue}o[x]=x in o?c48DocMieux(o[x],nv[x]):nv[x]}return o}
+ if(cur==null)return nv;
+ if(C48_REGLAGE.test(nom))return nv;
+ if(C48_MOINS.test(nom)){const ok=v=>M(v)&&c48Num(v.errs)&&c48Num(v.secs);if(!ok(nv))return ok(cur)?cur:nv;if(!ok(cur))return nv;return (+nv.errs<+cur.errs||(+nv.errs===+cur.errs&&+nv.secs<+cur.secs))?nv:cur}
+ if(/^zezeHugs(?=$|-)/.test(nom)&&M(cur)&&M(nv)){const rec=String(nv.date||'')>String(cur.date||'')?nv:cur;return Object.assign({},rec,{total:Math.max(+cur.total||0,+nv.total||0)})}
+ if(/^parentVoice(?=$|-)/.test(nom)&&M(cur)&&M(nv))return String(nv.date||'')>String(cur.date||'')?nv:cur;
+ if(/^flash:/.test(nom)&&M(cur)&&M(nv)){const rang=c=>c==='ok'?3:c==='rev'?1:M(c)?(+c.b||0):c48Num(c)?+c:0;const o=Object.assign({},cur);
+  for(const x of Object.keys(nv)){if(skip(x))continue;if(!(x in cur)){o[x]=nv[x];continue}const a=cur[x],b=nv[x];o[x]=rang(b)>rang(a)||(rang(b)===rang(a)&&M(a)&&M(b)&&String(b.d||'')>String(a.d||''))?b:a}return o}
+ return c48Gen(cur,nv,cpt,0)}
+async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const n=backupRestoreLs(obj.ls)+g3RestoreCols(obj);const ab=c48Abime>0;msg.textContent=`Restauration terminée : ${n} ensembles de données rétablis.`+(ab?' Une partie du fichier est abîmée : elle a été ignorée.':'')+' L’application redémarre…';setTimeout(()=>location.reload(),ab?5000:1500)}catch(e){msg.textContent='Restauration impossible : l’espace de stockage du navigateur est plein.'}return}
  let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=cleanBackupVal(d,0,c==='config')||{};delete x.id;await Store.put(c,String(id),x);n++};
  try{if(obj.profil)await put('config','profil',obj.profil);if(obj.recompenses)await put('config','recompenses',obj.recompenses);
   for(const [k,c] of [['jours','jours'],['entrainements','entrainements'],['aides','aides'],['messages','messages'],['redactions','redactions']])for(const d of (obj[k]||[]))await put(c,d.id,d);
@@ -21056,9 +21102,9 @@ function g3SlimDaily(){try{const t=today();if(localStorage.getItem('cap6:slim')=
  }catch(e){}return o}}
 function g3CleanLsVal(k,v,strict){if(G3_COLKEY.test(k)&&v&&typeof v==='object'&&!Array.isArray(v)){const o={};for(const id of Object.keys(v).slice(0,20000)){if(id==='__proto__'||id==='constructor'||id==='prototype'||id.length>80)continue;const cv=cleanBackupVal(v[id],0,false);if(cv!==undefined)o[id]=cv}return o}return cleanBackupVal(v,0,strict)}
 function g3RestoreCols(obj){if(!obj||!obj.cols||typeof obj.cols!=='object')return 0;let n=0;
- for(const [arr,c] of G3_COLS){const key=obj.cols[arr],L=obj[arr];if(typeof key!=='string'||!G3_COLKEY.test(key)||key.slice(5).split('-')[0]!==c||!Array.isArray(L))continue;
+ for(const [arr,c] of G3_COLS){const key=obj.cols[arr],L=obj[arr];if(typeof key!=='string'||!G3_COLKEY.test(key)||key.slice(5).split('-')[0]!==c)continue;if(!Array.isArray(L)){c48Abime++;continue}
   let cur=null;try{cur=JSON.parse(localStorage.getItem(key))}catch(e){}if(!cur||typeof cur!=='object'||Array.isArray(cur))cur={};
-  for(const d of L.slice(0,20000)){if(!d||typeof d!=='object'||d.id==null)continue;const id=String(d.id).slice(0,80);if(id==='__proto__'||id==='constructor'||id==='prototype')continue;const x=cleanBackupVal(d,0,false);if(!x||typeof x!=='object')continue;delete x.id;cur[id]=x}
+  for(const d of L.slice(0,20000)){if(!c48Map(d)||d.id==null){c48Abime++;continue}const id=String(d.id).slice(0,80);if(id==='__proto__'||id==='constructor'||id==='prototype')continue;const x=cleanBackupVal(d,0,false);if(!c48Map(x)){c48Abime++;continue}delete x.id;cur[id]=c48Map(cur[id])?c48DocMieux(cur[id],x):x}
   try{localStorage.setItem(key,JSON.stringify(cur));n++}catch(e){throw new Error('quota')}}
  return n}
 {const _bs=backupSave;backupSave=async function(msg){const r=await _bs.apply(this,arguments);try{const n=new Blob([JSON.stringify(backupObj())]).size;if(n>G3_BACKUP_MAX&&msg&&msg.append)msg.append(h('p',{class:'small',style:'font-weight:700;color:var(--bad,#C9413C);margin:6px 0 0'},`Attention : ce fichier fait ${g3Fmt(n)}, c’est trop pour être restauré (maximum ${Math.round(G3_BACKUP_MAX/1048576)} Mo). Touchez « Faire de la place », puis sauvegardez à nouveau.`))}catch(e){}return r}}
@@ -23389,6 +23435,34 @@ function c47Avant(t){let s=String(t==null?'':t);
 function c47Apres(s){s=String(s==null?'':s);if(!s.includes('('))return s;
  return s.replace(/(^|[\s,;:])([^\s()]+(?:\s+[^\s()]+){0,3})\s*\(\s*\2\s*\)/gi,'$1$2')}
 {const _ct47=cleanForTTS;cleanForTTS=function(t){return c47Apres(_ct47.call(this,c47Avant(t)))}}
+
+/* ── v384-c48c ── */
+/* critique 48 C4 · la voix de Zézé en ligne (allumée au départ) a sa propre carte dans l’Espace Parent, juste avant les autres choix de données.
+   Avant, ce réglage était caché dans « Profil de l’enfant et code parent » → « Voix & Audio ». Décochée : cap6:voixZeze = '0', plus rien ne part vers /api/voix. */
+function c48VoixCard(){const cb=h('input',{type:'checkbox',id:'c48VoixChk',style:'width:24px;height:24px;flex:none'});cb.checked=voixOn();
+ cb.onchange=()=>{try{LS.set('cap6:voixZeze',cb.checked?'1':'0')}catch(e){}if(!cb.checked)try{const p=S.tts&&S.tts.stop&&S.tts.stop();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{playSfx('tap')}catch(e){}toast(cb.checked?'Voix de Zézé en ligne allumée.':'Voix de Zézé en ligne coupée : la voix du téléphone lit tout.')};
+ return h('section',{class:'card c48-voix'},h('h3',null,'🐘 Voix de Zézé en ligne'),
+  h('p',{class:'small muted'},'Elle est allumée au départ. Quand le téléphone a Internet, les phrases des leçons et des questions sont envoyées à notre service de voix, pour être lues avec la voix de Zézé. Le prénom, les messages des parents, les réponses et les scores ne sont jamais envoyés : la voix du téléphone les lit.'),
+  h('label',{for:'c48VoixChk',class:'row',style:'gap:10px;align-items:center;flex-wrap:nowrap;min-height:44px;cursor:pointer'},cb,
+   h('span',{style:'flex:1;min-width:0'},h('b',null,'Voix de Zézé en ligne'),h('br'),h('span',{class:'small muted'},'Décochée : rien n’est envoyé, la voix du téléphone lit tout.'))),
+  h('p',{class:'small',style:'margin:6px 0 0'},h('a',{href:'./privacy.html',target:'_blank',rel:'noopener'},'En savoir plus sur la confidentialité')))}
+{const _d48=dashboard;dashboard=function(wrap){const w=_d48.apply(this,arguments);
+ try{if(w&&w.querySelector&&!w.querySelector('.c48-voix')){const c=c48VoixCard(),ref=w.querySelector('#v288Chk')||w.querySelector('#v332Chk'),sec=ref&&ref.closest('section');
+  if(sec&&sec.parentNode&&!sec.classList.contains('g5-data'))sec.parentNode.insertBefore(c,sec);else w.append(c)}}catch(e){}
+ /* la carte « Vos choix pour les données » ne dit plus que rien ne part : la voix en ligne est allumée au départ */
+ try{const g=w&&w.querySelector&&w.querySelector('section.g5-data');if(g&&!g.querySelector('.c48-note')){g.insertBefore(h('p',{class:'small c48-note',style:'margin:6px 0 0'},'La voix de Zézé en ligne, elle, est allumée au départ. Vous pouvez la couper plus bas, carte « 🐘 Voix de Zézé en ligne ».'),g.lastElementChild)}}catch(e){}
+ return w}}
+
+/* l’écran de configuration (code parent) montre aussi la voix en ligne, cochée au départ : « Rien n’est envoyé si vous ne cochez rien » reste vrai */
+{const _s48=setupView;setupView=function(wrap){const w=_s48.apply(this,arguments);
+ try{const fs=w&&w.querySelector&&w.querySelector('fieldset.g5-data'),bt=[...w.querySelectorAll('button')].find(x=>x.textContent.trim()==='Enregistrer');
+  if(fs&&bt&&!fs.querySelector('#c48VoixSet')){const cb=h('input',{type:'checkbox',id:'c48VoixSet',style:'width:24px;height:24px;flex:none;margin-top:2px'});cb.checked=voixOn();
+   const row=h('label',{for:'c48VoixSet',class:'row',style:'gap:10px;align-items:flex-start;flex-wrap:nowrap;min-height:44px;margin:6px 0;cursor:pointer'},cb,
+    h('span',{style:'flex:1;min-width:0'},h('b',null,'Voix de Zézé en ligne'),h('br'),h('span',{class:'small muted'},'Les phrases des leçons partent vers notre service de voix, sans le prénom ni les réponses. Décochée : la voix du téléphone lit tout.')));
+   const last=fs.querySelector('p');if(last)fs.insertBefore(row,last);else fs.append(row);
+   bt.addEventListener('click',()=>{try{LS.set('cap6:voixZeze',cb.checked?'1':'0')}catch(e){}},true)}}catch(e){}
+ return w}}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);

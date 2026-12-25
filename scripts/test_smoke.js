@@ -1522,12 +1522,14 @@ test("102. critique 47 : lectures (divisions décimales, tableaux, case vide, m�
   assert(html.includes("(si?'siècle qui s’écrit ':'')"), "siècle en chiffres romains");
   assert(html.includes("t=t.replace(new RegExp('(^|[^\\\\d\\\\p{L}])'+esc(ans)+'(?![\\\\d\\\\p{L}])','giu'),'$1…');") && html.includes("const dist=numA?[]:"), "indice : réponse cachée comme un mot entier");
   /* C1 : restaurer A dans B garde les listes de B et le meilleur record */
-  const fu = new Function(fn("safeAssignClean") + fn("c47FusionLs") + ";return c47FusionLs")();
+  /* critique 48 : c47FusionLs s’appuie sur les règles c48 (réglages, records, types) et sur G3_COLKEY */
+  const c48Src = () => html.slice(html.indexOf("const G3_COLKEY="), html.indexOf("\n", html.indexOf("const G3_COLKEY="))) + "\n" + html.slice(html.indexOf("const C48_REGLAGE="), html.indexOf("\nfunction c47FusionLs(")) + fn("c47FusionLs");
+  const fu = new Function(fn("safeAssignClean") + c48Src() + ";return c47FusionLs")();
   assert(JSON.stringify(fu("cap6:k1:cine_done", ["ep05", "ep06"], ["ep01", "ep05"])) === '["ep05","ep06","ep01"]', "films vus réunis");
   assert(fu("cap6:k1:zezeDashBest", 5000, 1234) === 5000 && fu("cap6:k1:fcfaBest", "3", "9") === "9", "records : la meilleure valeur");
   assert(JSON.stringify(fu("cap6:k1:recit", { coq: 4, baobab: 2 }, { baobab: 4 })) === '{"coq":4,"baobab":4}', "récitation fusionnée");
   assert(JSON.stringify(fu("cap6:config", { profil: { classe: "CE1" }, x: 1 }, { profil: { classe: "CE2" } })) === '{"profil":{"classe":"CE2"},"x":1}', "le profil est remplacé");
-  assert(html.includes("try{localStorage.setItem(k,JSON.stringify(c47FusionLs(k,cur,nv)));n++}"), "backupRestoreLs fusionne");
+  assert(html.includes("const cpt={n:0},v=c47FusionLs(k,cur,nv,cpt);c48Abime+=cpt.n;") && html.includes("try{localStorage.setItem(k,JSON.stringify(v));n++}"), "backupRestoreLs fusionne");
   /* C2, C3 : paquet de voix lié au nom du cache des sons, vérifié, et compté dans « Marche sans Internet » */
   assert(html.includes("const sig=v382PaqSig()+'@'+(nom||'?');") && html.includes("await v382PaquetLa(nom)") && sw.includes("port.postMessage({ v: CACHE_NAME, a: STATIC_AUDIO_CACHE })") && sw.includes("await keepVoix(k)"), "paquet de voix après un changement du cache des sons");
   assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);") && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
@@ -1539,5 +1541,40 @@ test("102. critique 47 : lectures (divisions décimales, tableaux, case vide, m�
   const fe = new Function("ymd", html.slice(html.indexOf("const FERIES_FIXES="), html.indexOf("function isFerie(")) + fn("isFerie") + ";return isFerie")(ymd);
   for (const d of ["2027-05-06", "2027-03-29", "2027-05-17", "2027-11-01", "2026-04-06", "2028-06-05", "2027-08-07"]) assert(fe(d), "jour férié : " + d);
   for (const d of ["2027-05-07", "2027-01-12"]) assert(!fe(d), "pas férié : " + d);
+});
+test("103. critique 48 zone C : restauration sans recul (2e enfant, records, compteurs, ASER), fichier abîmé, voix en ligne dite et visible, jours fériés 2026-2028", () => {
+  const fn = (n) => { const i = html.indexOf("\nfunction " + n + "("); assert(i > 0, "fonction " + n); let j = html.indexOf("\n", i + 1); while (j > 0 && /^[ \t]/.test(html.slice(j + 1, j + 2))) j = html.indexOf("\n", j + 1); return html.slice(i, j); };
+  const src = html.slice(html.indexOf("const G3_COLKEY="), html.indexOf("\n", html.indexOf("const G3_COLKEY="))) + "\n" + html.slice(html.indexOf("const C48_REGLAGE="), html.indexOf("\nfunction c47FusionLs(")) + fn("c47FusionLs");
+  const L = new Function(src + ";return {fu:c47FusionLs,typeOk:c48TypeOk}")();
+  const J = (k, a, b) => JSON.stringify(L.fu(k, a, b));
+  /* C1 : un fichier plus ancien ne fait reculer aucun progrès, pour l'enfant principal comme pour le 2e (« @id ») */
+  assert(J("cap6:zezeDashBest@ekofi1", "6400", "800") === '"6400"' && J("cap6:fcfaBest@ekofi1", "9", "3") === '"9"' && J("cap6:recit@ekofi1", { baobab: 4 }, { baobab: 1 }) === '{"baobab":4}', "records du 2e enfant");
+  assert(J("cap6:defiTables:CE2", "48", "12") === '"48"' && J("cap6:jeuCalcul", 18, 7) === "18" && J("cap6:zezeDailyStreak", "12", "2") === '"12"', "Défi Tables, Course de calcul, série du défi");
+  assert(J("cap6:jeuDates", { secs: 41, errs: 0 }, { secs: 95, errs: 4 }) === '{"secs":41,"errs":0}' && J("cap6:jeuPaires:CE2@e1", { secs: 30, errs: 1 }, { secs: 28, errs: 1 }) === '{"secs":28,"errs":1}', "records en temps et erreurs, comparés en bloc");
+  assert(JSON.parse(J("cap6:zezeHugs", { total: 60, today: 0, date: "2027-01-10" }, { total: 5, today: 1, date: "2026-12-01" })).total === 60, "câlins : le plus grand total");
+  assert(J("cap6:flash:ekofi1", { a: "ok" }, { a: "rev", b: "ok" }) === '{"a":"ok","b":"ok"}', "flashcards : la carte la mieux sue");
+  assert(J("cap6:zezeDashBest@ekofi1", "800", "6400") === '"6400"', "un fichier meilleur garde son record");
+  assert(J("cap6:voixZeze", "1", "0") === '"0"' && J("cap6:gslow@ekofi1", "1", "0") === '"0"', "réglages remplacés par le fichier");
+  assert(JSON.parse(J("cap6:jours", { d1: { fini: true, reponses: [1, 2] } }, { d1: { fini: false, reponses: [] } })).d1.fini === true, "séance : la plus avancée");
+  /* C2 : un élève ASER = une seule ligne */
+  const aser = JSON.parse(J("cap6:aserClasse", { classe: "CE2", eleves: [{ nom: "Kouamé Yao", fr: "phrase" }, { nom: "Aya Koné", fr: "paragraphe" }] }, { classe: "CE2", eleves: [{ nom: "kouamé yao ", fr: "lettre" }, { nom: "Aya Koné", fr: "mot" }, { nom: "Awa", fr: "mot" }] }));
+  assert(aser.eleves.length === 3 && aser.eleves[0].fr === "phrase" && aser.eleves[1].fr === "paragraphe", "ASER : fusion par nom " + JSON.stringify(aser.eleves));
+  assert(JSON.parse(J("cap6:classeSuivi", [{ id: "a", note: 14, date: "2027-01-10" }], [{ id: "a", note: 9, date: "2026-12-01" }])).length === 1, "notes de classe : fusion par id");
+  /* C3 : types */
+  assert(!L.typeOk("cap6:jours", null, [1, 2]) && !L.typeOk("cap6:config", {}, []) && !L.typeOk("cap6:defiTables:CE2", "12", "abc") && !L.typeOk("cap6:badgesWon@e1", null, {}) && L.typeOk("cap6:zezeDashBest", "5", 7), "types vérifiés");
+  assert(JSON.stringify(L.fu("cap6:config", { profil: { prenom: "Awa" } }, { profil: "Awa" })) === '{"profil":{"prenom":"Awa"}}', "un document abîmé de cap6:config est ignoré");
+  assert(html.includes("Une partie du fichier est abîmée : elle a été ignorée.") && html.includes("if(!c48TypeOk(k,cur,nv)){c48Abime++;continue}"), "message du fichier abîmé");
+  /* C4 : la politique dit la vérité, la voix a sa carte */
+  const priv = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8");
+  for (const t of ["allumée par défaut", "adresse IP", "Pour la couper", "Messages vocaux du parent", "reconnaissance de la parole du navigateur", "./avis.html", "Formulaire d’avis"]) assert(priv.includes(t), "privacy.html : " + t);
+  assert(!priv.includes("entièrement hors-ligne") && !priv.includes("Les seuls envois automatiques sont anonymes"), "privacy.html : plus de promesse fausse");
+  assert(html.includes("/* ── v384-c48c ── */") && html.includes("function c48VoixCard(){") && html.includes("id:'c48VoixSet'"), "carte « Voix de Zézé en ligne »");
+  /* C5 : jours fériés */
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const fe = new Function("ymd", html.slice(html.indexOf("const FERIES_FIXES="), html.indexOf("function isFerie(")) + fn("isFerie") + ";return isFerie")(ymd);
+  for (const d of ["2026-03-16", "2027-03-06", "2027-03-09", "2028-02-23", "2028-02-26", "2028-08-04", "2027-08-15"]) assert(fe(d), "férié : " + d);
+  for (const d of ["2028-02-25", "2028-02-27", "2026-03-17", "2028-08-03"]) assert(!fe(d), "pas férié : " + d);
+  const lune = new Function(html.slice(html.indexOf("const FERIES_LUNE="), html.indexOf("\n", html.indexOf("const FERIES_LUNE="))) + ";return FERIES_LUNE")();
+  for (const y of ["2026", "2027", "2028"]) { const a = lune.filter((x) => x.startsWith(y)); const e = (new Date(a[1]) - new Date(a[0])) / 864e5; assert(e >= 3 && e <= 4, "Korité 3 ou 4 jours après le lendemain de la Nuit du Destin : " + y); }
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
