@@ -24467,7 +24467,7 @@ function openMarcheUnique(){
  const scene=entre=>{haut();
   zBulle=h('p',{class:'mz-bulle'},h('b',null,cli.nom),phrase());zEtal=etal();zBas=h('div',{class:'mz-bas'});
   zCli=h('div',{class:'mz-client'+(entre?' entre':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),ach.don?h('span',{class:'mz-don'},argent(ach.don)):null);
-  body.replaceChildren(h('div',{class:'mz-scene'},h('div',{class:'mz-gauche'},zBulle,zz),zCli),zEtal,zBas);caisse()};
+  body.replaceChildren(h('div',{class:'mz-scene'},zz,zCli,h('div',{class:'mz-gauche'},zBulle)),zEtal,zBas);caisse()};
  /* bas : consigne, plateau, caisse */
  const poseDe=(L,clic)=>h('div',{class:'mz-pose'},...L.map((v,k)=>clic?h('button',{type:'button',class:'mz-jeton','aria-label':`Reprendre ${F(v)}`,onclick:()=>retire(k)},argent(v)):h('span',{class:'mz-jeton'},argent(v))));
  const plat=(L,txt,clic)=>h('div',{class:'mz-plateau'},L.length?poseDe(L,clic):h('span',{class:'mz-vide'},clic?'Touche les pièces'+(N.caisse.some(v=>v>=1000)?' et les billets':''):''),h('strong',{class:'mz-somme'},txt));
@@ -24516,6 +24516,9 @@ function openMarcheUnique(){
   live(tit+' '+v348StarsMsg(got));r.focus({preventScroll:true})}
  ov.append(h('style',null,`
  #marcheOv{padding:0;overflow:hidden;background:#E9C893 url('./images_quiz/marche.webp') center bottom/cover}
+ /* écran large (ordinateur, tablette) : étiré sur toute la largeur, le décor grossissait et la poule dépassait Zézé. Il prend juste la hauteur de l’écran et se prolonge en miroir de chaque côté */
+ @media (min-width:561px){#marcheOv{--dw:max(56.3vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat}
+  #marcheOv::before,#marcheOv::after{content:'';position:absolute;z-index:-1;top:0;bottom:0;width:var(--dw);background:inherit;background-position:center bottom;transform:scaleX(-1);clip-path:inset(0 2px);pointer-events:none}#marcheOv::before{right:calc(50% + var(--dw)/2 - 4px)}#marcheOv::after{left:calc(50% + var(--dw)/2 - 4px)}}
  #marcheOv .in{max-width:560px;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0}
  #marcheOv .bar{margin:0 8px;padding:0;gap:6px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
  #marcheOv .bar .cl{min-width:44px;min-height:44px;padding:4px 11px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 6px rgba(40,25,10,.28);white-space:nowrap}
@@ -24526,8 +24529,10 @@ function openMarcheUnique(){
  .mz-gauche{position:absolute;left:0;top:0;bottom:0;width:60%;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;z-index:3;pointer-events:none}
  .mz-bulle{position:relative;z-index:3;margin:0 0 0 8px;padding:7px 12px 8px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13251B);font-weight:800;font-size:clamp(1rem,4.5vw,1.22rem);line-height:1.27;box-shadow:0 4px 14px rgba(40,25,10,.28);align-self:flex-start}.mz-bulle b{display:block;font-size:.78rem;color:#A8480A;font-weight:900}
  :root[data-theme="dark"] .mz-bulle b{color:#FDBA74}.mz-bulle::after{content:'';position:absolute;right:-11px;bottom:18px;border:10px solid transparent;border-right:0;border-left:12px solid var(--surface,#fff)}.mz-bulle.zeze::after{right:auto;left:34%;bottom:-11px;border:12px solid transparent;border-bottom:0;border-top-color:var(--surface,#fff)}
- /* la danse saute au-dessus de la tête : la bulle lui laisse la place */.mz-bulle.ok{margin-bottom:min(10cqh,10cqw)}
- .mz-zeze{--zh:clamp(76px,min(56cqh,100cqh - 130px),46cqw);margin-left:7%;align-self:flex-start;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}
+ /* la danse saute au-dessus de la tête : la bulle lui laisse la place */.mz-bulle.ok{margin-bottom:calc(var(--zh)*.19)}
+ /* Zézé est derrière l'étal, au même plan que le client : la table cache ses pieds (un cinquième de sa taille) ; la bulle garde la place du saut */
+ .mz-gauche,.mz-zeze{--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw)}.mz-gauche{padding-bottom:calc(var(--zh)*.8 - 16px)}
+ .mz-zeze{position:absolute;left:2%;bottom:calc(var(--zh)*-.2 - 25px);height:var(--zh);z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}.mz-zeze .v353{display:block;margin:0}
  .mz-client{position:absolute;right:0;bottom:-36px;height:min(100cqh + 30px,74cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
  .mz-don{position:absolute;left:-9%;top:40%;width:31%;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-piece{width:62%;margin-left:24%;transform:none}
  .mz-piece{border-radius:50%;aspect-ratio:1;object-fit:cover;display:block}.mz-billet{border-radius:4px;aspect-ratio:440/230;object-fit:cover;display:block}
@@ -24547,9 +24552,9 @@ function openMarcheUnique(){
  .mz-act{margin-top:auto;display:flex;gap:8px;min-height:48px;justify-content:center;flex-wrap:wrap}.mz-act .go{flex:1;min-height:48px;font-size:1.1rem}.mz-act .go:disabled{filter:grayscale(.7);opacity:.6}.mz-act .cl{min-width:54px;margin:0!important}
  .mz-suite{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 7px;font-weight:900;font-size:1.12rem;min-height:1.4em}.mz-suite .der{color:#A8480A}:root[data-theme="dark"] .mz-suite .der{color:#FDBA74}
  .mz-fin{text-align:center;padding-top:14px}.mz-fin h2{margin:0;font-size:1.35rem;outline:0}.mz-fin p{margin:0;font-weight:800}.mz-et{font-size:1.2rem}
- .mz-foule .mz-client{height:min(84cqh,54cqw);right:auto;bottom:-14px}.mz-foule .mz-client:nth-child(1){left:-6%}.mz-foule .mz-client:nth-child(2){left:10%;height:min(104cqh,72cqw)}.mz-foule .mz-client:nth-child(3){left:43%;height:min(94cqh,60cqw)}.mz-foule .mz-client:nth-child(4){left:62%}.mz-foule .mz-zeze{position:absolute;left:50%;margin:0;transform:translateX(-50%);bottom:-8px;--zh:min(62cqh,40cqw);z-index:2}
+ .mz-foule .mz-client{height:min(84cqh,54cqw);right:auto;bottom:-14px}.mz-foule .mz-client:nth-child(1){left:-6%}.mz-foule .mz-client:nth-child(2){left:10%;height:min(104cqh,72cqw)}.mz-foule .mz-client:nth-child(3){left:43%;height:min(94cqh,60cqw)}.mz-foule .mz-client:nth-child(4){left:auto;right:0}.mz-foule .mz-zeze{--zh:min(74cqh,46cqw);left:50%;transform:translateX(-50%);bottom:calc(var(--zh)*-.16);z-index:2}
  @media (max-height:720px){.mz-bulle{font-size:1rem;line-height:1.22;padding:5px 10px 6px}.mz-gauche{gap:9px;width:61%}.mz-bas{gap:4px;padding-top:6px}.mz-plateau{min-height:42px;padding:2px 12px}.mz-etal{--dessus:33px;--face:34px;min-height:90px;padding-bottom:4px}.mz-art{gap:12px}.mz-img{height:46px}.mz-img img{max-height:50px}.mz-prix{font-size:1rem;line-height:1.25}.mz-bp .mz-piece{width:clamp(44px,13.4vw,54px)}#marcheOv .mz-bb{min-height:44px}.mz-bb .mz-billet{width:84px}.mz-act,.mz-act .go{min-height:46px}}
- @media (max-height:480px){#marcheOv{overflow:auto}#marcheOv .in{height:auto;min-height:100dvh}.mz-scene{min-height:150px;flex:0 0 150px}}
+ @media (max-height:480px){#marcheOv{overflow:hidden auto}#marcheOv .in{height:auto;min-height:100dvh}.mz-scene{min-height:150px;flex:0 0 150px}}
  :root[data-theme="dark"] #marcheOv{background-color:#3A2A18;background-blend-mode:multiply;background-color:#8C8494}
  @media (prefers-reduced-motion:no-preference){.mz-client.entre{animation:mzEntre .55s cubic-bezier(.2,.8,.3,1) both}.mz-client.content{animation:mzContent .5s ease-in-out 3}.mz-foule .mz-client:nth-child(2){animation-delay:.12s}.mz-foule .mz-client:nth-child(3){animation-delay:.24s}
   .mz-client.content .mz-don{animation:mzParti .4s .1s ease-in both}.mz-etal.vendu .mz-img{animation:mzVendu .7s .25s ease-in both}.mz-etal.vendu .mz-art:nth-child(2) .mz-img{animation-delay:.4s}.mz-jeton.tombe{animation:mzTombe .35s ease-out}.mz-dit.bouge{animation:zgShake .34s}.mz-bulle{animation:zgPop .28s .2s both}}
@@ -24559,7 +24564,7 @@ function openMarcheUnique(){
  partie(false)}
 if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;/* la carte en double de la page Jeux disparaît : la grande tuile « Marché d’Adjamé » reste */calculFcfaCard=function(){return null}}
 try{ccApplyStored()}catch(e){}
-boot();window.__capBooted=1;/*ESSAI-VZ*/setTimeout(()=>{try{const t=new URLSearchParams(location.search),c=t.get('essai');if(VZ_E[c]){S.profil=Object.assign({},S.profil,{classe:c});const k=kidKey('cap6:voyage:'+c),n=+t.get('deja')||0,P={};if(n){vzOuvertes(c).slice(0,n).forEach(e=>{P[e.id]={d:'2026-12-01',o:1}});LS.set(k,P)}else LS.del(k);openGameVilles();let A=+t.get('auto')||0;const N=x=>x.replace(/[\u00a0\u202f]/g,' '),q=s=>document.querySelector('#villesView '+s),iv=setInterval(()=>{if(A<=0)return clearInterval(iv);const T=VZ_E[c].find(e=>e.id===(q('.vz-scene')||{dataset:{}}).dataset.etape);let b=q('.g2-end')?null:q('.vz-suite');if(!b&&T){const pin=q('.vz-b[data-p="'+T.p+'"]:not([disabled])');if(pin)b=pin;else if(q('.vz-c:not([disabled])')){const e=N(q('.vz-q').textContent),r=e===T.gr?VZ_G[T.g].n:(T.q.find(z=>z[0]===e)||[0,['']])[1][0];b=[...document.querySelectorAll('#villesView .vz-c')].find(z=>z.dataset.t===r)}}if(b){b.click();A--}},900)}}catch(e){console.error(e)}},1500);/*FIN*/ ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
+boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
 </script>
 </body>
