@@ -5708,15 +5708,17 @@ function openDetectiveZeze(){
    stopT();
    if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:detectiveZezeBest'),String(best))}catch(e){}}
    const reps=Array.from({length:deck.length},(_,i)=>({ok:i<score?1:0}));
-   if(ov._g43==null){ov._g43=g43Stars(score,deck.length,5,30);window.__gStarsShown=Date.now();gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5,ov._g43)}
+   /* v384-c48a B3 : deux choix seulement (VRAI / PIÈGE) : étoiles à partir de 8 sur 10, avec le vrai hasard (0,5) ;
+      8/10 → 10 ⭐, 9/10 → 20 ⭐, 10/10 → 30 ⭐ (un 8/10 tiré au hasard ne vide plus la cagnotte du jour) */
+   if(ov._g43==null){const seuil=Math.ceil(deck.length*0.8);ov._g43=score>=seuil?Math.min(g43Stars(score,deck.length,5,30,0.5),(score-seuil+1)*10):0;window.__gStarsShown=Date.now();gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5,ov._g43)}
    const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
-   if(score>=7){playSfx('win');burstConfetti(50)}
+   const fete=score>=Math.ceil(deck.length*0.8);if(fete){playSfx('win');burstConfetti(50)}
    body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-    h('div',{style:'margin-bottom:8px'},zgZeze(82,score>=7?'happy':'')),
+    h('div',{style:'margin-bottom:8px'},zgZeze(82,fete?'happy':'')),
     h('h3',{style:'margin:4px 0;font-size:1.3rem'},rank),
     h('p',{style:'font-weight:900;font-size:1.12rem'},`${score} / ${deck.length} dossiers bien jugés · ${pts} pts`),
     h('p',{class:'small muted'},`🏆 Meilleur score : ${best} pts`),
-    h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0 0'},g43Msg(score,deck.length,ov._g43)),
+    h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0 0'},(()=>{let left=1;try{left=gameStarsLeft()}catch(e){}return !ov._g43&&score>0&&left>0?`Pas d’étoile cette fois : il faut au moins ${Math.ceil(deck.length*0.8)} dossiers bien jugés sur ${deck.length}. Lis bien chaque phrase avant de tamponner !`:g43Msg(score,deck.length,ov._g43,0.5)})()),
     h('div',{class:'row g2-row',style:'justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
      h('button',{type:'button',class:'go',onclick:()=>{stopT();ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête'),
      g2FinBtn())));
@@ -8697,17 +8699,24 @@ function routePlateauCard(){
 const TOUR_KEY='cap6:tournoiScores';
 function tourLoad(){try{const a=LS.get(TOUR_KEY);return Array.isArray(a)?a:[]}catch(e){return[]}}
 function tourSave(a){try{LS.set(TOUR_KEY,a.slice(0,80))}catch(e){}}
+/* v384-c48a B5 : une seule ligne par enfant et par code : la meilleure partie (plus de bonnes réponses, puis plus rapide) */
+function tourKey(r){return String(r&&r.nom||'').trim().toLowerCase()+'|'+String(r&&r.code||'').toUpperCase()}
+function tourMieux(a,b){return !b||a.score>b.score||(a.score===b.score&&a.secs<b.secs)}
+function tourUniq(a){const m=new Map();(a||[]).forEach(r=>{const k=tourKey(r);if(tourMieux(r,m.get(k)))m.set(k,r)});return [...m.values()]}
+function tourAdd(r){const L=tourLoad(),k=tourKey(r),old=L.find(x=>tourKey(x)===k);if(old&&!tourMieux(r,old))return false;tourSave([r].concat(L.filter(x=>tourKey(x)!==k)));return true}
+const TOUR_NIV={CE1:[['CE1','CE1'],['CE2','CE2'],['XCE','Mixte CE1 + CE2']],CE2:[['CE2','CE2'],['CE1','CE1'],['XCE','Mixte CE1 + CE2']],CM1:[['CM1','CM1 officiel'],['CM2','CM2 (CEPE)'],['MIX','Mixte CM1 + CM2']],CM2:[['CM2','CM2 (CEPE)'],['CM1','CM1 officiel'],['MIX','Mixte CM1 + CM2']]};
+function tourCl(){const c=curClasse();return TOUR_NIV[c]?c:'CM2'}
 function tourCodeMake(niv,mat){
  const seed=1000+Math.floor(Math.random()*9000);
  return `TOUR-${niv}-${mat}-${seed}`;
 }
 function tourParseCode(raw){
- const m=String(raw||'').toUpperCase().trim().match(/TOUR-(CE1|CE2|CM1|CM2|MIX)-(ALL|MATHS|FR|SCI|HG|EDHC)-(\d{4})/);
+ const m=String(raw||'').toUpperCase().trim().match(/TOUR-(CE1|CE2|CM1|CM2|MIX|XCE)-(ALL|MATHS|FR|SCI|HG|EDHC)-(\d{4})/);
  return m?{code:m[0],niv:m[1],mat:m[2],seed:+m[3]}:null;
 }
 function parseTournoiScore(txt){
  const s=String(txt||'').trim();if(!s)return null;
- const cm=s.match(/TOUR-(?:CE1|CE2|CM1|CM2|MIX)-(?:ALL|MATHS|FR|SCI|HG|EDHC)-\d{4}/i);
+ const cm=s.match(/TOUR-(?:CE1|CE2|CM1|CM2|MIX|XCE)-(?:ALL|MATHS|FR|SCI|HG|EDHC)-\d{4}/i);
  const sc=s.match(/(\d{1,2})\s*\/\s*10/);
  if(!sc)return null;
  const score=Math.min(10,Math.max(0,+sc[1]));
@@ -8717,7 +8726,9 @@ function parseTournoiScore(txt){
 }
 function tourBuildQs(info){
  const R=makeRng((info.seed*2654435761)>>>0);
- if(info.niv==='CE1'||info.niv==='CE2'){const mm={MATHS:'MATHS',FR:'FR',SCI:'EVEIL',HG:'EVEIL',EDHC:'EVEIL'}[info.mat]||'MIX';const q0=defiClassQs(mm,R,info.niv,10);if(q0.length)return q0}
+ if(info.niv==='CE1'||info.niv==='CE2'||info.niv==='XCE'){const mm={MATHS:'MATHS',FR:'FR',SCI:'EVEIL',HG:'EVEIL',EDHC:'EVEIL'}[info.mat]||'MIX';
+  /* v384-c48a B4 : tournoi mixte CE1 + CE2 : 5 questions de chaque classe */
+  const q0=info.niv==='XCE'?defiClassQs(mm,R,'CE1',5).concat(defiClassQs(mm,R,'CE2',5)):defiClassQs(mm,R,info.niv,10);if(q0.length)return q0}
  let pool=[];
  if(info.niv==='CM1'||info.niv==='MIX')pool=pool.concat(CM1_LESSONS);
  if(info.niv==='CM2'||info.niv==='MIX')pool=pool.concat(MATHS,FR,SCI,HG,EDHC);
@@ -8731,7 +8742,7 @@ function tourBuildQs(info){
 function openTournoi(prefillCode){
  const ov=gameOverlay('tournoiView','🏅 Tournoi de la Classe & Podium (Hors-ligne)','Crée un code de tournoi (10 questions identiques pour tous), partage-le sur WhatsApp et affiche le Podium 🥇🥈🥉 de la classe !');
  const body=ov.querySelector('.gbody');
- let activeCode=prefillCode||tourCodeMake(curClasse(),'ALL');
+ let activeCode=prefillCode||tourCodeMake(tourCl(),'ALL');/* v384-c48a B4 : le code part sur la classe de l’enfant (6e : CM2) */
  let playState=null;
  const startRun=codeStr=>{
   const info=tourParseCode(codeStr);
@@ -8739,7 +8750,7 @@ function openTournoi(prefillCode){
   activeCode=info.code;
   const qs=tourBuildQs(info);
   if(!qs.length){toast('Impossible de générer les questions.');return}
-  playState={info,qs,i:0,ok:0,t0:Date.now(),done:false,secs:0,picked:null};
+  playState={info,qs,i:0,ok:0,t0:Date.now(),done:false,secs:0,picked:null,rep:[]};
   draw();
  };
  const draw=()=>{
@@ -8754,41 +8765,50 @@ function openTournoi(prefillCode){
    if(chs.length){
     const R2=makeRng((playState.info.seed+playState.i*97)>>>0);
     ctrl=h('div',{class:'list',style:'margin-top:10px'},R2.shuffle(chs).map(opt=>
-     h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 14px;width:100%',onclick:()=>answer(opt===q.a)},opt)));
+     h('button',{type:'button',class:'cl',style:'text-align:left;padding:11px 14px;width:100%',onclick:()=>answer(opt===q.a,opt)},opt)));
    }else{
     const inp=h('input',{type:'text',placeholder:'Ta réponse…',style:'flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line)'});
-    ctrl=h('div',{class:'row',style:'margin-top:10px;gap:8px'},inp,h('button',{type:'button',class:'go',onclick:()=>answer(isRight(q,inp.value))},'Valider'));
-    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();answer(isRight(q,inp.value))}};
+    ctrl=h('div',{class:'row',style:'margin-top:10px;gap:8px'},inp,h('button',{type:'button',class:'go',onclick:()=>answer(isRight(q,inp.value),inp.value)},'Valider'));
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();answer(isRight(q,inp.value),inp.value)}};
    }
    body.replaceChildren(bar,qBox,ctrl);
    return;
   }
   if(playState&&playState.done){
    const waRes=`🏅 *Tournoi Cap Sixième* [${playState.info.code}] · *${prenom()}* : *${playState.ok}/10* en *${playState.secs} s* !`;
+   /* v384-c48a B5 : pas de médaille sous 5/10, étoiles annoncées, correction des 10 questions */
+   const nOk=playState.ok,P=playState,txt=x=>stripHtml(String(x==null?'':x)).trim();
+   const corr=h('details',{class:'card soft',style:'text-align:left;margin-top:10px'},h('summary',{style:'cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center'},nOk<P.qs.length?`📝 Voir la correction (${P.qs.length-nOk} à revoir)`:'📝 Voir les 10 questions'),
+    h('ol',{style:'margin:6px 0 0;padding-left:20px'},P.qs.map((q,i)=>{const r=P.rep[i]||{};return h('li',{style:'margin:6px 0'},h('span',null,txt(q.p).slice(0,220)),h('br'),
+     r.ok?h('span',{style:'color:var(--good,#0D7A4D);font-weight:700'},'✅ '+txt(q.at!=null?q.at:q.a)):h('span',null,h('span',{style:'color:#B91C1C;font-weight:700'},'❌ '+(txt(r.v)||'pas de réponse')),' → bonne réponse : ',h('b',null,txt(q.at!=null?q.at:q.a))))})));
    body.replaceChildren(
     h('div',{class:'end',style:'text-align:center'},
-     h('div',{style:'font-size:2.4rem'},playState.ok>=8?'🥇':playState.ok>=5?'🥈':'🥉'),
-     h('b',{style:'font-size:1.2rem'},`Tournoi terminé ! ${playState.ok}/10 en ${playState.secs} s`),
-     h('p',{class:'small muted',style:'margin:6px 0'},`Code : ${playState.info.code} · Ton score a été ajouté au Podium local.`),
+     h('div',{style:'font-size:2.4rem'},nOk>=8?'🥇':nOk>=6?'🥈':nOk>=5?'🥉':'🎯'),
+     h('b',{style:'font-size:1.2rem'},nOk>=5?`Tournoi terminé ! ${nOk}/10 en ${P.secs} s`:`${nOk}/10 : à retenter !`),
+     h('p',{class:'small muted',style:'margin:6px 0'},`Code : ${P.info.code} · ${P.best===false?'Ton meilleur score sur ce code reste au Podium.':'Ton score est au Podium local.'}`),
+     h('p',{class:'g2-stars',style:'font-weight:800;margin:6px 0 0'},P.deja?'Tu avais déjà joué ce code : pas de nouvelle étoile, mais tu peux battre ton record.':P.got>0?v348StarsMsg(P.got):nOk<6?'Pas d’étoile cette fois : il faut au moins 6 bonnes réponses sur 10.':v348StarsMsg(0)),
+     corr,
      h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px'},
       h('button',{type:'button',class:'go',onclick:()=>openWhatsApp(waRes)},'📲 Envoyer mon score sur WhatsApp'),
       h('button',{type:'button',class:'cl',onclick:()=>copyShare(waRes,'Score copié !')},'📋 Copier mon score'),
       h('button',{type:'button',class:'cl',onclick:()=>{playState=null;draw()}},'🏆 Voir le Podium'))));
    return;
   }
-  const nivSel=h('select',{style:'padding:8px 10px;border-radius:10px;border:1px solid var(--line)'},[['CM2','CM2 (CEPE)'],['CM1','CM1 officiel'],['MIX','Mixte CM1 + CM2']].map(([v,l])=>h('option',{value:v},l)));
+  /* v384-c48a B4 : niveaux de la classe de l’enfant (CE1 / CE2 / mixte en CE, CM1 / CM2 / mixte au CM) */
+  const nivCur=(tourParseCode(activeCode)||{}).niv;const nivSel=h('select',{style:'padding:8px 10px;border-radius:10px;border:1px solid var(--line)','aria-label':'Niveau du tournoi'},TOUR_NIV[tourCl()].map(([v,l])=>h('option',{value:v,selected:v===nivCur?'':null},l)));
   const matSel=h('select',{style:'padding:8px 10px;border-radius:10px;border:1px solid var(--line)'},[['ALL','Toutes matières'],['MATHS','Maths'],['FR','Français'],['SCI','Sciences'],['HG','Histoire-Géo'],['EDHC','EDHC']].map(([v,l])=>h('option',{value:v},l)));
   const codeIn=h('input',{type:'text',value:activeCode,placeholder:'TOUR-CM2-ALL-4829',style:'flex:1;min-width:170px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);font-family:monospace;font-weight:700'});
   const baseUrl=location.origin+location.pathname;
   const waInvite=()=>`🏅 *Tournoi de la Classe — Cap Sixième 🇨🇮*\nRejoins notre épreuve de 10 questions (100 % hors ligne) !\n🔑 Code : *${codeIn.value.trim().toUpperCase()}*\n👉 ${baseUrl}#tournoi=${encodeURIComponent(codeIn.value.trim().toUpperCase())}`;
-  const scores=tourLoad().sort((a,b)=>b.score-a.score||a.secs-b.secs);
+  const scores=tourUniq(tourLoad()).sort((a,b)=>b.score-a.score||a.secs-b.secs);
+  const med=(r,i)=>r.score<5?'🎯':i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.';/* v384-c48a B5 : pas de médaille ni de 1re place sous 5/10 */
   const waIn=h('input',{type:'text',placeholder:'Colle un message WhatsApp de score (ex. 🏅 … · Awa : 9/10 en 84 s)',style:'flex:1;min-width:190px;padding:9px 12px;border-radius:10px;border:1px solid var(--line)'});
   const podiumBox=scores.length?h('div',{class:'list',style:'margin-top:8px'},scores.slice(0,15).map((r,i)=>
    h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},
-    h('span',{class:'small'},h('b',null,`${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.'} ${r.nom}`),` · ${r.score}/10 · ${r.secs<999?r.secs+' s':'—'} `,h('span',{class:'muted'},`(${r.code})`)),
-    h('button',{type:'button',class:'cl',style:'padding:2px 8px;min-height:44px',onclick:()=>{tourSave(tourLoad().filter(x=>x.id!==r.id));draw()}},'✕'))))
+    h('span',{class:'small'},h('b',null,`${med(r,i)} ${r.nom}`),` · ${r.score}/10 · ${r.secs<999?r.secs+' s':'—'} `,h('span',{class:'muted'},`(${r.code})`)),
+    h('button',{type:'button',class:'cl',style:'padding:2px 8px;min-height:44px',onclick:()=>{const k=tourKey(r);tourSave(tourLoad().filter(x=>x.id!==r.id&&tourKey(x)!==k));draw()}},'✕'))))
    :h('p',{class:'small muted',style:'margin-top:6px'},'Aucun score encore enregistré. Lance le tournoi ou importe les scores WhatsApp des élèves !');
-  const waPod=()=>`🏆 *Podium du Tournoi Cap Sixième 🇨🇮*\n`+scores.slice(0,5).map((r,i)=>`${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.'} *${r.nom}* — *${r.score}/10* (${r.secs<999?r.secs+' s':'—'})`).join('\n');
+  const waPod=()=>`🏆 *Podium du Tournoi Cap Sixième 🇨🇮*\n`+scores.slice(0,5).map((r,i)=>`${med(r,i)} *${r.nom}* — *${r.score}/10* (${r.secs<999?r.secs+' s':'—'})`).join('\n');
   body.replaceChildren(
    h('div',{class:'card soft',style:'margin-bottom:10px'},
     h('b',{class:'small'},'1️⃣ Créer ou rejoindre un Tournoi (10 questions identiques pour toute la classe)'),
@@ -8805,18 +8825,21 @@ function openTournoi(prefillCode){
      scores.length?h('button',{type:'button',class:'cl',onclick:()=>openWhatsApp(waPod())},'📲 Partager le Podium'):null),
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},
      waIn,
-     h('button',{type:'button',class:'go',onclick:()=>{const p=parseTournoiScore(waIn.value);if(!p){toast('Format non reconnu : il faut au moins une note /10.');return}tourSave([{id:Date.now().toString(36),...p}].concat(tourLoad()));waIn.value='';playSfx('good');draw()}},'+ Importer score')),
+     h('button',{type:'button',class:'go',onclick:()=>{const p=parseTournoiScore(waIn.value);if(!p){toast('Format non reconnu : il faut au moins une note /10.');return}tourAdd({id:Date.now().toString(36),...p});waIn.value='';playSfx('good');draw()}},'+ Importer score')),
     podiumBox));
  };
- const answer=ok=>{
-  if(ok)playState.ok++;
+ const answer=(ok,v)=>{
+  if(ok)playState.ok++;try{playState.rep[playState.i]={ok:!!ok,v}}catch(e){}
   playSfx(ok?'good':'tap');
   playState.i++;
   if(playState.i>=playState.qs.length){
    playState.done=true;playState.secs=Math.max(1,Math.round((Date.now()-playState.t0)/1000));
-   tourSave([{id:Date.now().toString(36),code:playState.info.code,nom:prenom(),score:playState.ok,secs:playState.secs}].concat(tourLoad()));
-   gameSave('TOURNOI',[{l:'TOURNOI',m:'edhc',ok:playState.ok>=6?1:0,q:playState.info.code,r:`${playState.ok}/10`,c:'10/10'}],playState.secs,2);
-   playSfx(playState.ok>=7?'win':'good');if(playState.ok>=7)burstConfetti(80);
+   {const me={id:Date.now().toString(36),code:playState.info.code,nom:prenom(),score:playState.ok,secs:playState.secs};
+    /* v384-c48a B5 : un code déjà joué ne rapporte plus d’étoile (les réponses sont connues) ; les étoiles sont annoncées */
+    playState.deja=tourLoad().some(x=>tourKey(x)===tourKey(me));playState.best=tourAdd(me);
+    let left=60;try{left=gameStarsLeft()}catch(e){}playState.got=!playState.deja&&playState.ok>=6?Math.max(0,Math.min(2,left)):0;
+    gameSave('TOURNOI',[{l:'TOURNOI',m:'edhc',ok:playState.got>0?1:0,q:playState.info.code,r:`${playState.ok}/10`,c:'10/10'}],playState.secs,2,playState.got)}
+   playSfx(playState.ok>=7?'win':playState.ok>=5?'good':'tap');if(playState.ok>=7)burstConfetti(80);
   }
   draw();
  };
@@ -10398,7 +10421,7 @@ function openJeuxLecturePnapas(){
  initBingo();
  // Chaine des mots state
  const CHAINE_BANK=['crabe','éléphant','tableau','usine','école','étoile','escargot','tomate','enfant','tortue','eau','un','natte','éponge','église','ananas','soleil','livre','épée','écorce','élan','nappe','épice','orange','écureuil','lampe','écharpe','épi','igname','échelle','entrée','évier','riz','zèbre','étable','étagère'];
- let chain=['crabe'],chFb='',chOk=true,chTyped=0,chT0=Date.now();
+ let chain=['crabe'],chFb='',chOk=true,chTyped=0,chT0=Date.now(),chVus=new Set();/* v384-c48a B7 : mots déjà montrés dans « Idées » */
  const normL=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const draw=()=>{
   const modeLabel=tab==='panier'?'🧺 JEU DU PANIER':tab==='bingo'?'🎯 BINGO DES SYLLABES':'🔗 CHAÎNE DES MOTS';
@@ -10454,9 +10477,9 @@ function openJeuxLecturePnapas(){
    {const k=d1Word(w,CHAINE_BANK);if(!k){playSfx('bad');chOk=false;chFb='Je ne connais pas ce mot : essaie un autre mot.';draw();return}w=k}
    if(chain.includes(w)){playSfx('bad');chOk=false;chFb='⚠️ Ce mot a déjà été utilisé dans la chaîne !';draw();return}
    if(normL(w[0])!==needChar){playSfx('bad');chOk=false;chFb=`Le mot doit commencer par la lettre « ${needChar} » (fin de « ${lastW} ») !`;draw();return}
-   chain.push(w);score++;const d1Star=!idea&&w.length>=3;if(d1Star)chTyped++;playSfx('ok',2);chOk=true;chFb=(!idea&&!d1Star?'Bien ! Un mot de 2 lettres ne donne pas d’étoile. ':'Super ! ')+`Chaîne de ${chain.length} mots en bois !`;draw();
+   chain.push(w);score++;const vuIdee=chVus.has(w),d1Star=!idea&&!vuIdee&&w.length>=3;if(d1Star)chTyped++;playSfx('ok',2);chOk=true;chFb=(!idea&&vuIdee?'Bien ! Un mot recopié des « Idées » ne donne pas d’étoile : cherche aussi tes propres mots. ':!idea&&!d1Star?'Bien ! Un mot de 2 lettres ne donne pas d’étoile. ':'Super ! ')+`Chaîne de ${chain.length} mots en bois !`;draw();
   };
-  const suggs=CHAINE_BANK.filter(w=>!chain.includes(w)&&normL(w[0])===needChar).slice(0,3);
+  const suggs=CHAINE_BANK.filter(w=>!chain.includes(w)&&normL(w[0])===needChar).slice(0,3);suggs.forEach(w=>chVus.add(w));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')tryWord(inp.value)});
   const chainNodes=[];
   chain.forEach((w,i)=>{
@@ -10474,7 +10497,7 @@ function openJeuxLecturePnapas(){
     chain.length>1?h('div',{class:'row',style:'justify-content:center;margin-top:12px'},h('button',{type:'button',class:'btn orange',style:'min-height:48px',onclick:()=>{playSfx('tap');
      const n=chain.length,typed=chTyped,got=typed?g2Stars(typed,typed,1,6,true):0;if(typed){window.__gStarsShown=Date.now();try{gameSave('JEUX_LECT_PNAPAS',Array.from({length:typed},()=>({ok:1})),Math.max(1,Math.round((Date.now()-chT0)/1000)),1,got)}catch(e){}}
      if(got>0){playSfx('win');burstConfetti(40)}
-     body.replaceChildren(scene,g2Fin({title:'🔗 Chaîne terminée !',score:n+' mots',lines:[typed?typed+' mot'+(typed>1?'s':'')+' écrit'+(typed>1?'s':'')+' par toi.':''],got,msg:typed?v348StarsMsg(got,got>0?null:0):'Pas d’étoile cette fois : écris toi-même tes mots (les « Idées » ne comptent pas).',again:()=>{chain=['crabe'];chTyped=0;chT0=Date.now();chFb='';chOk=true;draw()},againLabel:'🔁 Nouvelle chaîne'}))}},'🏁 Finir la chaîne')):null,
+     body.replaceChildren(scene,g2Fin({title:'🔗 Chaîne terminée !',score:n+' mots',lines:[typed?typed+' mot'+(typed>1?'s':'')+' écrit'+(typed>1?'s':'')+' par toi.':''],got,msg:typed?v348StarsMsg(got,got>0?null:0):'Pas d’étoile cette fois : écris toi-même tes mots (les « Idées » ne comptent pas).',again:()=>{chain=['crabe'];chTyped=0;chVus=new Set();chT0=Date.now();chFb='';chOk=true;draw()},againLabel:'🔁 Nouvelle chaîne'}))}},'🏁 Finir la chaîne')):null,
     h('p',{class:'small muted',style:'margin:8px 0 0;text-align:center'},'1 ⭐ par vrai mot de 3 lettres ou plus que tu écris toi-même (6 au plus), quand tu finis la chaîne.')));
  };
  draw();
@@ -10490,6 +10513,16 @@ function openQuadrillageGeo(){
  let tCol=rI(1,6),tRow=ROWS[rI(0,5)],clicked=null;
  /* v383-c47a B2 : verrou par question (nœud trouvé = touches suivantes ignorées jusqu'au nœud suivant) */
  let qLock=false;
+ /* v384-c48a B2 : séries de 8 avec écran de fin ; les étoiles suivent la précision (g43Stars, vrai hasard : 1/36 pour un nœud, 1/3 pour un choix).
+    En « Droites », la bonne réponse montrée après une erreur ne rapporte rien. */
+ const SERIE=8;let gFound=0,gTouch=0,dRound=0,dFirst=0,dTouch=0,dErr=false,t0=Date.now();
+ const finQuad=kind=>{const grid=kind==='grid',right=grid?gFound:dFirst,total=grid?gTouch:dTouch,chance=grid?1/36:1/3;
+  const got=g43Stars(right,total,4,32,chance);const reps=Array.from({length:total},(_,i)=>({ok:i<right?1:0}));
+  try{gameSave('QUAD_GEO',reps,Math.round((Date.now()-t0)/1000),4,got)}catch(e){}
+  if(got>0&&c45Fete(right,total,chance))playSfx('win');
+  body.replaceChildren(g2Fin({title:grid?'🎯 Série de nœuds terminée !':'📐 Série terminée !',score:grid?`${gFound} nœuds trouvés`:`${dFirst} / ${SERIE} du premier coup`,
+   lines:[grid?`en ${gTouch} touche${gTouch>1?'s':''} : ${gTouch>gFound?'chaque touche à côté compte, suis bien les lignes.':'aucune touche à côté, bravo !'}`:(dFirst<SERIE?'Une réponse trouvée après une erreur ne rapporte pas d’étoile.':'')],
+   got,msg:g45Msg(right,total,got,chance),again:()=>{if(grid){gFound=0;gTouch=0;tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;qLock=false}else{dRound=0;dFirst=0;dTouch=0;dErr=false}t0=Date.now();draw()}}))};
  const GEO_QS=[
   {q:'Comment appelle-t-on ces deux droites qui ne se coupent jamais (écart constant) ?',a:'Droites parallèles',o:['Droites parallèles','Droites perpendiculaires','Un segment'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="20" y1="28" x2="220" y2="28" stroke="#0D7A4D" stroke-width="4"/><line x1="20" y1="62" x2="220" y2="62" stroke="#0D7A4D" stroke-width="4"/></svg>'},
   {q:'Comment appelle-t-on ces deux droites qui se coupent en formant un angle droit ?',a:'Droites perpendiculaires',o:['Droites perpendiculaires','Droites parallèles','Un rayon'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="25" y1="55" x2="215" y2="55" stroke="#1D4ED8" stroke-width="4"/><line x1="120" y1="10" x2="120" y2="82" stroke="#1D4ED8" stroke-width="4"/><rect x="120" y="43" width="12" height="12" fill="none" stroke="#DC2626" stroke-width="2.5"/></svg>'},
@@ -10527,8 +10560,8 @@ function openQuadrillageGeo(){
     wrap.addEventListener('click',e=>{
     const el=e.target.closest('circle[data-c]');if(!el)return;
     if(qLock)return;
-    const c=Number(el.dataset.c),r=el.dataset.r;clicked={c,r};gDone++;
-    if(c===tCol&&r===tRow){qLock=true;gScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',[{ok:1}],10,4)}catch(e){}toast(`✅ Exact ! Nœud (${tRow} ; ${tCol})`);setTimeout(()=>{tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;qLock=false;draw()},550)}
+    const c=Number(el.dataset.c),r=el.dataset.r;clicked={c,r};gDone++;gTouch++;
+    if(c===tCol&&r===tRow){qLock=true;gScore++;gFound++;playSfx('ok',2);toast(`✅ Exact ! Nœud (${tRow} ; ${tCol})`);setTimeout(()=>{if(gFound>=SERIE){finQuad('grid');return}tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;qLock=false;draw()},550)}
     else{playSfx('bad');S._quadMsg=`❌ Tu as touché (${r} ; ${c}). Cherche (${tRow} ; ${tCol}) : suis la ligne ${tRow} et la ligne ${tCol} jusqu’à leur croisement !`;toast(S._quadMsg)}
     draw();
    });
@@ -10551,9 +10584,9 @@ function openQuadrillageGeo(){
     h('div',{class:'zg-opts',style:'margin-top:10px'},
      ...opts.map(op=>h('button',{type:'button',class:'zg-opt',onclick:()=>{
       if(qLock)return;
-      dDone++;
-      if(op===cur.a){dScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',[{ok:1}],10,4)}catch(e){}toast('✅ Bravo !');dqIdx++;draw()}
-      else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne réponse était : ${cur.a}.`}
+      dDone++;dTouch++;
+      if(op===cur.a){if(!dErr){dScore++;dFirst++;playSfx('ok',2);toast('✅ Bravo !')}else{playSfx('tap');toast('C’est ça : retiens-la bien.')}dErr=false;dqIdx++;dRound++;if(dRound>=SERIE)finQuad('geo');else draw()}
+      else{playSfx('bad');dErr=true;fb.style.color='#B91C1C';fb.textContent=`❌ La bonne réponse était : ${cur.a}.`}
      }},op))),
     fb));
  };
@@ -11727,7 +11760,7 @@ function ardoiseBox(){
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
  /* c46 A4 · le brouillon au clavier prend la taille de l'opération demandée : 3 nombres à additionner, une ligne par chiffre du multiplicateur ; « ➕ Une ligne » en ajoute */
  let nbL=2,npL=2,mulRk=[];try{const q=S.quiz&&S.quiz.qs&&S.quiz.qs[S.quiz.i],t=stripHtml(String(q&&q.p||'')).replace(/[\u00A0\u202F]/g,' '),m=t.match(/\d+(?: \d{3})*(?: [+−×÷] \d+(?: \d{3})*)+/);
-  if(m){const P=m[0].trim().split(/ ([+−×÷]) /),sg=P[1];if(P.filter((_,i)=>i%2).every(x=>x===sg)){op=sg;const N=P.filter((_,i)=>i%2===0);if(sg==='+')nbL=Math.min(6,Math.max(2,N.length));if(sg==='×'){npL=Math.min(5,Math.max(2,(N[1]||'').replace(/ /g,'').split('').filter(c=>c!=='0').length));/* v383-c47a A2 : rang de chaque chiffre non nul du multiplicateur (402 → unités puis centaines) */mulRk=(N[1]||'').replace(/ /g,'').split('').reverse().map((c,k)=>c!=='0'?k:-1).filter(k=>k>=0)}}}}catch(e){}
+  if(m){const P=m[0].trim().split(/ ([+−×÷]) /),sg=P[1];if(P.filter((_,i)=>i%2).every(x=>x===sg)){op=sg;const N=P.filter((_,i)=>i%2===0);if(sg==='+')nbL=Math.min(6,Math.max(2,N.length));if(sg==='×'){/* v384-c48a A6 : une seule ligne quand le multiplicateur n’a qu’un chiffre non nul (× 4 000, × 40, × 300) */npL=Math.min(5,Math.max(1,(N[1]||'').replace(/ /g,'').split('').filter(c=>c!=='0').length));/* v383-c47a A2 : rang de chaque chiffre non nul du multiplicateur (402 → unités puis centaines) */mulRk=(N[1]||'').replace(/ /g,'').split('').reverse().map((c,k)=>c!=='0'?k:-1).filter(k=>k>=0)}}}}catch(e){}
  const box=h('div',{style:'display:flex;flex-direction:column;gap:8px;margin-top:6px'});
  // --- 1. Mode Clavier (opérations posées) ---
  const kWrap=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
@@ -11750,7 +11783,7 @@ function ardoiseBox(){
       h('button',{type:'button',class:'btn small ghost',style:'min-height:44px;padding:4px 8px;font-family:var(--f-body)',onclick:()=>copyAns(quot.value)},'↳ Recopier le quotient'))));
   }else{
    const ret=mkNumIn('Retenues (facultatif)','font-size:.92rem;color:#C2410C;border-style:dashed;background:#FFF7ED');
-   const ord=i=>i?(i+1)+'e':'1er',nL=op==='+'?nbL:2,zz=['',' (avec 0)',' (avec 00)',' (avec 000)',' (avec 0000)'];
+   const ord=i=>i?(i+1)+'e':'1er',nL=op==='+'?nbL:2,zz=Array.from({length:12},(_,n)=>n?' (avec '+'0'.repeat(n)+')':'');/* v384-c48a A6 : autant de zéros que le rang, même pour les lignes ajoutées */
    /* v383-c47a A2 : le nombre de zéros suit le rang du chiffre (× 108 : 1re ligne, puis 2e ligne (avec 00)) ; lignes ajoutées : rang suivant */
    const rk=i=>{const L=mulRk.length?mulRk:[0];return i<L.length?L[i]:L[L.length-1]+(i-L.length+1)};
    const N=Array.from({length:nL},(_,i)=>mkNumIn(ord(i)+' nombre')),P=Array.from({length:npL},(_,i)=>mkNumIn((i?(i+1)+'e':'1re')+' ligne'+(zz[rk(i)]||''))),res=mkNumIn('Résultat','border-color:var(--green);color:#0D7A4D');
@@ -11760,7 +11793,7 @@ function ardoiseBox(){
    const rows=[ret,N[0],...N.slice(1).map(sgn)];rows.push(h('div',{style:'height:3px;background:#13251B;border-radius:2px;margin:2px 0'}));
    if(op==='×')rows.push(...P,h('div',{style:'height:2px;background:#64748B;margin:2px 0'}));
    const garde=()=>({ret:ret.value,N:N.map(x=>x.value),P:P.map(x=>x.value),res:res.value});
-   const plus=op==='+'&&nbL<6?()=>{const k=garde();nbL++;drawOp(k);try{const L=opGridWrap.querySelectorAll('input');L[nbL]&&L[nbL].focus()}catch(e){}}:op==='×'&&npL<5?()=>{const k=garde();npL++;drawOp(k)}:null;
+   const plus=op==='+'&&nbL<6?()=>{const k=garde();nbL++;drawOp(k);try{const L=opGridWrap.querySelectorAll('input');L[nbL]&&L[nbL].focus()}catch(e){}}:op==='×'&&npL<5?()=>{const k=garde();npL++;drawOp(k);/* v384-c48a A6 : le doigt va sur la nouvelle ligne */try{const L=opGridWrap.querySelectorAll('input');L[nL+npL]&&L[nL+npL].focus()}catch(e){}}:null;
    rows.push(res,h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;font-family:var(--f-body)'},
     h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px',onclick:()=>drawOp()},'🗑️ Vider'),
     plus?h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px','aria-label':op==='+'?'Ajouter un nombre':'Ajouter une ligne de produit',onclick:plus},'➕ Une ligne'):null,
@@ -12592,7 +12625,7 @@ function openAccords(){const R=newRng();const items=R.shuffle(ACC_ITEMS.slice())
  const ov=gameOverlay('accView','🔗 Atelier des accords','Le nom est le chef du groupe : le déterminant et l’adjectif prennent son genre et son nombre, et le verbe s’accorde avec son sujet.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#accView .ph{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:1.2rem}#accView .ph button{border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:10px;padding:6px 10px;font-size:1.1rem}#accView .ph button.sel{border-color:var(--orange,#E8800F);background:var(--orange-soft,#FDEBD3);font-weight:700}#accView .ph button.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#accView .ph button.ko{border-color:var(--bad,#C9413C);background:var(--bad-soft,#FBE3E1)}#accView .ph button.nom{border-color:#1C76AE;background:#DCEEF8;font-weight:800}#accView .ph input{font:inherit;font-size:1.1rem;padding:6px 8px;border-radius:10px;border:2px solid var(--orange,#E8800F);width:9em}#accView .ph input.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#accView .ph input.ko{border-color:var(--bad,#C9413C);background:var(--bad-soft,#FBE3E1)}#accView .ph span.w{padding:6px 2px}#accView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#accView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#accView .ch{display:grid;gap:8px;margin-top:8px}#accView .ch button{text-align:left;border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:12px;padding:10px}#accView .ch button.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#accView .ch button.ko{border-color:var(--bad,#C9413C);background:var(--bad-soft,#FBE3E1)}</style>');
  const GN={f:'féminin',m:'masculin'},NB={s:'singulier',p:'pluriel'};
- const next=()=>{if(k>=items.length){const ok=reps.filter(r=>r.ok===1).length;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} phrase${ok>1?'s':''} sur ${items.length} réussie${ok>1?'s':''} sans erreur ! 🎉`),h('div',{class:'meth'},h('b',null,'La démarche des accords : '),'1. je trouve le nom ; 2. je cherche son genre et son nombre ; 3. je repère les mots qui l’accompagnent (déterminant, adjectif) et le verbe dont il est le sujet ; 4. j’accorde : féminin +e, pluriel +s (ou +x), verbe au pluriel -nt.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openAccords},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('ACCORDS',reps,Math.round((Date.now()-t0)/1000),2);return}
+ const next=()=>{if(k>=items.length){const F=c48Fin('ACCORDS',reps,t0,2,1/3),ok=F.ok;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} phrase${ok>1?'s':''} sur ${items.length} réussie${ok>1?'s':''} sans erreur !${F.fete?' 🎉':''}`),F.p,h('div',{class:'meth'},h('b',null,'La démarche des accords : '),'1. je trouve le nom ; 2. je cherche son genre et son nombre ; 3. je repère les mots qui l’accompagnent (déterminant, adjectif) et le verbe dont il est le sujet ; 4. j’accorde : féminin +e, pluriel +s (ou +x), verbe au pluriel -nt.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openAccords},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));return}
   const it=items[k];const W=it.w;const ni=W.findIndex(x=>x[1]==='n');const agree=W.map((x,i)=>x[1]&&x[1]!=='n'?i:-1).filter(i=>i>=0);let errs=0;const fb=h('div'),zone=h('div'),ph=h('div',{class:'ph'});const sel=new Set();
   const head=h('p',{class:'small muted'},`Phrase ${k+1} sur ${items.length}`);
   const step1=()=>{ph.replaceChildren(...W.map((x,i)=>{const b=h('button',null,x[0]);b.onclick=()=>{if(i===ni){b.classList.add('nom');ph.querySelectorAll('button').forEach(y=>y.disabled=true);fb.replaceChildren();step2()}else{errs++;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),600);fb.replaceChildren(h('div',{class:'tip'},x[1]==='v'?'Ce mot se conjugue : c’est un verbe. Cherche de qui on parle.':x[1]==='a'?'Ce mot dit comment est quelque chose : c’est un adjectif. Cherche le nom qu’il décrit.':'Le nom, c’est le mot devant lequel on peut mettre « le », « la » ou « les », et dont on parle dans la phrase.'))}};return b}));
@@ -12693,10 +12726,10 @@ function openMalin(){const ov=gameOverlay('malinView','🧮 Calcule malin','Des 
   rows.forEach((r,i)=>{if(i>0)r.row.style.display='none';r.inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});const okBtn=h('button',{class:'go',onclick:go},'Valider');
   box.append(h('p',{class:'big'},`${Q.q} = ?`),...rows.map(r=>r.row),okBtn,fb);setTimeout(()=>{if(autoFocusOk())rows[0].inp.focus()},30);return box};
  const learn=m=>{const R=newRng();const ex=m.gen(makeRng(hashStr(m.id)));let n=0;
-  const tryOne=()=>{if(n>=3){body.replaceChildren(h('div',{class:'end'},h('b',null,`Bravo, tu connais l’astuce « ${m.t} » ! 🎉`)),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:menu},'Autre astuce'),h('button',{class:'cl',onclick:()=>{gameSave('MALIN',reps.splice(0),Math.round((Date.now()-t0)/1000),2);ov.remove();render()}},'Terminer')));gameSave('MALIN',reps.splice(0),Math.round((Date.now()-t0)/1000),2);return}
+  const tryOne=()=>{if(n>=3){const F=c48Fin('MALIN',reps.splice(0),t0,2,0.05);body.replaceChildren(h('div',{class:'end'},h('b',null,F.fete?`Bravo, tu connais l’astuce « ${m.t} » ! 🎉`:`Astuce « ${m.t} » : ${F.ok} calcul${F.ok>1?'s':''} sur ${F.n} juste${F.ok>1?'s':''} du premier coup. Relis la règle et réessaie !`),F.p),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:menu},'Autre astuce'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')));return}
    n++;body.replaceChildren(h('p',{class:'small muted'},`${m.t} · essai ${n} sur 3`),h('div',{class:'rule'},m.rule),runQ(m,m.gen(R),tryOne,n<3?'Calcul suivant':'Terminer l’astuce'))};
   body.replaceChildren(h('p',{class:'big'},m.t),h('div',{class:'rule'},'💡 ',m.rule),h('p',{style:'font-weight:700;margin:6px 0'},'Regarde l’exemple :'),h('div',{class:'ex'},h('div',null,`${ex.q} = ?`),...ex.steps.map(s=>h('div',null,`${s.lab} ${nf(s.ans)}`)),h('div',null,h('b',null,`Donc ${ex.q} = ${nf(ex.steps[ex.steps.length-1].ans)}`))),h('button',{class:'go',onclick:tryOne},'À moi d’essayer'),h('button',{class:'cl',style:'margin-left:8px',onclick:menu},'Retour'))};
- const defi=()=>{const R=newRng();let n=0;const one=()=>{if(n>=8){const ok=reps.filter(r=>r.ok).length;body.replaceChildren(h('div',{class:'end'},h('b',null,`${ok} sur 8 du premier coup ! 🎉`)),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:menu},'Les astuces'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')));gameSave('MALIN',reps.splice(0),Math.round((Date.now()-t0)/1000),2);return}
+ const defi=()=>{const R=newRng();let n=0;const one=()=>{if(n>=8){const F=c48Fin('MALIN',reps.splice(0),t0,2,0.05),ok=F.ok;body.replaceChildren(h('div',{class:'end'},h('b',null,`${ok} sur ${F.n} du premier coup !${F.fete?' 🎉':''}`),F.p),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:menu},'Les astuces'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer')));return}
    n++;const m=R.pick(MALIN);body.replaceChildren(h('p',{class:'small muted'},`Défi ${n} sur 8 · astuce : ${m.t}`),runQ(m,m.gen(R),one,n<8?'Calcul suivant':'Voir mon bilan'))};one()};
  menu()}
 
@@ -13512,7 +13545,7 @@ function openFrise(){const R=newRng();const ov=gameOverlay('friseView','📜 Fri
    else{errs++;fb.replaceChildren(h('div',{class:errs>=2?'meth':'tip'},errs>=2?`On fait la soustraction : ${b[0]} − ${a[0]}. Calcule-la.`:'Pour trouver une durée entre deux dates, on soustrait la plus ancienne de la plus récente.'));inp.select()}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   const flo=Math.floor((a[0]-10)/50)*50,fhi=Math.ceil((b[0]+10)/50)*50;
   body.replaceChildren(h('p',{class:'small muted'},`Étape 3 sur 3 · Les durées (${di+1}/${pairs.length})`),h('div',{html:friseSvg(flo,fhi,[{y:a[0],n:'A'},{y:b[0],n:'B'}],[a[0],b[0]])}),h('div',{class:'pl'},h('div',null,h('b',null,'A'),`${a[0]} : ${a[1]}`),h('div',null,h('b',null,'B'),`${b[0]} : ${b[1]}`)),h('p',{style:'font-weight:700;margin:6px 0'},'Combien d’années se sont écoulées entre A et B ?'),h('div',{class:'row',style:'gap:8px;align-items:center'},inp,h('span',null,'ans'),h('button',{class:'go',onclick:go},'Vérifier')),fb);setTimeout(()=>inp.focus(),30)};
- const finish=()=>{const ok=reps.filter(r=>r.ok===1).length;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} sur ${reps.length} du premier coup ! 🎉`),h('div',{class:'meth'},'À retenir : sur une frise, le temps va de gauche à droite. Siècle = centaines + 1. Durée = date la plus récente − date la plus ancienne.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openFrise},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave('FRISE',reps,Math.round((Date.now()-t0)/1000),2)};
+ const finish=()=>{const F=c48Fin('FRISE',reps,t0,2,1/3),ok=F.ok;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} sur ${reps.length} du premier coup !${F.fete?' 🎉':''}`),F.p,h('div',{class:'meth'},'À retenir : sur une frise, le temps va de gauche à droite. Siècle = centaines + 1. Durée = date la plus récente − date la plus ancienne.'),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:openFrise},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))};
  stage1()}
 
 /* ===== Volumes et solides : compter les cubes, calculer un volume, litres, patrons, faces ===== */
@@ -13679,7 +13712,7 @@ const ATELIER_CSS=id=>`<style>#${id} .sit{background:var(--sky-soft,#DCEEF8);bor
 function atelierRun(id,title,intro,n,lecon,xp,make,finalTxt,reopen){const ov=gameOverlay(id,title,intro);const body=ov.querySelector('.gbody');body.insertAdjacentHTML('beforebegin',ATELIER_CSS(id));let k=0;const reps=[];const t0=Date.now();
  const api={record:(q,errs,c,l,m)=>{reps.push({l:l||'NUM',m:m||'maths',ok:errs?0:1,q,r:errs?errs+' erreur(s)':'juste',c:String(c)});k++},nextBtn:()=>h('button',{class:'go',style:'margin-top:8px',onclick:next},k<n?'Question suivante':'Voir mon bilan'),
   win:(q,c,l,m)=>(errs,fb)=>{api.record(q,errs,c,l,m);fb.replaceChildren(h('div',{class:'end'},h('b',null,'Juste ! '),c),api.nextBtn())}};
- const next=()=>{if(k>=n){const ok=reps.filter(r=>r.ok===1).length;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} sur ${n} du premier coup !`),h('div',{class:'meth'},finalTxt),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:reopen},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));gameSave(lecon,reps,Math.round((Date.now()-t0)/1000),xp);return}
+ const next=()=>{if(k>=n){const F=c48Fin(lecon,reps,t0,xp,0.05),ok=F.ok;body.replaceChildren(h('div',{class:'end'},h('b',{style:'font-size:1.1rem'},`${ok} sur ${n} du premier coup !${F.fete?' 🎉':''}`),F.p,h('div',{class:'meth'},finalTxt),h('div',{class:'row',style:'gap:8px;margin-top:8px'},h('button',{class:'go',onclick:reopen},'Recommencer'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));return}
   body.replaceChildren(h('p',{class:'small muted'},`Question ${k+1} sur ${n}`),...make(k,api))};next()}
 
 /* ===== Pourcentages : la grille de 100 cases ===== */
@@ -14271,8 +14304,8 @@ function openProblemeJour(extra){const cl=curClasse();const daily=!extra&&!LS.ge
    step(4,'Je réponds par une phrase',h('p',null,'Quelle phrase répond à la question ?'),choose([good,bad1,bad2,bad3].filter((x,i,a)=>a.indexOf(x)===i).slice(0,3),good,'Bravo : la phrase reprend la question et donne le bon résultat avec la bonne unité.','Vérifie le nombre et l’unité.',e=>{rec('Réponse',e,good);fin()}))};
  const s3=()=>{step(3,'Je calcule',h('p',null,`${nf(P.a)} ${P.op} ${nf(P.b)} = ?`),stepsUI([{lab:'Résultat :',a:P.res,u:P.u,h:'Pose l’opération sur ton cahier si besoin, puis vérifie.',h2:`${nf(P.a)} ${P.op} ${nf(P.b)} = ${nf(P.res)}.`}],(errs,fb)=>{rec('Calcul',errs,P.res);fb.replaceChildren(h('div',{class:'end'},h('b',null,'Juste ! '),`${nf(P.a)} ${P.op} ${nf(P.b)} = ${nf(P.res)}`));s4()}))};
  const s2=()=>{step(2,'Je cherche l’opération',h('p',null,'Quelle opération faut-il faire ?'),choose(Object.values(ops),ops[P.op],P.why,'Relis l’énoncé : on réunit, on enlève, on répète ou on partage ?',e=>{rec('Opération',e,ops[P.op]);s3()}))};
- const fin=()=>{gameSave('PBJOUR',reps,Math.round((Date.now()-t0)/1000),3);if(daily){try{LS.set(PJ_DONE(),{s:firstOk})}catch(e){}}playSfx(firstOk>=3?'win':'ok');
-  area.append(h('div',{class:'end',style:'margin-top:12px'},h('b',{style:'font-size:1.1rem'},`${firstOk} étape${firstOk>1?'s':''} sur 4 réussie${firstOk>1?'s':''} du premier coup !`),h('div',{class:'meth'},'La méthode : 1. je lis et je trouve ce qu’on cherche ; 2. je choisis l’opération ; 3. je calcule ; 4. je réponds par une phrase avec l’unité.'),h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:()=>openProblemeJour(true)},'Un autre problème'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))};
+ const fin=()=>{const F=c48Fin('PBJOUR',reps,t0,3,1/3);if(daily){try{LS.set(PJ_DONE(),{s:firstOk})}catch(e){}}playSfx(F.fete&&firstOk>=3?'win':'ok');
+  area.append(h('div',{class:'end',style:'margin-top:12px'},h('b',{style:'font-size:1.1rem'},`${firstOk} étape${firstOk>1?'s':''} sur 4 réussie${firstOk>1?'s':''} du premier coup !${F.fete?' 🎉':''}`),F.p,h('div',{class:'meth'},'La méthode : 1. je lis et je trouve ce qu’on cherche ; 2. je choisis l’opération ; 3. je calcule ; 4. je réponds par une phrase avec l’unité.'),h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:()=>openProblemeJour(true)},'Un autre problème'),h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))))};
  body.replaceChildren(h('div',{class:'sit'},P.txt),area);
  step(1,'Je lis et je trouve ce qu’on cherche',h('p',null,'Que cherche-t-on ?'),choose([P.ask,...P.askBad],P.ask,'Oui : c’est la question posée à la fin de l’énoncé.','Relis la dernière phrase de l’énoncé : c’est elle qui dit ce qu’on cherche.',e=>{rec('Lecture',e,P.ask);s2()}))}
 
@@ -14669,15 +14702,17 @@ function espaceSwitch(){const cur=S.espace||LS.get('cap6:espace')||'parent';
  return subtabsFx(h('div',{class:'subtabs',role:'tablist','aria-label':'Choisir l’espace',style:'margin-bottom:8px'},[['parent','👨‍👩‍👧 Parent'],['maitre','👩‍🏫 Enseignant']].map(([id,l])=>h('button',{type:'button',class:'subtab',role:'tab','aria-selected':cur===id?'true':'false',onclick:()=>{playSfx('tap');S.espace=id;LS.set('cap6:espace',id);render();window.scrollTo(0,0)}},l))))}
 /* ===== v105 · onboard : premier lancement « Je suis en… » ===== */
 const ONB_KEY='cap6:onb:v1';
+/* v384-c48a A7 : un prénom tapé tout en minuscules prend une majuscule à chaque mot (« aya kouassi » → « Aya Kouassi ») ; une saisie qui a déjà des majuscules reste telle quelle */
+function onbMaj(s){s=String(s||'').trim();if(!s||/\p{Lu}/u.test(s))return s;return s.replace(/(^|[\s\-'’])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase())}
 const ONB_CL=[['CE1','🌱','J’apprends à bien lire et à compter'],['CE2','📗','Je lis sans aide et je calcule'],['CM1','🧭','J’apprends plein de leçons nouvelles'],['CM2','🎓','Je prépare le CEPE']];
 function needOnboard(){try{return !S.profil&&!KID&&S.loaded&&S.loaded.has('config')&&!S.quiz&&!S.result&&S.route==='aujourdhui'&&!LS.get(ONB_KEY)}catch(e){return false}}
 async function onbFinish(then){const o=S.onb||{};const np=Object.assign({},S.profil||{},{rentree:(S.profil&&S.profil.rentree)||DEFAULT_RENTREE});
- if(o.classe)np.classe=o.classe;if(o.prenom)np.prenom=o.prenom.slice(0,30);if(o.genre)np.genre=o.genre;
+ if(o.classe)np.classe=o.classe;if(o.prenom)np.prenom=onbMaj(o.prenom).slice(0,30);if(o.genre)np.genre=o.genre;
  LS.set(ONB_KEY,1);S.onb=null;S.profil=np;if(!KID)S.mainProfil=np;S.todayTab='jour';
  try{await Store.put('config','profil',np)}catch(e){}
  if(then==='go'&&S.pendingDevoir){try{startDevoir(S.pendingDevoir)}catch(e){render()}}else if(then==='go'){try{startDaily()}catch(e){render()}}else{render();window.scrollTo(0,0)}}
 function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''};const N=3;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}catch(e){}
- const next=()=>{playSfx('tap');o.step++;render();window.scrollTo(0,0)};
+ const next=()=>{playSfx('tap');if(o.step===2&&o.prenom)o.prenom=onbMaj(o.prenom);o.step++;render();window.scrollTo(0,0)};
  const speak=t=>S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter la question',onclick:()=>{try{say(t,0.95)}catch(e){}}},'🔊'):null;
  const head=(q)=>h('div',{class:'onb-head'},h('div',{class:'zeze','aria-hidden':'true',html:zezeSVG(64,'',o.step===3?'love':'happy')}),
   h('div',{style:'flex:1;min-width:0'},h('p',{class:'onb-step'},`Étape ${o.step} sur ${N}`),h('div',{class:'onb-dots','aria-hidden':'true'},[1,2,3].map(i=>h('i',{class:i<=o.step?'on':null}))),
@@ -19987,7 +20022,7 @@ function v285Cache(txt,q){let t=stripHtml(String(txt||'')).replace(/\s+/g,' ').t
  /* mots qui distinguent la bonne réponse : absents de la question et des mauvais choix */
  const autres=new Set();if(Array.isArray(q.ch))q.ch.forEach(c=>{if(v285Norm(c)!==v285Norm(ans))mots(c).forEach(w=>autres.add(w))});
  /* les nombres sont déjà cachés en entier ; l’unité d’une réponse chiffrée (« 33 400 ananas », « 49 élèves ») reste */
- const dist=numA?[]:mots(ans).filter(w=>w.length>=3&&!/^\d+$/.test(w)&&!autres.has(w)&&!/^(les|des|une|est|sont|dans|pour|avec|par|sur|qui|que|aux|son|ses|leur)$/.test(w));
+ const dist=numA?[]:mots(ans).filter(w=>w.length>=3&&!/^\d+$/.test(w)&&!autres.has(w)&&!/^(les|des|une|est|sont|dans|pour|avec|par|sur|qui|que|aux|son|ses|leur|pas|jamais|rien)$/.test(w));/* v384-c48a A4 : « ne … pas » n’est jamais caché */
  let masked=0;t=t.replace(/[A-Za-zÀ-ÿ0-9œŒ]+/g,tok=>{const n=v285Norm(tok);if(dist.some(w=>n===w||(n.length>=5&&w.length>=5&&n.slice(0,5)===w.slice(0,5)))){masked++;return '…'}return tok}).replace(/…([\s’'-]*…)+/g,'…');
  const words=t.split(/\s+/).filter(Boolean);const nbTrou=(t.match(/…/g)||[]).length;if(words.length<5||masked>Math.max(2,words.length*.25)||nbTrou>2)return null;
  const nt=v285Norm(t);if(v285Norm(ans).length>=3&&nt.includes(v285Norm(ans)))return null;{const aw=mots(ans).filter(w=>w.length>=4);if(aw.length>=2&&aw.every(w=>nt.split(/[^a-z0-9]+/).includes(w)))return null}
@@ -20339,7 +20374,7 @@ function v294Entete(ep,noteTxt){const pr=(S.profil&&String(S.profil.prenom||'').
 {const _vq294=viewQuiz;viewQuiz=function(){const w=_vq294.apply(this,arguments);try{const Q=S.quiz;if(Q&&w){
  if(v294Fixe(Q.lecon)){w.querySelectorAll('details.ltext').forEach(d=>{const s=d.querySelector('summary');if(s&&/dictée/i.test(s.textContent))return;d.classList.add('v294fixe');if(!Q.v294plie)d.open=true;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)';d.addEventListener('toggle',()=>{Q.v294plie=!d.open;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)'})})}
  const ep=v294Ep(Q.lecon);if(ep&&Q.i===0&&!Q.preview)w.insertBefore(v294Entete(ep,'……'),w.firstChild)}}catch(e){}return w}}
-{const _vr294=viewResult;viewResult=function(){const w=_vr294.apply(this,arguments);try{const d=S.result&&S.result.doc;const ep=d&&v294Ep(d.lecon);if(ep&&d.total&&w){const n20=Math.round(d.score/d.total*40)/2;w.insertBefore(v294Entete(ep,nf((ep.max||42.5)===20?n20:Math.round(d.score/d.total*(ep.max||42.5)*10)/10)),w.firstChild)/* critique 45 · B4 : sur 20, la copie prend la note du résultat (au demi-point) */}}catch(e){}return w}}
+{const _vr294=viewResult;viewResult=function(){const w=_vr294.apply(this,arguments);try{const d=S.result&&S.result.doc;const ep=d&&v294Ep(d.lecon);if(ep&&d.total&&w){const n20=Math.round(d.score/d.total*40)/2;w.insertBefore(v294Entete(ep,nf((ep.max||42.5)===20?n20:cbPtsOf(ep,n20))),w.firstChild)/* critique 45 · B4, puis v384-c48a B1 : la copie prend la note du résultat, au demi-point sur 20, puis ramenée au barème (comme g4NoteTxt, la carte et le bulletin) */}}catch(e){}return w}}
 try{document.head.insertAdjacentHTML('beforeend','<style>.v294copie{border:2px solid var(--ink,#1d2b22);border-radius:10px;padding:10px 14px;margin:8px 0}.v294copie .v294h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line,#ccc);padding-bottom:6px;margin-bottom:6px;font-size:1.05rem;letter-spacing:.02em}.v294copie .v294g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.v294copie .v294g>div{display:flex;flex-direction:column}.v294copie .v294n{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#ccc);text-align:right;font-size:1.1rem}details.ltext.v294fixe{border:2px solid var(--green,#1A9356)}details.ltext.v294fixe[open] p{max-height:46vh;overflow:auto}@media (min-height:820px){details.ltext.v294fixe[open] p{max-height:none}}</style>')}catch(e){}
 /* ===== v295 · Rien ne déborde de l’écran du téléphone (boutons longs, grandes polices Android) ===== */
 try{document.head.appendChild(h('style',{id:'v295-debord'},[
@@ -23389,6 +23424,58 @@ function c47Avant(t){let s=String(t==null?'':t);
 function c47Apres(s){s=String(s==null?'':s);if(!s.includes('('))return s;
  return s.replace(/(^|[\s,;:])([^\s()]+(?:\s+[^\s()]+){0,3})\s*\(\s*\2\s*\)/gi,'$1$2')}
 {const _ct47=cleanForTTS;cleanForTTS=function(t){return c47Apres(_ct47.call(this,c47Avant(t)))}}
+
+/* ── v384-c48a ── */
+/* A1 · Ciné : un film n’est rattaché qu’à une leçon de la classe qui enseigne la même notion.
+   En CE1, les films de CE2 – CM2 (digestion, respiration, cœur, accords, périmètres, conversions, 4 temps, impôt, a/à) n’ont plus de leçon :
+   ils n’ouvrent plus de croquis de CM2 dans la séance du jour, ni de « Revoir la leçon ». Le cœur et le sang ne sont pas au programme du CE2. */
+try{const FIX48={ep03_francais:{ce1Id:null},ep09_eveil_digestion:{ce1Id:null},ep10_eveil_respiration:{ce1Id:null},ep11_eveil_circulation:{ce1Id:null,ce2Id:null},ep12_fr_accords:{ce1Id:null},ep13_maths_perim_aires:{ce1Id:null},ep14_maths_conversions:{ce1Id:null},ep15_fr_conjugaison:{ce1Id:null},ep18_edhc_impots_instit:{ce1Id:null}};
+ CINE_EPISODES.forEach(ep=>{if(ep&&FIX48[ep.id])Object.assign(ep,FIX48[ep.id])})}catch(e){}
+/* A2 · la voix ne lit pas le crédit des photos (« Image : …, CC BY-SA 3.0 — Wikimedia Commons ») : il reste écrit à l’écran */
+{const _qs48=qSpeakText;const CR1=/<div[^>]*>\s*Images?\s*:[^<]*?Wikimedia Commons\s*<\/div>/i,CRG=new RegExp(CR1.source,'gi');
+ qSpeakText=function(q){try{if(q&&CR1.test(String(q.p||'')))return _qs48.call(this,Object.assign({},q,{p:String(q.p).replace(CRG,' ')}))}catch(e){}return _qs48.apply(this,arguments)}}
+/* A3 · CE1 : une fois les films « Pour le CE1 » vus, l’étape Ciné fait revoir un de ces films (un autre chaque jour), jamais un film « Pour les grands » */
+{const _cdj48=cineDuJour;cineDuJour=function(){const e=_cdj48.apply(this,arguments);try{if(!e||curClasse()!=='CE1'||String(e.niveau||'').includes('CE1'))return e;
+  const ds=today(),vu=LS.get(kidKey('cap6:cineJour:'+ds));if(vu===e.id)return e;/* film choisi et regardé aujourd’hui depuis l’onglet Ciné */
+  const A=CINE_EPISODES.filter(x=>x&&x.hasVideo&&String(x.niveau||'').includes('CE1'));if(!A.length)return e;
+  const r=A[Math.floor(pYmd(ds).getTime()/864e5)%A.length];try{LS.set(kidKey('cap6:cineDuJour:'+ds+':CE1'),r.id)}catch(e2){}return r}catch(err){return e}}}
+/* A4 · « Souviens-toi » : seulement la partie du cours qui parle de la question, avec assez de mots pour être lue ; jamais une aide qui finit par un trou */
+{const VIDE=/^(dans|pour|avec|sont|plus|moins|quel|quelle|quels|quelles|cette|comment|combien|pourquoi|entre|chaque|faut|fait|peut|leur|leurs|nous|vous|elle|elles|mais|donc|aussi|tout|tous|toutes|laquelle|lequel|lesquels|lesquelles)$/;
+ const mw=x=>v285Norm(x).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!VIDE.test(w));
+ const parts=s=>stripHtml(String(s||'')).replace(/\s+/g,' ').trim().split(/\s*;\s*|(?<=[.!?])\s+(?=[A-ZÀ-ÝÉ«])/).map(x=>x.trim()).filter(Boolean);
+ const nTrous=t=>(String(t).match(/…/g)||[]).length;
+ const lisible=t=>{if(/…\s*»?\s*[.!?]?\s*$/.test(t))return false;for(const c of parts(t)){const n=nTrous(c);if(n&&mw(c.replace(/…/g,' ')).length<(n>=2?4:2))return false}return true};
+ const finir=t=>{t=String(t).trim();t=t.charAt(0).toUpperCase()+t.slice(1);if(!/[.!?»)]$/.test(t))t+='.';return t};
+ indiceSpecifique=function(q){if(!q)return null;try{
+  const qw=new Set(mw(q.p));const sc=s=>{const sw=new Set(v285Norm(s).split(/[^a-z0-9]+/));return [...qw].filter(w=>sw.has(w)).length};
+  const cands=[];if(q.h)cands.push(q.h);
+  const L=LBY[q.l];if(L&&Array.isArray(L.cours))L.cours.map(s=>[sc(s),s]).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]).slice(0,3).forEach(([,s])=>{
+   const P=parts(s);if(P.length>1)P.map(c=>[sc(c),c]).filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]).forEach(([,c])=>cands.push(c));cands.push(s)});
+  if(q.e)cands.push(q.e);
+  for(const c of cands){const t=v285Cache(c,q);if(!t)continue;
+   if(nTrous(t)>=2&&!/;/.test(String(c))){/* deux trous : on garde le seul morceau utile (« Le cube a … » sans « et le pavé droit … ») ; on ne coupe qu’avant « et le / la / les / un / une » */
+    const M=stripHtml(String(c)).split(/\s+et\s+(?=(?:le|la|les|un|une)\s)/i).map(p=>[sc(p),p.trim()]).filter(p=>p[0]>=1&&/^(?:[A-ZÀ-ÝÉ]|(?:le|la|les|un|une)\s)/.test(p[1])).sort((a,b)=>b[0]-a[0]);
+    for(const [,p] of M){const t2=v285Cache(p,q);if(t2&&nTrous(t2)<2&&lisible(t2))return 'Souviens-toi : '+finir(t2)}}
+   if(lisible(t))return 'Souviens-toi : '+finir(t)}}catch(e){}return null}}
+/* A5 · jours fériés : « férié » dans le calendrier de Progrès, et Zézé le dit la veille avant de donner la vraie séance suivante */
+{const _hm48=heatmap;heatmap=function(){const w=_hm48.apply(this,arguments);try{const end=pYmd(today()),d=new Date(end);d.setDate(d.getDate()-63-((end.getDay()+6)%7));
+  w.querySelectorAll('.heat > i').forEach(c=>{const k=ymd(d);d.setDate(d.getDate()+1);if(!isFerie(k))return;
+   if(/\bl[123]\b/.test(c.className))c.title=c.title+' (jour férié)';else{c.classList.add('rest');c.title=longDate(k)+' : férié'}});
+  const lg=[...w.querySelectorAll('.legend span')].find(s=>s.textContent.trim()==='repos');if(lg&&lg.lastChild)lg.lastChild.textContent='repos ou férié'}catch(e){}return w}}
+{const _g1r48=g1Rdv;g1Rdv=function(){try{const ds=today(),d1=srAddDays(ds,1),nd=nextSchoolDay(ds),gap=Math.round((pYmd(nd)-pYmd(ds))/864e5);
+  if(isVacDay(d1)||isVacDay(nd))return _g1r48.apply(this,arguments);
+  let f=null;for(let i=1;i<gap&&i<12;i++){const v=srAddDays(ds,i);if(isVacDay(v))return _g1r48.apply(this,arguments);const wd=pYmd(v).getDay();if(!f&&wd!==0&&wd!==3&&wd!==6&&isFerie(v))f=v}
+  if(!f)return _g1r48.apply(this,arguments);
+  const jn=G1_JOURS[pYmd(nd).getDay()],Jn=jn.charAt(0).toUpperCase()+jn.slice(1),t=g1Lecons(nd);
+  const prep=t?`${Jn}, je t’ai préparé ${t}. Tu viens ?`:`${Jn}, je t’ai préparé une nouvelle séance. Tu viens ?`;
+  if(f===d1)return `Demain, c’est jour férié : repos, pas d’école ! ${prep}`;
+  const w1=pYmd(d1).getDay(),t1=curClasse()==='CM2'&&w1===6?'Demain samedi : ton mini-CEPE t’attend.':`Demain ${G1_JOURS[w1]}, une petite séance t’attend si tu veux.`;
+  return `${t1} Et ${G1_JOURS[pYmd(f).getDay()]}, c’est jour férié : repos, pas d’école ! ${prep}`}catch(e){return _g1r48.apply(this,arguments)}}}
+/* B6 · fin des ateliers (Accords, Frise, Calcule malin, ateliers pas à pas dont la Fabrique des mots, Problème du jour) :
+   étoiles selon la précision (g43Stars), annoncées (g45Msg), et « 🎉 » seulement si la plupart des réponses sont justes (c45Fete) */
+function c48Fin(lecon,reps,t0,per,chance){reps=Array.isArray(reps)?reps:[];const ok=reps.filter(r=>r&&r.ok===1).length,n=reps.length,got=n?g43Stars(ok,n,per,n*per,chance):0;window.__gStarsShown=Date.now();
+ try{gameSave(lecon,reps,Math.max(1,Math.round((Date.now()-(t0||Date.now()))/1000)),per,got)}catch(e){}
+ return {ok,n,got,fete:ok>0&&c45Fete(ok,n,chance),p:h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0 0'},(()=>{let left=1;try{left=gameStarsLeft()}catch(e){}return !ok&&n&&left>0?'Pas d’étoile cette fois : il faut au moins une réponse juste du premier coup.':g45Msg(ok,n,got,chance)})())}}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
