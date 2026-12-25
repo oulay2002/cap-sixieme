@@ -1607,11 +1607,33 @@ test("104. critique 49 zone C : code de transfert sans perte (compressé, résum
   assert(html.includes("const m6=k.match(" + re.toString() + ");if(m6&&m6[1]<cut)"), "clés datées purgées après 60 jours");
   assert(re.test("cap6:marche:2026-10-03@e1") && re.test("cap6:bonusBest:2026-10-03") && !re.test("cap6:marcheBest"), "motif des clés datées");
 });
+test("105. Mot Mystère : une question par mot, réponse unique, première lettre, trois mots au choix, lettres à cueillir (v401)", () => {
+  const a = js.indexOf("const MM_MOTS=["), b = js.indexOf("\n];\n", a); assert(a > 0 && b > a, "MM_MOTS introuvable");
+  const M = new Function(js.slice(a, b + 4) + "return MM_MOTS")();
+  const nu = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  assert.strictEqual(new Set(M.map((x) => nu(x.w))).size, M.length, "mot en double"); assert.strictEqual(new Set(M.map((x) => x.q)).size, M.length, "question en double");
+  for (const c of ["CE1", "CE2", "CM1", "CM2"]) assert(M.filter((x) => x.le[c]).length >= 15, "au moins 15 mots : " + c);
+  for (const x of M) for (const [c, id] of Object.entries(x.le)) assert(c === "CM2" ? /^[A-Z]+\d*$/.test(id) : id.startsWith(c + "_"), "leçon d'une autre classe : " + x.w + " " + id);
+  for (const x of M) {
+    assert(/^[A-ZÀ-Ý]{4,13}$/.test(x.w) && /^[A-Z]+$/.test(nu(x.w)), "lettres A à Z, accents compris : " + x.w);
+    assert(/\?/.test(x.q) && x.q.length <= 80, "question courte : " + x.w);
+    for (const t of [x.q, x.hint]) assert(!nu(t).includes(nu(x.w)), "le mot est soufflé : " + x.w);
+    assert(x.no.every((n) => n[0] === x.w[0]), "la première lettre donne la réponse : " + x.w);
+    assert.strictEqual(x.no.length, 2); assert.strictEqual(new Set([x.w, ...x.no].map(nu)).size, 3, "choix en double : " + x.w);
+    for (const n of x.no) assert(!nu(x.q + " " + x.hint).split(/[^A-Z]+/).includes(nu(n)), "mauvais choix cité dans la question ou l'indice : " + x.w + " / " + n);
+  }
+  const g = js.slice(js.indexOf("function openMotMystereZeze(){"), js.indexOf("function openDefiChrono3(){"));
+  assert(g.includes("if(petit)poser(mot[0])") && g.includes("if(pos===0)poser(mot[0])") && g.includes("if(6-lives>=2)aide=true"), "règle des aides");
+  assert(g.includes("choisir?null:h('div',{class:'mm-mot'}"), "cases cachées pendant le choix");
+  assert(g.includes("20+(aide?0:lives*5)"), "20 points quand les trois mots ont servi");
+  assert(g.includes("filter(x=>x.le[cl])") && g.includes("v353Zeze(pose,true)"), "mots des leçons de la classe, Zézé en entier");
+  assert(g.includes("prefers-reduced-motion:no-preference") && g.includes("if(calme()||!r0)return"), "mouvement réduit respecté");
+});
 test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours composables, étoiles et record gardés (v391)", () => {
   const a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a), c = js.indexOf("function openMarcheUnique(){"); assert(a > 0 && b > a && c > b, "bloc du Marché introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
   const M = new Function("nf", js.slice(a, b) + "return{MZ_CLIENTS,MZ_ART,mzNiveau,mzTirage,mzRetenue}")(nf);
-  for (const f of [...M.MZ_CLIENTS.map((x) => "client_" + x.im), ...Object.keys(M.MZ_ART), "comptoir"]) {
+  for (const f of [...M.MZ_CLIENTS.flatMap((x) => ["", ...(x.tient ? ["_tient", "_1000", "_2000", "_5000"] : [])].map((n) => "client_" + x.im + n)), ...Object.keys(M.MZ_ART), "comptoir"]) {
     const p = path.join(ROOT, "images_marche", f + ".webp"); assert(fs.existsSync(p) && fs.statSync(p).size < 45000, "image absente ou trop lourde : " + f);
     if (!f.startsWith("client_")) assert(sw.includes(`"./images_marche/${f}.webp"`), "image absente du mode hors ligne : " + f); /* les clients se gardent à la première partie : le pack est à 19 Mo */
   }

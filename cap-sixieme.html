@@ -6407,99 +6407,159 @@ function openMarcheZeze(){
  draw();
 }
 
+/* v401 · Mot Mystère : une question par mot (q), un indice en plus (hint), deux mauvais choix de la même matière (no)
+   et, pour chaque classe, la leçon qui apprend le mot (le). Une classe ne tire que les mots de ses propres leçons. */
+const MM_MOTS=[
+ {w:'SAVANE',cat:'Géographie',q:'Dans quel grand paysage d’herbes vivent les lions et les antilopes ?',hint:'Paysage d’herbes et d’arbres espacés au nord de la Côte d’Ivoire.',no:['SOURCE','SABLE'],le:{CE1:'CE1_G1',CE2:'CE2_G2',CM1:'CM1_G2',CM2:'G3'}},
+ {w:'FORÊT',cat:'Géographie',q:'Quel lieu est couvert de grands arbres très serrés ?',hint:'On la trouve au sud de la Côte d’Ivoire, comme à Taï ou au Banco.',no:['FERME','FLEUVE'],le:{CE1:'CE1_G1',CM1:'CM1_G2',CM2:'G5'}},
+ {w:'CUBE',cat:'Géométrie',q:'Quel solide a la forme d’un dé à jouer ?',hint:'Solide qui a 6 faces carrées et 12 arêtes égales.',no:['CÔNE','CYLINDRE'],le:{CE1:'CE1_M7',CM1:'CM1_M3'}},
+ {w:'SEGMENT',cat:'Géométrie',q:'Comment appelle-t-on un trait droit qui a deux bouts ?',hint:'Il est limité par deux points, A et B.',no:['SOMMET','SURFACE'],le:{CE1:'CE1_M7',CE2:'CE2_M5'}},
+ {w:'SOMMET',cat:'Géométrie',q:'Comment appelle-t-on le coin d’un carré ou d’un cube ?',hint:'Un triangle en a trois, un carré en a quatre.',no:['SEGMENT','SOLIDE'],le:{CE1:'CE1_M7',CE2:'CE2_M5',CM2:'M7'}},
+ {w:'TRIANGLE',cat:'Géométrie',q:'Quelle forme a le panneau de danger au bord de la route ?',hint:'Cette figure a 3 côtés et 3 sommets.',no:['TROTTOIR','TUNNEL'],le:{CE1:'CE1_E2',CE2:'CE2_M5',CM1:'CM1_M3',CM2:'M7'}},
+ {w:'ÉQUERRE',cat:'Géométrie',q:'Quel instrument sert à vérifier un angle droit ?',hint:'Elle a la forme d’un triangle avec un angle droit.',no:['ÉCHELLE','ÉPONGE'],le:{CE1:'CE1_M7',CE2:'CE2_M5',CM2:'GEO'}},
+ {w:'HEURE',cat:'Mesures',q:'Que montre la petite aiguille de l’horloge ?',hint:'Elle vaut 60 minutes.',no:['HAUTEUR','HIVER'],le:{CE1:'CE1_M8',CE2:'CE2_M6'}},
+ {w:'VERBE',cat:'Grammaire',q:'Dans « Awa mange une mangue », qu’est-ce que le mot « mange » ?',hint:'Mot qui indique l’action ou l’état dans la phrase.',no:['VIRGULE','VOYELLE'],le:{CE1:'CE1_F4',CE2:'CE2_F3',CM1:'CM1_F4',CM2:'GRAM'}},
+ {w:'ADJECTIF',cat:'Grammaire',q:'Dans « un petit chien », qu’est-ce que le mot « petit » ?',hint:'Il dit comment est une personne, un animal ou une chose.',no:['ALPHABET','ARTICLE'],le:{CE1:'CE1_F4',CE2:'CE2_F3',CM1:'CM1_F4',CM2:'GRAM'}},
+ {w:'BOUSSOLE',cat:'Géographie',q:'Quel objet indique le Nord ?',hint:'Son aiguille t’aide à trouver ton chemin.',no:['BALANCE','BROUETTE'],le:{CE1:'CE1_G1'}},
+ {w:'RACINE',cat:'Sciences',q:'Quelle partie de la plante boit l’eau du sol ?',hint:'Elle est cachée sous la terre.',no:['RAISIN','RÉCOLTE'],le:{CE1:'CE1_S4'}},
+ {w:'FILTRE',cat:'Sciences',q:'Que fabrique-t-on pour rendre l’eau boueuse plus claire ?',hint:'On y met du tissu, du sable, du charbon et du gravier.',no:['FARINE','FICELLE'],le:{CE1:'CE1_S3'}},
+ {w:'CARNIVORE',cat:'Sciences',q:'Comment appelle-t-on un animal qui mange seulement de la viande ?',hint:'Le lion en est un.',no:['CHAMEAU','CHENILLE'],le:{CE1:'CE1_S1'}},
+ {w:'DEMAIN',cat:'Histoire',q:'Quel jour vient juste après aujourd’hui ?',hint:'Ce jour-là, c’est le futur.',no:['DÉCEMBRE','DÉPART'],le:{CE1:'CE1_H1'}},
+ {w:'ALPHABET',cat:'Orthographe',q:'Comment appelle-t-on toutes les lettres, de A à Z ?',hint:'On suit son ordre pour chercher un mot dans le dictionnaire.',no:['ACCENT','ADJECTIF'],le:{CE1:'CE1_F2'}},
+ {w:'VOYELLE',cat:'Orthographe',q:'Quelle sorte de lettre est A, comme E, I, O, U et Y ?',hint:'Il y en a six dans les vingt-six lettres.',no:['VERBE','VIRGULE'],le:{CE1:'CE1_F2'}},
+ {w:'CACAO',cat:'Économie',q:'Quelle fève sert à fabriquer le chocolat ?',hint:'La Côte d’Ivoire est le 1er producteur mondial de cette fève.',no:['CAFÉ','COTON'],le:{CE2:'CE2_G2',CM2:'G3'}},
+ {w:'VACCIN',cat:'Sciences',q:'Quelle piqûre fait-on au bébé pour qu’il n’attrape pas la rougeole ?',hint:'Il protège le corps AVANT qu’on attrape la maladie.',no:['VIPÈRE','VIRUS'],le:{CE2:'CE2_S3',CM2:'S9'}},
+ {w:'POUMON',cat:'Sciences',q:'Quel organe se remplit d’air quand tu respires ? Tu en as deux.',hint:'L’air y arrive par le nez, puis par la trachée.',no:['PEAU','POIGNET'],le:{CE2:'CE2_S2',CM2:'S5'}},
+ {w:'ESTOMAC',cat:'Sciences',q:'Quel organe reçoit les aliments que tu avales ?',hint:'Il est entre l’œsophage et les intestins.',no:['ESCARGOT','ESSENCE'],le:{CE2:'CE2_S2',CM2:'S4'}},
+ {w:'PALUDISME',cat:'Sciences',q:'Quelle maladie évite-t-on en dormant sous une moustiquaire ?',hint:'C’est le moustique qui la donne.',no:['PNEUMONIE','POLIO'],le:{CE2:'CE2_S3',CM2:'S8'}},
+ {w:'FRACTION',cat:'Maths',q:'Comment appelle-t-on une écriture comme 3/4 ?',hint:'Elle a un numérateur et un dénominateur.',no:['FIGURE','FRACTURE'],le:{CE2:'CE2_M3',CM1:'CM1_M6',CM2:'M1'}},
+ {w:'SIÈCLE',cat:'Histoire',q:'Comment appelle-t-on une durée de cent ans ?',hint:'Nous sommes dans le vingt et unième.',no:['SAISON','SEMAINE'],le:{CE2:'CE2_H1',CM1:'CM1_H1'}},
+ {w:'FÉVRIER',cat:'Histoire',q:'Quel mois a 28 ou 29 jours ?',hint:'C’est le deuxième mois de l’année.',no:['FAMILLE','FUTUR'],le:{CE2:'CE2_H1'}},
+ {w:'LÉGENDE',cat:'Géographie',q:'Sur un plan, qu’est-ce qui explique les symboles ?',hint:'Elle est écrite à côté du plan ou de la carte.',no:['LECTURE','LIGNE'],le:{CE2:'CE2_G1'}},
+ {w:'PRÉFET',cat:'EDHC',q:'Qui représente l’État dans le département ?',hint:'Il travaille à la tête d’un département, comme celui de Bouaké.',no:['PATRON','PRÉSIDENT'],le:{CE2:'CE2_E1'}},
+ {w:'BANDAMA',cat:'Géographie',q:'Quel grand fleuve coule au centre de la Côte d’Ivoire ?',hint:'Le plus long fleuve entièrement ivoirien.',no:['BOUAKÉ','BURKINA'],le:{CM1:'CM1_G2'}},
+ {w:'COMOÉ',cat:'Géographie',q:'Quel grand fleuve coule à l’est de la Côte d’Ivoire ?',hint:'Un célèbre parc national porte aussi son nom.',no:['CAVALLY','CONGO'],le:{CM1:'CM1_G2'}},
+ {w:'NIMBA',cat:'Géographie',q:'Quel mont est le plus haut de la Côte d’Ivoire ?',hint:'Il est à l’ouest, à la frontière avec la Guinée et le Liberia.',no:['NIGER','NIGERIA'],le:{CM1:'CM1_G1'}},
+ {w:'KONG',cat:'Histoire',q:'Quel royaume du Nord a été fondé par Sékou Ouattara ?',hint:'C’était un grand centre de commerce et de religion.',no:['KORHOGO','KRINDJABO'],le:{CM1:'CM1_H2'}},
+ {w:'DIAMÈTRE',cat:'Géométrie',q:'Dans un cercle, quel segment passe par le centre et vaut deux rayons ?',hint:'Il va d’un bord à l’autre du cercle.',no:['DIAGONALE','DISTANCE'],le:{CM1:'CM1_M3',CM2:'M9'}},
+ {w:'PÉRIMÈTRE',cat:'Mesures',q:'Comment appelle-t-on la longueur du tour d’une figure ?',hint:'Pour un carré, c’est côté × 4.',no:['PARALLÈLE','POLYGONE'],le:{CM1:'CM1_M5',CM2:'M13'}},
+ {w:'SOMME',cat:'Maths',q:'Comment s’appelle le résultat d’une addition ?',hint:'On l’obtient en ajoutant des nombres.',no:['SIGNE','SOUSTRACTION'],le:{CM1:'CM1_M7'}},
+ {w:'REPTILE',cat:'Sciences',q:'À quelle classe de vertébrés appartient le serpent ?',hint:'Le crocodile et la tortue en font partie aussi.',no:['RAPACE','RONGEUR'],le:{CM1:'CM1_S1'}},
+ {w:'FUSION',cat:'Sciences',q:'Comment s’appelle le passage de la glace à l’eau liquide ?',hint:'C’est quand un solide fond.',no:['FILTRATION','FLEUVE'],le:{CM1:'CM1_S3'}},
+ {w:'SYNONYME',cat:'Vocabulaire',q:'Comment appelle-t-on un mot qui a presque le même sens qu’un autre ?',hint:'« Joyeux » en est un pour « heureux ».',no:['SUFFIXE','SYLLABE'],le:{CM1:'CM1_F6',CM2:'F8'}},
+ {w:'PRÉFIXE',cat:'Vocabulaire',q:'Dans « refaire », comment appelle-t-on le morceau « re » ?',hint:'Il se place au tout début d’un mot.',no:['PLURIEL','PRONOM'],le:{CM1:'CM1_F2',CM2:'F2'}},
+ {w:'IMPÔT',cat:'EDHC',q:'Quel argent les citoyens versent-ils à l’État pour les besoins de tous ?',hint:'Il sert à construire des écoles, des routes et des hôpitaux.',no:['IMAGE','INTÉRÊT'],le:{CM1:'CM1_E1',CM2:'E1'}},
+ {w:'ABIDJAN',cat:'Géographie',q:'Quelle est la plus grande ville de Côte d’Ivoire ?',hint:'C’est la capitale économique.',no:['ABENGOUROU','ABOISSO'],le:{CM2:'G2'}},
+ {w:'PARLEMENT',cat:'EDHC',q:'Quelle institution réunit les députés et les sénateurs ?',hint:'Il vote les lois.',no:['PRÉFECTURE','PRÉSIDENT'],le:{CM2:'E3'}},
+ {w:'DÉMOCRATIE',cat:'EDHC',q:'Quel régime donne le pouvoir au peuple ?',hint:'On y vote librement pour choisir ses dirigeants.',no:['DICTATURE','DISCIPLINE'],le:{CM2:'E2'}},
+ {w:'RECENSEMENT',cat:'Géographie',q:'Comment appelle-t-on le comptage de tous les habitants d’un pays ?',hint:'Celui de 2021 a trouvé environ 29 millions d’habitants.',no:['REBOISEMENT','RÉFÉRENDUM'],le:{CM2:'G1'}}
+];
 function openMotMystereZeze(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse();
- const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère de Zézé (${cl})`,'Devine le mot caché du programme sur le plateau en bois avant que Zézé ne perde ses 6 mangues 🥭 !');
+ const ov=gameOverlay('motMystereOv',`🧩 Mot Mystère (${cl})`,'Touche les mangues dans l’ordre pour écrire ta réponse.');
+ ov.append(h('style',null,`
+  .mm-haut{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mm-haut .gintro{flex:1;margin:0 0 0 4px}.mm-haut .btn{flex:0 0 auto;margin:0}
+  #motMystereOv .zg-hud{flex-wrap:nowrap;gap:6px;padding:9px 10px}#motMystereOv .zg-hud .pill{white-space:nowrap;padding:3px 7px;font-size:min(.78rem,3.5vw);letter-spacing:-.04em}#motMystereOv .bar{flex-wrap:nowrap;padding:8px 10px}#motMystereOv .bar b{font-size:min(1.15rem,4.6vw)}#motMystereOv .bar .cl{flex:0 0 auto;padding:7px 11px}
+  .mm-bulle{display:flex;align-items:flex-end;gap:14px;margin:16px 0 10px}.mm-z{--zh:104px;flex:0 0 auto;min-width:72px;min-height:88px;display:flex;align-items:flex-end;justify-content:center}.mm-fin .mm-z{--zh:150px;position:relative;z-index:2}.mm-bulle .mm-q{align-self:center}
+  .mm-bulle .mm-q{position:relative;flex:1;margin:0;padding:12px 14px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13251B);border:2px solid var(--orange,#F59E0B);font-weight:900;font-size:1.08rem;line-height:1.35;text-align:left}
+  .mm-bulle .mm-q::before{content:'';position:absolute;left:-9px;top:50%;width:14px;height:14px;margin-top:-7px;background:inherit;border-left:2px solid var(--orange,#F59E0B);border-bottom:2px solid var(--orange,#F59E0B);transform:rotate(45deg)}
+  .mm-mot{display:flex;flex-wrap:nowrap!important;justify-content:center;gap:min(6px,1.4vw);margin:0 0 8px}.gameOv .mm-mot .zg-wood-tile{flex:0 1 40px;min-width:0!important;padding:0;font-size:min(1.28rem,6vw)}
+  .mm-mot .suiv{outline:3px solid var(--orange,#F59E0B);outline-offset:2px}
+  .zg-scene.mm-arbre{height:auto;padding:12px 8px 10px;background-position:center top;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px 10px}
+  .gameOv .mm-fruit{position:relative;width:54px;height:60px;padding:4px 0 0;border:2px solid #9A3412;border-radius:62% 38% 46% 54%/62% 50% 50% 38%;background:radial-gradient(circle at 32% 30%,#FEF9C3 0 8%,transparent 24%),radial-gradient(circle at 88% 22%,rgba(220,38,38,.55),transparent 46%),linear-gradient(160deg,#FDE047,#FBBF24 55%,#F59E0B);color:#3B1F0B;font-weight:900;font-size:1.45rem;line-height:1;box-shadow:0 5px 10px rgba(0,0,0,.45);transform-origin:50% -8px}
+  .gameOv .mm-fruit::before{content:'';position:absolute;top:-13px;left:44%;width:26px;height:16px;border:0;background:linear-gradient(120deg,#22C55E,#15803D);clip-path:path('M1 15C2 5 12 0 26 2C22 12 12 17 1 15Z')}
+  .mm-arbre.dense{gap:8px 6px}.gameOv .dense .mm-fruit{width:46px;height:52px;font-size:1.3rem}
+  .mm-fruit.vide{visibility:hidden}
+  .mm-vol{position:fixed;z-index:10001;pointer-events:none;display:flex;align-items:center;justify-content:center;margin:0}
+  @media (prefers-reduced-motion:no-preference){.mm-fruit{animation:mmBal 3s ease-in-out infinite}.mm-fruit.non{animation:zgShake .34s}}
+  @keyframes mmBal{0%,100%{rotate:-4deg}50%{rotate:4deg}}`));
  const body=ov.querySelector('.gbody');
- const ACCW={FORET:'FORÊT',COMOE:'COMOÉ',PARALLELE:'PARALLÈLE',PHOTOSYNTHESE:'PHOTOSYNTHÈSE',IMPOT:'IMPÔT'};
- const WORDS=[
-  {w:'BANDAMA',cat:'Géographie CI',hint:'Le plus long fleuve entièrement ivoirien.',lv:1},
-  {w:'CACAO',cat:'Économie CI',hint:'La Côte d’Ivoire est le 1er producteur mondial de cette fève.',lv:1},
-  {w:'NIMBA',cat:'Géographie CI',hint:'Le plus haut sommet de Côte d’Ivoire (1 752 m).',lv:1},
-  {w:'SAVANE',cat:'Géographie',hint:'Paysage d’herbes et d’arbres espacés au nord de la Côte d’Ivoire.',lv:1},
-  {w:'VACCIN',cat:'Sciences',hint:'Il protège le corps AVANT qu’on attrape la maladie.',lv:1},
-  {w:'CUBE',cat:'Géométrie',hint:'Solide qui a 6 faces carrées et 12 arêtes égales.',lv:1},
-  {w:'SEGMENT',cat:'Géométrie',hint:'Portion de droite limitée par deux points.',lv:1},
-  {w:'VERBE',cat:'Grammaire',hint:'Mot qui indique l’action ou l’état dans la phrase.',lv:1},
-  {w:'ADJECTIF',cat:'Grammaire',hint:'Mot qui précise comment est le nom.',lv:1},
-  {w:'ABIDJAN',cat:'Géographie CI',hint:'La capitale économique de la Côte d’Ivoire.',lv:1},
-  {w:'FORET',cat:'Sciences',hint:'Zone dense en grands arbres au Sud de la Côte d’Ivoire.',lv:1},
-  {w:'POUMON',cat:'Sciences',hint:'Organe qui permet de respirer l’oxygène.',lv:1},
-  {w:'SOMMET',cat:'Géométrie',hint:'Point où se rejoignent les arêtes d’un solide.',lv:1},
-  {w:'HEURE',cat:'Mesures',hint:'Elle vaut 60 minutes sur l’horloge.',lv:1},
-  {w:'DRAPEAU',cat:'EDHC',hint:'Orange, blanc, vert : c’est un symbole de la République.',lv:1},
-  {w:'COMOE',cat:'Géographie CI',hint:'Grand fleuve de l’Est et célèbre parc national.',lv:2},
-  {w:'PARALLELE',cat:'Géométrie',hint:'Se dit d’une droite qui ne coupe jamais une autre droite.',lv:2},
-  {w:'FRACTION',cat:'Maths',hint:'Partage d’une unité en parts égales (numérateur / dénominateur).',lv:2},
-  {w:'PARLEMENT',cat:'EDHC',hint:'Assemblée nationale + Sénat : il vote les lois.',lv:2},
-  {w:'PHOTOSYNTHESE',cat:'Sciences',hint:'Fabrication de nourriture par la plante grâce à la lumière.',lv:2},
-  {w:'PALUDISME',cat:'Sciences',hint:'Maladie transmise par le moustique anophèle.',lv:2},
-  {w:'HYMNE',cat:'EDHC',hint:'L’Abidjanaise est notre chant national.',lv:2},
-  {w:'IMPOT',cat:'EDHC',hint:'Contribution citoyenne qui finance routes, écoles et hôpitaux.',lv:2},
-  {w:'TRIANGLE',cat:'Géométrie',hint:'Polygone qui possède 3 côtés et 3 sommets.',lv:2}
- ];
- const pool=(cl==='CE1'||cl==='CE2')?WORDS.filter(x=>x.lv===1):WORDS;
- let idx=0,okCnt=0,pts=0,deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5),t0=Date.now();
- let tried=new Set(),lives=6,showHint=false,doneWord=false;
+ /* le bouton « Lire » à côté de la consigne : l’écran tient mieux sur un petit téléphone */
+ try{const it=ov.querySelector('.gintro'),lb=[...ov.querySelectorAll('button')].find(b=>/Lire$/.test(b.textContent.trim()));if(it&&lb){const d=lb.parentElement,l=h('div',{class:'mm-haut'});it.before(l);l.append(it,lb);if(d&&d!==ov&&!d.childElementCount&&!d.classList.contains('in'))d.remove()}}catch(e){}
+ /* les mots des leçons de la classe, et d’abord ceux des leçons déjà ouvertes au calendrier (s’il y en a au moins 8) */
+ const petit=cl==='CE1'||cl==='CE2',tous=MM_MOTS.filter(x=>x.le[cl]),vus=tous.filter(x=>c49aOuverte(x.le[cl],cl)),pool=vus.length>=8?vus:tous;
+ /* Zézé en entier, le même que dans les quiz : il danse à chaque lettre juste, encourage après une erreur, puis attend. Il reste en place quand l’écran se redessine. */
+ const zz=h('div',{class:'mm-z'});let zPose='',zFin=0,zMin=null;
+ const zeze=(pose,neuf)=>{const t=Date.now();if(pose===zPose&&(!neuf||t<zFin))return;clearTimeout(zMin);zPose=pose;const dur={joie:3300,courage:5600}[pose]||0;zFin=t+dur;zz.replaceChildren(v353Zeze(pose,true));if(dur)zMin=setTimeout(()=>{if(zz.isConnected&&!doneWord)zeze('calme')},dur)};
+ ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);
+ const tirer=()=>pool.slice().sort(()=>Math.random()-.5).slice(0,5);
+ let idx=0,okCnt=0,pts=0,deck=tirer(),t0=Date.now(),panier=[];
+ let mot,pos,fruits,lives,showHint,doneWord,aide,faux,trouve,dit;
  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
- const resetWord=()=>{tried=new Set();lives=6;showHint=false;doneWord=false};
- const ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ /* aides : 1re lettre posée dès le départ au CE1 et au CE2, après la 1re erreur au CM1 et au CM2 ; après 2 erreurs, trois mots au choix, puis l’enfant écrit le bon */
+ const poser=c=>{const f=fruits.find(x=>x.c===c&&!x.pris);if(f)f.pris=true;pos++};
+ const erreur=()=>{lives--;playSfx('bad');zeze('courage',1);if(pos===0)poser(mot[0]);if(6-lives>=2)aide=true};
+ const resetWord=()=>{lives=6;showHint=false;doneWord=false;aide=false;faux=new Set();trouve=false;dit='';pos=0;zeze('calme');fruits=[];const cur=deck[idx];if(!cur)return;
+  mot=[...cur.w];const la=new Set(norm(cur.w)),autres=[...'ABCDEFGILMNOPRSTUV'].filter(c=>!la.has(c)).sort(()=>Math.random()-.5).slice(0,petit?3:5);
+  fruits=[...mot,...autres.map(c=>c)].map((c,i)=>({c,intrus:i>=mot.length,ph:Math.random()*3})).sort(()=>Math.random()-.5);
+  if(petit)poser(mot[0])};
+ resetWord();
+ /* la mangue cueillie vole jusqu’à sa case ; la mauvaise tombe de l’arbre (rien ne bouge si le téléphone demande moins de mouvement) */
+ const voler=(r0,c,but)=>{if(calme()||!r0)return;try{const v=h('div',{class:'mm-fruit mm-vol','aria-hidden':'true',style:`left:${r0.left}px;top:${r0.top}px;animation:none`},c);ov.append(v);
+  const r=but&&but.getBoundingClientRect(),dx=r?r.left+r.width/2-r0.left-r0.width/2:0,dy=r?r.top+r.height/2-r0.top-r0.height/2:170;
+  const an=v.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${r?.7:.9}) rotate(${r?0:70}deg)`,opacity:r?1:0}],{duration:r?300:480,easing:r?'cubic-bezier(.3,.7,.4,1)':'ease-in'});
+  an.onfinish=an.oncancel=()=>v.remove();setTimeout(()=>v.remove(),900);
+  if(but)but.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260,delay:240})}catch(e){}};
+ const cueillir=(f,btn)=>{if(f.pris||doneWord)return;const r0=btn.getBoundingClientRect();
+  if(f.c===mot[pos]){f.pris=true;const i=pos++;dit='Oui !';zeze('joie',1);playSfx('ok',Math.min(5,pos));draw();voler(r0,f.c,body.querySelectorAll('.mm-mot .zg-wood-tile')[i])}
+  else{erreur();dit=f.intrus?'Oh ! Cette lettre n’est pas dans le mot.':'Cette lettre vient à un autre endroit.';if(f.intrus)f.pris=true;f.non=!f.intrus;draw();f.non=false;if(f.intrus)voler(r0,f.c,null)}};
  const draw=()=>{
   if(idx>=deck.length){
    const reps=Array.from({length:deck.length},(_,i)=>({ok:i<okCnt?1:0}));
    const mmGot=Math.min(okCnt*6,30,gameStarsLeft());window.__gStarsShown=Date.now();
    gameSave('MOT_MYSTERE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),6,30);
    if(okCnt>=3){playSfx('win');burstConfetti(55)}
+   zPose='';zeze(okCnt>=3?'joie':'courage',1);
    body.replaceChildren(
-    h('div',{class:'zg-scene',style:"height:142px;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:center;padding:12px"},
-     zgZeze(76,okCnt>=3?'happy':'')),
+    h('div',{class:'zg-scene mm-fin',style:"height:214px;min-height:214px;max-height:none;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:center;padding:8px"},zz),
     h('div',{class:'zg-stage',style:'text-align:center;padding:20px 18px'},
      h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Partie terminée : ${okCnt} / ${deck.length} mots trouvés !`),
+     h('p',{style:'margin:4px 0;font-size:1.7rem','aria-hidden':'true'},'🧺 '+panier.map(x=>x?'🥭':'🍃').join('')),
      h('p',{style:'font-weight:900;font-size:1.1rem'},`Score : ${pts} pts`),
      h('p',{style:'font-weight:800;margin:6px 0 0'},v348StarsMsg(mmGot)),
      h('div',{class:'row g2-row',style:'justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
-      h('button',{type:'button',class:'go',onclick:()=>{idx=0;okCnt=0;pts=0;t0=Date.now();deck=pool.slice().sort(()=>Math.random()-.5).slice(0,5);resetWord();draw()}},'🔁 Rejouer'),
+      h('button',{type:'button',class:'go',onclick:()=>{idx=0;okCnt=0;pts=0;panier=[];t0=Date.now();deck=tirer();resetWord();draw()}},'🔁 Rejouer'),
       g2FinBtn())));
    return;
   }
-  const cur=deck[idx],target=norm(cur.w);
-  const chars=target.split('');
-  const won=chars.every(ch=>tried.has(ch));
-  const lost=lives<=0&&!won;
-  if((won||lost)&&!doneWord){
-   doneWord=true;
-   if(won){okCnt++;const g=20+lives*5;pts+=g;playSfx('win');floatPop(`🧩 +${g} pts !`)}
+  const cur=deck[idx],won=pos>=mot.length,lost=lives<=0&&!won,fini=won||lost;
+  const choisir=aide&&!trouve&&!fini,trois=[cur.w,...cur.no].sort((a,b)=>a.localeCompare(b,'fr'));
+  if(fini&&!doneWord){
+   doneWord=true;panier.push(won);zPose='';zeze(won?'joie':'courage',1);
+   if(won){okCnt++;const g=20+(aide?0:lives*5);pts+=g;playSfx('win');floatPop(`🥭 +${g} pts !`)}
    else playSfx('bad');
   }
+  const lire=won?`Bravo ! Le mot était bien ${cur.w}.`:lost?`Le mot caché était : ${cur.w}.`:choisir?`${cur.q} Quel est le bon mot ? ${trois.join(', ').toLowerCase()}.`:trouve?`Oui ! Écris maintenant le mot : ${cur.w.toLowerCase()}.`:`${cur.q} Le mot a ${mot.length} lettres.`+(pos?` Il commence par la lettre ${norm(mot[0])}.`:'')+(showHint?` Indice : ${cur.hint}`:'');
+  const maintenant=Date.now()/1000;
   body.replaceChildren(
    h('div',{class:'zg-hud'},
-    h('span',{class:'pill info'},`🧩 Mot ${idx+1}/${deck.length} · ${cur.cat}`),
-    h('span',{class:'pill warn'},'🥭'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,6-lives))),
+    h('span',{class:'pill info','aria-label':`Mot ${idx+1} sur ${deck.length}, ${okCnt} trouvé${okCnt>1?'s':''}`},'🧺 '+deck.map((_,i)=>i<panier.length?(panier[i]?'🥭':'🍃'):'⚪').join('')),
+    h('span',{class:'pill warn','aria-label':`${lives} cœur${lives>1?'s':''}`},'❤️'.repeat(Math.max(0,lives))+'🤍'.repeat(Math.max(0,6-lives))),
     h('span',{class:'pill good num'},`${pts} pts`)),
-   h('div',{class:'zg-scene',style:"height:128px;background-image:url('./croquis/jeux/mot_mystere.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px"},
-    h('div',{style:'display:flex;align-items:center;gap:10px'},
-     zgZeze(56,won?'happy':(lost||lives<=2?'sad':'')),
-     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.72);text-align:left'},
-      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},`CATÉGORIE : ${cur.cat.toUpperCase()}`),
-      h('div',{style:'font-weight:900;font-size:.95rem'},won?'🎉 Zézé danse de joie !':lost?'😢 Les mangues sont tombées...':`${lives} mangue${lives>1?'s':''} restante${lives>1?'s':''}`))),
-    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},`${chars.length} lettres`)),
-   h('div',{class:'zg-stage',style:'text-align:center','data-lire':won?`Bravo ! Le mot était bien ${ACCW[cur.w]||cur.w}.`:lost?`Le mot caché était : ${ACCW[cur.w]||cur.w}.`:`Mot ${idx+1} sur ${deck.length}. Catégorie : ${cur.cat.replace(/ CI$/,' de Côte d’Ivoire')}. Le mot caché a ${chars.length} lettres.`+(showHint?` Indice : ${cur.hint}`:'')},
-    h('div',{style:'display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:6px 0 14px'},
-     ...chars.map(ch=>h('span',{class:'zg-wood-tile',style:won?'border-color:#0D7A4D;color:#065F46;box-shadow:0 5px 0 #065F46':lost?'border-color:#DC2626;color:#991B1B;box-shadow:0 5px 0 #991B1B':''},(tried.has(ch)||lost)?ch:''))),
-    showHint||won||lost?h('p',{class:'small',style:'font-weight:800;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface-2,#FFFDF7);border:1px solid var(--line)'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:12px;font-size:.86rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
-    !(won||lost)?h('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:6px'},
-     ...ALPHA.map(L=>{
-      const cls='zg-wood-key'+(tried.has(L)?(target.includes(L)?' hit':' miss'):'');
-      return h('button',{type:'button',class:cls,disabled:tried.has(L),onclick:()=>{
-       if(tried.has(L)||doneWord)return;
-       tried.add(L);
-       if(target.includes(L))playSfx('ok',1);else{lives--;playSfx('bad')}
-       draw();
-      }},L);
-     })):h('div',{style:'margin-top:8px'},
-     zgFb(won,won?`Bravo ! Le mot était bien ${ACCW[cur.w]||cur.w}.`:`Le mot caché était : ${ACCW[cur.w]||cur.w}.`),
-     h('button',{type:'button',class:'go',style:'margin-top:12px',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))));
+   h('div',{'data-lire':lire},
+    h('div',{class:'mm-bulle'},zz,h('p',{class:'mm-q'},cur.q)),
+    /* pendant le choix, les cases se cachent : leur nombre et la lettre posée ne doivent pas donner la réponse */
+    choisir?null:h('div',{class:'mm-mot'},
+     ...mot.map((c,i)=>h('span',{class:'zg-wood-tile'+(!fini&&!choisir&&i===pos?' suiv':''),style:won?'border-color:#0D7A4D;color:#065F46;box-shadow:0 5px 0 #065F46':lost?'border-color:#DC2626;color:#991B1B;box-shadow:0 5px 0 #991B1B':''},i<pos||lost?c:''))),
+    trouve&&!fini?h('p',{class:'mm-modele',style:'text-align:center;font-weight:800;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#DCFCE7;color:#064E3B;border:1.5px solid #0D7A4D'},'✅ Oui ! Écris maintenant : ',h('b',{style:'font-size:1.15rem;letter-spacing:.06em;overflow-wrap:anywhere'},cur.w))
+     :fini?null:h('p',{class:'small',role:'status',style:'text-align:center;font-weight:800;margin:0 0 6px;min-height:1.3em'},choisir?(faux.size?'Pas celui-là. Essaie encore :':'Zézé t’aide. Quel est le bon mot ?'):dit||'Touche la mangue de la lettre suivante.'),
+    fini?h('div',{class:'zg-stage',style:'text-align:center'},
+      h('p',{class:'small',style:'font-weight:800;margin:0'},`💡 ${cur.hint}`),
+      h('p',{style:'font-weight:900;margin:10px 0 0'},won?`Bravo ! Le mot était bien ${cur.w}.`:`Le mot caché était : ${cur.w}.`),
+      LBY[cur.le[cl]]?h('p',{class:'small muted',style:'font-weight:700;margin:6px 0 0'},`📘 Leçon : ${LBY[cur.le[cl]].t.replace(/^C[EM][12] · /,'')}`):null,
+      h('button',{type:'button',class:'go',style:'margin-top:12px',onclick:()=>{idx++;resetWord();draw()}},idx+1<deck.length?'➡️ Mot suivant':'🏆 Voir mon score'))
+    :choisir?h('div',{class:'mm-choix',style:'display:grid;gap:10px'},
+     ...trois.map(m=>h('button',{type:'button',class:'zg-opt'+(faux.has(m)?' ko':''),style:'justify-content:center;min-height:52px;letter-spacing:.04em',disabled:faux.has(m),onclick:()=>{
+      if(m===cur.w){trouve=true;dit='';zeze('joie',1);playSfx('ok',1)}else{faux.add(m);lives--;zeze('courage',1);playSfx('bad')}
+      draw();
+     }},m)))
+    :h('div',null,
+     h('div',{class:'zg-scene mm-arbre'+(fruits.length>10?' dense':''),style:"background-image:url('./croquis/jeux/mot_mystere.jpg')"},
+      ...fruits.map(f=>h('button',{type:'button',class:'mm-fruit'+(f.pris?' vide':'')+(f.non?' non':''),disabled:!!f.pris,'aria-label':`Lettre ${f.c}`,style:f.non?'':`animation-delay:-${((maintenant+f.ph)%3).toFixed(2)}s`,onclick:e=>cueillir(f,e.currentTarget)},f.c))),
+     showHint?h('p',{class:'small',style:'text-align:center;font-weight:800;margin:0;padding:8px 12px;border-radius:12px;background:var(--surface-2,#FFFDF7);border:1px solid var(--line)'},`💡 ${cur.hint}`)
+      :trouve?null:h('button',{type:'button',class:'cl',style:'display:block;margin:0 auto;font-size:.86rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'))));
  };
  draw();
 }
@@ -6598,7 +6658,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Vrai ou piège ? Juge chaque dossier.',openDetectiveZeze,'Enquête'),
   coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
   coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec des billets en FCFA.',openMarcheZeze,'La monnaie'),
-  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Devine le mot caché, lettre par lettre.',openMotMystereZeze,'Mots'),
+  coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Cueille les lettres dans le manguier de Zézé.',openMotMystereZeze,'Mots'),
   ['CE1','CE2'].includes(curClasse())?coverCard('./croquis/jeux/mot_mystere.jpg','🧺 Jeux de mots','Joue avec les syllabes et les mots.',openJeuxLecturePnapas,'Lecture'):null,
   coverCard('./worlds/plage.jpg',(isCepeCl()?'⚡ Vrai ou Faux Éclair CEPE':'⚡ Vrai ou Faux Éclair'),vfBest?`Ton record : ${vfBest} points`:(['CE1','CE2'].includes(curClasse())?'Vrai ou faux ? Réponds vite pendant 90 secondes.':'Vrai ou faux ? Réponds vite pendant 1 minute.'),openVraiFaux,'Chrono'),
   coverCard('./worlds/drapeau.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
@@ -24388,11 +24448,15 @@ function c50Hors(p,q){try{const s=C50N(p),qp=C50N(q&&q.p),ch=Array.isArray(q&&q.
    Mêmes clés qu'avant : cap6:marche:<jour> (étape 3 de la journée), cap6:fcfaBest (record) et JEU_MARCHE (étoiles) : rien n'est perdu. */
 const MARCHE_UNIQUE=true;
 /* les clients (images de Jean Paul, 25/12, détourées) : en ajouter un = une image images_marche/client_<im>.webp et une ligne ici ; gardées sur le téléphone dès la première partie */
-const MZ_CLIENTS=[{im:'maman',nom:'Maman Awa',main:[381,47.5,244.5]},{im:'cuisiniere',nom:'Tantie Affoué',main:[381,47.5,244]},{im:'ecolier',nom:'Petit Koffi',main:[364,49.5,235]},{im:'papi',nom:'Papi Yao',main:[360,51,238]}];
+const MZ_CLIENTS=[{im:'maman',nom:'Maman Awa',main:[381,47.5,244.5],tient:[57.57,41.88,28.7]},{im:'cuisiniere',nom:'Tantie Affoué',main:[381,47.5,244]},{im:'ecolier',nom:'Petit Koffi',main:[364,49.5,235]},{im:'papi',nom:'Papi Yao',main:[360,51,238]}];
 /* l'argent est dans la main du client : main = largeur de l'image (haute de 480), puis x et y du creux entre le pouce et l'index. Le billet, à la taille d'un vrai billet, est posé dans la paume, et le pouce
    (la même image, découpée) repasse devant ; une pièce est posée au creux de la paume. Nouveau client = relever ces trois nombres sur son image */
 const MZ_POUCE=[[-20,-22],[-6,-24],[8,-13],[16,-9],[16,12.5],[12,12.5],[5,9],[1.5,4],[-.6,.6],[-4,-3],[-10,-7],[-17,-13]];
-function mzMain(cli,img,billet){const [l,nx,ny]=cli.main,B=379.2,x=v=>((B-l+v)/B*100).toFixed(2)+'%',y=v=>(v/4.8).toFixed(2)+'%';
+/* tient (images de Jean Paul, 25/12, main refermée sur un papier blanc) : le client serre le billet entre le pouce et les doigts. client_<im>_tient.webp = le même corps, au même cadrage, la main fermée ;
+   client_<im>_<billet>.webp = la main et le billet posé sur le papier, pouce et ombre devant ; les trois nombres (droite, haut, largeur, en % de la hauteur) placent cette pièce. Quand le client est servi, la main se rouvre et le billet part */
+const mzTient=(cli,v)=>!!cli.tient&&v>=1000;
+function mzMain(cli,img,billet){if(mzTient(cli,billet)){const [d,t,w]=cli.tient,k=Math.min(1,379.2/cli.main[0]);return [h('span',{class:'mz-tenu',style:`height:${(k*100).toFixed(2)}%`},...[['_tient','height:100%;right:0;top:0'],['_'+billet,`right:${d}cqh;top:${t}cqh;width:${w}cqh`]].map(([n,st])=>h('img',{src:`./images_marche/client_${cli.im}${n}.webp`,alt:'',draggable:'false',style:st}))),...mzMain({...cli,tient:null},img,true).slice(0,1)]}
+ const [l,nx,ny]=cli.main,B=379.2,x=v=>((B-l+v)/B*100).toFixed(2)+'%',y=v=>(v/4.8).toFixed(2)+'%';
  const don=h('span',{class:'mz-don',style:billet?`left:${x(nx-51)};top:${y(ny-15.7)};width:16.35%`:`left:${x(nx-14)};top:${y(ny+3)};width:5.5%`},img);
  return billet?[don,h('span',{class:'mz-pouce'},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',style:`clip-path:polygon(${MZ_POUCE.map(([a,b])=>x(nx+a)+' '+y(ny+b)).join(',')})`}))]:[don]}
 const MZ_ART={
@@ -24449,7 +24513,7 @@ function openMarcheUnique(){
  /* Zézé en entier, le même que dans les quiz : il danse, encourage, puis attend */
  const zz=h('div',{class:'mz-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&!zz.classList.contains('fete'))zeze('calme')},d)};
  ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);
- [...MZ_CLIENTS.map(c=>'client_'+c.im),...Object.keys(MZ_ART),'comptoir','fond','bananier_plantain','jarres','poules'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
+ [...MZ_CLIENTS.flatMap(c=>['',...(c.tient?['_tient',...N.caisse.concat(5000).filter(v=>v>=1000).map(v=>'_'+v)]:[])].map(x=>'client_'+c.im+x)),...Object.keys(MZ_ART),'comptoir','fond','bananier_plantain','jarres','poules'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
  /* les phrases de Zézé déjà enregistrées (aucune nouvelle voix) */
  let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.3,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
  const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');/* « gb » : la voix du téléphone épelle ou bute, on lui écrit le mot comme il s'entend */try{say(t.replace(/gbofloto/gi,'bofloto'),.9,1,{noApi:true})}catch(e){}};
@@ -24482,7 +24546,7 @@ function openMarcheUnique(){
  let zBulle,zEtal,zBas,zCli;
  const scene=entre=>{haut();
   zBulle=h('p',{class:'mz-bulle'},h('b',null,cli.nom),phrase());zEtal=etal();zBas=h('div',{class:'mz-bas'});
-  zCli=h('div',{class:'mz-client'+(entre?' entre':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),...(ach.don?mzMain(cli,argent(ach.don),ach.don>=1000):[]));
+  zCli=h('div',{class:'mz-client'+(entre?' entre':'')+(mzTient(cli,ach.don)?' tient':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),...(ach.don?mzMain(cli,argent(ach.don),ach.don>=1000&&ach.don):[]));
   body.replaceChildren(h('div',{class:'mz-scene'},zz,zCli,h('div',{class:'mz-gauche'},zBulle),...mzCotes()),zEtal,zBas);caisse()};
  /* bas : consigne, plateau, caisse */
  const poseDe=(L,clic)=>h('div',{class:'mz-pose'},...L.map((v,k)=>clic?h('button',{type:'button',class:'mz-jeton','aria-label':`Reprendre ${F(v)}`,onclick:()=>retire(k)},argent(v)):h('span',{class:'mz-jeton'},argent(v))));
@@ -24560,6 +24624,7 @@ function openMarcheUnique(){
   /* écran de fin : la hauteur du bas change avec le texte, la poule tient donc au bas de l'écran, à gauche sous le bananier */.mz-foule .mz-cote.pou{display:none}.mz-poule{display:block;position:absolute;z-index:0;pointer-events:none;right:calc(100% + 16px);bottom:12px;height:auto;width:min(147px,17vh,(100vw - 560px)/2 - 46px)}}
  .mz-client{position:absolute;right:0;bottom:-36px;height:min(100cqh + 30px,74cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img,.mz-pouce img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
  .mz-don{position:absolute;z-index:2;filter:drop-shadow(0 1px 1.5px rgba(40,15,5,.55))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-billet{border-radius:1px}.mz-don img.mz-piece{transform:none}
+ .mz-tenu{position:absolute;right:0;bottom:0;width:100%;container-type:size;z-index:2;pointer-events:none}.mz-tenu img{position:absolute;max-width:none;width:auto}.mz-client.tient:not(.content)>img,.mz-client.tient:not(.content) .mz-don,.mz-client.tient.content .mz-tenu{visibility:hidden}
  .mz-pouce{position:absolute;inset:0;z-index:3;pointer-events:none;filter:drop-shadow(-1px 1px 1px rgba(30,10,0,.5))}.mz-client.content .mz-pouce{filter:none}
  .mz-piece{border-radius:50%;aspect-ratio:1;object-fit:cover;display:block}.mz-billet{border-radius:4px;aspect-ratio:440/230;object-fit:cover;display:block}
  /* l'étal : un dessus de table clair (--dessus) où les articles sont posés, puis la face avant (--face) où pendent les prix */
@@ -24583,7 +24648,7 @@ function openMarcheUnique(){
  :root[data-theme="dark"] #marcheOv{background-color:#3A2A18;background-blend-mode:multiply;background-color:#8C8494}
  @media (prefers-reduced-motion:no-preference){.mz-client.entre{animation:mzEntre .55s cubic-bezier(.2,.8,.3,1) both}.mz-client.content{animation:mzContent .5s ease-in-out 3}.mz-foule .mz-client:nth-child(2){animation-delay:.12s}.mz-foule .mz-client:nth-child(3){animation-delay:.24s}
   .mz-client.content .mz-don{animation:mzParti .4s .1s ease-in both}.mz-etal.vendu .mz-img{animation:mzVendu .7s .25s ease-in both}.mz-etal.vendu .mz-art:nth-child(2) .mz-img{animation-delay:.4s}.mz-jeton.tombe{animation:mzTombe .35s ease-out}.mz-dit.bouge{animation:zgShake .34s}.mz-bulle{animation:zgPop .28s .2s both}}
- @media (prefers-reduced-motion:reduce){.mz-etal.vendu .mz-img{visibility:hidden}}
+ @media (prefers-reduced-motion:reduce){.mz-etal.vendu .mz-img,.mz-client.tient .mz-don{visibility:hidden}}
  @keyframes mzEntre{from{transform:translateX(70%);opacity:0}}@keyframes mzContent{0%,100%{transform:none}50%{transform:translateY(-10px) rotate(1.5deg)}}@keyframes mzParti{to{transform:translateX(-60px) scale(.4);opacity:0}}
  @keyframes mzVendu{40%{transform:translate(30px,-46px) scale(1.05);opacity:1}to{transform:translate(120px,-30px) scale(.3);opacity:0}}@keyframes mzTombe{from{transform:translateY(-24px);opacity:0}}`));
  partie(false)}
