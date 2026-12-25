@@ -3091,7 +3091,7 @@ Réponds uniquement avec un objet JSON : {"note": entier de 0 à 10, "consigne":
  vers.push({texte:text,note,retour,ts:Date.now()});
  try{
   await Store.put('redactions',key,{semaine:key,lecon:su.id,genre:su.genre,sujet:su.texte,versions:vers,date:today(),ts:Date.now()});
-  if(note!=null)await Store.put('entrainements',today()+'-redac-'+Date.now().toString(36),{date:today(),lecon:'REDAC_CEPE',score:note,total:10,duree:0,xp:su.libre?10:0,reponses:[],ts:Date.now()});
+  if(note!=null)await Store.put('entrainements',today()+'-redac-'+Date.now().toString(36),{date:today(),lecon:'REDAC_CEPE',score:note,total:10,duree:0,xp:su.libre&&c46RedacNeuve(vers.slice(0,-1),text,note)?10:0,reponses:[],ts:Date.now()});
   LS.set(redacDraftKey(key),text);
   playSfx(note>=7?'win':'good');if(note>=7)burstConfetti();
   toast(`Rédaction notée : ${note}/10 !`);
@@ -4628,7 +4628,7 @@ function openDicteeAudio(){
    const raw=(inp.value||'').trim();if(raw.split(/\s+/).filter(Boolean).length<2){toast(raw?'Écris toute la phrase que tu as entendue.':'Écris d’abord la phrase.');try{inp.focus()}catch(e){}return}
    chk.disabled=true;inp.disabled=true;stopVoice();
    const cD=corrigeDicteeE(phrase,raw);const errs=cD.fautes;
-   const htmlDiff=cD.a.map((w,k)=>cD.okA[k]?`<span class="w-ok">${esc(w)}</span>`:`<span class="w-ko"><b>${esc(w)}</b></span>`).join(' ')+(cD.ponct&&cD.ponct.length?`<div class="small" style="margin-top:6px">✏️ Pense à : ${cD.ponct.map(esc).join(', ')}.</div>`:'');
+   const htmlDiff=(cD.aD||cD.a).map((w,k)=>cD.okA[k]?`<span class="w-ok">${esc(w)}</span>`:`<span class="w-ko"><b>${esc(w)}</b></span>`).join(' ')+(cD.ponct&&cD.ponct.length?`<div class="small" style="margin-top:6px">✏️ Pense à : ${cD.ponct.map(esc).join(', ')}.</div>`:'');
    const perfect=errs===0;
    if(perfect){okN++;playSfx('win');burstConfetti(28)}else{playSfx('bad')}
    reps.push({l:'ORTH',m:'fr',ok:perfect?1:0,q:'Dictée audio : '+phrase,r:raw,c:phrase});
@@ -4639,7 +4639,7 @@ function openDicteeAudio(){
     if(idx<pick.length){renderStep();return}
     const secs=Math.round((Date.now()-t0)/1000);
     if(okN>=4){playSfx('win');burstConfetti(60)}
-    body.innerHTML=`<div class="end"><b>${okN===pick.length?'🏆 Dictée parfaite !':'🎉 Dictée terminée !'}</b> ${okN} / ${pick.length} phrases sans faute en ${secs} s.<br><button type="button" class="go" id="daAgain" style="margin-top:10px">🔁 Nouvelle dictée</button></div>`;
+    body.innerHTML=`<div class="end"><b>${okN===pick.length?'🏆 Dictée parfaite !':okN/pick.length>=0.6?'🎉 Dictée terminée !':'Dictée terminée'}</b> ${okN} / ${pick.length} phrases sans faute en ${secs} s.${g45Learn(okN,pick.length)?'<br><b>'+esc(g45Learn(okN,pick.length))+'</b>':''}<br><button type="button" class="go" id="daAgain" style="margin-top:10px">🔁 Nouvelle dictée</button></div>`;
     body.querySelector('#daAgain').onclick=openDicteeAudio;
     const daGot=Math.min(okN*5,gameStarsLeft());window.__gStarsShown=Date.now();
     try{const a0=body.querySelector('#daAgain');a0.before(h('p',{style:'font-weight:800;margin:6px 0 0'},v348StarsMsg(daGot)));const f0=g2FinBtn();f0.style.marginLeft='8px';a0.after(f0)}catch(e){}
@@ -4976,11 +4976,16 @@ function openDuel2J(){markArcadePlay();playSfx('tap');
      h('p',{class:'qtext',style:'margin:6px 0 10px',html:q.p}),chBox,fb));
    tick=setInterval(()=>{if(window.__gRead)return;left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0){clearInterval(tick);if(!locked){locked=true;playSfx('ko');fb.textContent=`⏱️ Temps écoulé ! Réponse : ${q.a}`;passOn()}}},1000)};
   const endDuel=async()=>{const tie=sc[0]===sc[1],win=sc[0]>sc[1]?p1:p2;
-   const dN=Math.ceil(qs.length/2),dCh=g43Chance(qs.filter((q,i)=>i%2===0)),dXp=g43Stars(okN[0],dN,2,20,dCh);window.__gStarsShown=Date.now();playSfx('win');burstConfetti(90);floatPop(dXp>0?'+'+dXp+' ⭐ Duel terminé !':'🏁 Duel terminé !');
+   const dN=Math.ceil(qs.length/2),dCh=g43Chance(qs.filter((q,i)=>i%2===0)),dXp=g43Stars(okN[0],dN,2,20,dCh);window.__gStarsShown=Date.now();
+   /* critique 46 · B2 : fête (son de victoire, confettis) seulement si le meilleur joueur a répondu juste assez souvent ; 0 contre 0 n’est pas une égalité parfaite */
+   const nul=sc[0]===0&&sc[1]===0,best=tie?Math.max(okN[0],okN[1]):okN[sc[0]>sc[1]?0:1],fete=!nul&&c45Fete(best,dN,dCh);
+   if(fete){playSfx('win');burstConfetti(90)}else playSfx(nul?'tap':'ok');floatPop(dXp>0?'+'+dXp+' ⭐ Duel terminé !':'🏁 Duel terminé !');
+   const dTit=nul?'🏁 Duel terminé : personne n’a marqué':tie?(fete?'🤝 Égalité parfaite !':'🤝 Égalité'):(fete?`🏆 Victoire ${deN(win)} !`:`Victoire ${deN(win)}`);
    body.replaceChildren(
-    duelScene(tie?'🤝 Égalité parfaite !':`🏆 Victoire ${deN(win)} !`),
+    duelScene(dTit),
     h('div',{class:'zg-stage',style:'text-align:center;padding:22px'},
-     h('h2',{style:'margin:0 0 8px'},tie?'🤝 Égalité parfaite !':`🏆 Victoire ${deN(win)} !`),
+     h('h2',{style:'margin:0 0 8px'},dTit),
+     nul||!fete?h('p',{class:'small',style:'font-weight:700'},nul?'Personne n’a trouvé de bonne réponse : rejouez pour apprendre !':'Rejouez pour apprendre : vous allez progresser !'):null,
      h('p',{style:'font-size:1.15rem;font-weight:800'},`🟠 ${p1} : ${sc[0]} pts  ·  🟢 ${p2} : ${sc[1]} pts`),
      h('p',{class:'small muted'},dXp>0?`${p1} : +${dXp} ⭐ gagnée${dXp>1?'s':''} (${okN[0]} bonne${okN[0]>1?'s':''} réponse${okN[0]>1?'s':''}).`:`${p1} : ${g43Msg(okN[0],dN,0,dCh).replace(/^P/,'p')}`),
      h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
@@ -5327,7 +5332,7 @@ function openFlashcards(startOnlyRev){
   const refreshEval=()=>{
    evalSlot.replaceChildren();
    const gTxt=(g1!==null?g1:guess).trim();if(!gTxt)return;
-   const sc=flashScoreGuess(gTxt,c.a);
+   let sc=flashScoreGuess(gTxt,c.a);if((sc==='hit'||sc==='close')&&!c45FlashJuste(gTxt,c.a,c.q))sc='info';
    const msg=sc==='hit'?'🌟 Bravo ! Ta réponse correspond très bien !':sc==='close'?'👍 Presque ! Compare bien avec la réponse officielle :':'✍️ Ta réponse (compare avec la réponse officielle) :';
    evalSlot.append(h('div',{class:'fl-eval '+sc},h('b',null,msg),h('div',{style:'margin-top:2px'},`« ${gTxt} »`)));
   };
@@ -5365,7 +5370,7 @@ function openFlashcards(startOnlyRev){
     h('button',{type:'button',class:'go',onclick:()=>setFlip(true)},'🔍 Vérifier')));
   const mark=res=>{
    const cur=flashGet();cur[c.id]=res;flashSet(cur);
-   const w=c45FlashJuste(g1,c.a)?1:0;
+   const w=c45FlashJuste(g1,c.a,c.q)?1:0;
    sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,w,e:res==='ok'&&w&&!c45FlashPaid().has(c.id)?1:0,id:c.id,q:c.q.slice(0,140),r:(g1||'').trim()||res,c:c.a.slice(0,140)});
    playSfx(res==='ok'?'good':'tap');idx++;flipped=false;guess='';g1=null;draw();
   };
@@ -5577,7 +5582,7 @@ function openZezeDash(){
     h('div',{style:'margin-bottom:8px'},zgZeze(82,pts>=100?'happy':'')),
     h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Course terminée : ${pts} pts !`),
     h('p',{class:'small',style:'font-weight:700'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
-    h('p',{class:'small',style:'font-weight:800;margin:4px 0 0'},(dGot<=0&&mangues>0&&mangues<5&&gameStarsLeft()>0?'Pas d’étoile cette fois : attrape au moins 5 mangues pour gagner des étoiles.':g45Msg(mangues,step,dGot,Math.min(.7,c45DashCh()+.15),true))),
+    h('p',{class:'small',style:'font-weight:800;margin:4px 0 0'},(dGot<=0&&mangues>0&&mangues<5&&gameStarsLeft()>0?'Pas d’étoile cette fois : attrape au moins 5 mangues pour gagner des étoiles.':g45Msg(mangues,step,dGot,Math.min(.7,c45DashCh()+.15),false))),
     h('p',{class:'small',style:'margin:6px 0 0'},pts>=100?'Belle course ! Regarde quand même ce qui t’a fait trébucher :':pts>0?'Bien couru ! Voici ce qui t’a fait trébucher :':'La savane, c’est dur au début ! Regarde ces réponses, puis recours.'),
     missed.length?h('div',{style:'text-align:left;margin:10px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px'},missed.slice(-3).map(m=>h('div',{style:'padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.9);color:#0F172A;font-size:.85rem;line-height:1.35'},h('div',null,m.p),h('b',{style:'color:#0D7A4D'},'✔ '+m.a)))):null,
     h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
@@ -5984,8 +5989,9 @@ function openMarcheZeze(){
     h('div',{class:'zg-scene',style:"height:142px;background-image:url('./croquis/jeux/marche_adjame.jpg');display:flex;align-items:flex-end;justify-content:center;padding:12px"},
      zgZeze(76,okCnt>=4?'happy':'')),
     h('div',{class:'zg-stage',style:'text-align:center;padding:20px 18px'},
-     h('h3',{style:'margin:4px 0;font-size:1.35rem'},okCnt>=5?gForm('🏆 Roi du Marché d’Adjamé !','🏆 Reine du Marché d’Adjamé !','🏆 Champion du Marché d’Adjamé !'):'💰 Belle journée au marché !'),
+     h('h3',{style:'margin:4px 0;font-size:1.35rem'},okCnt>=5?gForm('🏆 Roi du Marché d’Adjamé !','🏆 Reine du Marché d’Adjamé !','🏆 Champion du Marché d’Adjamé !'):okCnt/6>=0.6?'💰 Belle journée au marché !':'Partie terminée'),
      h('p',{style:'font-weight:900;font-size:1.12rem'},`${okCnt} / 6 clients servis sans erreur · ${pts} pts`),
+     g45Learn(okCnt,6)?h('p',{style:'font-weight:800;margin:4px 0 0'},g45Learn(okCnt,6)):null,
      h('p',{style:'font-weight:800;margin:6px 0 0'},v348StarsMsg(mzGot)),
      h('div',{class:'row g2-row',style:'justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
       h('button',{type:'button',class:'go',onclick:()=>{step=0;okCnt=0;pts=0;combo=0;sum=0;tray=[];t0=Date.now();order=mkOrder();fb='';locked=false;mSaved=false;draw()}},'🔁 Nouveau service'),
@@ -14766,7 +14772,7 @@ function stats(jours=S.jours,entr=S.entr,aides=S.aides,msgs=S.messages){const fi
   cur=run}}
  const ans=answers(jours,entr);const by={};const ok={maths:0,fr:0,edhc:0,sciences:0,histoire:0,geo:0};
  ans.forEach(r=>{const b=by[r.l]=by[r.l]||{n:0,s:0,wrong:[]};b.n++;b.s+=r.ok;if(r.ok<1)b.wrong.push(r);if(r.ok===1&&ok[r.m]!=null)ok[r.m]++});
- let xp=0;fin.forEach(j=>xp+=j.xp||0);entr.forEach(e=>xp+=e.xp||0);aides.forEach(a=>xp+=a.resolu?15:5);(S.redacs||[]).forEach(r=>xp+=30+((r.versions||[]).length>1?10:0));
+ let xp=0;fin.forEach(j=>xp+=j.xp||0);entr.forEach(e=>xp+=e.xp||0);aides.forEach(a=>xp+=a.resolu?15:5);(S.redacs||[]).forEach(r=>xp+=30+(c46RedacRetravail(r.versions)?10:0));
  let lvl=1;while(50*(lvl+1)*lvl<=xp)lvl++;
  return{cur,best,repos,proteges,done,sessions:fin.length,perfect:fin.filter(j=>j.score===j.total).length,by,ok,xp,lvl,lvlFrom:50*lvl*(lvl-1),lvlTo:50*(lvl+1)*lvl,
   aides:aides.length,aidesResolues:aides.filter(a=>a.resolu).length,entr:entr.length,matinal:fin.some(j=>j.heure!=null&&j.heure>=5&&j.heure<8),msgs:msgs.length,ans,dictOK:ans.filter(r=>r.d&&r.ok===1).length,mentalOK:ans.filter(r=>r.mental&&r.ok===1).length,pbOK:ans.filter(r=>r.pb&&r.ok===1).length,geoOK:ans.filter(r=>r.geo&&r.ok===1).length,convOK:ans.filter(r=>r.l==='CONV'&&r.ok===1).length,numOK:ans.filter(r=>r.l==='NUM'&&r.ok===1).length,fdOK:ans.filter(r=>r.l==='FD'&&r.ok===1).length,ppOK:ans.filter(r=>r.l==='PP'&&r.ok===1).length,apOK:ans.filter(r=>r.l==='AP'&&r.ok===1).length,croqOK:ans.filter(r=>r.croq&&r.ok===1).length,conjOK:ans.filter(r=>r.l==='CONJ'&&r.ok===1).length,orthOK:ans.filter(r=>r.l==='ORTH'&&r.ok===1).length,gramOK:ans.filter(r=>r.l==='GRAM'&&r.ok===1).length,vocOK:ans.filter(r=>r.l==='VOC'&&r.ok===1).length,redacN:(S.redacs||[]).length,cepe16:entr.some(e=>e.lecon==='CEPEM'&&e.score/e.total>=.8),cepeF16:entr.some(e=>e.lecon==='CEPEF'&&e.score/e.total>=.8),cepeE16:entr.some(e=>e.lecon==='CEPEE'&&e.score/e.total>=.8),cepeC16:entr.some(e=>e.lecon==='CEPEC'&&e.score/e.total>=.8),cepeX14:entr.some(e=>e.lecon==='CEPEX'&&e.score/e.total>=.7),lectN:fin.concat(entr).reduce((s,j)=>s+(j.reponses||[]).filter(r=>r.lect).length,0)}}
@@ -16605,7 +16611,7 @@ function dictDiag(c){
 }
 function dictDiff(c){
  const exp=h('p',{class:'dict',style:'font-weight:600'},c.text||c.a.join(' '));
- const mine=h('p',{class:'dict'},c.b.length?c.b.map((w,k)=>h('span',{class:c.okB[k]?'dict-ok':'dict-ko'},w+' ')):h('span',{class:'muted'},'(rien d’écrit)'));
+ const mine=h('p',{class:'dict'},c.b.length?(c.bD||c.b).map((w,k)=>h('span',{class:c.okB[k]?'dict-ok':'dict-ko'},w+' ')):h('span',{class:'muted'},'(rien d’écrit)'));
  const diag=dictDiag(c);
  const diagBox=diag.length?h('div',{class:'list',style:'margin-top:6px'},
   h('span',{class:'small',style:'font-weight:700'},'🔍 Les mots à revoir'),
@@ -18319,10 +18325,12 @@ function viewMaitre(){const wrap=h('div',{class:'wrap'});const c=mCfg();
 {const _voM=viewOnboard;viewOnboard=function(){const w=_voM.apply(this,arguments);try{if((S.onb||{}).step===1&&w&&w.append)w.append(h('div',{style:'text-align:center;margin-top:12px'},h('button',{type:'button',class:'btn ghost',onclick:()=>go('maitre')},'👩‍🏫 Je suis enseignant(e)')))}catch(e){}return w}}
 try{if(location.hash==='#maitre'||(mDevice()&&!location.hash.slice(1)))S.route='maitre'}catch(e){}
 /* v169 · critique 16 */
-function corrigeDicteeE(text,typed){const c=corrigeDictee(text,typed);c.ponct=[];try{const T=String(text).trim().replace(/^[«"“\s]+/,''),Y=String(typed).trim().replace(/^[«"“\s]+/,'');
+/* critique 46 · B5 : les mêmes mots que dictTokens, mais avec leur casse d’origine (pour l’affichage) */
+function dictTokensD(s){return String(s).replace(/[’‘`']/g,'’').replace(/’\s+/g,'’').replace(/[«»"“”]/g,' ').replace(/[.,;:!?()]/g,' ').split(/\s+/).filter(Boolean)}
+function corrigeDicteeE(text,typed){const c=corrigeDictee(text,typed);c.ponct=[];try{const aD=dictTokensD(text),bD=dictTokensD(typed);if(aD.length===c.a.length)c.aD=aD;if(bD.length===c.b.length)c.bD=bD}catch(e){}try{const T=String(text).trim().replace(/^[«"“\s]+/,''),Y=String(typed).trim().replace(/^[«"“\s]+/,'');
  if(Y){if(/^[A-ZÀ-Ý]/.test(T)&&!/^[A-ZÀ-Ý]/.test(Y)){c.fautes+=0.5;c.ponct.push('la majuscule au début de la phrase')}
   if(/[.!?…]\s*[»”"]?$/.test(String(text).trim())&&!/[.!?…]\s*[»”"]?$/.test(String(typed).trim())){c.fautes+=0.5;c.ponct.push('le point à la fin')}
-  const capsT=(T.match(/(?:^|\s)[A-ZÀ-ÝŒ][a-zà-ÿœ’']+/g)||[]).slice(1).map(w=>w.trim()),capsY=new Set((Y.match(/[A-ZÀ-ÝŒ][a-zà-ÿœ’']+/g)||[]));let mc=0;capsT.forEach(w=>{if(!capsY.has(w)&&new RegExp('(^|[^a-zà-ÿ])'+w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-zà-ÿ])','i').test(Y))mc++});if(mc){c.fautes+=mc*0.5;c.ponct.push(mc+' majuscule'+(mc>1?'s':'')+' oubliée'+(mc>1?'s':'')+' dans le texte')}
+  const CAP=/(^|[\s’'‘\-])([A-ZÀ-ÝŒ][a-zà-ÿœ]+(?:-[A-ZÀ-ÝŒ][a-zà-ÿœ]+)*)/g,capsT=[...T.matchAll(CAP)].filter(m=>m.index>0).map(m=>m[2]),capsY=new Set([...Y.matchAll(CAP)].map(m=>m[2]));let mc=0;capsT.forEach(w=>{if(!capsY.has(w)&&new RegExp('(^|[^a-zà-ÿ])'+w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-zà-ÿ])','i').test(Y))mc++});if(mc){c.fautes+=mc*0.5;c.ponct.push(mc+' majuscule'+(mc>1?'s':'')+' oubliée'+(mc>1?'s':'')+' dans le texte')}
   const cnt=(x,re)=>(String(x).replace(/[.!?…]\s*[»”"]?\s*$/,'').match(re)||[]).length;const mp=Math.max(0,cnt(T,/[.,;:!?]/g)-cnt(Y,/[.,;:!?]/g));if(mp){c.fautes+=mp*0.5;c.ponct.push(mp+' signe'+(mp>1?'s':'')+' de ponctuation oublié'+(mp>1?'s':'')+' (virgule, point…)')}}}catch(e){}return c}
 /* Mode classe : les leçons de la classe choisie (CE1, CE2, CM1), vues jusqu'à aujourd'hui */
 {const _cpC=classePool;classePool=function(sub){try{const cl=curClasse();if(cl!=='CM2'&&cl!=='6e'){const L=classLessonsToDate(cl,today());if(L&&L.length){const by={maths:L.filter(l=>l.m==='maths'),fr:L.filter(l=>l.m==='fr'),eveil:L.filter(l=>l.m==='sci'||l.m==='hg'),edhc:L.filter(l=>l.m==='edhc')};const r=by[sub]||L;if(r.length)return r}}}catch(e){}return _cpC(sub)}}
@@ -18639,7 +18647,7 @@ miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6
  const chk=h('input',{type:'checkbox',id:'cepeChronoChk',checked:chrono||null});
  const last=[lastCepeOf('CEPEX'),lastCepeOf('CEPEB_FULL')].filter(Boolean);const best=last.length?Math.max(...last.map(x=>x.best)):null;
  const lab=h('span',{class:'small muted'});const btn=h('button',{class:'btn orange',onclick:()=>{playSfx('tap');(chk.checked?startCepeBlancComplet:startCepeComplet)()}});
- const upd=()=>{btn.replaceChildren(ico('medal'),chk.checked?' CEPE complet chronométré (45 min)':' CEPE complet (toutes matières)');lab.textContent=chk.checked?'22 questions, 45 min, 1 seul essai si le mode copie d’examen est coché plus bas.':'22 questions de toutes les matières, sans chrono.'};
+ const upd=()=>{btn.replaceChildren(ico('medal'),chk.checked?' CEPE complet chronométré (45 min)':' CEPE complet (toutes matières)');lab.textContent=chk.checked?'22 questions, 45 min, 1 seul essai si le mode copie d’examen est coché plus bas.':'21 questions de toutes les matières et un texte à lire, sans chrono.'};
  chk.onchange=()=>{LS.set('cap6:cepeChrono',chk.checked?1:0);upd()};upd();
  return h('section',{class:'card'},h('h3',null,'Mini-CEPE (notés sur 20)'),
   h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px'},
@@ -21615,7 +21623,7 @@ function g43RedacGot(){try{const m=JSON.parse(localStorage.getItem(kidKey('cap6:
   localStorage.setItem(kidKey('cap6:redacGot'),JSON.stringify(m));render()}}catch(e){}
  return res}}
 {const _rf=redacFeedback;redacFeedback=function(v){const box=_rf.apply(this,arguments);try{const g=v&&g43RedacGot()[String(v.ts)];if(g&&box&&box.nodeType){const n=+g.g||0;
-  const p=h('p',{class:'g2-stars g43-redac',style:'font-weight:800;margin:8px 0'},n>0?`+${n} ⭐ gagnée${n>1?'s':''} pour ta rédaction !`:g.c?`Tu as déjà gagné les étoiles de ${G43_REDAC_DAY} rédactions aujourd’hui : reviens demain pour en gagner d’autres.`:'Pas de nouvelle étoile pour cette version.');
+  const p=h('p',{class:'g2-stars g43-redac',style:'font-weight:800;margin:8px 0'},n>0?`+${n} ⭐ gagnée${n>1?'s':''} pour ta rédaction !`:g.c?`Tu as déjà gagné les étoiles de ${G43_REDAC_DAY} rédactions aujourd’hui : reviens demain pour en gagner d’autres.`:'Pas de nouvelle étoile pour cette version : pour en gagner, retravaille vraiment ton texte (change ou ajoute des phrases) ou améliore ta note.');
   const t=box.firstElementChild;if(t)t.after(p);else box.append(p)}}catch(e){}return box}}
 
 /* ── g3-cepe ── */
@@ -22803,9 +22811,17 @@ const C2HGAIDE=[[/^À quel siècle appartient/,'Compte les centaines de l’ann�
 /* critique 45 · jeux et contenus (B1, B4 à B7, A5, A6, A9, A10) */
 /* B1 · Cartes à retourner : une carte rapporte une étoile seulement si la réponse écrite AVANT de la retourner est juste (mots de la réponse, pas seulement « le », « les »…) */
 const C45_STOP=new Set(['le','la','les','un','une','des','de','du','d','et','ou','en','a','au','aux','pour','par','sur','dans','est','sont','avec','qui','que','ce','se','ne','pas','il','elle','on','son','sa','ses','plus','l','c','j','s','y']);
-function c45FlashJuste(g,a){try{g=String(g||'').trim();if(!g)return false;const sc=flashScoreGuess(g,a);if(sc!=='hit'&&sc!=='close')return false;
+function c45FlashJuste(g,a,q){try{g=String(g||'').trim();if(!g)return false;const sc=flashScoreGuess(g,a);if(sc!=='hit'&&sc!=='close')return false;
  const gT=flashNorm(g).split(' ').filter(w=>w&&(w.length>1||/\d/.test(w))&&!C45_STOP.has(w)),aT=flashNorm(a).split(' ').filter(w=>w&&!C45_STOP.has(w));
- return gT.some(w=>aT.some(t=>t===w||(w.length>=4&&(t.startsWith(w)||w.startsWith(t)))))}catch(e){return false}}
+ const sim=(w,t)=>t===w||(w.length>=4&&(t.startsWith(w)||w.startsWith(t)));
+ /* critique 46 · B1 : recopier la question n’est pas une réponse. Les mots de la question ne comptent pas ;
+    il faut au moins un mot de la réponse attendue qui n’est pas dans la question. */
+ const qT=q?flashNorm(q).split(' ').filter(w=>w&&!C45_STOP.has(w)):[],inQ=w=>qT.some(t=>sim(w,t));
+ const aN=aT.filter(t=>!inQ(t)),gN=gT.filter(w=>!inQ(w));
+ if(qT.length&&aN.length)return gN.some(w=>aN.some(t=>sim(w,t)));
+ /* la réponse ne reprend que des mots de la question (« Le cacao ou le café ? » → « le cacao ») : pas de copie de toute la question */
+ if(qT.length&&gT.filter(inQ).length>=Math.max(2,Math.ceil(qT.length*0.6)))return false;
+ return gT.some(w=>aT.some(t=>sim(w,t)))}catch(e){return false}}
 /* B5 · B6 · fête (son, confettis, « Nouveau record ») seulement à 60 % de réponses justes ou plus */
 /* chance = part de bonnes réponses au hasard ; avec 2 choix (Vrai ou Faux), il faut 70 % */
 function c45Fete(ok,total,chance){ok=+ok||0;total=+total||0;const s=Math.max(0.6,(chance>0&&chance<1?chance:0)+0.2);return total>0&&ok/total>=s}
@@ -22815,7 +22831,7 @@ function c45FlashPay(sess,got){try{if(!(got>0))return;const s=c45FlashPaid();(se
 function c45FlashGot(sess){const n=(sess||[]).filter(r=>r&&r.e===1).length;let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(5,n,left))}
 function c45FlashMsg(got,sess){if(got>0)return v348StarsMsg(got)+((sess||[]).filter(r=>r&&r.e===1).length>got?' (5 ⭐ au plus par série)':'');
  let left=1;try{left=gameStarsLeft()}catch(e){}if(left<=0)return v348StarsMsg(0,0);
- return (sess||[]).some(r=>r&&r.w===1&&r.ok===1)?'Pas d’étoile cette fois : ces cartes t’ont déjà rapporté une étoile. Les étoiles viennent des cartes nouvelles.':'Pas d’étoile cette fois : écris ta réponse avant de retourner la carte pour gagner des étoiles.'}
+ return (sess||[]).some(r=>r&&r.w===1&&r.ok===1)?'Pas d’étoile cette fois : ces cartes t’ont déjà rapporté une étoile. Les étoiles viennent des cartes nouvelles.':(sess||[]).some(r=>r&&r.ok===1&&r.w!==1&&r.r&&r.r!=='ok'&&r.r!=='rev')?'Pas d’étoile cette fois : écris la réponse elle-même, avec ses mots importants, avant de retourner la carte. Recopier la question ne compte pas.':'Pas d’étoile cette fois : écris ta réponse avant de retourner la carte pour gagner des étoiles.'}
 
 /* ── g1 ── */
 /* v378 · Voix de Zézé partout : chaque phrase lue à voix haute vient d’abord d’un son de Zézé gardé sur le téléphone,
@@ -23099,6 +23115,18 @@ function cm1Habille(q,id){if(q&&CM1_OPS[id]){q.pic=cm1Dessin(q.p)||undefined;con
  const w=c1Sem(ds),T=classLessons('CM1').filter(l=>l.m==='maths'),A=T.filter(l=>!CM1_OPS[l.id]),old=A.slice(0,Math.min(A.length,Math.max(1,Math.ceil(A.length*Math.min(1,w/22))))),M=T.filter(l=>old.includes(l)||(CM1_OPS[l.id]||99)<=w);
  const s=w<3||w>7?null:w<5?(pYmd(ds||today()).getDay()%2?'CM1_M7':'CM1_M8'):w<6?'CM1_M9':'CM1_M10',j=s?T.find(l=>l.id===s):old[old.length-1];
  return M.filter(l=>l!==j).concat(j?[j]:[],L.filter(l=>l.m!=='maths'))}}
+
+/* ── v382-c46c ── */
+/* critique 46 · B6 · Rédaction : une nouvelle version rapporte des étoiles seulement si elle est vraiment retravaillée :
+   une note meilleure que toutes les versions d’avant, ou au moins 10 % des mots changés par rapport à chacune d’elles. */
+function c46MotsChanges(a,b){const A=dictTokens(a||''),B=dictTokens(b||''),n=A.length,m=B.length;if(!n||!m)return n||m?1:0;
+ let prev=new Array(m+1).fill(0);for(let i=n-1;i>=0;i--){const cur=new Array(m+1).fill(0);for(let j=m-1;j>=0;j--)cur[j]=A[i]===B[j]?prev[j+1]+1:Math.max(prev[j],cur[j+1]);prev=cur}
+ return 1-prev[0]/Math.max(n,m)}
+function c46RedacNeuve(avant,texte,note){try{avant=(avant||[]).filter(Boolean);if(!avant.length)return true;
+ const best=Math.max(...avant.map(v=>v.note==null?-1:+v.note));if(note!=null&&+note>best)return true;
+ return avant.every(v=>c46MotsChanges(v.texte,texte)>=0.1)}catch(e){return true}}
+/* le bonus « +10 pour une rédaction réécrite » : seulement si une des versions suivantes est vraiment retravaillée */
+function c46RedacRetravail(vers){vers=vers||[];for(let i=1;i<vers.length;i++)if(vers[i]&&c46RedacNeuve(vers.slice(0,i),vers[i].texte,vers[i].note))return true;return false}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
