@@ -1400,4 +1400,18 @@ test("95. v376 : CE2, histoire-géographie dans l'ordre du programme, une seule 
   assert(html.includes("const w=curClasse()==='CE2'?c1Sem():0") && html.includes("if(cid!=='CE2')return L;"), "les autres classes ne changent pas");
   assert(/cap6-offline-v3(7[6-9]|[89]\d)/.test(sw), "sw.js doit passer en v376");
 });
+test("96. v377 : CE2, géographie, au moins 8 questions par leçon et une aide qui ne donne pas la réponse", () => {
+  const a = html.indexOf("const C2GEO2="), b = html.indexOf("\nObject.keys(C2GEO2)", a); assert(a > 0 && b > a, "bloc C2GEO2 introuvable");
+  const N = new Function(html.slice(a, b) + ";return C2GEO2")(), par = {}, vues = new Set();
+  const avant = { 6: 8, 7: 6, 14: 3, 15: 5, 16: 4, 17: 5, 24: 5, 25: 3, 26: 4, 27: 5 }; /* en ligne + première série */
+  const bas = (s) => s.toLowerCase().replace(/^(un|une|le|la|les|l’|du|de la|des|dans|en|par|pour|à) ?/, "");
+  for (const id of Object.keys(N)) for (const [w, p, ch, e, aide] of N[id]) {
+    par[w] = (par[w] || 0) + 1; assert(!vues.has(p) && html.split(JSON.stringify(p)).length === 2, "question en double : " + p); vues.add(p);
+    assert(ch.length === 3 && new Set(ch.map((c) => c.toLowerCase())).size === 3 && e.length > 15 && aide.length > 15, "trois choix, une explication et une aide : " + p);
+    assert(!aide.toLowerCase().includes(bas(ch[0])), "l'aide donne la réponse : " + p);
+    assert(!/Bondoukou|Toulepleu|Odienné|toiture/i.test(p + ch.join()), "sujet à éviter : " + p);
+  }
+  for (const w of Object.keys(avant)) assert(avant[w] + (par[w] || 0) >= 8, "moins de 8 questions, semaine " + w);
+  assert(/cap6-offline-v3(7[7-9]|[89]\d)/.test(sw), "sw.js doit passer en v377");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
