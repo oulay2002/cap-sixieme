@@ -23884,6 +23884,184 @@ let c49ErrAll=null;
 try{const st=document.createElement('style');st.textContent='@media screen and (max-width:600px){#prepPnapasOverlay table.c49pile{display:block;overflow:visible;border:0;width:100%}#prepPnapasOverlay table.c49pile>thead{display:none}#prepPnapasOverlay table.c49pile>tbody{display:block}#prepPnapasOverlay table.c49pile>tbody>tr{display:block;border:1.5px solid #222;border-radius:10px;margin:0 0 12px;overflow:hidden}#prepPnapasOverlay table.c49pile>tbody>tr>td{display:block;width:auto!important;border:0;border-top:1px solid #C9D3CB;padding:8px 10px;overflow-wrap:anywhere}#prepPnapasOverlay table.c49pile>tbody>tr>td:first-child{border-top:0;background:#EAF1E8}#prepPnapasOverlay table.c49pile>tbody>tr>td[data-l]::before{content:attr(data-l);display:block;font-weight:800;font-size:11px;color:#0D7A4D;margin-bottom:3px}#prepPnapasOverlay table.c49pile .pe table{display:block;max-width:100%;overflow-x:auto}}';document.head.appendChild(st)}catch(e){}
 {const _fp49=openFichePrepPnapas;openFichePrepPnapas=function(){const r=_fp49.apply(this,arguments);try{const ov=document.getElementById('prepPnapasOverlay');if(ov)ov.querySelectorAll('table').forEach(t=>{const hd=[...t.querySelectorAll(':scope>thead>tr>th')].map(x=>(x.textContent||'').trim());if(hd.length<3)return;t.classList.add('c49pile');
   t.querySelectorAll(':scope>tbody>tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(i>0&&hd[i])td.setAttribute('data-l',hd[i].charAt(0)+hd[i].slice(1).toLowerCase())}))})}catch(e){}return r}}
+/* ===== v391 · Le Marché de Zézé (demande de Jean Paul, 25/12 : « Refaire le Marché ») =====
+   Un seul jeu à la place des deux jeux du marché (« Jeu du marché » et « Marché d’Adjamé ») : le marché remplit l'écran, Zézé tient l'étal,
+   un client arrive, dit ce qu'il veut, et l'enfant pose de vraies pièces et de vrais billets. Les montants suivent les leçons déjà vues.
+   Pour revenir aux deux anciens jeux : MARCHE_UNIQUE=false, rien d'autre à changer (leur code est resté en place).
+   Mêmes clés qu'avant : cap6:marche:<jour> (étape 3 de la journée), cap6:fcfaBest (record) et JEU_MARCHE (étoiles) : rien n'est perdu. */
+const MARCHE_UNIQUE=true;
+/* les clients (images de Jean Paul, 25/12, détourées) : en ajouter un = une image images_marche/client_<im>.webp et une ligne ici ; gardées sur le téléphone dès la première partie */
+const MZ_CLIENTS=[{im:'maman',nom:'Maman Awa'},{im:'cuisiniere',nom:'Tantie Affoué'},{im:'ecolier',nom:'Petit Koffi'},{im:'papi',nom:'Papi Yao'}];
+const MZ_ART={
+ bonbon:{s:'un bonbon',p:'bonbons',x:[25,50]},banane:{s:'une banane',p:'bananes',x:[50,75,100]},mangue:{s:'une mangue',p:'mangues',x:[50,75,100,150]},
+ manioc:{s:'un manioc',p:'maniocs',x:[100,150,200,250]},pain:{s:'un pain',p:'pains',x:[150,200]},jus:{s:'un jus',p:'jus',x:[150,200,250,300]},
+ livre:{s:'un livre',p:'livres',x:[300,350,400,450,500]},plantain:{s:'un régime de plantain',p:'régimes de plantain',x:[750,1000,1500]},poisson:{s:'un poisson braisé',p:'poissons braisés',x:[1000,1250,1500]}};
+const mzArg=v=>`./croquis/fcfa/${v===500?'coin_500.svg':(v>=1000?'bill_':'coin_')+v+'.jpg'}`;
+/* ce que la classe a déjà vu : montant le plus grand, quantités, billet donné, pièces de la caisse et suite des 5 achats (du plus simple au plus difficile)
+   p1, p2 : payer un, deux articles · pq : payer avec une quantité · r1, r2, rq : rendre la monnaie · rem : remise en % · pro : « 3 coûtent…, j'en veux 5 » */
+function mzNiveau(cl,sem,o){o=o||{};
+ if(cl==='CE1')return{max:sem<5?100:500,q:1,caisse:sem<5?[25,50,100]:[25,50,100,200,500],don:sem<16?[200,500]:[100,200,500],
+  sansRet:sem<15,/* additions sans retenue avant la semaine 15 */sansEmp:sem<16,/* soustractions sans retenue avant la semaine 16 */
+  suite:sem<3?['p1','p1','p1','p1','p1']:sem<5?['p1','p1','p1','p2','p2']:sem<12?['p1','p1','p2','p2','p2']:['p1','p2','r1','p2','r1']};
+ if(cl==='CE2')return{max:sem<17?1000:2500,q:sem<6?1:sem<18?2:4,caisse:sem<17?[25,50,100,200,500,1000]:[25,50,100,200,500,1000,2000],don:sem<17?[500,1000]:[500,1000,2000,5000],
+  suite:sem<6?['p1','p2','p2','p2','p2']:sem<10?['p2','p2','pq','p2','pq']:['p2','r1','pq','r2','rq']};
+ return{max:4000,q:4,caisse:[25,50,100,200,500,1000,2000],don:[1000,2000,5000],suite:['pq','rq',o.pro?'pro':'pq',o.rem?'rem':'rq','rq']}}
+/* les pièces les plus grandes d'abord, comme on paie au marché */
+function mzPieces(n,caisse){const L=[];for(const v of caisse.slice().sort((a,b)=>b-a))while(n>=v&&L.length<40){L.push(v);n-=v}return n===0?L:null}
+const mzRetenue=(a,b)=>{while(a||b){if(a%10+b%10>9)return true;a=Math.floor(a/10);b=Math.floor(b/10)}return false};
+function mzAchat(N,k,f){f=f||Math.random;const pick=L=>L[Math.floor(f()*L.length)],F=n=>nf(n)+' F',noms=Object.keys(MZ_ART);
+ for(let essai=0;essai<400;essai++){
+  const art=()=>{const id=pick(noms),a=MZ_ART[id],x=a.x.filter(v=>v<=N.max);return x.length?{id,a,prix:pick(x),q:1}:null};
+  const A=art();if(!A)continue;const dit=l=>l.q>1?`${nf(l.q)} ${l.a.p}`:l.a.s;let L=[A],total,dire,calc,fin,extra=null,rendre=k[0]==='r'&&k!=='rem';
+  if(k==='rem'){const r=pick([10,20,50]);if(A.prix<250||A.prix*r/100%25)continue;const m=A.prix*r/100;total=A.prix-m;extra={rem:r};
+   dire=`${A.a.s}, avec la remise de ${r} %`;calc=`${r} % de ${F(A.prix)} = ${F(m)}. ${nf(A.prix)} − ${nf(m)} = ${F(total)}.`;fin=`calcule ${r} % de ${F(A.prix)}, puis enlève-les du prix.`}
+  else if(k==='pro'){if(A.prix>500)continue;const n=pick([2,3,4]),m=pick([2,3,4,5,6]);if(m===n)continue;A.q=m;total=m*A.prix;extra={lot:n,lotPrix:n*A.prix};
+   dire=`${nf(m)} ${A.a.p}`;calc=`${A.a.s[0].toUpperCase()+A.a.s.slice(1)} : ${nf(n*A.prix)} ÷ ${n} = ${F(A.prix)}. ${m} × ${nf(A.prix)} = ${F(total)}.`;fin=`cherche d’abord le prix d’${A.a.s}.`}
+  else{if(k[1]==='2'||k[1]==='q'){const B=art();if(!B||B.id===A.id)continue;if(k[1]==='q'){if(N.q<2)continue;A.q=2+Math.floor(f()*(N.q-1))}L=[A,B]}
+   const s1=A.q*A.prix;total=s1+(L[1]?L[1].prix:0);if(L[1]&&N.sansRet&&s1+L[1].prix!==100&&mzRetenue(s1,L[1].prix))continue;
+   dire=L.map(dit).join(' et ');calc=A.q>1?`${A.q} × ${nf(A.prix)} = ${nf(s1)}${L[1]?`, puis ${nf(s1)} + ${nf(L[1].prix)} = ${F(total)}`:' F'}.`:L[1]?`${nf(A.prix)} + ${nf(L[1].prix)} = ${F(total)}.`:`${A.a.s[0].toUpperCase()+A.a.s.slice(1)} coûte ${F(total)}.`;
+   fin=A.q>1?`calcule ${A.q} × ${nf(A.prix)}${L[1]?`, puis ajoute ${nf(L[1].prix)}`:''}.`:L[1]?`additionne ${nf(A.prix)} + ${nf(L[1].prix)}.`:`regarde l’étiquette : ${F(total)}.`}
+  if(total>N.max)continue;let don=0,but=total;
+  if(rendre){const D=N.don.filter(v=>v>total);if(!D.length)continue;don=D.length>1&&f()<.3?D[1]:D[0];but=don-total;if(N.sansEmp&&(total%100||don%100))continue;if(L.some(l=>l.prix>=don))continue}
+  const pieces=mzPieces(but,N.caisse);if(!pieces||pieces.length>7||(k!=='p1'&&!rendre&&!L[1]&&k[0]==='p'&&k!=='pro'))continue;
+  return{k,L,total,don,but,dire,calc,indice:fin,extra,pieces,cle:L.map(l=>l.q+l.id+l.prix).sort().join('+')+'/'+don}}
+ return null}
+/* les 5 achats : jamais deux fois le même, jamais deux fois de suite le même montant à poser */
+function mzTirage(N,f){const vus=new Set();let av=0;return i=>{let a=null,neuf=false;for(let t=0;t<40;t++){const b=mzAchat(N,N.suite[i%N.suite.length],f);if(!b)continue;const n=!vus.has(b.cle);if(!a||(n&&!neuf)){a=b;neuf=n}if(n&&b.but!==av){a=b;break}}if(!a)a=mzAchat(N,'p1',f);vus.add(a.cle);av=a.but;return a}}
+function mzOuvert(){const cl=curClasse();const o={};try{if(cl==='CM1')o.pro=o.rem=c49aOuverte('CM1_M2',cl);else if(!['CE1','CE2'].includes(cl)){const V=seen(MATHS,plan(today()).m).map(l=>l.id);o.pro=V.includes('M4');o.rem=V.includes('M16')}}catch(e){}return mzNiveau(cl,c1Sem(today()),o)}
+
+function openMarcheUnique(){
+ const N=mzOuvert(),NB=5,cl=curClasse(),petit=cl==='CE1'||cl==='CE2';
+ const ov=gameOverlay('marcheOv','🧺 Le Marché de Zézé','');markArcadePlay();
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');
+ [...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});/* le bouton « Lire » commun créerait de nouvelles voix : ici, 🔊 lit avec la voix du téléphone */
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter le marché');bar.querySelector('b').className='sr-only';
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ /* Zézé en entier, le même que dans les quiz : il danse, encourage, puis attend */
+ const zz=h('div',{class:'mz-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&!zz.classList.contains('fete'))zeze('calme')},d)};
+ ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);
+ [...MZ_CLIENTS.map(c=>'client_'+c.im),...Object.keys(MZ_ART),'comptoir'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
+ /* les phrases de Zézé déjà enregistrées (aucune nouvelle voix) */
+ let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.3,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
+ const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');try{say(t,.9,1,{noApi:true})}catch(e){}};
+ /* état */
+ let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,indice='';
+ const stopTic=()=>{if(tic){clearInterval(tic);tic=null}};
+ ov._stop=()=>{stopTic();rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ const startTic=()=>{stopTic();tic=setInterval(()=>{if(!ov.isConnected){stopTic();return}reste--;const p=bar.querySelector('.mz-chrono');if(p)p.textContent=`⏱️ ${Math.max(0,reste)} s`;if(reste<=0)finir()},1000)};
+ const somme=()=>plateau.reduce((a,v)=>a+v,0),F=n=>nf(n)+' F';
+ const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;indice='';phase='jeu';if(chrono)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne())};
+ const partie=c=>{rien();stopTic();chrono=!!c;reste=60;tirer=mzTirage(N);ordre=MZ_CLIENTS.slice().sort(()=>Math.random()-.5);i=0;servis=0;serie=0;etoiles=0;reps=[];t0=Date.now();zz.classList.remove('fete');nouveau()};
+ const INTRO=['Bonjour Zézé ! Je voudrais','Bonjour ! Il me faut','Zézé, donne-moi','Pour la maison, je prends','Je voudrais'];
+ const phrase=()=>{const s=ach.extra&&ach.extra.lot?`${nf(ach.extra.lot)} ${ach.L[0].a.p} coûtent ${F(ach.extra.lotPrix)}. J’en veux ${ach.L[0].q}.`:`${INTRO[i%INTRO.length]} ${ach.dire}.`;return s+(ach.don?` Voici ${F(ach.don)}.`:'')};
+ const consigne=()=>ach.don?`Rends la monnaie sur ${F(ach.don)}.`:ach.extra?(ach.extra.rem?'Pose le prix après la remise.':`Pose le prix de ${ach.dire}.`):'Pose le prix exact.';
+ const argent=(v,c)=>h('img',{src:mzArg(v),alt:'',class:(v>=1000?'mz-billet':'mz-piece')+(c?' '+c:''),draggable:'false'});
+ /* la pièce vole de la caisse au plateau */
+ const vole=(de,v)=>{if(calme()||!de)return;try{const vers=[...body.querySelectorAll('.mz-pose>*')].pop();if(!vers||!vers.animate)return;const a=de.getBoundingClientRect(),b=vers.getBoundingClientRect();vers.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(1.5)`},{transform:`translate(${(a.left-b.left)/2}px,${(a.top-b.top)/2-26}px) scale(1.35)`,offset:.55},{transform:'none'}],{duration:260,easing:'ease-out'})}catch(e){}};
+ const pose=(v,e)=>{if(phase!=='jeu'||plateau.length>=12)return;plateau.push(v);playSfx('tap');const b=e&&e.currentTarget.querySelector('img');caisse();vole(b,v)};
+ const retire=k=>{if(phase!=='jeu'||!plateau.length)return;plateau.splice(k,1);playSfx('tap');caisse()};
+ /* haut : quitter, paniers remplis, écouter */
+ const haut=()=>{bar.querySelectorAll('.mz-h').forEach(e=>e.remove());
+  bar.append(chrono?h('span',{class:'mz-h mz-chrono',role:'timer'},`⏱️ ${reste} s`):h('span',{class:'mz-h mz-paniers',role:'img','aria-label':`Client ${Math.min(i+1,NB)} sur ${NB}, ${servis} servi${servis>1?'s':''}`},...Array.from({length:NB},(_,k)=>h('i',{class:k<reps.length?(reps[k].ok>0?'ok':'non'):k===i?'la':''},k<reps.length&&reps[k].ok===0?'·':'🧺'))),
+   chrono?h('span',{class:'mz-h mz-nb'},`🧺 ${servis}`):null,
+   (!chrono&&i===0&&phase==='jeu'&&!reps.length)?h('button',{type:'button',class:'cl mz-h',onclick:()=>{playSfx('tap');partie(true)},'aria-label':'Défi chrono 60 secondes'},'⏱️ Défi'):null,
+   phase!=='fin'?h('button',{type:'button',class:'cl mz-h','aria-label':'Écouter le client',onclick:()=>lire(phrase()+' '+consigne())},'🔊'):null)};
+ /* décor, client, étal */
+ const etal=()=>h('div',{class:'mz-etal'},...ach.L.map(l=>h('div',{class:'mz-art'},
+   h('div',{class:'mz-img'},h('img',{src:`./images_marche/${l.id}.webp`,alt:l.a.p,draggable:'false'}),l.q>1?h('b',{class:'mz-q'},`×${l.q}`):null),
+   h('span',{class:'mz-prix'},ach.extra&&ach.extra.lot?`${ach.extra.lot} pour ${F(ach.extra.lotPrix)}`:F(l.prix),ach.extra&&ach.extra.rem?h('em',null,`−${ach.extra.rem} %`):null))));
+ let zBulle,zEtal,zBas,zCli;
+ const scene=entre=>{haut();
+  zBulle=h('p',{class:'mz-bulle'},h('b',null,cli.nom),phrase());zEtal=etal();zBas=h('div',{class:'mz-bas'});
+  zCli=h('div',{class:'mz-client'+(entre?' entre':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),ach.don?h('span',{class:'mz-don'},argent(ach.don)):null);
+  body.replaceChildren(zBulle,h('div',{class:'mz-scene'},zz,zCli),zEtal,zBas);caisse()};
+ /* bas : consigne, plateau, caisse */
+ const poseDe=(L,clic)=>h('div',{class:'mz-pose'},...L.map((v,k)=>clic?h('button',{type:'button',class:'mz-jeton','aria-label':`Reprendre ${F(v)}`,onclick:()=>retire(k)},argent(v)):h('span',{class:'mz-jeton'},argent(v))));
+ const plat=(L,txt,clic)=>h('div',{class:'mz-plateau'},L.length?poseDe(L,clic):h('span',{class:'mz-vide'},'Touche les pièces'+(N.caisse.some(v=>v>=1000)?' et les billets':'')),h('strong',{class:'mz-somme'},txt));
+ const caisse=()=>{const s=somme(),b=v=>h('button',{type:'button',class:v>=1000?'mz-bb':'mz-bp','aria-label':`${v>=1000?'Billet':'Pièce'} de ${F(v)}`,onclick:e=>pose(v,e)},argent(v),h('span',{'aria-hidden':'true'},nf(v)));
+  const pi=N.caisse.filter(v=>v<1000),bi=N.caisse.filter(v=>v>=1000),foc=document.activeElement&&zBas.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
+  zBas.replaceChildren(h('p',{class:'mz-dit'+(indice?' indice':'')},indice||consigne()),plat(plateau,F(s),true),
+   h('div',{class:'mz-caisse'},h('div',{class:'mz-pieces'},...pi.map(b)),bi.length?h('div',{class:'mz-billets'},...bi.map(b)):null),
+   h('div',{class:'mz-act'},h('button',{type:'button',class:'cl','aria-label':'Enlever la dernière pièce',disabled:!plateau.length||null,onclick:()=>retire(plateau.length-1)},'↩️'),
+    h('button',{type:'button',class:'go',disabled:!s||null,onclick:valide},ach.don?'Rendre la monnaie':'Donner')));
+  if(foc){const f=[...zBas.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===foc&&!x.disabled);if(f)f.focus({preventScroll:true})}};
+ const suite=t=>{const b=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');rien();i++;if(!chrono&&i>=NB)finir();else nouveau()}},t||(!chrono&&i+1>=NB?'Voir mon panier ›':'Client suivant ›'));return b};
+ const explique=()=>ach.calc+(ach.don?` ${nf(ach.don)} − ${nf(ach.total)} = ${F(ach.but)} à rendre.`:'');
+ const note=(ok,pose)=>{reps.push({ok,q:phrase()+' '+consigne(),r:F(pose),c:F(ach.but)})};
+ function valide(){if(phase!=='jeu')return;const s=somme();if(!s)return;stopTic();
+  if(s===ach.but){phase='ok';servis++;const premier=!essais;note(premier?1:.5,s);etoiles+=premier?2:1;serie=premier?serie+1:0;playSfx('ok',serie);zeze('joie');parle(serie===3?'superSerie':serie===5?'waouh':premier?(servis%2?gForm('genial','geniale','incroyable'):'incroyable'):'continue');
+   haut();zCli.classList.remove('entre');zCli.classList.add('content');zEtal.classList.add('vendu');zBulle.replaceChildren(h('b',null,cli.nom),gForm('Merci, champion ! C’est juste.','Merci, championne ! C’est juste.','Merci beaucoup ! C’est juste.'));zBulle.classList.add('ok');
+   const b=suite();zBas.replaceChildren(h('p',{class:'mz-dit ok'},'✅ '+explique()),plat(plateau,F(s)),h('div',{class:'mz-act'},b));b.focus({preventScroll:true});live('Bravo ! '+explique());
+   if(chrono)plusTard(()=>{if(phase==='ok')b.click()},1500);return}
+  essais++;playSfx('bad');zeze('courage');zCli.classList.remove('entre');
+  if(essais<2&&!chrono){parle('pasgrave');indice=`${F(s)}, c’est ${s>ach.but?'trop':'pas assez'}. ${ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1)}`;caisse();const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);return}
+  phase='non';note(0,s);serie=0;parle('jecrois');haut();ensemble()}
+ /* deuxième erreur : on compte ensemble, pièce par pièce ; pour la monnaie, on part du prix et on va jusqu'au billet donné */
+ function ensemble(){const L=ach.don?ach.pieces.slice().reverse():ach.pieces.slice(),dep=ach.don?ach.total:0;zBulle.replaceChildren(h('b',null,'Zézé'),'On compte ensemble !');zBulle.classList.add('zeze');
+  const etape=n=>{const pris=L.slice(0,n),t=dep+pris.reduce((a,v)=>a+v,0),fini=n===L.length;let x=dep;const suiteN=[...(ach.don?[dep]:[]),...pris.map(v=>x+=v)];
+   const b=fini?suite():null;zBas.replaceChildren(h('p',{class:'mz-dit'},(fini?'👉 '+explique():ach.don?`On part de ${F(dep)} et on va jusqu’à ${F(ach.don)}.`:'On pose les pièces une par une.')),plat(pris,ach.don?F(t-dep):F(t)),
+    h('div',{class:'mz-suite','aria-hidden':'true'},...suiteN.map((v,k)=>h('span',{class:k===suiteN.length-1?'der':''},(k?'→ ':'')+nf(v)))),fini?h('div',{class:'mz-act'},b):h('div',{class:'mz-act'}));
+   if(n&&!calme()){const j=[...zBas.querySelectorAll('.mz-pose>*')].pop();if(j)j.classList.add('tombe')}
+   if(fini){b.focus({preventScroll:true});live('On compte ensemble. '+explique())}else plusTard(()=>{playSfx('tap');etape(n+1)},n?850:1100)};
+  etape(calme()?L.length:0)}
+ async function finir(){if(phase==='fin')return;phase='fin';stopTic();rien();let left=60;try{left=gameStarsLeft()}catch(e){}const got=chrono?g43Stars(servis,reps.length,1,10,1/3):Math.max(0,Math.min(10,etoiles,left));window.__gStarsShown=Date.now();
+  const secs=Math.max(1,Math.round((Date.now()-t0)/1000)),deja=marcheToday(),score=reps.filter(r=>r.ok===1).length,av=+(LS.get(kidKey('cap6:fcfaBest'))||0);
+  if(reps.length)try{await Store.put('entrainements',today()+'-jeu_marche-'+Date.now().toString(36),{date:today(),lecon:'JEU_MARCHE',game:1,score,total:reps.length,duree:secs,xp:got,reponses:reps.slice(),ts:Date.now()})}catch(e){}
+  try{if(servis>=3)LS.set(kidKey('cap6:marche:'+today()),1);if(servis>av)LS.set(kidKey('cap6:fcfaBest'),servis)}catch(e){}
+  if(!ov.isConnected)return;try{render()}catch(e){}
+  const bien=servis>=3;haut();zz.classList.toggle('fete',bien);zeze(bien?'joie':'courage');if(bien){playSfx('win');burstConfetti(60)}else playSfx('combo');
+  const tit=chrono?`Temps écoulé : ${servis} client${servis>1?'s':''} servi${servis>1?'s':''} !`:servis===NB?'🎉 Étal vide : tout est vendu !':`${servis} client${servis>1?'s':''} servi${servis>1?'s':''} sur ${NB}`;
+  const r=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(false)}},'🔁 Rejouer');
+  body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz),
+   h('div',{class:'mz-etal vide','aria-hidden':'true'}),
+   h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,`Ton record : ${Math.max(servis,av)} client${Math.max(servis,av)>1?'s':''}${servis>av&&av>0?' · nouveau record !':''}`),
+    (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
+    h('div',{class:'mz-act'},r,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');partie(true)}},'⏱️ Défi 60 s'),g2FinBtn())));
+  if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*2);
+  live(tit+' '+v348StarsMsg(got));r.focus({preventScroll:true})}
+ ov.append(h('style',null,`
+ #marcheOv{padding:0;overflow:hidden;background:#E9C893 url('./images_quiz/marche.webp') center bottom/cover}
+ #marcheOv .in{max-width:560px;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0}
+ #marcheOv .bar{margin:0 8px;padding:0;gap:6px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
+ #marcheOv .bar .cl{min-width:44px;min-height:44px;padding:4px 11px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 6px rgba(40,25,10,.28);white-space:nowrap}
+ #marcheOv .mz-paniers,#marcheOv .mz-chrono,#marcheOv .mz-nb{background:var(--surface,#fff);color:var(--ink,#13251B);border-radius:14px;height:44px;display:flex;align-items:center;padding:0 9px;font-weight:900;box-shadow:0 2px 6px rgba(40,25,10,.28)}
+ #marcheOv .mz-paniers,#marcheOv .mz-chrono{margin-right:auto;gap:3px}.mz-paniers i{font-style:normal;font-size:1.12rem;width:24px;height:30px;display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.45;border-radius:8px}.mz-paniers i.ok{filter:none;opacity:1}.mz-paniers i.la{opacity:1;filter:none;background:rgba(232,128,15,.22);outline:2px solid #E8800F}.mz-paniers i.non{filter:none;opacity:.8;font-size:1.8rem}
+ #marcheOv .gbody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+ .mz-bulle{position:relative;z-index:3;margin:8px 10px 0;padding:8px 13px 9px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13251B);font-weight:800;font-size:clamp(1rem,4.6vw,1.2rem);line-height:1.3;box-shadow:0 4px 14px rgba(40,25,10,.28)}.mz-bulle b{display:block;font-size:.78rem;color:#A8480A;font-weight:900}
+ :root[data-theme="dark"] .mz-bulle b{color:#FDBA74}.mz-bulle::after{content:'';position:absolute;right:26%;bottom:-11px;border:12px solid transparent;border-bottom:0;border-top-color:var(--surface,#fff)}.mz-bulle.zeze::after{right:auto;left:20%}
+ .mz-scene{flex:1;min-height:120px;position:relative;margin-top:8px;container-type:size}
+ .mz-zeze{position:absolute;left:3%;bottom:-6px;--zh:min(74cqh,46cqw);z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}
+ .mz-client{position:absolute;right:1%;bottom:-12px;height:min(100cqh,72cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
+ .mz-don{position:absolute;left:-9%;top:40%;width:31%;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-piece{width:62%;margin-left:24%;transform:none}
+ .mz-piece{border-radius:50%;aspect-ratio:1;object-fit:cover;display:block}.mz-billet{border-radius:4px;aspect-ratio:440/230;object-fit:cover;display:block}
+ .mz-etal{position:relative;z-index:2;display:flex;justify-content:center;gap:clamp(18px,9vw,60px);padding:0 10px 7px;min-height:82px;align-items:flex-end;flex:0 0 auto}
+ .mz-etal::before{content:'';position:absolute;inset:34px 0 0;background:linear-gradient(180deg,rgba(255,226,170,.5) 0 5px,rgba(0,0,0,.28) 6px 9px,transparent 14px),url('./images_marche/comptoir.webp') center/auto 100%;box-shadow:0 -2px 8px rgba(40,25,10,.3)}.mz-etal.vide{min-height:62px}.mz-etal.vide::before{inset:12px 0 0}
+ .mz-art{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}.mz-img{position:relative;height:52px;display:flex;align-items:flex-end}.mz-img img{max-height:58px;max-width:100px;width:auto;display:block;filter:drop-shadow(0 3px 3px rgba(20,10,0,.5))}
+ .mz-q{position:absolute;right:-20px;top:4px;background:#0D7A4D;color:#fff;border-radius:99px;padding:1px 8px;font-size:1rem;font-weight:900;border:2px solid #fff}
+ .mz-prix{background:#FFF3C4;color:#3B1F0B;border:2px solid #B8752A;border-radius:7px;padding:0 9px;font-weight:900;font-size:1.06rem;line-height:1.35;white-space:nowrap}.mz-prix em{font-style:normal;background:#B42318;color:#fff;border-radius:5px;padding:0 6px;margin-left:7px}
+ .mz-bas{position:relative;z-index:2;flex:0 0 auto;background:var(--surface,#fff);color:var(--ink,#13251B);padding:8px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;box-shadow:0 -3px 10px rgba(40,25,10,.25)}
+ .mz-dit{margin:0;font-weight:900;font-size:1.06rem;line-height:1.28;text-align:center}.mz-dit.indice{color:#A8480A}.mz-dit.ok{color:#0B6B43}:root[data-theme="dark"] .mz-dit.indice{color:#FDBA74}:root[data-theme="dark"] .mz-dit.ok{color:#86EFAC}
+ .mz-plateau{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 12px;border-radius:14px;background:rgba(232,128,15,.13);border:2px dashed #C96F0C}.mz-pose{flex:1;display:flex;flex-wrap:wrap;gap:2px 3px;align-items:center}.mz-vide{flex:1;font-weight:700;opacity:.85}.mz-somme{font-size:1.35rem;font-weight:900;white-space:nowrap}
+ #marcheOv .mz-jeton{padding:0;border:0;background:none;min-height:0;min-width:0;display:block}.mz-jeton .mz-piece{width:34px}.mz-jeton .mz-billet{width:60px}.mz-pose:has(>:nth-child(7)) .mz-piece{width:27px}.mz-pose:has(>:nth-child(7)) .mz-billet{width:46px}
+ .mz-caisse{display:flex;flex-direction:column;gap:6px}.mz-pieces,.mz-billets{display:flex;justify-content:center;gap:clamp(6px,2.6vw,16px)}
+ #marcheOv .mz-bp,#marcheOv .mz-bb{padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:0;color:inherit;font-weight:900;font-size:.92rem;line-height:1.15;touch-action:manipulation}.mz-bp .mz-piece{width:clamp(48px,14.6vw,60px);box-shadow:0 3px 0 rgba(60,40,10,.45),0 5px 9px rgba(0,0,0,.25)}
+ #marcheOv .mz-bb{flex-direction:row;gap:6px}.mz-bb .mz-billet{width:clamp(80px,25vw,110px);box-shadow:0 3px 0 rgba(60,40,10,.45),0 5px 9px rgba(0,0,0,.25)}
+ .mz-act{display:flex;gap:8px;min-height:48px;justify-content:center;flex-wrap:wrap}.mz-act .go{flex:1;min-height:48px;font-size:1.1rem}.mz-act .go:disabled{filter:grayscale(.7);opacity:.6}.mz-act .cl{min-width:54px;margin:0!important}
+ .mz-suite{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 7px;font-weight:900;font-size:1.12rem;min-height:1.4em}.mz-suite .der{color:#A8480A}:root[data-theme="dark"] .mz-suite .der{color:#FDBA74}
+ .mz-fin{text-align:center;padding-top:14px}.mz-fin h2{margin:0;font-size:1.35rem;outline:0}.mz-fin p{margin:0;font-weight:800}.mz-et{font-size:1.2rem}
+ .mz-foule .mz-client{height:min(84cqh,50cqw);right:auto}.mz-foule .mz-client:nth-child(1){left:0}.mz-foule .mz-client:nth-child(2){left:32%;height:min(92cqh,54cqw)}.mz-foule .mz-client:nth-child(3){left:auto;right:0}.mz-foule .mz-zeze{left:50%;transform:translateX(-50%);bottom:-14px;--zh:min(62cqh,40cqw);z-index:2}
+ @media (max-height:600px){.mz-bulle{margin-top:5px;font-size:1rem}.mz-bp .mz-piece{width:46px}.mz-bas{gap:5px;padding-top:6px}.mz-etal{min-height:74px}.mz-scene{min-height:96px}}
+ @media (max-height:480px){#marcheOv{overflow:auto}#marcheOv .in{height:auto;min-height:100dvh}.mz-scene{min-height:150px;flex:0 0 150px}}
+ :root[data-theme="dark"] #marcheOv{background-color:#3A2A18;background-blend-mode:multiply;background-color:#8C8494}
+ @media (prefers-reduced-motion:no-preference){.mz-client.entre{animation:mzEntre .55s cubic-bezier(.2,.8,.3,1) both}.mz-client.content{animation:mzContent .5s ease-in-out 3}.mz-foule .mz-client:nth-child(2){animation-delay:.12s}.mz-foule .mz-client:nth-child(3){animation-delay:.24s}
+  .mz-client.content .mz-don{animation:mzParti .4s .1s ease-in both}.mz-etal.vendu .mz-img{animation:mzVendu .7s .25s ease-in both}.mz-etal.vendu .mz-art:nth-child(2) .mz-img{animation-delay:.4s}.mz-jeton.tombe{animation:mzTombe .35s ease-out}.mz-dit.bouge{animation:zgShake .34s}.mz-bulle{animation:zgPop .28s .2s both}}
+ @media (prefers-reduced-motion:reduce){.mz-etal.vendu .mz-img{visibility:hidden}}
+ @keyframes mzEntre{from{transform:translateX(70%);opacity:0}}@keyframes mzContent{0%,100%{transform:none}50%{transform:translateY(-10px) rotate(1.5deg)}}@keyframes mzParti{to{transform:translateX(-60px) scale(.4);opacity:0}}
+ @keyframes mzVendu{40%{transform:translate(30px,-46px) scale(1.05);opacity:1}to{transform:translate(120px,-30px) scale(.3);opacity:0}}@keyframes mzTombe{from{transform:translateY(-24px);opacity:0}}`));
+ partie(false)}
+if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;/* la carte en double de la page Jeux disparaît : la grande tuile « Marché d’Adjamé » reste */calculFcfaCard=function(){return null}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
