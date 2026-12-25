@@ -1493,7 +1493,8 @@ test("101. critique 46 : voix de Zézé (phrases d'école acceptées, textes des
   const a = html.indexOf("/* ── v382-voix46 ── */"); assert(a > 0, "bloc v382-voix46");
   const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
   assert(html.includes(" if(v382Prive(seg))return true;") && blk.includes("liste(pqList(),['q','a','f','e'])") && blk.includes("liste(rcPerso(),['t','a','txt'])"), "les questions et poésies du parent ne partent jamais en ligne");
-  assert(html.includes("if(r.status===403||r.status===400){refuser(k);mem.delete(k);return null}") && html.includes("if(refus.has(k))return '';"), "phrase refusée : lue par le téléphone, sans pause");
+  /* critique 47 C4 : le refus n'est retenu que pour une réponse JSON « texte »/« text » du service, et 7 jours au plus */
+  assert(html.includes("if(j&&typeof j==='object'&&(j.error==='texte'||j.error==='text')){refuser(k);return null}") && html.includes("if(refusee(k))return '';") && html.includes("const REFUS_MS=7*864e5;"), "phrase refusée : lue par le téléphone, sans pause");
   assert(html.includes("r.headers.get('x-cap6-sw')==='reseau'") && sw.includes("'x-cap6-sw': 'reseau'"), "coupure réseau marquée par le service worker");
   assert(sw.includes("event.data.type === 'CACHE_VOIX'") && blk.includes("type:'CACHE_VOIX'"), "sons des dictées gardés en arrière-plan");
   assert(!html.includes("for(let k=0;k<10&&!act.has(today());k++)"), "l'alerte compte tous les jours de classe manqués");
@@ -1506,5 +1507,37 @@ test("101. critique 46 : voix de Zézé (phrases d'école acceptées, textes des
   assert(f.v382Cache("Combien font 7 × 8?") === "Combien font 7 × 8?", "une vraie question reste une question");
   assert(f.v382Aires("1 ca = 0,0001 hm². Donc 4 430 ca = 0,443 hm².") === "1 centiare = 0,0001 hectomètre carré. Donc 4 430 centiares = 0,443 hectomètre carré.", "centiares : " + f.v382Aires("1 ca = 0,0001 hm². Donc 4 430 ca = 0,443 hm²."));
   assert(f.v382Aires("1 a = 1 dam² ; 1 m² = 100 dm².") === "1 are = 1 décamètre carré ; 1 mètre carré = 100 décimètres carrés.", "ares et mètre carré au singulier");
+});
+test("102. critique 47 : lectures (divisions décimales, tableaux, case vide, m³, indices, petits signes), restauration fusionnée, paquet de voix, refus, api/voix, jours fériés", () => {
+  const fn = (n) => { const i = html.indexOf("\nfunction " + n + "("); assert(i > 0, "fonction " + n); let j = html.indexOf("\n", i + 1); while (j > 0 && /^[ \t]/.test(html.slice(j + 1, j + 2))) j = html.indexOf("\n", j + 1); return html.slice(i, j); };
+  const f = new Function(fn("v382Div") + fn("v382Cache") + fn("v382Aires") + fn("c47Avant") + fn("c47Apres") + ";return {v382Div,v382Cache,v382Aires,c47Avant,c47Apres}")();
+  for (const [x, y] of [["Pose et effectue : 17,46 : 0,9 (quotient au centième près, par défaut)", "Pose et effectue : 17,46 divisé par 0,9 (quotient au centième près, par défaut)"], ["17,46 : 0,9 = 174,6 : 9 = 19,4.", "17,46 divisé par 0,9 = 174,6 divisé par 9 = 19,4."], ["458 : 6 ≈ 76,33", "458 divisé par 6 ≈ 76,33"], ["le diviseur soit un nombre entier : 707,4 : 7. Puis divise.", "le diviseur soit un nombre entier : 707,4 divisé par 7. Puis divise."]]) assert(f.v382Div(x) === y, "division décimale : " + f.v382Div(x));
+  for (const x of ["Dans 34,567 : 34 est la partie entière.", "3,5 : 7 = 0,6", "7 : 3 ≈ 2,5"]) assert(f.v382Div(x) === x, "pas une division juste : " + x);
+  assert(f.v382Cache("Trouve le nombre manquant. Prix (F) : 1 000, ?, 3 000.") === "Trouve le nombre manquant. Prix (F) : 1 000, ?, 3 000.", "case vide d'un tableau");
+  assert(f.v382Cache("Prix (F) 1 000?3 000") === "Prix (F) 1 000?3 000", "deux nombres collés ne font pas un chiffre caché");
+  assert(f.v382Aires("1 m³ = 1 000 L ; 6 m³ ; 1 dm³ = 1 L") === "1 mètre cube = 1 000 L ; 6 mètres cubes ; 1 décimètre cube = 1 L", "volumes : " + f.v382Aires("1 m³ = 1 000 L ; 6 m³ ; 1 dm³ = 1 L"));
+  assert(f.c47Avant("2+7+1=10") === "2 + 7 + 1=10" && f.c47Avant("+ 99 : + 100") === "plus 99 : + 100" && f.c47Avant("30 L…") === "30 L …" && f.c47Avant("1,5 V.") === "1,5 volt." && f.c47Avant("4,5 V") === "4,5 volts", "petits signes et unités");
+  assert(f.c47Apres("un quart (un quart)") === "un quart" && f.c47Apres("20 heures (20 heures)") === "20 heures" && f.c47Apres("un tiers (3 parts)") === "un tiers (3 parts)", "lecture doublée");
+  assert(html.includes("/* ── v383-c47d ── */") && html.includes("const _qs47=qSpeakText;") && html.includes("'case vide'"), "tableaux lus case par case");
+  assert(html.includes("(si?'siècle qui s’écrit ':'')"), "siècle en chiffres romains");
+  assert(html.includes("t=t.replace(new RegExp('(^|[^\\\\d\\\\p{L}])'+esc(ans)+'(?![\\\\d\\\\p{L}])','giu'),'$1…');") && html.includes("const dist=numA?[]:"), "indice : réponse cachée comme un mot entier");
+  /* C1 : restaurer A dans B garde les listes de B et le meilleur record */
+  const fu = new Function(fn("safeAssignClean") + fn("c47FusionLs") + ";return c47FusionLs")();
+  assert(JSON.stringify(fu("cap6:k1:cine_done", ["ep05", "ep06"], ["ep01", "ep05"])) === '["ep05","ep06","ep01"]', "films vus réunis");
+  assert(fu("cap6:k1:zezeDashBest", 5000, 1234) === 5000 && fu("cap6:k1:fcfaBest", "3", "9") === "9", "records : la meilleure valeur");
+  assert(JSON.stringify(fu("cap6:k1:recit", { coq: 4, baobab: 2 }, { baobab: 4 })) === '{"coq":4,"baobab":4}', "récitation fusionnée");
+  assert(JSON.stringify(fu("cap6:config", { profil: { classe: "CE1" }, x: 1 }, { profil: { classe: "CE2" } })) === '{"profil":{"classe":"CE2"},"x":1}', "le profil est remplacé");
+  assert(html.includes("try{localStorage.setItem(k,JSON.stringify(c47FusionLs(k,cur,nv)));n++}"), "backupRestoreLs fusionne");
+  /* C2, C3 : paquet de voix lié au nom du cache des sons, vérifié, et compté dans « Marche sans Internet » */
+  assert(html.includes("const sig=v382PaqSig()+'@'+(nom||'?');") && html.includes("await v382PaquetLa(nom)") && sw.includes("port.postMessage({ v: CACHE_NAME, a: STATIC_AUDIO_CACHE })") && sw.includes("await keepVoix(k)"), "paquet de voix après un changement du cache des sons");
+  assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);") && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
+  /* C5, C6 */
+  const api = fs.readFileSync(path.join(ROOT, "api", "voix.js"), "utf8");
+  assert(api.includes("const EN_COURS = new Map();") && api.includes("const deja = EN_COURS.get(key);") && (api.match(/await rendreIpTout\(\)/g) || []).length >= 4, "api/voix : une création par phrase et par instance, place IP rendue");
+  /* C7 : jours fériés */
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const fe = new Function("ymd", html.slice(html.indexOf("const FERIES_FIXES="), html.indexOf("function isFerie(")) + fn("isFerie") + ";return isFerie")(ymd);
+  for (const d of ["2027-05-06", "2027-03-29", "2027-05-17", "2027-11-01", "2026-04-06", "2028-06-05", "2027-08-07"]) assert(fe(d), "jour férié : " + d);
+  for (const d of ["2027-05-07", "2027-01-12"]) assert(!fe(d), "pas férié : " + d);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

@@ -2844,7 +2844,14 @@ function redacKeyOf(su){return su&&su.libre?('libre:'+su.id):mondayOf(today())}
 /* v131 · semaine de congés scolaires ? (VACANCES liste les lundis) */
 function isVacDay(ds){try{if(VACANCES.includes(mondayOf(ds)))return true;return !!(typeof schoolWeek==='function'&&schoolWeek(ds).vac)}catch(e){return false}}
 /* critique 42 F23 · pas de classe le mercredi, le samedi, le dimanche ni pendant les vacances */
-function isNoSchool(x){try{const d=typeof x==='string'?pYmd(x):x;const w=d.getDay();return w===0||w===3||w===6||isVacDay(ymd(d))}catch(e){return false}}
+function isNoSchool(x){try{const d=typeof x==='string'?pYmd(x):x;const w=d.getDay();return w===0||w===3||w===6||isVacDay(ymd(d))||isFerie(ymd(d))}catch(e){return false}}
+/* critique 47 C7 · jours fériés de Côte d’Ivoire (pas d’école) : fixes, et mobiles calculés depuis Pâques (lundi de Pâques, Ascension, lundi de Pentecôte).
+   Fêtes musulmanes : dates prévues pour 2026 à 2028 (lendemain de la Nuit du Destin, Korité, Tabaski, Maouloud) ; l’État les fixe chaque année, à un jour près. */
+const FERIES_FIXES=['01-01','05-01','08-07','11-01','11-15','12-25'];
+const FERIES_LUNE=['2026-03-17','2026-03-20','2026-05-27','2026-08-26','2027-03-07','2027-03-10','2027-05-16','2027-08-15','2028-02-25','2028-02-27','2028-05-05','2028-08-03'];
+function paquesDe(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,j)}
+function isFerie(ds){try{ds=String(ds||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return false;if(FERIES_FIXES.includes(ds.slice(5))||FERIES_LUNE.includes(ds))return true;
+ const P=paquesDe(+ds.slice(0,4));return [1,39,50].some(n=>{const x=new Date(P.getFullYear(),P.getMonth(),P.getDate()+n);return ymd(x)===ds})}catch(e){return false}}
 function mondayOf(ds){const d=pYmd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
 function redacDraftKey(k){return kidKey('cap6:redac:'+k)}
 function redacChkKey(k){return kidKey('cap6:redchk:'+k)}
@@ -4155,8 +4162,19 @@ function cleanBackupVal(val,depth,strict){
 }
 function safeAssignClean(dst,src){for(const k of Object.keys(src)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;dst[k]=src[k]}return dst}
 function backupRestoreLs(ls){if(!ls||typeof ls!=='object'||Array.isArray(ls))return 0;let n=0;for(const k of Object.keys(ls).slice(0,400)){if(!/^cap6:[A-Za-z0-9_:@.\-]{1,64}$/.test(k)||BACKUP_SKIP_KEYS.test(k))continue;const src=ls[k];const strict=/^cap6:(config|classeSuivi|aser|ecole|tournoi|enfant)/.test(k);let cur=null,nv=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}try{nv=g3CleanLsVal(k,typeof src==='string'?JSON.parse(src):src,strict)}catch(e){continue}if(nv===undefined)continue;
-  const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  try{localStorage.setItem(k,isMap(cur)&&isMap(nv)?JSON.stringify(safeAssignClean(Object.assign({},cur),nv)):JSON.stringify(nv));n++}catch(e){throw new Error('quota')}}return n}
+  try{localStorage.setItem(k,JSON.stringify(c47FusionLs(k,cur,nv)));n++}catch(e){throw new Error('quota')}}return n}
+/* critique 47 C1 · restaurer un fichier AJOUTE ses progrès à ceux du téléphone (comme le code de transfert) :
+   listes (films vus, boss, cartes trésors, badges…) réunies sans doublon ; records (…Best, jeuConjSprint) : la meilleure valeur ;
+   objets : les clés du fichier s’ajoutent, une liste ou un record à l’intérieur est fusionné de la même façon (récitation : le meilleur niveau).
+   Le profil, l’avatar et le code parent (dans cap6:config) sont remplacés, comme l’annonce l’écran. */
+function c47FusionLs(k,cur,nv){const isMap=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const rec=/(?:Best|best|Record|record|Sprint)(?::[^:]*)?$/.test(k)||/(?:^|:)recit$/.test(k);
+ const num=v=>(typeof v==='number'||(typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)))&&isFinite(+v);
+ const liste=(a,b)=>{const vu=new Set(),out=[];for(const x of a.concat(b)){const c=x&&typeof x==='object'?JSON.stringify(x):typeof x+':'+x;if(vu.has(c))continue;vu.add(c);out.push(x)}return out};
+ const un=(a,b,record)=>{if(Array.isArray(a)&&Array.isArray(b))return liste(a,b);if(record&&num(a)&&num(b))return +b>=+a?b:a;return b};
+ if(/^cap6:config$/.test(k)||cur==null)return isMap(cur)&&isMap(nv)?safeAssignClean(Object.assign({},cur),nv):nv;
+ if(isMap(cur)&&isMap(nv)){const o=Object.assign({},cur);for(const x of Object.keys(nv)){if(x==='__proto__'||x==='constructor'||x==='prototype')continue;o[x]=x in cur?un(cur[x],nv[x],rec):nv[x]}return o}
+ return un(cur,nv,rec)}
 async function backupRestore(obj,msg){if(obj.ls&&Store.mode==='local'){try{const n=backupRestoreLs(obj.ls)+g3RestoreCols(obj);msg.textContent=`Restauration terminée : ${n} ensembles de données rétablis. L’application redémarre…`;setTimeout(()=>location.reload(),1500)}catch(e){msg.textContent='Restauration impossible : l’espace de stockage du navigateur est plein.'}return}
  let n=0;const put=async(c,id,d)=>{if(!id||!d)return;const x=cleanBackupVal(d,0,c==='config')||{};delete x.id;await Store.put(c,String(id),x);n++};
  try{if(obj.profil)await put('config','profil',obj.profil);if(obj.recompenses)await put('config','recompenses',obj.recompenses);
@@ -17335,7 +17353,7 @@ function initPWA(){
   navigator.serviceWorker.register('./sw.js').then(reg=>{if(!reg)return;
    S.swReady=!!reg.active;S.swReg=reg;setTimeout(imgAuto,1500);
    try{reg.update()}catch(e){}
-   const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{const d=ev.data;if(!d)return;const prev=S.swCached;const ch=!prev||prev.cached!==d.cached||prev.total!==d.total;S.swCached=d;if(ch&&(S.route==='parent'||(S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour')))safeRender()};sw.postMessage({type:'CACHE_STATUS'},[mc.port2])}catch(e){}};
+   const ping=sw=>{if(!sw)return;try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{const d=ev.data;if(!d)return;const prev=S.swCached;const ch=!prev||prev.cached!==d.cached||prev.total!==d.total;S.swCached=d;if(ch&&(S.route==='parent'||(S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour')))safeRender()};sw.postMessage({type:'CACHE_STATUS',voix:(()=>{try{return voixOn()?v382VoixUrls():[]}catch(e){return []}})()},[mc.port2])}catch(e){}}; /* critique 47 C3 : les sons des dictées comptent */
    if(reg.active)ping(reg.active);
    {let n=0;const iv=setInterval(()=>{n++;const sw=reg.active;if(sw){S.swReady=true;ping(sw)}if(n>40||(S.swCached&&S.swCached.cached>=S.swCached.total))clearInterval(iv)},15000)}
    reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='activated'){S.swReady=true;ping(nw);imgAuto()}})});
@@ -18304,7 +18322,7 @@ function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').for
 /* v163 · images du mode hors-ligne : accord avant 8 Mo de données (automatique en Wi-Fi) */
 function imgOk(){try{return LS.get('cap6:imgDL')==='yes'}catch(e){return false}}
 function imgPost(){try{const sw=S.swReg&&(S.swReg.active||S.swReg.waiting);if(sw)sw.postMessage({type:'CACHE_IMAGES'})}catch(e){}}
-function imgDownload(){try{LS.set('cap6:imgDL','yes')}catch(e){}imgPost();try{toast('📥 Téléchargement des images lancé. Gardez Internet quelques minutes.')}catch(e){}}
+function imgDownload(){try{LS.set('cap6:imgDL','yes')}catch(e){}imgPost();try{v382PaquetVoix._en=0;v382PaquetVoix(true)}catch(e){} /* critique 47 C3 : les voix des dictées aussi, même en économie de données */try{toast('📥 Téléchargement des images lancé. Gardez Internet quelques minutes.')}catch(e){}}
 function imgWifi(){try{const c=navigator.connection;return !!(c&&!c.saveData&&/wifi|ethernet/.test(c.type||''))}catch(e){return false}}
 function imgAuto(){try{if(offlineFull())return;if(imgOk()||imgWifi()){if(!imgOk())LS.set('cap6:imgDL','yes');imgPost()}}catch(e){}}
 function imgAskCard(){try{if(!S.swReady||!S.swCached||offlineFull()||imgOk())return null;const later=+LS.get('cap6:imgLater')||0;if(Date.now()-later<7*864e5)return null;
@@ -19960,11 +19978,16 @@ function leconsDeClasse(cl,sub){const L=classLessonsToDate(cl);const M={maths:['
 function v285Norm(x){return stripHtml(String(x==null?'':x)).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ')}
 function v285Cache(txt,q){let t=stripHtml(String(txt||'')).replace(/\s+/g,' ').trim();if(!t)return null;const ans=stripHtml(String(q.at!=null?q.at:q.a));if(!ans)return null;
  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const mots=x=>v285Norm(x).split(/[^a-z0-9]+/).filter(Boolean);
- t=t.replace(new RegExp(esc(ans),'gi'),'…');
- const numA=ans.replace(/\s/g,'').match(/^-?\d+([.,]\d+)?/);if(numA){const n=numA[0];t=t.replace(new RegExp('(^|[^\\d])'+esc(n).replace(/\d(?=(\d{3})+\b)/g,'$&\\s?')+'(?![\\d])','g'),'$1…')}
+ /* critique 47 D5 · la réponse n’est cachée que comme un mot ou un nombre entier : « 26 000 + 7 400 » ne devient jamais « 26 000 + 7 … » */
+ t=t.replace(new RegExp('(^|[^\\d\\p{L}])'+esc(ans)+'(?![\\d\\p{L}])','giu'),'$1…');
+ const SEP='[\\s\\u00A0\\u202F]',nbsA=(ans.match(/\d{1,3}(?:[\s\u00A0\u202F]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g)||[]).map(x=>x.replace(/[\s\u00A0\u202F]/g,''));
+ for(const n of nbsA){const motif=esc(n).replace(/\d(?=(\d{3})+(?!\d))/g,'$&'+SEP+'?');
+  t=t.replace(new RegExp('(?<![\\d,.]|\\d'+SEP+')'+motif+'(?![\\d]|[.,]\\d|'+SEP+'\\d{3}(?!\\d))','g'),'…')}
+ const numA=nbsA.length&&/^-?\d/.test(ans.trim());
  /* mots qui distinguent la bonne réponse : absents de la question et des mauvais choix */
  const autres=new Set();if(Array.isArray(q.ch))q.ch.forEach(c=>{if(v285Norm(c)!==v285Norm(ans))mots(c).forEach(w=>autres.add(w))});
- const dist=mots(ans).filter(w=>w.length>=3&&!autres.has(w)&&!/^(les|des|une|est|sont|dans|pour|avec|par|sur|qui|que|aux|son|ses|leur)$/.test(w));
+ /* les nombres sont déjà cachés en entier ; l’unité d’une réponse chiffrée (« 33 400 ananas », « 49 élèves ») reste */
+ const dist=numA?[]:mots(ans).filter(w=>w.length>=3&&!/^\d+$/.test(w)&&!autres.has(w)&&!/^(les|des|une|est|sont|dans|pour|avec|par|sur|qui|que|aux|son|ses|leur)$/.test(w));
  let masked=0;t=t.replace(/[A-Za-zÀ-ÿ0-9œŒ]+/g,tok=>{const n=v285Norm(tok);if(dist.some(w=>n===w||(n.length>=5&&w.length>=5&&n.slice(0,5)===w.slice(0,5)))){masked++;return '…'}return tok}).replace(/…([\s’'-]*…)+/g,'…');
  const words=t.split(/\s+/).filter(Boolean);const nbTrou=(t.match(/…/g)||[]).length;if(words.length<5||masked>Math.max(2,words.length*.25)||nbTrou>2)return null;
  const nt=v285Norm(t);if(v285Norm(ans).length>=3&&nt.includes(v285Norm(ans)))return null;{const aw=mots(ans).filter(w=>w.length>=4);if(aw.length>=2&&aw.every(w=>nt.split(/[^a-z0-9]+/).includes(w)))return null}
@@ -22915,11 +22938,14 @@ function makeZezeTTS(web){
     pauseNeuf : après une limite (429) ou une panne (503) → le service ne crée plus de phrase, mais on lui demande encore celles qui existent déjà (en-tête x-cap6-voix-seul). */
  let pauseTout=0,pauseNeuf=0;
  /* critique 46 C1 · une phrase refusée par le service (403, 400) n'est plus redemandée : voix du téléphone pour elle seule */
- const refus=new Set((()=>{const a=LS.get('cap6:voixRefus');return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]})());
- const refuser=k=>{refus.add(k);try{LS.set('cap6:voixRefus',[...refus].slice(-400),1)}catch(e){}};
+ /* critique 47 C4 · un refus est gardé 7 jours avec sa date ([clé, date]) ; l'ancienne liste sans date (v382) est oubliée */
+ const REFUS_MS=7*864e5;
+ const refus=new Map((()=>{const a=LS.get('cap6:voixRefus');return Array.isArray(a)?a.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Date.now()-(+x[1]||0)<REFUS_MS&&(+x[1]||0)<=Date.now()+864e5):[]})());
+ const refuser=k=>{refus.set(k,Date.now());try{LS.set('cap6:voixRefus',[...refus].slice(-400),1)}catch(e){}};
+ const refusee=k=>{const t=refus.get(k);if(t==null)return false;if(Date.now()-t<REFUS_MS)return true;refus.delete(k);return false};
  const urlOf=(seg,o)=>{const k=voixKey(seg);if(VOIX_PACK.has(k))return './audio/voix/'+k+'.mp3';
   if(o&&o.noApi)return '';
-  if(refus.has(k))return '';
+  if(refusee(k))return '';
   if(voixPrive(seg))return '';
   if(seg.length>200||!ALLOWED.test(seg))return '';
   return '/api/voix?t='+encodeURIComponent(seg)};
@@ -22937,7 +22963,8 @@ function makeZezeTTS(web){
    p=fetch(u,{signal:ac?ac.signal:undefined,credentials:'same-origin',headers:hd}).then(r=>{
      clearTimeout(to);
      if(isApi){
-      if(r.status===403||r.status===400){refuser(k);mem.delete(k);return null}
+      /* critique 47 C4 · seul le refus JSON de notre service (« texte », « text ») est retenu ; une page HTML de pare-feu, de proxy ou de wifi, ou un refus « app »/« origin », est traité comme une panne : courte pause */
+      if(r.status===403||r.status===400){mem.delete(k);return (/application\/json/i.test(r.headers.get('content-type')||'')?r.json():Promise.resolve(null)).catch(()=>null).then(j=>{if(j&&typeof j==='object'&&(j.error==='texte'||j.error==='text')){refuser(k);return null}pauseTout=Math.max(pauseTout,Date.now()+5*60000);return fromCache(u)})}
       /* critique 46 C5 · 503 du service worker = coupure réseau (pas une panne du service) : courte pause, comme sans service worker */
       if(r.status===503&&r.headers.get('x-cap6-sw')==='reseau'){pauseTout=Math.max(pauseTout,Date.now()+60000);mem.delete(k);return fromCache(u)}
       if(r.status===429){pauseNeuf=Date.now()+30*60000;mem.delete(k);return fromCache(u)}
@@ -23025,7 +23052,7 @@ function voixAvant(t){let s=v382Aires(v382Cache(String(t==null?'':t)));
  /* D3 · 80 : 20 = 4 → 80 divisé par 20 égale 4 (toutes les classes) ; critique 46 D1 : seulement si le calcul est une vraie division */
  s=v382Div(s);
  /* D4 · une question sur les chiffres romains : les lettres sont lues une à une, jamais le nombre (pas de réponse soufflée) */
- if(/chiffres?\s+(?:romains?|ordinaires|arabes|habituels)|nombres?\s+romains?|\bromains?\b/i.test(s)&&s.includes("?"))s=s.replace(/\b([IVXLCDM]{2,})(?:e|er|ème)?\b(\s+siècle)?/g,(m,r,si)=>VOIX_ROM.test(r)?(si?'siècle ':'')+r.split('').join(' '):m);
+ if(/chiffres?\s+(?:romains?|ordinaires|arabes|habituels)|nombres?\s+romains?|\bromains?\b/i.test(s)&&s.includes("?"))s=s.replace(/\b([IVXLCDM]{2,})(?:e|er|ème)?\b(\s+siècle)?/g,(m,r,si)=>VOIX_ROM.test(r)?(si?'siècle qui s’écrit ':'')+r.split('').join(' '):m); /* critique 47 D6c : « au siècle qui s’écrit X X I », pas « au siècle X X I » */
  else s=s.replace(/\b(Louis|Henri|Charles|Napoléon|François|Philippe|Pie|Léon|Benoît|Jean-Paul)\s+([IVX]{1,5})\b/g,(m,a,r)=>{const n=romanToInt(r);return VOIX_ROM.test(r)&&n?a+' '+(n===1?'premier':voixNbFr(n)):m});
  /* D5 · [AB] → segment A B ; [AB) → demi-droite A B */
  s=s.replace(/(segments?\s+)?\[([A-Z])([A-Z])\]/g,(m,seg,a,b,off,full)=>(seg||(/segments?\b[^.?!]{0,30}$/.test(full.slice(Math.max(0,off-34),off))?'':'segment '))+a+' '+b)
@@ -23039,8 +23066,8 @@ function voixAvant(t){let s=v382Aires(v382Cache(String(t==null?'':t)));
   .replace(/(^|\s)−\s*(?=$|[.,;:!?)»])/g,'$1moins ').replace(/\s*\|\s*/g,', ');
  /* D8 · 5 ans 1/2 → 5 ans et demi ; « le kg », « de kg » sans nombre devant */
  s=s.replace(/(\d+)\s+(ans|heures|mois|jours)\s+1\/2\b/g,'$1 $2 et demi')
-  .replace(/\b(le|un|du|au|chaque|ce)\s+(kg|km|cm|mm|dm|hm|dam|cL|mL|dL|hL)\b/g,(m,d,u)=>d+' '+VOIX_UNI[u])
-  .replace(/\b(les|des|de|combien de|en)\s+(kg|km|cm|mm|dm|hm|dam|cL|mL|dL|hL)\b/g,(m,d,u)=>d+' '+VOIX_UNI[u]+'s');
+  .replace(/\b(le|un|du|au|chaque|ce)\s+(kg|km|cm|mm|dm|hm|dam|cL|mL|dL|hL)\b(?![²³])/g,(m,d,u)=>d+' '+VOIX_UNI[u])
+  .replace(/\b(les|des|de|combien de|en)\s+(kg|km|cm|mm|dm|hm|dam|cL|mL|dL|hL)\b(?![²³])/g,(m,d,u)=>d+' '+VOIX_UNI[u]+'s');
  return s}
 function voixApres(s){s=String(s==null?'':s);
  /* D7 · ordinaux : 1er, 1re, 2e, 21e siècle, 6e */
@@ -23234,17 +23261,24 @@ function v382Prive(seg){try{
 /* D1/D2/D7a · « a : b » n'est lu « a divisé par b » que pour une vraie division : « 28 : 4 = 7 » (calcul juste), « 42 : 6 = ? »,
    « Combien font 42 : 6 ? », « Calcule 42 : 6. ». Jamais « table de 7 : 7 × 9 », « de 50 en 50 : 2550 + 50 », « 70 : 70 = 10 + ? ».
    « 12 : 4 = 12 ÷ 4 = 3 » (la phrase qui présente le signe) devient « 12 : 4 = 3 », lu une seule fois. */
-function v382Div(t,ce2){let s=String(t==null?'':t);const N='(\\d{1,3}(?:[\\u00A0\\u202F ]\\d{3})+|\\d+)',B='[\\s\\u00A0\\u202F]*';
- const nb=x=>+String(x).replace(/[\s\u00A0\u202F]/g,'');
+/* critique 47 D1 · les décimaux aussi : « 17,46 : 0,9 = 174,6 : 9 = 19,4 », « 458 : 6 ≈ 76,33 », « Pose et effectue : 17,46 : 0,9 (quotient…) » */
+function v382Div(t,ce2){let s=String(t==null?'':t);const N='(\\d{1,3}(?:[\\u00A0\\u202F ]\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)',B='[\\s\\u00A0\\u202F]*';
+ const nb=x=>+String(x).replace(/[\s\u00A0\u202F]/g,'').replace(',','.'),dec=x=>(String(x).split(',')[1]||'').length;
  s=s.replace(new RegExp(N+B+':'+B+N+B+'='+B+N+B+'÷'+B+N+'(?='+B+'=)','g'),(m,a,b,c,d)=>nb(a)===nb(c)&&nb(b)===nb(d)?a+' : '+b:m);
- const re=new RegExp('(^|[^\\d\\u00A0\\u202F ]|[^\\d][\\s\\u00A0\\u202F])'+N+B+':(?=('+B+')'+N+'(?![\\d,]))','g'),full=s;let out='',last=0,mt;
+ const re=new RegExp('(^|[^\\d,\\u00A0\\u202F ]|[^\\d,][\\s\\u00A0\\u202F])'+N+B+':(?=('+B+')'+N+'(?![\\d,]))','g'),full=s;let out='',last=0,mt;
  while((mt=re.exec(s))){const [mm,pre,a,sp,b]=mt,off=mt.index,fin=off+mm.length;if(off<last){re.lastIndex=fin;continue}
   const rest=full.slice(off+mm.length+sp.length+b.length),A=nb(a),D=nb(b);let ok=false; /* b reste dans le texte (lookahead) : « dans 20 : 20 : 4 = 5 » */
-  const eq=rest.match(/^[\s\u00A0\u202F]*(?:=|égale)[\s\u00A0\u202F]*(\d{1,3}(?:[\u00A0\u202F ]\d{3})+|\d+|\?|…|_+|\.{3}|\[)?/);
+  const eq=rest.match(/^[\s\u00A0\u202F]*(?:=|≈|égale|environ égal à)[\s\u00A0\u202F]*(\d{1,3}(?:[\u00A0\u202F ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?|\?|…|_+|\.{3}|\[)?/);
   if(eq){const apres=rest.slice(eq[0].length);const suite=/^[\s\u00A0\u202F]*(?:[+−×÷*\-]|plus\b|moins\b|fois\b)/.test(apres);
-   if(eq[1]&&/^\d/.test(eq[1]))ok=D>0&&Math.floor(A/D)===nb(eq[1])&&!suite;else ok=!suite}
+   if(eq[1]&&/^\d/.test(eq[1])){const R=nb(eq[1]);const ch=apres.match(/^[\s\u00A0\u202F]*:[\s\u00A0\u202F]*(\d{1,3}(?:[\u00A0\u202F ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(?![\d,])/);
+    /* « 17,46 : 0,9 = 174,6 : 9 » : la division qui suit a le même quotient */
+    if(ch&&nb(ch[1])>0)ok=D>0&&Math.abs(A/D-R/nb(ch[1]))<1e-9*Math.max(1,R)&&!suite;
+    else if(!dec(a)&&!dec(b)&&!dec(eq[1]))ok=D>0&&Math.floor(A/D)===R&&!suite;
+    /* quotient décimal au centième (ou au dixième) près, par défaut ou arrondi */
+    else{const Q=A/D,p=Math.pow(10,-dec(eq[1]));ok=D>0&&((R<=Q+1e-9&&Q-R<p-1e-9)||Math.abs(Q-R)<=p/2+1e-9)&&!suite}}
+   else ok=!suite}
   else if(/^[\s\u00A0\u202F]*\?/.test(rest))ok=true;
-  else if(/^[\s\u00A0\u202F]*(?:[.!]?[\s\u00A0\u202F]*$|[.!]?[\s\u00A0\u202F]+(?=[A-ZÀ-Ý]))/.test(rest)){const avant=full.slice(0,off+pre.length).split(/[.!?;]\s/).pop();ok=/\b(calcule|calculez|effectue|effectuez|pose|posez|combien (?:font|fait)|résultat de|quotient de)\b/i.test(avant)}
+  else if(/^[\s\u00A0\u202F]*(?:[.!]?[\s\u00A0\u202F]*$|[.!]?[\s\u00A0\u202F]+(?=[A-ZÀ-Ý])|\()/.test(rest)){const avant=full.slice(0,off+pre.length).split(/[.!?;]\s/).pop();ok=/\b(calcule|calculez|effectue|effectuez|pose|posez|combien (?:font|fait)|résultat de|quotient de|dividende|diviseur)\b/i.test(avant)}
   if(ok){out+=s.slice(last,off)+(pre+a+':').replace(/^([\s\S]*?\d)[\s\u00A0\u202F]*:$/,'$1 divisé par ');last=fin+sp.length}
   re.lastIndex=fin-1} /* le « : » peut ouvrir le calcul suivant : « dans 20 : 20 : 4 = 5 » */
  return out+s.slice(last)}
@@ -23252,18 +23286,24 @@ function v382Div(t,ce2){let s=String(t==null?'':t);const N='(\\d{1,3}(?:[\\u00A0
 /* D3/A2 · « 66? 789 » : le chiffre caché est dit (« 6, 6, chiffre caché, 7, 8, 9 »), sans couper la phrase ; « « ? » » se dit */
 function v382Cache(t){let s=String(t==null?'':t);if(!s.includes('?'))return s;
  s=s.replace(/«[\s\u00A0\u202F]*\?[\s\u00A0\u202F]*»/g,'un point d’interrogation');
- return s.replace(/(^|[^\d?])([\d?]{1,3}(?:[\s\u202F\u00A0][\d?]{3})+|[\d?]*\d[\d?]*)(?![\d?])/g,(m,pre,n)=>{if(!n.includes('?')||!/\d/.test(n))return m;const G=n.split(/[\s\u202F\u00A0]/),d=G.join('');if(!/^[\d?]+$/.test(d))return m;
+ /* critique 47 D3 · une case « ? » d’un tableau (« nombre manquant ») n’est pas un chiffre caché */
+ if(/nombre manquant|valeur manquante|case vide/i.test(s)&&!/caché|chiffre/i.test(s))return s;
+ return s.replace(/(^|[^\d?])([\d?]{1,3}(?:[\s\u202F\u00A0][\d?]{3})+|[\d?]*\d[\d?]*)(?![\d?])/g,(m,pre,n,off,full)=>{if(!n.includes('?')||!/\d/.test(n))return m;const G=n.split(/[\s\u202F\u00A0]/),d=G.join('');if(!/^[\d?]+$/.test(d))return m;
+  /* « 1 000?3 000 » : le morceau suit un nombre écrit avec ses espaces (« 1 ») sans avoir 3 chiffres ; ce sont deux nombres collés, pas un chiffre caché */
+  if(G.length===1&&n.length!==3&&/\d[\s\u202F\u00A0]$/.test(full.slice(Math.max(0,off-1),off+pre.length)))return m;
   /* le « ? » est collé à des chiffres (« 66? 789 », « 9 787 ?41 ») ; « Quel nombre ? 125 » et « Combien font 7 × 8? » restent des questions */
   if(!G.some(g=>g.includes('?')&&/\d/.test(g)))return m;
   if(!(/\d[\d?]*\?[\d?]*\d/.test(d)||/caché/i.test(s)))return m;
   return pre+d.split('').map(c=>c==='?'?'chiffre caché':c).join(', ')})}
 
 /* D4 · mesures agraires : « 4 430 ca » → centiares, « 6 a » → ares, « 2 ha » → hectares ; « 1 m² » → mètre carré (singulier) */
-function v382Aires(t){let s=String(t==null?'':t);if(!/²|\b(?:ha|ca|a)\b/.test(s))return s;
+function v382Aires(t){let s=String(t==null?'':t);if(!/[²³]|\b(?:ha|ca|a)\b/.test(s))return s;
  const N='(\\d{1,3}(?:[\\u00A0\\u202F ]\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)',B='[\\s\\u00A0\\u202F]*';
  const val=x=>parseFloat(String(x).replace(/[\s\u00A0\u202F]/g,'').replace(',','.')),un=x=>val(x)<2;
  const U={km:'kilomètre',hm:'hectomètre',dam:'décamètre',m:'mètre',dm:'décimètre',cm:'centimètre',mm:'millimètre'};
  s=s.replace(new RegExp(N+B+'(km|hm|dam|dm|cm|mm|m)²','g'),(m,n,u)=>n+' '+U[u]+(un(n)?' carré':'s carrés'));
+ /* critique 47 D4 · volumes : « 1 m³ » → 1 mètre cube, « 6 m³ » → 6 mètres cubes (dm³, cm³… aussi) */
+ s=s.replace(new RegExp(N+B+'(km|hm|dam|dm|cm|mm|m)³','g'),(m,n,u)=>n+' '+U[u]+(un(n)?' cube':'s cubes'));
  if(/\b(?:ha|ca|ares?|hectares?|centiares?|agraires?)\b|carrés?\b/.test(s)){
   s=s.replace(/(hectares?|centiares?|ares?)[\s\u00A0\u202F]*\((?:ha|ca|a)\)/g,'$1');
   s=s.replace(new RegExp(N+B+'(ha|ca)(?![0-9A-Za-zÀ-ÿ²])','g'),(m,n,u)=>n+' '+(u==='ha'?'hectare':'centiare')+(un(n)?'':'s'));
@@ -23281,13 +23321,28 @@ function v382Jour(ds){try{const d=pYmd(ds);return ['dimanche','lundi','mardi','m
 /* C4 · les 287 sons des dictées (audio/voix, environ 4,4 Mo) : gardés en arrière-plan quand le téléphone est en ligne,
    sans bloquer l'installation. Le service worker les range dans le cache des sons ; on recommence tant qu'il en manque. */
 const v382PaqSig=()=>VOIX_PACK.size+':'+voixKey([...VOIX_PACK].join(','));
-function v382PaquetVoix(){try{
-  if(!voixOn()||typeof navigator==='undefined'||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false)return;
-  const c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(String(c.effectiveType||''))))return;
-  const sig=v382PaqSig();if(LS.get('cap6:voixPaquet')===sig||v382PaquetVoix._en)return;v382PaquetVoix._en=1;
-  const ch=new MessageChannel();ch.port1.onmessage=e=>{v382PaquetVoix._en=0;const d=e.data||{};if(d.total&&d.cached>=d.total)LS.set('cap6:voixPaquet',sig)};
+/* critique 47 C2 · la signature gardée dans cap6:voixPaquet contient le nom du cache des sons du service worker (cap6-audio-vNN) ;
+   et l'on vérifie que les sons sont vraiment dans ce cache : une mise à jour qui change ce nom, ou un cache vidé, fait tout redemander.
+   C3 · force : l'adulte a touché « Télécharger images & voix » (ou l'a déjà accepté) : le paquet est gardé même en économie de données ou en 2G. */
+const v382VoixUrls=()=>[...VOIX_PACK].map(k=>'./audio/voix/'+k+'.mp3');
+function v382AudioNom(sw){return new Promise(res=>{try{const mc=new MessageChannel();const to=setTimeout(()=>res(''),4000);mc.port1.onmessage=e=>{clearTimeout(to);const d=e.data||{};res(typeof d.a==='string'?d.a:'')};sw.postMessage({type:'GET_VERSION'},[mc.port2])}catch(e){res('')}})}
+async function v382PaquetLa(nom){try{if(!nom||typeof caches==='undefined'||!(await caches.has(nom)))return false;const have=new Set((await (await caches.open(nom)).keys()).map(r=>{try{return new URL(r.url).pathname.split('/').pop()}catch(e){return ''}}));
+  for(const k of VOIX_PACK)if(!have.has(k+'.mp3'))return false;return true}catch(e){return false}}
+function v382PaquetVoix(force){try{
+  if(typeof navigator==='undefined'||!navigator.serviceWorker||!navigator.serviceWorker.controller||navigator.onLine===false)return;
+  force=force===true||LS.get('cap6:imgDL')==='yes';
+  if(!voixOn()&&!force)return;
+  const c=navigator.connection;if(!force&&c&&(c.saveData||/(^|-)2g$/.test(String(c.effectiveType||''))))return;
+  if(v382PaquetVoix._en)return;v382PaquetVoix._en=1;const sw=navigator.serviceWorker.controller;
   setTimeout(()=>{v382PaquetVoix._en=0},10*60000);
-  navigator.serviceWorker.controller.postMessage({type:'CACHE_VOIX',urls:[...VOIX_PACK].map(k=>'./audio/voix/'+k+'.mp3')},[ch.port2])}catch(e){}}
+  v382AudioNom(sw).then(async nom=>{const sig=v382PaqSig()+'@'+(nom||'?');
+   if(LS.get('cap6:voixPaquet')===sig&&await v382PaquetLa(nom)){v382PaquetVoix._en=0;S.voixPaquetOk=true;return}
+   const ch=new MessageChannel();ch.port1.onmessage=e=>{v382PaquetVoix._en=0;const d=e.data||{};S.voixPaquetOk=!!(d.total&&d.cached>=d.total);if(S.voixPaquetOk)LS.set('cap6:voixPaquet',sig);try{v382StatutCache()}catch(er){}};
+   sw.postMessage({type:'CACHE_VOIX',urls:v382VoixUrls()},[ch.port2])}).catch(()=>{v382PaquetVoix._en=0})}catch(e){}}
+/* C3 · « Marche sans Internet » compte aussi les sons des dictées (quand la voix de Zézé est allumée) */
+function v382StatutCache(){try{const sw=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!sw)return;const mc=new MessageChannel();
+  mc.port1.onmessage=ev=>{const d=ev.data;if(!d)return;const prev=S.swCached;S.swCached=d;if((!prev||prev.cached!==d.cached||prev.total!==d.total)&&S.route==='parent'&&!S.quiz)render()};
+  sw.postMessage({type:'CACHE_STATUS',voix:voixOn()?v382VoixUrls():[]},[mc.port2])}catch(e){}}
 try{setTimeout(v382PaquetVoix,20000);window.addEventListener('online',()=>setTimeout(v382PaquetVoix,8000));navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(v382PaquetVoix,20000))}catch(e){}
 
 /* ── v382-c46c ── */
@@ -23301,6 +23356,39 @@ function c46RedacNeuve(avant,texte,note){try{avant=(avant||[]).filter(Boolean);i
  return avant.every(v=>c46MotsChanges(v.texte,texte)>=0.1)}catch(e){return true}}
 /* le bonus « +10 pour une rédaction réécrite » : seulement si une des versions suivantes est vraiment retravaillée */
 function c46RedacRetravail(vers){vers=vers||[];for(let i=1;i<vers.length;i++)if(vers[i]&&c46RedacNeuve(vers.slice(0,i),vers[i].texte,vers[i].note))return true;return false}
+
+/* ── v383-c47d ── */
+/* critique 47 D2 · un tableau de question (graphique M5, facture M15, proportionnalité PP) est lu case par case :
+   « Année : 2020, 2021… . Cacao, en tonnes : 40, 90… . » ; tableau à en-têtes de colonnes : « Ancien index : 322 kWh, Nouvel index : 357 kWh… ».
+   La case « ? » (ou « … ») se dit « case vide ». */
+const C47_UNI={t:'en tonnes',kg:'en kilogrammes',g:'en grammes',F:'en francs',L:'en litres',km:'en kilomètres',m:'en mètres',cm:'en centimètres',h:'en heures',ha:'en hectares','m²':'en mètres carrés','°C':'en degrés'};
+function c47Case(x){x=String(x||'').replace(/[\s\u00A0\u202F]+/g,' ').trim();return /^(?:\?|…|\.{3}|_+|\[\s*\?\s*\])$/.test(x)?'case vide':x}
+function c47Titre(x){return c47Case(x).replace(/\s*\(([^()]{1,3})\)$/,(m,u)=>C47_UNI[u]?', '+C47_UNI[u]:m)}
+function c47Tableau(html){html=String(html==null?'':html);if(!/<table/i.test(html))return html;
+ try{const d=document.createElement('div');d.innerHTML=html;
+  d.querySelectorAll('table').forEach(tb=>{const R=[...tb.rows].map(r=>[...r.cells].map(c=>({t:stripHtml(c.innerHTML),th:c.tagName==='TH'}))).filter(r=>r.some(c=>c.t.trim()));if(!R.length){tb.remove();return}
+   const H=R[0],colonnes=R.length>=2&&H.length>1&&H.every(c=>c.th)&&R.slice(1).every(r=>!r[0].th)&&R.slice(1).some(r=>r.length===H.length);
+   /* une ligne plus courte (« TVA 18 % | … » sur plusieurs colonnes) : « TVA 18 pour cent : case vide » */
+   const lignes=colonnes?R.slice(1).map(r=>r.length===H.length?r.map((c,i)=>i===0&&!/\d/.test(c.t)&&/[A-Za-zÀ-ÿ]{3}/.test(c.t)?c47Case(c.t):c47Titre(H[i].t)+' : '+c47Case(c.t)).join(', '):r.length>1?c47Case(r[0].t)+' : '+r.slice(1).map(c=>c47Case(c.t)).join(', '):c47Case(r[0].t))
+    :R.map(r=>{const v=r.filter(c=>c.t.trim());return v.length>1&&v[0].th?c47Titre(v[0].t)+' : '+v.slice(1).map(c=>c47Case(c.t)).join(', '):v.map(c=>c47Case(c.t)).join(', ')});
+   const sp=document.createElement('span');sp.textContent=' '+lignes.map(l=>l.replace(/[.\s]+$/,'')).join('. ')+'. ';tb.replaceWith(sp)});
+  return d.innerHTML}catch(e){return html}}
+{const _qs47=qSpeakText;qSpeakText=function(q){try{if(q&&/<table/i.test(String(q.p||''))){const r=_qs47.call(this,Object.assign({},q,{p:c47Tableau(q.p)}));
+   const fix=x=>typeof x==='string'?x.replace(/([.?!:])(?=[A-ZÀ-Ý])/g,'$1 ').replace(/\s+\./g,'.').replace(/\.{2,}/g,'.'):x;return Array.isArray(r)?r.map(fix):fix(r)}}catch(e){}return _qs47.apply(this,arguments)}}
+/* critique 47 D6 · petites lectures : « 2+7+1 » (chaque « + » dit), « 30 L… », « 1,5 V », « + 99 : » en tête de phrase, kWh et « F / m³ » des factures ;
+   après : « un quart (un quart) », « 20 heures (20 heures) » ne sont dits qu’une fois. */
+function c47Avant(t){let s=String(t==null?'':t);
+ s=s.replace(/(\d)[\s\u00A0\u202F]*([+−])(?=\d)/g,'$1 $2 ');
+ s=s.replace(/^([\s\u00A0\u202F]*)\+[\s\u00A0\u202F]+(?=\d)/,'$1plus ').replace(/^([\s\u00A0\u202F]*)−[\s\u00A0\u202F]+(?=\d)/,'$1moins ');
+ s=s.replace(/(\d(?:,\d+)?[\s\u00A0\u202F]*(?:km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|t|q|hL|daL|dL|cL|mL|L|min|h|s|F))…/g,'$1 …');
+ s=s.replace(/(\d+(?:,\d+)?)[\s\u00A0\u202F]*V(?=[\s\u00A0\u202F]|$|[.,;:!?)»…])/g,(m,n)=>n+(parseFloat(n.replace(',','.'))<2?' volt':' volts'));
+ if(/kWh|F[\s\u00A0\u202F]*\/[\s\u00A0\u202F]*m³/.test(s)){
+  s=s.replace(/\bF[\s\u00A0\u202F]*\/[\s\u00A0\u202F]*(kWh|m³)/g,(m,u)=>'F le '+(u==='kWh'?'kilowattheure':'mètre cube'));
+  s=s.replace(/(\d+(?:,\d+)?)[\s\u00A0\u202F]*kWh\b/g,(m,n)=>n+(parseFloat(n.replace(',','.'))<2?' kilowattheure':' kilowattheures')).replace(/\bkWh\b/g,'kilowattheures')}
+ return s}
+function c47Apres(s){s=String(s==null?'':s);if(!s.includes('('))return s;
+ return s.replace(/(^|[\s,;:])([^\s()]+(?:\s+[^\s()]+){0,3})\s*\(\s*\2\s*\)/gi,'$1$2')}
+{const _ct47=cleanForTTS;cleanForTTS=function(t){return c47Apres(_ct47.call(this,c47Avant(t)))}}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);

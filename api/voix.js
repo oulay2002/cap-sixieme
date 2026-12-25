@@ -19,6 +19,10 @@
  *  Limite qui reste : la justesse entre instances repose sur l'écriture conditionnelle de Vercel Blob (ETag) ;
  *  une réservation rendue après un échec d'ElevenLabs peut être perdue si Blob tombe à ce moment (le compteur
  *  surestime alors un peu : jamais au-delà de la limite). Un vrai compteur atomique (Redis INCRBY) resterait plus simple.
+ *  Demandes simultanées de la même phrase (critique 47 C5) : dans une instance, une seule création (EN_COURS, clé → promesse) ;
+ *  après l'attente de son tour, Blob est relu. Limite qui reste : deux instances différentes qui reçoivent la même phrase neuve
+ *  au même moment peuvent encore la créer chacune une fois (au plus une création par instance) ; un verrou Blob par clé l'éviterait.
+ *  Une création qui n'a pas lieu (limite du mois, compteur indisponible, échec d'ElevenLabs) rend sa place par IP (critique 47 C6).
  * La réponse est mise en cache par le CDN (même phrase = même adresse).
  */
 const crypto = require("crypto");
@@ -85,6 +89,9 @@ function rendreTour() {
 }
 
 /* dans une instance, un seul changement à la fois par compteur (les autres attendent) */
+/* critique 47 C5 · créations en cours dans cette instance, par clé de phrase : clé → promesse { buf } ou { code, error } */
+const EN_COURS = new Map();
+
 const VERROUS = new Map();
 async function verrou(cle, fn) {
   const avant = VERROUS.get(cle) || Promise.resolve();
@@ -204,30 +211,62 @@ module.exports = async (req, res) => {
   if (String((req.headers && req.headers["x-cap6-voix-seul"]) || "") === "1") return fail(res, 404, "absente");
   if (!scolaire(t)) return fail(res, 403, "texte");
 
-  // 1 bis. Limite par adresse IP (créations seulement) : la place est prise en mémoire avant tout await
+  /* critique 47 C5 · la même phrase demandée en même temps dans cette instance : une seule création ElevenLabs,
+     les autres demandes attendent ce son (sans prendre de place dans les limites). */
+  const deja = EN_COURS.get(key);
+  if (deja) {
+    const r = await deja;
+    return r.buf ? sendMp3(res, r.buf, method) : fail(res, r.code, r.error);
+  }
+  const promesse = creer(req, env, t, key, path, API_KEY, VOICE);
+  EN_COURS.set(key, promesse);
+  let r;
+  try {
+    r = await promesse;
+  } finally {
+    if (EN_COURS.get(key) === promesse) EN_COURS.delete(key);
+  }
+  return r.buf ? sendMp3(res, r.buf, method) : fail(res, r.code, r.error);
+};
+
+/* création d'une phrase neuve : { buf } ou { code, error } (rien n'est envoyé ici).
+   La place par IP est prise en mémoire avant tout await (cette fonction s'exécute jusqu'au premier await dès son appel). */
+async function creer(req, env, t, key, path, API_KEY, VOICE) {
+  const echec = (code, error) => ({ code, error });
+  // 1 bis. Limite par adresse IP (créations seulement)
   const hour = new Date().toISOString().slice(0, 13);
   const ipKey = crypto.createHash("sha256").update(hour + "|" + VOICE + "|" + ipOf(req)).digest("hex").slice(0, 24);
   const ipCap = ipCapOf(env);
   if (IP_MEM.size > 5000) IP_MEM.clear();
   const ipLocal = IP_MEM.get(ipKey) || 0;
-  if (ipLocal >= ipCap) return fail(res, 429, "ip");
+  if (ipLocal >= ipCap) return echec(429, "ip");
   IP_MEM.set(ipKey, ipLocal + 1);
   const rendreIp = () => { const m = IP_MEM.get(ipKey) || 0; if (m > 0) IP_MEM.set(ipKey, m - 1); };
 
   const blob = require("@vercel/blob");
-  if (!(await prendreTour())) { rendreIp(); return fail(res, 503, "occupe"); }
+  if (!(await prendreTour())) { rendreIp(); return echec(503, "occupe"); }
   try {
+    /* C5 · pendant l'attente de son tour, une autre instance a peut-être déjà créé la phrase : on relit Blob */
+    try {
+      const g = await blob.get(path, { access: "private" });
+      if (g && g.statusCode === 200 && g.stream) { rendreIp(); return { buf: await readText(g.stream) }; }
+    } catch (e) {
+      /* toujours absente */
+    }
     // 2 bis. réservation dans Blob (toutes les instances), avant l'appel à ElevenLabs
     const ipPath = `voix/_ip/${hour}/${ipKey}.json`;
     const ipR = await compteurBlob(blob, ipPath, () => ({ n: 0 }), (v) => ((+v.n || 0) >= ipCap ? null : { n: (+v.n || 0) + 1 }));
-    if (!ipR.ok) { rendreIp(); return ipR.refus ? fail(res, 429, "ip") : fail(res, 503, "compteur"); }
+    if (!ipR.ok) { rendreIp(); return ipR.refus ? echec(429, "ip") : echec(503, "compteur"); }
+    /* critique 47 C6 · une création qui n'a pas lieu (limite du mois, compteur indisponible, échec d'ElevenLabs) rend sa place par IP */
+    const rendreIpBlob = () => compteurBlob(blob, ipPath, () => ({ n: 0 }), (v) => ({ n: Math.max(0, (+v.n || 0) - 1) })).catch(() => null);
+    const rendreIpTout = async () => { rendreIp(); await rendreIpBlob(); };
 
     // 2. Limite du mois : les caractères sont réservés dans Blob avant l'appel à ElevenLabs
     const month = new Date().toISOString().slice(0, 7);
     const cap = capOf(env);
     const upath = `voix/_usage/${month}.json`;
     const uR = await compteurBlob(blob, upath, () => ({ chars: 0, n: 0 }), (u) => ((+u.chars || 0) + t.length > cap ? null : { chars: (+u.chars || 0) + t.length, n: (+u.n || 0) + 1 }));
-    if (!uR.ok) return uR.refus ? fail(res, 429, "quota") : fail(res, 503, "compteur");
+    if (!uR.ok) { await rendreIpTout(); return uR.refus ? echec(429, "quota") : echec(503, "compteur"); }
     const rendreMois = () => compteurBlob(blob, upath, () => ({ chars: 0, n: 0 }), (u) => ({ chars: Math.max(0, (+u.chars || 0) - t.length), n: Math.max(0, (+u.n || 0) - 1) })).catch(() => null);
 
     // 3. Création avec ElevenLabs
@@ -243,28 +282,29 @@ module.exports = async (req, res) => {
         })
       });
       if (!r.ok) {
-        // rien n'a été créé : on rend les caractères réservés (au mieux)
+        // rien n'a été créé : on rend les caractères et la place par IP réservés (au mieux)
         await rendreMois();
-        return fail(res, r.status === 429 ? 429 : 503, "tts_" + r.status);
+        await rendreIpTout();
+        return echec(r.status === 429 ? 429 : 503, "tts_" + r.status);
       }
       buf = Buffer.from(await r.arrayBuffer());
     } catch (e) {
       await rendreMois();
-      return fail(res, 503, "tts");
+      await rendreIpTout();
+      return echec(503, "tts");
     }
-    if (!buf || buf.length < 500) { await rendreMois(); return fail(res, 503, "tts_empty"); }
+    if (!buf || buf.length < 500) { await rendreMois(); await rendreIpTout(); return echec(503, "tts_empty"); }
 
     try {
       await blob.put(path, buf, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "audio/mpeg" });
     } catch (e) {
       /* le son est quand même renvoyé */
     }
-    return sendMp3(res, buf, method);
+    return { buf };
   } finally {
     rendreTour();
   }
-  return sendMp3(res, buf, method);
-};
+}
 
 module.exports.norm = norm;
 module.exports.scolaire = scolaire;
