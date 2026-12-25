@@ -1633,7 +1633,7 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
   const a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a), c = js.indexOf("function openMarcheUnique(){"); assert(a > 0 && b > a && c > b, "bloc du Marché introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
   const M = new Function("nf", js.slice(a, b) + "return{MZ_CLIENTS,MZ_ART,mzNiveau,mzTirage,mzRetenue}")(nf);
-  for (const f of [...M.MZ_CLIENTS.map((x) => "client_" + x.im), ...Object.keys(M.MZ_ART), "comptoir"]) {
+  for (const f of [...M.MZ_CLIENTS.flatMap((x) => ["", ...(x.tient ? ["_tient", "_1000", "_2000", "_5000"] : [])].map((n) => "client_" + x.im + n)), ...Object.keys(M.MZ_ART), "comptoir"]) {
     const p = path.join(ROOT, "images_marche", f + ".webp"); assert(fs.existsSync(p) && fs.statSync(p).size < 45000, "image absente ou trop lourde : " + f);
     if (!f.startsWith("client_")) assert(sw.includes(`"./images_marche/${f}.webp"`), "image absente du mode hors ligne : " + f); /* les clients se gardent à la première partie : le pack est à 19 Mo */
   }
