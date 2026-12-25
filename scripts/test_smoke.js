@@ -1378,4 +1378,26 @@ test("94. v375 : CE2, six questions de maths réécrites avec des nombres et des
   assert(html.includes("[/un vélo à/,5]") && html.includes("[/tas égaux/,25]"), "les questions réécrites gardent leur semaine");
   assert(/cap6-offline-v3(7[5-9]|[89]\d)/.test(sw), "sw.js doit passer en v375");
 });
+test("95. v376 : CE2, histoire-géographie dans l'ordre du programme, une seule bonne réponse", () => {
+  const a = html.indexOf("const C2HG="), b = html.indexOf(";\n/* semaines du programme de chaque leçon */", a); assert(a > 0 && b > a, "bloc C2HG introuvable");
+  const { N, CAL } = new Function(html.slice(a, b) + ";" + html.slice(html.indexOf("const C2HG_CAL="), html.indexOf("\n", html.indexOf("const C2HG_CAL="))) + ";return {N:C2HG,CAL:C2HG_CAL}")();
+  const doubles = [["Ébrié", "Tchaman"], ["N’zima", "Appolo"], ["Akyé", "Attié"], ["Avikam", "Brignan"], ["Gban", "Gagou"], ["Yacouba", "Dan"], ["Voltaïques", "Gour"]];
+  const siecle = (y) => Math.ceil(y / 100), vues = new Set(); let siecles = 0;
+  for (const id of Object.keys(N)) {
+    const sem = new Set(N[id].map((q) => q[0]));
+    assert(CAL[id].every((w) => sem.has(w)) && [...sem].every((w) => CAL[id].includes(w)), "chaque séance du programme a des questions : " + id);
+    for (const [, p, ch, e] of N[id]) {
+      assert(!vues.has(p), "question en double : " + p); vues.add(p);
+      assert(ch.length === 3 && new Set(ch.map((c) => c.toLowerCase())).size === 3 && e.length > 15, "trois choix différents et une explication : " + p);
+      for (const [x, y] of doubles) for (const f of ch.slice(1)) assert(!((ch[0].includes(x) && f.includes(y)) || (ch[0].includes(y) && f.includes(x))), "deux noms du même peuple : " + p);
+      assert(!/Bondoukou|Toulepleu|Odienné|Bouaflé/.test(p + ch.join()), "ville partagée entre deux groupes : " + p);
+      let m = p.match(/À quel siècle appartient l’année (\d+)/); if (m) { siecles++; ch.forEach((c, i) => assert((parseInt(c.replace(/\D+/, ""), 10) === siecle(+m[1])) === (i === 0), "siècle faux : " + p)); }
+    }
+  }
+  assert(siecles === 5 && siecle(1300) === 13 && siecle(1301) === 14, "les siècles sont recalculés");
+  assert(!/les Krou[^"]*(?:12|13|15|17)e siècle/.test(html.slice(a, b)), "pas de question sur les dates d'arrivée");
+  assert(html.includes('"Autour de Gagnoa et Daloa","Autour de Korhogo","Autour d’Abengourou"') && html.includes('"Au Sud-Ouest et à l’Ouest","Au Nord-Est","Au Sud-Est"'), "anciens choix corrigés");
+  assert(html.includes("const w=curClasse()==='CE2'?c1Sem():0") && html.includes("if(cid!=='CE2')return L;"), "les autres classes ne changent pas");
+  assert(/cap6-offline-v3(7[6-9]|[89]\d)/.test(sw), "sw.js doit passer en v376");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
