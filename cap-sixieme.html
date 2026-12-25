@@ -3639,8 +3639,8 @@ function startSR(){const R=newRng();const due=srDue();const qs=[];for(const e of
 function srCard(){let due=[],all=[];try{all=srState();due=srDue()}catch(e){return null}
  const mastered=all.filter(e=>e.box>=2).length,waiting=all.filter(e=>e.box<2&&e.due>today()).length;if(!all.length)return null;
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'Mes révisions programmées'),h('span',{class:'pill '+(due.length?'warn':'good')},due.length?Math.min(8,due.length)+' à revoir aujourd’hui':'Rien à revoir aujourd’hui')),
-  h('p',{class:'small muted'},'Chaque question ratée revient 1 jour, puis 3 jours plus tard. Réussie 2 fois de suite, elle est maîtrisée. Les erreurs plus anciennes restent dans ton cahier d’erreurs.'),
-  h('p',{class:'small'},`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''} · ${waiting} question${waiting>1?'s':''} ratée${waiting>1?'s':''} reviendr${waiting>1?'ont':'a'} dans les prochains jours`),
+  h('p',{class:'small muted'},'Chaque question ratée revient le lendemain, puis 3 jours plus tard. Réussie ces 2 jours-là, elle est maîtrisée. Les erreurs plus anciennes restent dans ton cahier d’erreurs.'),
+  h('p',{class:'small'},[mastered?`${mastered} erreur${mastered>1?'s':''} maîtrisée${mastered>1?'s':''}`:'',waiting?`${waiting} question${waiting>1?'s':''} ratée${waiting>1?'s':''} reviendr${waiting>1?'ont':'a'} dans les prochains jours`:''].filter(Boolean).join(' · ')||null),
   due.length?h('button',{class:'btn orange',onclick:startSR},ico('bolt'),`Revoir mes erreurs (${Math.min(8,due.length)})`):null)}
 /* ===== CEPE blanc chronométré (format officiel : 4 épreuves, total sur 170, admission à 85) =====
    v290 : barème des feuilles officielles (MENA 2017) : texte, éveil et maths sur 50 ; dictée sur 20 (confirmé par Jean Paul, enseignant). */
@@ -14437,7 +14437,10 @@ function openCarteMentale(lid){const ls=cmLessons();if(!ls.length){toast('Pas de
  draw()}
 
 /* ===== Onglet « Révisions » : aide quand le cahier d’erreurs est vide ===== */
-function erreursVideCard(){let n=0;try{n=errList().length}catch(e){return null}if(n)return null;return h('section',{class:'card soft',style:'padding:12px 14px'},h('p',{class:'small',style:'margin:0'},((S.jours||[]).some(j=>j.fini)?'📕 Ton cahier d’erreurs est vide : bravo ! Les questions ratées viendront s’y ranger pour que tu les retentes.':'📕 Tes questions ratées viendront se ranger ici, pour que tu les retentes.')))}
+function erreursVideCard(){let n=0;try{n=errList().length}catch(e){return null}if(n)return null;let w50=0;try{w50=srState().filter(e=>e.box<2).length}catch(e){}
+ /* v389-c50a : pas de « cahier vide » sans explication quand des questions ratées sont encore programmées */
+ if(w50)return h('section',{class:'card soft',style:'padding:12px 14px'},h('p',{class:'small',style:'margin:0'},'📕 Ton cahier d’erreurs est vide : tes erreurs sont corrigées. '+(w50>1?'Elles reviennent encore dans tes révisions programmées, pour bien les retenir.':'Elle revient encore dans tes révisions programmées, pour bien la retenir.')));
+ return h('section',{class:'card soft',style:'padding:12px 14px'},h('p',{class:'small',style:'margin:0'},((S.jours||[]).some(j=>j.fini)?'📕 Ton cahier d’erreurs est vide : bravo ! Les questions ratées viendront s’y ranger pour que tu les retentes.':'📕 Tes questions ratées viendront se ranger ici, pour que tu les retentes.')))}
 ATELIERS.push(['maths','TABLES','✖️','Tables de multiplication','De 2 à 10, avec une grille de maîtrise.',()=>openTables()],['maths','GEOOUTILS','📐','Rapporteur et compas','Mesurer et construire des angles, tracer des cercles.',()=>openGeoOutils()],['maths','PBJOUR','🧩','Problème du jour','Lire, chercher, calculer, répondre.',()=>openProblemeJour(!!LS.get(PJ_DONE()))]);
 
 
@@ -15935,7 +15938,7 @@ function genFcfaProblem(){
  }
  if(r===0){
   const u=[100,150,200,250][Math.floor(Math.random()*4)],q=[2,3][Math.floor(Math.random()*2)],tot=u*q;
-  const bill=tot<=500?500:1000,ans=bill-tot;
+  const bill=tot<500?500:1000,ans=bill-tot;/* v389-c50a : toujours une vraie monnaie à rendre */
   return {q:`Tu achètes ${q} pains à ${u} F CFA et tu donnes ${nf(bill)} F CFA. Combien te rend-on ?`,ans,exp:`${q} × ${u} F CFA = ${tot} F CFA, puis ${nf(bill)} − ${tot} = ${ans} F CFA.`};
  }
  if(r===1){
@@ -15959,7 +15962,7 @@ function openCalculFcfa(){
  const mkChoices=ans=>{
   const set=new Set([ans]);
   const step=isCe1?[-25,-20,-10,10,20,25]:[-150,-100,-50,50,100,150];
-  while(set.size<3){const d=step[Math.floor(Math.random()*step.length)];const c=Math.max(5,ans+d);set.add(c)}
+  let k50=0;while(set.size<3&&k50++<80){const d=step[Math.floor(Math.random()*step.length)];const c=ans+d;if(c>0)set.add(c)}
   return [...set].sort(()=>Math.random()-.5);
  };
  const draw=()=>{
@@ -16313,14 +16316,16 @@ function viewToday(){if(S.result)return viewResult();if(S.quiz)return viewQuiz()
     h('p',{class:'small muted',style:'margin:2px 0 0'},satNote?`Fait : ${satNote}/20. Tu peux le refaire.`:`Un mini-examen complet (environ 30 min, sans chrono), quand tu ${gForm('es prêt','es prête','le veux')}.`)),
    h('button',{class:'btn orange small',onclick:startCepeComplet},ico('medal'),satNote?'Refaire':'Lancer')));
   if(lessonsMode){moreBox.append(moreHead('book','Les leçons du jour'),lessonCard(P.m,false),lessonCard(P.f,false),lessonCard(P.e,false),lessonCard(P.c,false),moreHead('star','En plus'))}
-  addTo(moreBox,pbJourCard,expressCard,planRevisionCard,defiCard);
+  /* v389-c50a : une seule liste de 3 activités (« 🧩 3 activités en plus ») ; « J’ai 10 minutes » seulement si une série est déjà en cours */
+  addTo(moreBox,pbJourCard,()=>expressState()?expressCard():null,planRevisionCard,defiCard);
   if(!hasNewPQ)addTo(moreBox,parentQCard);
   if(moreBox.children.length){
-   wrap.append(h('details',{class:'card lesson',id:'homeMore'},
+   S.fold=S.fold||{};const hm50=h('details',{class:'card lesson',id:'homeMore',open:S.fold.homeMore||null},
     h('summary',null,h('span',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
      h('span',{class:'ico-h'},ico(lessonsMode?'book':'star'),lessonsMode?'Leçons du jour et plus':'Envie de plus ?'),
      satCepe?h('span',{class:'pill '+(satNote?'good':'warn')+' ico-h'},ico('medal'),satNote?`Mini-CEPE ${satNote}/20`:'Mini-CEPE du samedi'):null)),
-    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le grand bouton de l’accueil. Ici, des activités en plus.'),moreBox));
+    h('p',{class:'small muted',style:'margin:8px 0 0'},'Ta séance du jour, c’est le grand bouton de l’accueil. Ici, des activités en plus.'),moreBox);
+   hm50.addEventListener('toggle',()=>{S.fold.homeMore=hm50.open});wrap.append(hm50);/* v389-c50a : le pli reste ouvert après un choix */
   }
   if(!S.profil)wrap.append(h('div',{class:'card soft',style:'padding:12px 14px'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
@@ -18730,7 +18735,7 @@ LBY.CALC={id:'CALC',m:'maths',th:'Nombres et opérations',t:'Le calcul écrit',w
   const leaks=t=>{const n=norm(t);if(ansN.length>=2&&ansN.length<=40&&(' '+n.split(SPL).join(' ')+' ').includes(' '+ansN.split(SPL).filter(Boolean).join(' ')+' '))return true;return content(n).some(w=>ansSt.has(stem(w)))};
   const qSt=new Set(content(q.p).map(stem));
   const segs=[];(L&&Array.isArray(L.cours)?L.cours:[]).forEach(c=>String(c).split(/(?<=[.!?])\s+|\s+;\s+|\s+·\s+/).forEach(p=>{p=stripHtml(p).trim().replace(/^(Attention|Remarque|Astuce|Rappel|Retiens|À retenir)\s*:\s*/i,'');const n=p.split(/\s+/).length;if(p.length>20&&n<=lim+4&&!/^[)\]]/.test(p)&&!/\?,|^(ou|et|mais|donc|ni)\b/i.test(p)&&(p.match(/\(/g)||[]).length===(p.match(/\)/g)||[]).length)segs.push(p)}));
-  let best='',sc=0;segs.forEach(p=>{if(leaks(p))return;const hits=new Set(content(p).map(stem).filter(x=>qSt.has(x))).size;if(hits>sc){sc=hits;best=p}});
+  let best='',sc=0;segs.forEach(p=>{if(leaks(p)||c50Hors(p,q))return;/* v389-c50a */const hits=new Set(content(p).map(stem).filter(x=>qSt.has(x))).size;if(hits>sc){sc=hits;best=p}});
   if(best&&sc>=2)return 'Petit rappel : '+best.replace(/[;,:]\s*$/,'').replace(/([^.!?…])$/,'$1.');
   const raw=stripHtml(String(q.p||''));const lowq=raw.toLowerCase();
   {const ph=patHint(raw,lowq);if(ph)return ph}
@@ -20737,7 +20742,7 @@ openCalculFcfa=function(){
  let i=0,score=0,cur=genNew(),choices=null,picked=null,timed=false,timeLeft=60,timerId=null,t0=Date.now();const reps=[];
  const stopT=()=>{if(timerId){clearInterval(timerId);timerId=null}};ov._stop=stopT;
  const live=t=>{try{const l=ov.querySelector('[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
- const mk=ans=>{const set=new Set([ans]);const step=isCe1?[-25,-20,-10,10,20,25]:[-150,-100,-50,50,100,150];let k=0;while(set.size<3&&k++<50){const d=step[Math.floor(Math.random()*step.length)];set.add(Math.max(5,ans+d))}return [...set].sort(()=>Math.random()-.5)};
+ const mk=ans=>{const set=new Set([ans]);const step=isCe1?[-25,-20,-10,10,20,25]:[-150,-100,-50,50,100,150];let k=0;while(set.size<3&&k++<80){const d=step[Math.floor(Math.random()*step.length)];if(ans+d>0)set.add(ans+d)}return [...set].sort(()=>Math.random()-.5)};
  const reset=()=>{stopT();seenQ.clear();i=0;score=0;reps.length=0;timed=false;timeLeft=60;t0=Date.now();cur=genNew();choices=null;picked=null;draw()};
  const finish=async()=>{stopT();const got=g45MarcheGot(score,reps.length,timed);window.__gStarsShown=Date.now();const wasDone=marcheToday();
   try{await gameSave('JEU_MARCHE',reps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),1,got)}catch(e){}
@@ -23784,15 +23789,20 @@ try{const e=CINE_EPISODES.find(x=>x&&x.id==='ep02_eveil');if(e){e.leconId=null;e
    Le bouton « S’entraîner sur cette leçon » n’apparaît pas pour une leçon encore fermée. */
 function c49aLid(ep,cl){if(!ep)return null;const k={CE1:'ce1Id',CE2:'ce2Id',CM1:'cm1Id'}[cl];if(!k)return ep.cm2Id!==undefined?ep.cm2Id:ep.leconId;return ep[k]!==undefined?ep[k]:ep.leconId}
 function c49aOuverte(lid,cl,ds){try{cl=cl||curClasse();if(!lid||!['CE1','CE2','CM1'].includes(cl))return true;const all=classLessons(cl);if(!all.some(l=>l&&l.id===lid))return true;return classLessonsToDate(cl,ds||today()).some(l=>l&&l.id===lid)}catch(e){return true}}
-{const _cdj49=cineDuJour;cineDuJour=function(){const e=_cdj49.apply(this,arguments);try{const cl=curClasse();if(!e||!['CE1','CE2','CM1'].includes(cl))return e;const ds=today();
+{const _cdj49=cineDuJour;cineDuJour=function(){const e=_cdj49.apply(this,arguments);try{const cl=curClasse();if(!e||!['CE1','CE2','CM1','CM2'].includes(cl))return e;const ds=today();
   if(LS.get(kidKey('cap6:cineJour:'+ds))===e.id)return e;/* film déjà regardé aujourd’hui */
-  const ok=x=>c49aOuverte(c49aLid(x,cl),cl,ds);if(ok(e))return e;
+  /* v389-c50a : jamais un film revu dans les 6 jours précédents, même si sa leçon est ouverte ; dernier recours : un film neuf, sinon le film vu il y a le plus longtemps */
+  const d0=pYmd(ds).getTime(),vu=new Set(),last={};for(let k=1;k<=60;k++){try{const v=LS.get(kidKey('cap6:cineJour:'+ymd(new Date(d0-k*864e5))));if(v&&typeof v==='string'){if(k<=6)vu.add(v);if(!(v in last))last[v]=k}}catch(e3){}}
+  const ok=x=>c49aOuverte(c49aLid(x,cl),cl,ds);if(ok(e)&&!vu.has(e.id))return e;
   const done=cineDoneList();let A=CINE_EPISODES.filter(x=>x&&x.hasVideo);if(cl==='CE1')A=A.filter(x=>String(x.niveau||'').includes('CE1'));
-  const lie=x=>c49aLid(x,cl)?0:1;
-  let r=A.filter(x=>!done.includes(x.id)&&ok(x)).sort((a,b)=>lie(a)-lie(b)||a.num-b.num)[0];
-  if(!r){const d0=pYmd(ds).getTime(),vu=new Set();for(let k=1;k<=6;k++){try{const v=LS.get(kidKey('cap6:cineJour:'+ymd(new Date(d0-k*864e5))));if(v)vu.add(v)}catch(e3){}}
-   /* revoir un film d’une leçon ouverte, mais pas un film vu ces 6 derniers jours ; sinon un nouveau film (sans « S’entraîner » tant que sa leçon est fermée) */
-   const V=A.filter(x=>ok(x)&&!lie(x)&&!vu.has(x.id)),B=V.length?V:A.filter(x=>ok(x)&&!vu.has(x.id));if(B.length)r=B[Math.floor(d0/864e5)%B.length];else r=A.filter(x=>!done.includes(x.id)).sort((p,q)=>p.num-q.num)[0]||null}
+  const lie=x=>c49aLid(x,cl)?0:1,age=x=>x.id in last?last[x.id]:(done.includes(x.id)?61:999),vieux=(p,q)=>age(q)-age(p)||p.num-q.num;
+  let r=A.filter(x=>!done.includes(x.id)&&ok(x)&&!vu.has(x.id)).sort((a,b)=>lie(a)-lie(b)||a.num-b.num)[0];
+  if(!r){/* revoir un film d’une leçon ouverte (le plus ancien d’abord), pas un film vu ces 6 derniers jours */
+   const V=A.filter(x=>done.includes(x.id)&&ok(x)&&!lie(x)&&!vu.has(x.id)),B=V.length?V:A.filter(x=>done.includes(x.id)&&ok(x)&&!vu.has(x.id));
+   if(B.length)r=B.sort(vieux)[0];
+   /* sinon un film neuf (sans « S’entraîner » tant que sa leçon est fermée) ; sinon le film vu il y a le plus longtemps, hors des 6 derniers jours
+      (sans « S’entraîner » si sa leçon est fermée) ; un film de ces 6 jours seulement s’il n’y en a aucun autre */
+   else r=A.filter(x=>!done.includes(x.id)).sort((p,q)=>p.num-q.num)[0]||A.filter(x=>!vu.has(x.id)).sort(vieux)[0]||A.slice().sort(vieux)[0]||null}
   if(!r)return e;try{LS.set(kidKey('cap6:cineDuJour:'+ds+':'+cl),r.id)}catch(e2){}return r}catch(err){return e}}}
 /* A2 · « 🔊 Lire » dans les jeux : d’abord le texte prévu pour la voix (data-lire), jamais un compteur (caisse, mangues, « Phrase 1 / 5 ») ;
    « Phrase 1 / 5 » se dit « phrase 1 sur 5 » et les guillemets ne coupent plus la phrase en morceaux */
@@ -24053,6 +24063,74 @@ let c50B=null,c50Quiet=null,c50Pre=null,c50Prog=null;
    catch(e){live.textContent='';toast(e&&e.message==='cancel'?'Restauration annulée.':'Code invalide ou incomplet.')}
    finally{c50Prog=null;busy=false;nb.disabled=false;nb.removeAttribute('aria-busy');nb.textContent='✅ Restaurer ce profil';ta.readOnly=false}});
   b.replaceWith(nb);nb.parentNode.after(live)}catch(e){}return c}}
+/* ── v389-c50a ── */
+/* critique 50 zone A · A1 : l’aide du 2e essai parle de la notion de la question (temps demandé, auxiliaire de la phrase,
+   chiffres après la virgule, heures de l’après-midi) et ne décrit jamais un mauvais choix. */
+const C50N=s=>stripHtml(String(s==null?'':s)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").replace(/[\u00A0\u202F]/g,' ');
+const C50T=[['cond',/conditionnel/],['imper',/imperatif/],['pqp',/plus-que-parfait/],['ps',/passe simple/],['pc',/passe compose/],['impf',/imparfait/],['futur',/futur/],['pres',/\bpresent\b/]];
+const c50Tn=t=>String(t).replace(/(conditionnel|imperatif|subjonctif) present/g,'$1').replace(/radical du futur|terminaisons de l'imparfait/g,' ');
+function c50Temps(t){const s=c50Tn(t),o=new Set();C50T.forEach(([k,re])=>{if(re.test(s))o.add(k)});return o}
+function c50Tete(t){const s=c50Tn(t);let b=null,pos=1e9;C50T.forEach(([k,re])=>{const m=re.exec(s);if(m&&m.index<pos){pos=m.index;b=k}});return b}
+/* auxiliaire de la question : « avec avoir », ou le verbe juste avant le trou (« ont ___ », « sont ___ ») */
+function c50Aux(t){const m=/\bavec (etre|avoir)\b|auxiliaire (etre|avoir)/.exec(t);if(m)return m[1]||m[2];
+ if(/\b(ai|as|a|avons|avez|ont|avait|avaient|aura|auront)\s+(?:_{2,}|\.\.\.|…)/.test(t))return 'avoir';
+ if(/\b(suis|es|est|sommes|etes|sont|etait|etaient|sera|seront)\s+(?:_{2,}|\.\.\.|…)/.test(t))return 'etre';return null}
+const C50STOP=new Set('quelle quelles quels lequel laquelle lesquels lesquelles parmi comment pourquoi combien phrase phrases choisis choisir complete correct correcte bonne reponse dans toujours chaque autre cette celui celle ecris trouve indique souligne'.split(' '));
+const C50DEC=/virgule|dixieme|centieme|millieme|decimal|\d,\d/,C50GRAND=/milliard|million|grand nombre|classe des/;
+function c50Hors(p,q){try{const s=C50N(p),qp=C50N(q&&q.p),ch=Array.isArray(q&&q.ch)?q.ch.map(C50N):[];
+  /* temps : la phrase de rappel doit parler du temps demandé */
+  const tt=c50Tete(s);if(tt){const qT=c50Temps(qp);const lie=qT.size||/\btemps\b/.test(qp)||ch.some(c=>c50Temps(c).size);if(lie&&!qT.has(tt))return true}
+  /* auxiliaire : « avec être » ne va pas à une phrase avec « avoir », et l’inverse */
+  {const qa=c50Aux(qp);const m=/\bavec (etre|avoir)\b/.exec(s);if(qa&&m&&m[1]!==qa&&!new RegExp('avec '+qa+'\\b').test(s))return true}
+  /* nombres : décimaux ≠ grands nombres */
+  {const qx=qp+' '+ch.join(' '),QG=/milliard|million|classe des/;if(C50DEC.test(qx)&&C50GRAND.test(s)&&!C50DEC.test(s)&&!QG.test(qx))return true;
+   if(C50GRAND.test(qx)&&C50DEC.test(s)&&!C50GRAND.test(s)&&!C50DEC.test(qx))return true}
+  /* question avec un exemple entre guillemets : le rappel doit partager un mot de la consigne, pas seulement de l’exemple */
+  if(/«/.test(qp)){const W=x=>x.split(/[^a-z0-9]+/).filter(w=>w.length>=5&&!C50STOP.has(w)).map(w=>w.replace(/(es|s|x|e)$/,'').slice(0,6));const qo=new Set(W(qp.replace(/«[^»]*»/g,' ')));if(qo.size>=2&&!W(s).some(w=>qo.has(w)))return true}
+  /* jamais une phrase qui décrit un mauvais choix */
+  const good=C50N(q&&(q.at!=null?q.at:q.a)).trim();
+  for(const c of ch){const w=c.replace(/[.!?;:]+$/,'').trim();if(w.length<4||!/[a-z]/.test(w)||w===good||good.includes(w))continue;if((' '+s.replace(/[^a-z0-9' -]+/g,' ')+' ').includes(' '+w.replace(/[^a-z0-9' -]+/g,' ').trim()+' '))return true}
+ }catch(e){}return false}
+{const PH={cond:'Petit rappel : au conditionnel présent, on prend le radical du futur et les terminaisons de l’imparfait : je danserais, ils danseraient.',
+  futur:'Petit rappel : au futur simple, on ajoute -ai, -as, -a, -ons, -ez, -ont à l’infinitif (ou à un radical spécial) : je danserai, ils danseront.',
+  impf:'Petit rappel : à l’imparfait, les terminaisons sont -ais, -ais, -ait, -ions, -iez, -aient : je dansais, ils dansaient.',
+  pc:'Petit rappel : au passé composé, on met « avoir » ou « être » au présent, puis le participe passé : j’ai dansé, elle est partie.',
+  ps:'Petit rappel : le passé simple raconte des actions brèves du récit : il dansa, ils dansèrent ; il partit, ils partirent.',
+  imper:'Petit rappel : à l’impératif, il n’y a pas de sujet et seulement 3 personnes : danse, dansons, dansez.',
+  pres:'Petit rappel : au présent, cherche d’abord le sujet, puis la terminaison qui va avec lui : je danse, nous dansons, ils dansent.',
+  pqp:'Petit rappel : au plus-que-parfait, on met « avoir » ou « être » à l’imparfait, puis le participe passé : j’avais dansé.'};
+ const AUX={avoir:'Petit rappel : avec « avoir », le participe passé ne s’accorde pas avec le sujet : « Les élèves ont chanté. »',
+  etre:'Petit rappel : avec « être », le participe passé s’accorde avec le sujet : « Les filles sont parties. »'};
+ const c50Gen=q=>{const L=LBY[q.l];return L?`Repense à la leçon « ${shortLesson(L.t)} ». Relis la question, puis compare les choix qui restent.`:'Relis la question mot à mot, puis élimine le choix qui ne va pas.'};
+ const GEN=/^(Relis la question|Repense à la leçon|Un indice : ce n’est pas|Attention au mot)/;
+ const _hf50a=hintFor;hintFor=function(q){let ht=_hf50a.apply(this,arguments);try{if(!q)return ht;const raw=stripHtml(String(q.p||'')).replace(/[\u00A0\u202F]/g,' '),qp=C50N(raw),hn=C50N(ht);
+  /* heures de l’après-midi ou du soir écrites autrement */
+  if(/(de l'apres-midi|du soir)/.test(qp)&&/(ecrire|s'ecrit|ecrit-on|autrement|aussi|quelle heure)/.test(qp)&&!/12/.test(hn))return 'L’après-midi et le soir, on ajoute 12 au nombre des heures ; les minutes ne changent pas.';
+  /* « sans retenue » : ne pas parler de retenues */
+  if(/sans retenue/.test(qp)&&/retenue|casse une dizaine|emprunte/.test(hn))return /×|\bx\b|fois/.test(raw)?'Multiplie d’abord les unités, puis les dizaines, puis les centaines : écris chaque résultat dans sa colonne.':'Calcule colonne par colonne, en commençant par les unités : écris chaque résultat dans sa colonne.';
+  /* chiffres après la virgule */
+  if(/(dixiemes?|centiemes?|milliemes?)/.test(qp)&&/\d,\d/.test(qp)&&!/(dixieme|centieme|millieme|virgule)/.test(hn))return 'Petit rappel : après la virgule, le 1er chiffre est celui des dixièmes, le 2e celui des centièmes, le 3e celui des millièmes.';
+  /* noms en -ou qui prennent un x : la règle sans la liste qui donne la réponse */
+  if(/noms? en -ou/.test(qp)&&/prend(-il|-elle|nent)? un -?x/.test(qp))return 'La plupart des noms en -ou prennent un s au pluriel (des trous, des kangourous). Seuls 7 noms en -ou prennent un x : retrouve celui de la petite liste apprise par cœur.';
+  /* temps demandé */
+  const qT=c50Temps(qp);if(qT.size===1){const k=[...qT][0],elim=/^Un indice : ce n’est pas/.test(ht),th=elim?null:c50Tete(hn),exo=/conjugue|_{2,}|…|\.\.\.|\([^)]*,[^)]*(futur|imparfait|present|passe|conditionnel|imperatif)/.test(qp);
+   if(th&&th!==k)return exo&&PH[k]?PH[k]:c50Gen(q);if(!th&&GEN.test(ht)&&exo&&PH[k])return PH[k]}
+  /* auxiliaire présent dans la phrase */
+  {const qa=c50Aux(qp);if(qa&&/participe/.test(qp)){const m=/\bavec (etre|avoir)\b/.exec(hn);if(!new RegExp('^petit rappel : avec '+qa+', le participe').test(hn))return AUX[qa]}}
+  /* rappel qui décrit un mauvais choix */
+  if(/^Petit rappel/.test(ht)&&c50Hors(ht.replace(/^Petit rappel : /,''),q))return c50Gen(q);
+ }catch(e){}return ht}}
+/* A5 · voix : un trou « ___ » dans une opération se dit « quel nombre » (« 235 plus quel nombre égale 359 ») ;
+   un » fermant après le point ne part plus seul dans le morceau suivant */
+{const SPa='[ \\t\\u00A0\\u202F]*',OPS='[+×÷=−]';
+ const RE_O1=new RegExp('_{3,}(?='+SPa+'(?:'+OPS+'|-'+SPa+'\\d))','g'),RE_O2=new RegExp('((?:[+×÷−]|\\d'+SPa+'-)'+SPa+')_{3,}(?!'+SPa+'[A-Za-zÀ-ÿ])','g');
+ const c50Op=s=>String(s).replace(RE_O1,'quel nombre').replace(RE_O2,'$1quel nombre');
+ const c50Guil=s=>String(s).replace(/([.!?…])([ \u00A0\u202F]*)»(?=[ \u00A0\u202F]*\S)/g,' »$1');
+ const c50Voix=t=>{let s=String(t==null?'':t);if(s.indexOf('___')>=0)s=c50Op(s);if(s.indexOf('»')>=0)s=c50Guil(s);return s};
+ window.__c50aVoix=c50Voix;
+ {const _qs50=qSpeakText;qSpeakText=function(q){try{if(q&&/_{3,}|»/.test(String(q.p||'')))return _qs50.call(this,Object.assign({},q,{p:c50Voix(String(q.p))}))}catch(e){}return _qs50.apply(this,arguments)}}
+ {const _ct50a=cleanForTTS;cleanForTTS=function(t){return _ct50a.call(this,c50Voix(t))}}
+}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
