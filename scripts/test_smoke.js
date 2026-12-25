@@ -1532,7 +1532,7 @@ test("102. critique 47 : lectures (divisions décimales, tableaux, case vide, m�
   assert(html.includes("const cpt={n:0},v=c47FusionLs(k,cur,nv,cpt);c48Abime+=cpt.n;") && html.includes("try{localStorage.setItem(k,JSON.stringify(v));n++}"), "backupRestoreLs fusionne");
   /* C2, C3 : paquet de voix lié au nom du cache des sons, vérifié, et compté dans « Marche sans Internet » */
   assert(html.includes("const sig=v382PaqSig()+'@'+(nom||'?');") && html.includes("await v382PaquetLa(nom)") && sw.includes("port.postMessage({ v: CACHE_NAME, a: STATIC_AUDIO_CACHE })") && sw.includes("await keepVoix(k)"), "paquet de voix après un changement du cache des sons");
-  assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);") && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
+  assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = [...new Set(CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix))];") /* critique 51 C1 : HOME_IMG compte aussi */ && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
   /* C5, C6 */
   const api = fs.readFileSync(path.join(ROOT, "api", "voix.js"), "utf8");
   assert(api.includes("const EN_COURS = new Map();") && api.includes("const deja = EN_COURS.get(key);") && (api.match(/await rendreIpTout\(\)/g) || []).length >= 4, "api/voix : une création par phrase et par instance, place IP rendue");
@@ -1630,5 +1630,32 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
   assert(z.includes("{noApi:true}") && !/say\((?![^;]*noApi)/.test(z), "aucune nouvelle voix payante");
   assert(z.includes("v353Zeze(p,true)") && z.includes("prefers-reduced-motion"), "Zézé en entier, mouvement réduit respecté");
   assert(js.includes("if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;") && js.includes("function openMarcheZeze(){") && js.includes("openCalculFcfa=function(){"), "les deux anciens jeux restent, un seul réglage pour y revenir");
+});
+test("107. critique 51 : chaque image citée par la page est gardée pour le hors ligne dans sw.js (chemins fixes et chemins composés)", () => {
+  const bloc = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable dans sw.js"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
+  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG")]);
+  /* gardés à la première visite, par choix (liste fermée : un nouveau fichier doit entrer dans sw.js ou ici, avec sa raison) */
+  const aLaVisite = [
+    /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
+    /^\.\/images_accueil\/(matin[234]|recre|soir)\.webp$/, /* scènes du moment de la journée : sinon la page reprend matin1 */
+    /^\.\/images_quiz\/(basilique|cathedrale|ecole|kong|lianes|nimba|pont|zeze_danse|zeze_encourage)\.webp$/ /* fonds des quiz : secours SVG, hors ligne seulement les lieux déjà vus (cap6:lieuxvus) */
+  ];
+  const excuse = (u) => aLaVisite.some((r) => r.test(u));
+  const IMG = /\.(?:webp|jpe?g|png|svg)$/i, manque = [];
+  for (const m of js.matchAll(/\.\/((?:images_[a-z0-9_]+|croquis)(?:\/[A-Za-z0-9_-]+)*\/[A-Za-z0-9_.-]+\.(?:webp|jpe?g|png|svg))(?![A-Za-z0-9_])/g)) {
+    const u = "./" + m[1];
+    assert(fs.existsSync(path.join(ROOT, m[1])), "image citée mais absente du projet : " + u);
+    if (!garde.has(u) && !excuse(u)) manque.push(u);
+  }
+  /* chemins composés : `./dossier/debut${…}` ou './dossier/debut'+… → tous les fichiers du dossier qui commencent ainsi */
+  let composes = 0;
+  for (const m of js.matchAll(/\.\/((?:images_[a-z0-9_]+|croquis)(?:\/[A-Za-z0-9_-]+)*)\/([A-Za-z0-9_-]*)(?=\$\{|'\s*\+|"\s*\+)/g)) {
+    const dir = path.join(ROOT, m[1]); assert(fs.existsSync(dir), "dossier d'images absent : " + m[1]); composes++;
+    for (const f of fs.readdirSync(dir)) if (f.startsWith(m[2]) && IMG.test(f)) { const u = `./${m[1]}/${f}`; if (!garde.has(u) && !excuse(u)) manque.push(u); }
+  }
+  assert(composes >= 6, "chemins composés introuvables (" + composes + ") : le contrôle ne voit plus les images des jeux");
+  for (const u of ["./images_voyage/carte.webp", "./images_voyage/masque.webp", "./images_marche/client_maman.webp", "./images_quiz/marche.webp"]) assert(garde.has(u), "image des jeux non gardée : " + u);
+  assert(sw.includes("CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix)"), "CACHE_STATUS doit compter HOME_IMG (« Marche sans Internet »)");
+  assert(!manque.length, "images citées par la page mais absentes de sw.js (IMAGE_ASSETS ou HOME_IMG) : " + [...new Set(manque)].join(", "));
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
