@@ -1414,4 +1414,53 @@ test("96. v377 : CE2, géographie, au moins 8 questions par leçon et une aide q
   for (const w of Object.keys(avant)) assert(avant[w] + (par[w] || 0) >= 8, "moins de 8 questions, semaine " + w);
   assert(/cap6-offline-v3(7[7-9]|[89]\d)/.test(sw), "sw.js doit passer en v377");
 });
+test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
+  const a = html.indexOf("const CM1_OPS="), b = html.indexOf("/* l'aide des questions fixes : la méthode", a); assert(a > 0 && b > a, "bloc CM1_OPS introuvable");
+  const f1 = (n) => { const i = html.indexOf("\nfunction " + n + "("); return html.slice(i, html.indexOf("\n", i + 5)); };
+  const src = f1("nf") + f1("esc") + f1("c1Svg") + f1("c1T") + f1("c1L") + ";const r8=(x)=>x,stripHtml=(s)=>String(s).replace(/<br>/g,' ').replace(/<[^>]*>/g,''),C1D={v:'v',o:'o',n:'n',j:'j'},window={},G={};" + html.slice(a, b) + ";return {N:window.__cm1N,cm1Epic,cm1Dessin,EX:CM1_EX}";
+  const { N, cm1Epic, cm1Dessin, EX } = new Function(src)();
+  let g = 11; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const R = { f, int: (x, y) => x + Math.floor(f() * (y - x + 1)), pick: (L) => L[Math.floor(f() * L.length)], shuffle: (L) => L.slice().sort(() => f() - 0.5) };
+  const net = (t) => String(t).replace(/<br>/g, " ").replace(/<[^>]*>/g, "").replace(/[\u00A0\u202F]/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1").replace(/(\d) (?=\d{3}(?!\d))/g, "$1");
+  const juste = (t) => { for (const m of net(t).matchAll(/(\d+(?: [+−×] \d+)+) = (\d+)/g)) { const T = m[1].split(" "); let v = +T[0]; for (let i = 1; i < T.length; i += 2) v = T[i] === "+" ? v + +T[i + 1] : T[i] === "−" ? v - T[i + 1] : v * T[i + 1]; assert(v === +m[2], "calcul faux : " + m[0]); } };
+  let poses = 0;
+  assert(Object.keys(N).join() === "CM1_M7,CM1_M8,CM1_M9,CM1_M10", "quatre leçons");
+  for (const id of Object.keys(N)) for (const m of N[id]) for (let k = 0; k < 120; k++) {
+    const q = m(R); if (!q) continue;
+    const p = net(q.p); let x;
+    assert(q.h && q.e, "aide et explication : " + p); juste(q.e);
+    if (q.type === "qcm") assert(q.ch.length === 3 && new Set(q.ch.map(net)).size === 3 && q.ch.includes(q.a), "trois choix différents : " + p);
+    if ((x = p.match(/^Pose et effectue : ([\d +−×]+)$/))) { poses++; const T = x[1].trim().split(" "); let v = +T[0]; for (let i = 1; i < T.length; i += 2) v = T[i] === "+" ? v + +T[i + 1] : T[i] === "−" ? v - T[i + 1] : v * T[i + 1]; assert(q.type === "num" && q.a === v && v > 0 && v < 1e9, "résultat faux : " + p); }
+    if ((x = p.match(/^Pose et effectue : (\d+) ÷ (\d+)(?: Écris seulement le (\w+))?/))) { poses++; const Q = Math.floor(x[1] / x[2]), r = x[1] % x[2]; assert(x[3] === "quotient" ? q.a === Q : x[3] === "reste" ? q.a === r : net(q.a) === `quotient ${Q}, reste ${r}`, "division fausse : " + p); }
+    if (/caché/.test(p)) assert(/>\?</.test(cm1Dessin(q.p)), "le chiffre caché est dessiné : " + p);
+    if (/caché/.test(p)) for (const n of q.p.match(/<b>(.*?)\.<\/b>/)[1].split(/ [+−=] /)) assert(/^[\d?]{1,3}(\u202F[\d?]{3})*$/.test(n), "espaces insécables entre les classes, chiffre caché compris : " + n);
+    if (/^Pose/.test(p)) { const s = cm1Epic(q.e), col = {}; assert(s.includes("<svg"), "la correction montre l'opération posée : " + p); for (const t of s.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="21"[^>]*>\d</g)) col[t[2]] = Math.max(col[t[2]] || 0, +t[1]); if (!p.includes("÷")) assert(new Set(Object.values(col)).size === 1, "unités sous unités : " + p); }
+  }
+  assert(poses > 1000, "les opérations posées sont refaites");
+  /* multiplication posée : une ligne par chiffre non nul du multiplicateur, un « + » devant toutes sauf la première */
+  for (let k = 0; k < 900; k++) {
+    const m = k % 3 === 0 ? R.int(1, 9) * 10 : k % 3 === 1 ? R.int(1, 9) * 100 + R.int(0, 9) * 10 : R.int(11, 999), n = R.int(102, 9999);
+    const nz = String(m).split("").filter((c) => c !== "0").length, s = cm1Epic(`${n} × ${m} = ${n * m}`), T = [...s.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)];
+    const L = {}; for (const t of T) if (/^\d$/.test(t[3])) (L[+t[2]] = L[+t[2]] || []).push([+t[1], t[3]]);
+    const ys = Object.keys(L).map(Number).sort((x, y) => x - y), val = ys.map((y) => +L[y].sort((x, z) => x[0] - z[0]).map((t) => t[1]).join("")), plus = T.filter((t) => t[3] === "+").map((t) => +t[2]).sort((x, y) => x - y);
+    const prod = val.slice(2, -1), attendu = String(m).split("").reverse().map((c, i) => n * c * 10 ** i).filter(Boolean);
+    assert(val[0] === n && val[1] === m && val[val.length - 1] === n * m && prod.join() === (nz > 1 ? attendu : []).join(), `lignes de la multiplication : ${n} × ${m}`);
+    assert(plus.join() === ys.slice(3, -1).join(), `le « + » est devant chaque ligne sauf la première : ${n} × ${m}`);
+  }
+  /* même division posée que dans les ateliers du CM2 : mêmes lignes, mêmes colonnes, « −0 » compris */
+  const f2 = (n) => { const i = html.indexOf("\nfunction " + n + "("); return html.slice(i, html.indexOf("\nfunction ", i + 5)); };
+  const poDiv = new Function(f1("nf") + ";const r8=(x)=>x;" + f2("poDivSteps") + ";return poDivSteps")();
+  for (let k = 0; k < 600; k++) {
+    const d = k % 3 ? R.int(11, 99) : R.int(100, 999), qo = k % 4 ? R.int(11, 999) : R.int(1, 9) * 100 + R.int(0, 9), a = d * qo + R.int(0, d - 1), D = String(a), cm2 = [[D, D.length - 1]];
+    for (const s of poDiv(a, d).steps) { if (s.k === "m") cm2.push(["−" + s.v, s.end]); else if (s.k === "s") cm2.push([String(s.v), s.end]); else if (s.k === "b") cm2[cm2.length - 1] = [String(s.v), s.end]; }
+    const L = {}; for (const t of cm1Epic(`${a} ÷ ${d} : quotient ${Math.floor(a / d)}, reste ${a % d}`).matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle"[^>]*>([^<]*)</g)) (L[+t[2]] = L[+t[2]] || []).push([+t[1], t[3]]);
+    const lignes = Object.keys(L).map(Number).sort((x, y) => x - y).map((y) => L[y].sort((x, z) => x[0] - z[0])), col = lignes[0].map((t) => t[0]);
+    assert(lignes.map((l) => l.map((t) => t[1]).join("") + "@" + col.indexOf(l[l.length - 1][0])).join(" ") === cm2.map((l) => l.join("@")).join(" "), `division posée comme au CM2 : ${a} ÷ ${d}`);
+  }
+  for (const id of Object.keys(EX)) for (const [c, E] of EX[id]) { juste(c); E.forEach(juste); assert(cm1Epic(c).includes("<svg"), "exemple posé : " + c); }
+  for (const id of ["CM1_M7", "CM1_M8", "CM1_M9", "CM1_M10"]) assert(html.includes(`{id:'${id}',m:'maths',t:'CM1 · `) && html.includes(`"${id}": [`), "leçon et cours de l'enfant : " + id);
+  assert(html.includes("const CM1_OPS={CM1_M7:3,CM1_M8:3,CM1_M9:5,CM1_M10:6}"), "semaines du programme");
+  assert(html.includes("ajoute 10 en haut, puis ajoute 1 en bas dans la colonne suivante"), "soustraction par compensation");
+  assert(/cap6-offline-v3[89]\d/.test(sw), "sw.js doit passer en v380");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
