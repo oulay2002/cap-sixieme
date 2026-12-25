@@ -11668,6 +11668,9 @@ function parentVoiceCard(){
 function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
+ /* c46 A4 · le brouillon au clavier prend la taille de l'opération demandée : 3 nombres à additionner, une ligne par chiffre du multiplicateur ; « ➕ Une ligne » en ajoute */
+ let nbL=2,npL=2;try{const q=S.quiz&&S.quiz.qs&&S.quiz.qs[S.quiz.i],t=stripHtml(String(q&&q.p||'')).replace(/[\u00A0\u202F]/g,' '),m=t.match(/\d+(?: \d{3})*(?: [+−×÷] \d+(?: \d{3})*)+/);
+  if(m){const P=m[0].trim().split(/ ([+−×÷]) /),sg=P[1];if(P.filter((_,i)=>i%2).every(x=>x===sg)){op=sg;const N=P.filter((_,i)=>i%2===0);if(sg==='+')nbL=Math.min(6,Math.max(2,N.length));if(sg==='×')npL=Math.min(5,Math.max(2,(N[1]||'').replace(/ /g,'').split('').filter(c=>c!=='0').length))}}}catch(e){}
  const box=h('div',{style:'display:flex;flex-direction:column;gap:8px;margin-top:6px'});
  // --- 1. Mode Clavier (opérations posées) ---
  const kWrap=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
@@ -11690,11 +11693,15 @@ function ardoiseBox(){
       h('button',{type:'button',class:'btn small ghost',style:'min-height:44px;padding:4px 8px;font-family:var(--f-body)',onclick:()=>copyAns(quot.value)},'↳ Recopier le quotient'))));
   }else{
    const ret=mkNumIn('Retenues (facultatif)','font-size:.92rem;color:#C2410C;border-style:dashed;background:#FFF7ED');
-   const n1=mkNumIn('1er nombre'),n2=mkNumIn('2e nombre'),p1=mkNumIn('1re ligne'),p2=mkNumIn('2e ligne (avec 0)'),res=mkNumIn('Résultat','border-color:var(--green);color:#0D7A4D');
-   const rows=[ret,n1,h('div',{style:'display:grid;grid-template-columns:28px 1fr;align-items:center;gap:6px'},h('b',{style:'font-size:1.35rem;text-align:center;color:var(--orange)'},op),n2),h('div',{style:'height:3px;background:#13251B;border-radius:2px;margin:2px 0'})];
-   if(op==='×')rows.push(p1,p2,h('div',{style:'height:2px;background:#64748B;margin:2px 0'}));
-   rows.push(res,h('div',{class:'row',style:'justify-content:space-between;margin-top:4px;font-family:var(--f-body)'},
+   const ord=i=>i?(i+1)+'e':'1er',nL=op==='+'?nbL:2,zz=['',' (avec 0)',' (avec 00)',' (avec 000)',' (avec 0000)'];
+   const N=Array.from({length:nL},(_,i)=>mkNumIn(ord(i)+' nombre')),P=Array.from({length:npL},(_,i)=>mkNumIn((i?(i+1)+'e':'1re')+' ligne'+zz[i])),res=mkNumIn('Résultat','border-color:var(--green);color:#0D7A4D');
+   const sgn=x=>h('div',{style:'display:grid;grid-template-columns:28px 1fr;align-items:center;gap:6px'},h('b',{style:'font-size:1.35rem;text-align:center;color:var(--orange)'},op),x);
+   const rows=[ret,N[0],...N.slice(1).map(sgn)];rows.push(h('div',{style:'height:3px;background:#13251B;border-radius:2px;margin:2px 0'}));
+   if(op==='×')rows.push(...P,h('div',{style:'height:2px;background:#64748B;margin:2px 0'}));
+   const plus=op==='+'&&nbL<6?()=>{nbL++;drawOp()}:op==='×'&&npL<5?()=>{npL++;drawOp()}:null;
+   rows.push(res,h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;font-family:var(--f-body)'},
     h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px',onclick:()=>drawOp()},'🗑️ Vider'),
+    plus?h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px','aria-label':op==='+'?'Ajouter un nombre':'Ajouter une ligne de produit',onclick:plus},'➕ Une ligne'):null,
     h('button',{type:'button',class:'btn small',style:'min-height:44px;padding:4px 10px',onclick:()=>copyAns(res.value)},'↳ Recopier dans la réponse')));
    opGridWrap.replaceChildren(h('div',{style:'max-width:340px;margin:0 auto;display:flex;flex-direction:column;gap:6px'},...rows));
   }
@@ -13965,7 +13972,7 @@ function newDiplomaCard(){const got=diplomas().filter(d=>d.ok);let seenD=[];try{
 
 /* ===== Leçons en diaporama : une idée par écran, lue à voix haute, puis une question ===== */
 function openDiapo(lid){const L=LBY[lid];if(!L||!L.cours||!L.cours.length){toast('Pas de diaporama pour cette leçon.');return}const R=newRng();
- const slides=[{t:L.t,x:'Une idée par écran. Touche « Suivant » pour avancer.',title:1},...L.cours.map((c,i)=>({t:`Idée ${i+1}`,x:c})),...(CM1_EX[L.id]||[]).map(([c,E])=>({t:'Exemple',x:c,ex:cm1Epic(c)+'<ol style="text-align:left;margin:8px 0;padding-left:1.4em">'+E.map(v=>`<li>${esc(v)}</li>`).join('')+'</ol>',say:c+'. '+E.join(' ')})),{quiz:1}];let i=0,auto=false;
+ const slides=[{t:L.t,x:'Une idée par écran. Touche « Suivant » pour avancer.',title:1},...L.cours.map((c,i)=>({t:`Idée ${i+1}`,x:c})),...(CM1_EX[L.id]||[]).map(([c,E])=>({t:'Exemple',x:c,ex:cm1Epic(c)+'<ol style="text-align:left;margin:8px 0;padding-left:1.4em">'+E.map(v=>`<li>${cm1Fin(esc(v))}</li>`).join('')+'</ol>',say:c+'. '+E.join(' ')})),{quiz:1}];let i=0,auto=false;
  const ov=gameOverlay('diapoView','▶️ Leçon en diaporama',`${SUBJ[L.m]||''} · ${L.t}`);const body=ov.querySelector('.gbody');ov._stop=()=>{try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}};
  body.insertAdjacentHTML('beforebegin','<style>#diapoView .sl{min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(135deg,var(--sky-soft,#DCEEF8),var(--surface,#fff));border-radius:18px;padding:24px 18px;margin:8px 0;border:2px solid var(--line,#ddd)}#diapoView .sl h2{margin:0 0 10px;color:var(--green,#0D7A4D)}#diapoView .sl p{font-size:1.25rem;line-height:1.55;margin:0;max-width:560px}#diapoView .sl p b{color:#B35F00}#diapoView .dots{display:flex;gap:5px;justify-content:center;margin:6px 0}#diapoView .dots i{width:9px;height:9px;border-radius:50%;background:var(--line,#ccc)}#diapoView .dots i.on{background:var(--orange,#E8800F)}#diapoView .ch{display:grid;gap:8px;margin-top:8px}#diapoView .ch button{text-align:left;border:2px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--ink,#111);border-radius:12px;padding:10px}#diapoView .ch button.ok{border-color:var(--good,#1A9356);background:var(--good-soft,#DDF3E6)}#diapoView .ch button.ko{border-color:var(--bad,#C9413C);background:var(--bad-soft,#FBE3E1)}#diapoView input.n{font-size:1.1rem;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);width:160px}</style>');
  const hl=t=>esc(t).replace(/(«[^»]{1,40}»)/g,'<b>$1</b>').replace(/(?<!&#)(?<!\d)\d[\d \u00A0,]*(?:\s?(?:%|cm²|m²|mm|mg|km|cm|dL|cL|mL|hL|m|kg|g|L|F)(?![A-Za-zÀ-ÿ²]))?/g,m=>{const t=m.match(/^([\s\S]*?)([\s,]*)$/);return '<b>'+t[1].replace(/\s/g,'\u00A0')+'</b>'+t[2]});
@@ -18848,7 +18855,7 @@ const DICT_AUSSI=[['lisent dans leur cahier','lisent dans leurs cahiers'],['Mon 
  ['rangent leurs cahiers','rangent leur cahier'],['prennent leurs cahiers','prennent leur cahier'],['réparent leurs filets','réparent leur filet'],['conduisent leurs troupeaux','conduisent leur troupeau'],['ouvert leurs boutiques','ouvert leur boutique'],['remplissaient leurs seaux','remplissaient leur seau'],['appris leur leçon','appris leurs leçons'],['préparent leurs costumes','préparent leur costume'],['obéissant à leur maître','obéissant à leurs maîtres'],['réglé leur dispute','réglé leurs disputes'],['portaient leurs tenues neuves et propres','portaient leur tenue neuve et propre'],['révisé leurs leçons','révisé leur leçon']];
 {const _cdV=corrigeDictee;corrigeDictee=function(text,typed){let T=String(text),c=_cdV(T,typed);if(!c.fautes)return c;for(const [u,v] of DICT_AUSSI)if(T.includes(u)){const d=_cdV(T.replace(u,v),typed);if(d.fautes<c.fautes){c=d;T=T.replace(u,v)}}return c}}
 /* révisions : seulement les leçons de la classe actuelle et de la classe d'avant */
-{const _ssC=srState;srState=function(){const L=_ssC.apply(this,arguments);try{const O=['CE1','CE2','CM1','CM2'];const cl=curClasse();const k=O.indexOf(cl);if(k<0||!Array.isArray(L))return L;/* v324 · en CM2, les leçons de CM2 n'ont pas de liste « classLessons » : on garde tout sauf CE1 et CE2 (avant, toutes les erreurs de CM2 étaient écartées) */if(cl==='CM2'){const no=new Set();['CE1','CE2'].forEach(c=>{try{classLessons(c).forEach(l=>no.add(l.id))}catch(e){}});return L.filter(e=>!e||!no.has(e.l))}const ok=new Set();[cl,O[k-1]].filter(Boolean).forEach(c=>{try{classLessons(c).forEach(l=>ok.add(l.id))}catch(e){}});if(!ok.size)return L;return L.filter(e=>!e||!LBY[e.l]||ok.has(e.l))}catch(e){return L}}}
+{const _ssC=srState;srState=function(){const L=_ssC.apply(this,arguments);try{const O=['CE1','CE2','CM1','CM2'];const cl=curClasse();const k=O.indexOf(cl);if(k<0||!Array.isArray(L))return L;/* v324 · en CM2, les leçons de CM2 n'ont pas de liste « classLessons » : on garde tout sauf CE1 et CE2 (avant, toutes les erreurs de CM2 étaient écartées) */if(cl==='CM2'){const no=new Set();['CE1','CE2'].forEach(c=>{try{classLessons(c).forEach(l=>no.add(l.id))}catch(e){}});return L.filter(e=>!e||!no.has(e.l))}const ok=new Set();[cl,O[k-1]].filter(Boolean).forEach(c=>{try{classLessons(c).forEach(l=>ok.add(l.id))}catch(e){}});if(!ok.size)return L;/* c46 A6 · le calcul du jour (CALC) de la séance revient aussi dans les révisions */ok.add('CALC');return L.filter(e=>!e||!LBY[e.l]||ok.has(e.l))}catch(e){return L}}}
 /* statistiques mises en cache tant que les données ne changent pas */
 {const _wW=Store.watch;Store.watch=function(c,cb,e){return _wW.call(Store,c,function(){window.__dv=(window.__dv||0)+1;return cb.apply(this,arguments)},e)}}
 {const _stC=stats;let ck=null,cv=null;stats=function(){if(arguments.length)return _stC.apply(this,arguments);const k=[(S.jours||[]).length,(S.entr||[]).length,(S.aides||[]).length,(S.messages||[]).length,(S.redacs||[]).length,window.__dv||0,today(),(S.profil&&S.profil.rentree)||'',typeof KID!=='undefined'?KID:''].join('|');if(k===ck&&cv)return cv;cv=_stC.apply(this,arguments);ck=k;return cv}}
@@ -22082,7 +22089,8 @@ function g45BonusStep(){try{if(['CE1','CE2','CM1'].includes(curClasse()))return 
 /* A3 · Jeu du marché : la règle dite est la règle appliquée */
 function g45MarcheGot(score,n,timed){score=+score||0;if(score<3)return 0;if(timed)return g43Stars(score,n,1,10,1/3);let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(5,score,left))}
 function g45MarcheMsg(score,n,got,timed){if(timed&&score>=3)return g45Msg(score,n,got,1/3,true);got=+got||0;if(got>0)return v348StarsMsg(got);
- let left=1;try{left=gameStarsLeft()}catch(e){}if(score>0&&left>0)return timed?'Pas d’étoile cette fois : il faut au moins 3 bons achats. Va moins vite et réfléchis bien !':'Pas d’étoile cette fois : il faut 3 bons achats. Relis bien chaque prix avant de choisir !';
+ /* c46 A5 · à 0 bon achat aussi, on redit la vraie règle : 3 bons achats */
+ let left=1;try{left=gameStarsLeft()}catch(e){}if(left>0)return timed?'Pas d’étoile cette fois : il faut au moins 3 bons achats. Va moins vite et réfléchis bien !':'Pas d’étoile cette fois : il faut 3 bons achats. Relis bien chaque prix avant de choisir !';
  return v348StarsMsg(0,score>0?0:left)}
 function g45Near(c,ans,ce1){const d=Math.abs((+c||0)-(+ans||0));return d<=Math.max(ce1?10:50,Math.round((+ans||0)*0.1))?'Presque !':'Pas tout à fait !'}
 
@@ -23001,10 +23009,13 @@ function cm1Pose(op,n,cache){const D=x=>String(x).split('').reverse().map(Number
  if(op==='+'){y=16;let c=0;for(let j=0;j<W;j++){const t=n.reduce((x,z)=>x+(D(z)[j]||0),0)+c;c=Math.floor(t/10);if(c&&j+1<W&&!cache)pt(X(j+1),y,c)}
   n.forEach((v,i)=>{y+=26;if(i)s+=c1T(14,y,'+',{s:21,c:vr});lig(D(v),ink,i)});barre();y+=26;lig(R0,vr,n.length)}
  else if(op==='−'){const A=D(n[0]),B=D(n[1]);y=30;let r=0;const up=[],dn=[];A.forEach((x,j)=>{const b=(B[j]||0)+r;if(r)dn.push(j);r=x<b?1:0;if(r)up.push(j)});
-  if(!cache)up.forEach(j=>pt(X(j)-11,y-9,'1'));lig(A,ink,0);y+=32;if(!cache)dn.forEach(j=>pt(X(j)-(B[j]==null?0:13),y-10,'+1'));s+=c1T(14,y,'−',{s:21,c:vr});lig(B,ink,1);barre();y+=26;lig(R0,vr,2)}
+  /* c46 D5 · le « +1 » de compensation monte entre les deux lignes, en exposant à gauche du chiffre du bas, plus grand, sans toucher les chiffres voisins */
+  if(!cache)up.forEach(j=>pt(X(j)-11,y-9,'1'));lig(A,ink,0);y+=38;if(!cache)dn.forEach(j=>{s+=c1T(X(j)-(B[j]==null?0:7),y-20,'+1',{s:13,c:or})});s+=c1T(14,y,'−',{s:21,c:vr});lig(B,ink,1);barre();y+=26;lig(R0,vr,2)}
  else{const B=D(n[1]);y=28;lig(D(n[0]),ink,0);y+=27;s+=c1T(14,y,'×',{s:21,c:vr});lig(B,ink,1);barre();
   if(B.filter(b=>b).length>1){let l1=0;B.forEach((b,k)=>{if(!b)return;y+=26;if(l1++)s+=c1T(14,y,'+',{s:21,c:or});D(n[0]*b*Math.pow(10,k)).forEach((v,j)=>{s+=c1T(X(j),y,v,{s:21,c:j<k?or:ink})})});barre()}y+=26;lig(R0,vr,2)}
- return c1Svg(Math.max(210,xr+14),y+12,`${{'+':'Addition','−':'Soustraction','×':'Multiplication'}[op]} posée : ${n.map(nf).join(' '+titre+' ')}`,s)}
+ /* c46 A7 · le nom lu par TalkBack garde le « ? » : il ne donne pas le chiffre caché */
+ const nom=(v,i)=>{if(!cache||cache[0]!==i)return nf(v);const t=String(v),k=t.length-1-cache[1];return (t.slice(0,k)+'?'+t.slice(k+1)).replace(/[\d?](?=([\d?]{3})+$)/g,'$&\u202F')};
+ return c1Svg(Math.max(210,xr+14),y+12,`${{'+':'Addition','−':'Soustraction','×':'Multiplication'}[op]} posée : ${n.map(nom).join(' '+titre+' ')}${cache?' (un chiffre caché)':''}`,s)}
 /* le dessin de la correction : chaque ligne de calcul de l'explication, posée en colonnes */
 function cm1Epic(e){return String(e||'').split('\n').map(cm1Lire).filter(Boolean).slice(0,2).map(o=>cm1Pose(o.op,o.n)).join('')}
 /* le dessin de l'énoncé : seulement quand un chiffre est caché */
@@ -23020,7 +23031,10 @@ const CM1_EX={
  CM1_M10:[['7 946 ÷ 23 : quotient 345, reste 11',['Dans 79, il y a 3 fois 23 : 3 × 23 = 69, et 79 − 69 = 10.','J’abaisse le 4. Dans 104, il y a 4 fois 23 : 4 × 23 = 92, et 104 − 92 = 12.','J’abaisse le 6. Dans 126, il y a 5 fois 23 : 5 × 23 = 115, et 126 − 115 = 11.','Je vérifie : 23 × 345 = 7 935, et 7 935 + 11 = 7 946.']],
   ['9 875 ÷ 32 : quotient 308, reste 19',['Dans 98, il y a 3 fois 32 : 3 × 32 = 96, et 98 − 96 = 2.','J’abaisse le 7. 27 est plus petit que 32 : il y va 0 fois. J’écris 0 au quotient : 0 × 32 = 0, et 27 − 0 = 27.','J’abaisse le 5. Dans 275, il y a 8 fois 32 : 8 × 32 = 256, et 275 − 256 = 19.']],
   ['45 680 ÷ 125 : quotient 365, reste 55',['Dans 456, il y a 3 fois 125 : 3 × 125 = 375, et 456 − 375 = 81.','J’abaisse le 8. Dans 818, il y a 6 fois 125 : 6 × 125 = 750, et 818 − 750 = 68.','J’abaisse le 0. Dans 680, il y a 5 fois 125 : 5 × 125 = 625, et 680 − 625 = 55.']]]};
-function cm1ExHtml(id){return (CM1_EX[id]||[]).map(([c,E])=>`<div class="cm1ex" style="margin:10px 0"><p style="text-align:center;font-weight:700;margin:4px 0">${esc(c)}</p>${cm1Epic(c)}<ol style="margin:6px 0;padding-left:1.4em">${E.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}
+/* c46 A3 · une espace fine insécable entre les classes de chiffres : « 7 935 » ne se coupe plus en fin de ligne à 320 px */
+function cm1Fin(t){return String(t).replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u202F')}
+function cm1FinHtml(x){return String(x).replace(/>([^<]+)</g,(m,t)=>'>'+cm1Fin(t)+'<')}
+function cm1ExHtml(id){return (CM1_EX[id]||[]).map(([c,E])=>`<div class="cm1ex" style="margin:10px 0"><p style="text-align:center;font-weight:700;margin:4px 0">${cm1Fin(esc(c))}</p>${cm1Epic(c)}<ol style="margin:6px 0;padding-left:1.4em">${E.map(x=>`<li>${cm1Fin(esc(x))}</li>`).join('')}</ol></div>`).join('')}
 /* questions à nombres variables */
 {const I=(R,a,b)=>R.int(a,b),chif=x=>String(x).split('').reverse().map(Number),ver=L=>+L.slice().reverse().join('');
  /* erreurs d'élève : oublier les retenues ; retourner la soustraction dans une colonne */
@@ -23028,7 +23042,9 @@ function cm1ExHtml(id){return (CM1_EX[id]||[]).map(([c,E])=>`<div class="cm1ex" 
  const nRet=(a,b)=>{const B=chif(b);let r=0,k=0;chif(a).forEach((x,j)=>{r=x<(B[j]||0)+r?1:0;k+=r});return k},nRetA=(a,b)=>{const A=chif(a),B=chif(b);let r=0,k=0;for(let j=0;j<Math.max(A.length,B.length);j++){r=(A[j]||0)+(B[j]||0)+r>9?1:0;k+=r}return k};
  const br=c=>'<br><b style="display:inline-block;margin-top:4px">'+c+'</b>';
  const mk=(R,p,a,w,h,e)=>{const W=[];w.map(String).forEach(x=>{if(x!==String(a)&&!W.includes(x))W.push(x)});return W.length<2?null:{p,type:'qcm',a:String(a),at:String(a),ch:R.shuffle([String(a),W[0],W[1]]),h,e}};
- const nb=(R,p,a,w,h,e,u,tap)=>{const U=v=>nf(v)+(u?' '+u:'');return tap||R.f()<.5?{p,type:'num',a,u:u||'',at:U(a),h,e}:mk(R,p,U(a),w.filter(v=>Number.isInteger(v)&&v>0).map(U),h,e)};
+ /* c46 A8 · l'unité s'accorde : « 1 œuf », « 1 plateau » */
+ const SG={'œufs':'œuf',plateaux:'plateau',caisses:'caisse',cars:'car',cahiers:'cahier',sachets:'sachet',habitants:'habitant',briques:'brique'};
+ const nb=(R,p,a,w,h,e,u,tap)=>{const U=v=>nf(v)+(u?' '+(v===1&&SG[u]||u):'');return tap||R.f()<.5?{p,type:'num',a,u:u||'',at:U(a),h,e}:mk(R,p,U(a),w.filter(v=>Number.isInteger(v)&&v>0).map(U),h,e)};
  const grand=(R,k)=>I(R,Math.pow(10,k-1),Math.pow(10,k)-1);
  const HA='Aligne à droite : unités sous unités. Calcule de droite à gauche et n’oublie pas les retenues.',HS='Si le chiffre du haut est trop petit, ajoute 10 en haut, puis 1 en bas dans la colonne suivante.',HM='Fais une ligne pour chaque chiffre du multiplicateur, décale avec les zéros, puis additionne les lignes.',HD='Cherche combien de fois, multiplie, soustrais, abaisse le chiffre suivant. Le reste est plus petit que le diviseur.';
  const eA=n=>n.map(nf).join(' + ')+' = '+nf(n.reduce((x,y)=>x+y,0)),eS=(a,b)=>`${nf(a)} − ${nf(b)} = ${nf(a-b)}`,eM=(a,b)=>`${nf(a)} × ${nf(b)} = ${nf(a*b)}`,eD=(a,b)=>`${nf(a)} ÷ ${nf(b)} : quotient ${nf(Math.floor(a/b))}, reste ${nf(a%b)}`;
@@ -23071,7 +23087,8 @@ function cm1ExHtml(id){return (CM1_EX[id]||[]).map(([c,E])=>`<div class="cm1ex" 
  div2=R=>{const b=I(R,12,89),q=I(R,24,980);return b%10?div(R,b*q+I(R,0,b-1),b):null},div0=R=>{const b=I(R,12,69),q=I(R,1,9)*100+I(R,1,9);return b%10?div(R,b*q+I(R,0,b-1),b):null},
  div3=R=>{const b=trois(R),q=I(R,24,640);return div(R,b*q+I(R,0,b-1),b)},
  divP=R=>{const T=[[(a,b)=>`Une commune partage ${a} cahiers entre ${b} classes, en parts égales. Combien de cahiers reçoit chaque classe ?`,'cahiers',I(R,14,96),I(R,105,640)],[(a,b)=>`${b} planteurs gagnent ensemble ${a} F. Ils partagent en parts égales. Combien reçoit chaque planteur ?`,'F',I(R,12,125),I(R,205,980)*5],[(a,b)=>`Un livreur range ${a} bouteilles dans des caisses de ${b}. Toutes les caisses sont pleines. Combien y a-t-il de caisses ?`,'caisses',R.pick([12,24,36,48]),I(R,104,890)]];
-  const [f,u,b,q]=R.pick(T),a=b*q;return nb(R,f(nf(a),nf(b)),q,[q*10,q-10,q+10,a-b],'On partage en parts égales, ou on fait des paquets : quelle opération fais-tu ?','On fait des parts égales : on divise.\n'+eD(a,b),u)},
+  /* c46 D6 · les caisses sont un groupement (combien de caisses de b ?), pas un partage en parts égales */
+  const [f,u,b,q]=R.pick(T),a=b*q,gr=u==='caisses';return nb(R,f(nf(a),nf(b)),q,[q*10,q-10,q+10,a-b],'On partage en parts égales, ou on fait des paquets : quelle opération fais-tu ?',(gr?`On cherche combien de caisses de ${b} on remplit : on fait des paquets de ${b}, on divise.\n`:'On fait des parts égales : on divise.\n')+eD(a,b),u)},
  divR=R=>{const b=R.pick([30,24,36,48]),q=I(R,42,460),r=I(R,1,b-1),a=b*q+r,s=R.f()<.5;return nb(R,`On range ${nf(a)} œufs dans des plateaux de ${b}. ${s?'Combien de plateaux sont pleins ?':'Combien d’œufs reste-t-il quand tous les plateaux possibles sont pleins ?'}`,s?q:r,s?[q+1,q-10,q*10]:[r+1,b-r,b],s?'Cherche combien de fois le nombre d’œufs d’un plateau entre dans le total.':'C’est le reste de la division : il est plus petit que le nombre d’œufs d’un plateau.',(s?'Le quotient donne le nombre de plateaux pleins.\n':'Le reste donne les œufs qui ne remplissent pas un plateau.\n')+eD(a,b),s?'plateaux':'œufs')},
  divC=R=>{const b=R.pick([45,55,65]),q=I(R,11,46),r=I(R,1,b-1),a=b*q+r;return nb(R,`${nf(a)} élèves partent en sortie dans des cars de ${b} places. Combien de cars faut-il au moins pour emmener tout le monde ?`,q+1,[q,q+2,q*10],'Fais la division. S’il y a un reste, ces élèves ont besoin d’un car aussi.',`Avec ${q} cars, il reste ${r} élève${r>1?'s':''}. Il faut un car de plus : ${q} + 1 = ${q+1}.\n`+eD(a,b),'cars')},
  divV=R=>{const b=I(R,13,89),q=I(R,105,640),r=I(R,2,b-1),a=b*q+r;if(r===q||b===q)return null;return mk(R,`On a trouvé : ${nf(a)} ÷ ${b}, quotient ${nf(q)}, reste ${r}. Quel calcul permet de vérifier ?`,`(${b} × ${nf(q)}) + ${r}`,[`(${b} × ${r}) + ${nf(q)}`,`(${b} + ${nf(q)}) × ${r}`],'(Diviseur × quotient) + reste = dividende.',`${b} × ${nf(q)} = ${nf(b*q)}, et ${nf(b*q)} + ${r} = ${nf(a)}.`)},
@@ -23091,7 +23108,7 @@ function cm1Habille(q,id){if(q&&CM1_OPS[id]){q.pic=cm1Dessin(q.p)||undefined;con
 {const _sr=srQuestion;srQuestion=function(e){return cm1Habille(_sr.apply(this,arguments),e&&e.l)}}
 {const _cd=c1Dessin;c1Dessin=function(p){return _cd.apply(this,arguments)||cm1Dessin(p)}}
 /* l'exemple posé dans la fiche de révision et dans la fiche du maître */
-{const _fh=ficheHTML;ficheHTML=function(l){const r=_fh.apply(this,arguments),x=l&&CM1_EX[l.id]?cm1ExHtml(l.id):'';return x?r.replace('</ul>','</ul><h2>Exemple posé, étape par étape</h2>'+x):r}}
+{const _fh=ficheHTML;ficheHTML=function(l){const r=_fh.apply(this,arguments),x=l&&CM1_EX[l.id]?cm1ExHtml(l.id):'';return x?cm1FinHtml(r.replace('</ul>','</ul><h2>Exemple posé, étape par étape</h2>'+x)):r}}
 {const _fm=openFicheMaitre;openFicheMaitre=function(id){const r=_fm.apply(this,arguments);try{const a=CM1_EX[id]&&document.querySelector('#ficheMaitreView .rappel');if(a){const d=document.createElement('div');d.innerHTML='<b>Exemple :</b>'+cm1Epic(CM1_EX[id][0][0]);a.append(d)}}catch(e){}return r}}
 /* calendrier : les six anciennes leçons gardent l'ancienne règle, les quatre nouvelles s'ouvrent à leur semaine ; rien ne se referme.
    De la semaine 3 à la semaine 7, la leçon du jour (la dernière de la liste) est une des quatre opérations. */
@@ -23099,6 +23116,11 @@ function cm1Habille(q,id){if(q&&CM1_OPS[id]){q.pic=cm1Dessin(q.p)||undefined;con
  const w=c1Sem(ds),T=classLessons('CM1').filter(l=>l.m==='maths'),A=T.filter(l=>!CM1_OPS[l.id]),old=A.slice(0,Math.min(A.length,Math.max(1,Math.ceil(A.length*Math.min(1,w/22))))),M=T.filter(l=>old.includes(l)||(CM1_OPS[l.id]||99)<=w);
  const s=w<3||w>7?null:w<5?(pYmd(ds||today()).getDay()%2?'CM1_M7':'CM1_M8'):w<6?'CM1_M9':'CM1_M10',j=s?T.find(l=>l.id===s):old[old.length-1];
  return M.filter(l=>l!==j).concat(j?[j]:[],L.filter(l=>l.m!=='maths'))}}
+/* ── v382-c46b ── */
+/* A1 · CM1_M7 à M10 : la notion affichée est l'opération de la leçon (ou q.notion si la question en porte une), jamais devinée sur un mot du texte (« en tout », « range », « fois ») */
+{const _qn46=qNotion;qNotion=function(q){try{if(q&&CM1_OPS[q.l]){const L=LBY[q.l];return{t:q.notion||CT[q.l]||(L?shortLesson(L.t):''),det:true}}}catch(e){}return _qn46.apply(this,arguments)}}
+/* A6 · une question de calcul du jour ratée sans énoncé gardé : on en refait une du même type */
+{const _sr46=srQuestion;srQuestion=function(e,R){const q=_sr46.apply(this,arguments);if(q||!e||e.l!=='CALC')return q;try{const x=ceNumQ(curClasse(),R||newRng());if(x){x.l='CALC';x.m='maths';x.srk=e.k}return x||null}catch(err){return null}}}
 
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
