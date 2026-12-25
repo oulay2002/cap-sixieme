@@ -4932,10 +4932,10 @@ function openGameVilles(){const cl=VZ_E[curClasse()]?curClasse():'CM2',cle=kidKe
    while(pd<u){pd+=.32/Math.max(D,.4);const [x,y]=pt(Math.min(1,pd)),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',X(x).toFixed(1));c.setAttribute('cy',Y(y).toFixed(1));c.setAttribute('r','5.5');route.append(c)}
    if(k0<1)raf=requestAnimationFrame(avance);else{corps.style.transform='';zz.classList.remove('marche');zz.style.removeProperty('--om');fin()}};raf=requestAnimationFrame(avance)};
  const panneau=(...e)=>{bas.replaceChildren(...e.filter(Boolean));bas.classList.toggle('on',e.length>0);bas.scrollTop=0;if(z>1)cadre()},points=()=>pas.replaceChildren(...L.map((s,i)=>h('i',{class:i<etapeNo?'fait':i===etapeNo?'on':''}))),dire=t=>{mot.textContent=t};
- let L=[],etapeNo=0,ok=0,serie=0,t0=0;const reps=[];
+ let L=[],etapeNo=0,ok=0,serie=0,t0=0,faits=0,nFaits=0,garde=false;const reps=[];
  const note=(s,juste,enonce,rep,bon)=>{reps.push({l:s.l,m:s.m||'geo',ok:juste?1:0,q:enonce,r:rep,c:bon});if(juste){ok++;serie++;playSfx('ok',serie)}else{serie=0;playSfx('bad')}};
  const marque=s=>{mar.querySelectorAll(`.vz-m[data-p="${s.p}"]`).forEach(e=>e.remove());const k=VZ_P[s.p],m={basilique:['basilique',86],mosquee:['kong',70]}[s.ic];mar.append(h('span',{class:'vz-m'+(m?' mon':''),'data-p':s.p,style:pc(k[0],k[1]),'aria-hidden':'true',html:m?`<img src="./images_voyage/${m[0]}.webp" alt="" style="width:${m[1]}px">`:`<b style="--c:${s.g?VZ_G[s.g].c:'#0D7A4D'}"><svg viewBox="0 0 64 64">${VZ_IC[s.ic]}</svg></b>`}))};
- const lance=()=>{zz.classList.remove('grand');bilan=false;scene.classList.remove('bilan');zz.style.removeProperty('--zh');zz.classList.add('eau');pose(-4.75,4.3);L=vzTrajet(cl,P,R);etapeNo=0;ok=0;serie=0;reps.length=0;t0=Date.now();route.replaceChildren();poi.replaceChildren();mar.replaceChildren();VZ_E[cl].filter(s=>P[s.id]).forEach(marque);body.querySelectorAll('.vz-halo.on').forEach(e=>e.classList.remove('on'));etape()};
+ const lance=()=>{zz.classList.remove('grand');bilan=false;scene.classList.remove('bilan');zz.style.removeProperty('--zh');zz.classList.add('eau');pose(-4.75,4.3);L=vzTrajet(cl,P,R);etapeNo=0;ok=0;serie=0;reps.length=0;t0=Date.now();faits=nFaits=0;garde=false;route.replaceChildren();poi.replaceChildren();mar.replaceChildren();VZ_E[cl].filter(s=>P[s.id]).forEach(marque);body.querySelectorAll('.vz-halo.on').forEach(e=>e.classList.remove('on'));etape()};
  function etape(){nom.classList.remove('on');const s=L[etapeNo],prem=!P[s.id],texte=prem?s.d:s.c,bon=VZ_P[s.p];let rate='',fini=false;scene.dataset.etape=s.id;points();dire(texte);panneau();rose.classList.remove('aide');aig.style.transform='';cam(null,1);zeze('courage',1);poi.querySelectorAll('.vz-b').forEach(b=>b.remove());
   vzPistes(s,cl,prem,R).forEach((k,i)=>{const p=VZ_P[k],N=p[2].replace(/^(le |la |l’)/,m=>cl==='CE1'?'':m),b=h('button',{type:'button',class:'vz-b'+(prem?'':' nomme')+(p[0]>-3.7?' dr':p[0]<-7.3?' ga':''),'data-p':k,style:pc(p[0],p[1])+`;--r:${i*.25}s`,'aria-label':prem?(cl==='CE1'?'Un point de la carte, '+({nord:'en haut',sud:'en bas',est:'à droite',ouest:'à gauche'})[k]:'Point '+(i+1)+', '+vzCap2(p)):N,html:`<svg viewBox="0 0 48 60" aria-hidden="true"><ellipse class="om" cx="24" cy="56" rx="9" ry="3"/><path class="pin" d="M24 55C13 41 6 33 6 22A18 18 0 0 1 42 22C42 33 35 41 24 55Z"/><circle class="rond" cx="24" cy="22" r="9"/></svg><span>${esc(N)}</span>`,onclick:()=>{
     if(fini)return;if(k===s.p){fini=true;note(s,!rate,texte,rate?'d’abord '+rate:bon[2],bon[2]);dire(`Oui, c’est ${bon[2]} !`);poi.querySelectorAll('.vz-b').forEach(o=>{o.classList.add(o===b?'oui':'part');o.disabled=true});apres(()=>marche([bon[0]+(bon[0]>-3.7?-.4:.4),bon[1]-.05],()=>arrive(s)),reduit?0:380)}
@@ -4946,20 +4946,26 @@ function openGameVilles(){const cl=VZ_E[curClasse()]?curClasse():'CM2',cle=kidKe
   dire(cl==='CE1'?'Zézé est arrivé !':`Zézé est arrivé : ${k[2]} !`);
   apres(()=>{let fait=false;const bs=choix.map(([t,g])=>h('button',{type:'button',class:'vz-c'+(g?' g':''),style:g?`--c:${VZ_G[g].c};--e:${VZ_G[g].e}`:null,onclick:e=>{if(fait)return;fait=true;const juste=t===bon;note(s,juste,Q[0],t,bon);bs.forEach(b=>{b.disabled=true;if(b.dataset.t===bon)b.classList.add('oui')});if(!juste)e.currentTarget.classList.add('non');zeze(juste?'joie':'courage',1);apres(()=>carte(s,juste,bon),juste?750:1500)},'data-t':t},t));
    panneau(h('p',{class:'vz-q'},Q[0]),h('div',{class:'vz-choix'+(grp?' gr':'')},bs));auto(Q[0]+' '+choix.map(c=>c[0]).join(', ')+'.')},reduit?0:1100)}
- function carte(s,juste,bon){const parfait=reps.length>1&&reps[reps.length-1].ok&&reps[reps.length-2].ok,a=P[s.id];P[s.id]={d:today(),o:parfait||(a&&a.o)?1:0};LS.set(cle,P);voile();marque(s);if(s.g){body.querySelectorAll(`.vz-halo[data-g="${s.g}"]`).forEach(g=>g.classList.add('on'));cam(VZ_P[s.p],1.35)}
+ function carte(s,juste,bon){faits=reps.length;nFaits=etapeNo+1;const parfait=reps.length>1&&reps[reps.length-1].ok&&reps[reps.length-2].ok,a=P[s.id];P[s.id]={d:today(),o:parfait||(a&&a.o)?1:0};LS.set(cle,P);voile();marque(s);if(s.g){body.querySelectorAll(`.vz-halo[data-g="${s.g}"]`).forEach(g=>g.classList.add('on'));cam(VZ_P[s.p],1.35)}
   const im=VZ_IMG[s.ph],der=etapeNo>=L.length-1;dire(juste?'Bravo ! Un tampon pour ton passeport.':`La bonne réponse : ${bon}.`);
   panneau(h('div',{class:'vz-carte-p'},im?h('figure',null,h('img',{src:'./'+im[0],alt:im[1]}),h('figcaption',null,im[1]+(im[2]?' · '+im[2]:''))):null,h('div',{class:'vz-fait'+(im?'':' seul')},h('span',{class:'vz-coup',html:vzTampon(s,parfait?2:1)}),h('p',{class:'fb'},s.f))),
    h('button',{type:'button',class:'go vz-suite',onclick:()=>{playSfx('tap');etapeNo++;if(der)fin();else etape()}},der?'🏁 Voir mon voyage':'Continuer le voyage'));
   apres(()=>playSfx('tap'),420);auto((juste?'':'La bonne réponse : '+bon+'. ')+s.f)}
- async function fin(){nom.classList.remove('on');points();const n=reps.length,ch=.3,got=g43Stars(ok,n,2,16,ch),bien=ok/n>=.6,secs=Math.round((Date.now()-t0)/1000);window.__gStarsShown=Date.now();cam(null,1);body.querySelectorAll('.vz-halo').forEach(e=>e.classList.toggle('on',cl==='CE2'));zeze('joie',1);if(bien){playSfx('win');burstConfetti(60)}
+ async function fin(){garde=true;nom.classList.remove('on');points();const n=reps.length,ch=.3,got=g43Stars(ok,n,2,16,ch),bien=ok/n>=.6,secs=Math.round((Date.now()-t0)/1000);window.__gStarsShown=Date.now();cam(null,1);body.querySelectorAll('.vz-halo').forEach(e=>e.classList.toggle('on',cl==='CE2'));zeze('joie',1);if(bien){playSfx('win');burstConfetti(60)}
   const t=cl==='CE2'?'Quatre grands groupes, un seul pays : des familles de tous les peuples vivent partout en Côte d’Ivoire.':cl==='CE1'?'Tu as suivi les points cardinaux avec Zézé.':'Tu as traversé la Côte d’Ivoire avec Zézé.';dire('Voyage terminé !');
-  const e=g2Fin({title:g45Title(ok,n,'Bravo, grand voyageur !','Voyage parfait !'),lines:[`${ok} bonne${ok>1?'s':''} réponse${ok>1?'s':''} du premier coup sur ${n}.`,t,g45Learn(ok,n)],got,msg:g45Msg(ok,n,got,ch,false),again:()=>{zeze('courage',1);lance()},againLabel:'🔁 Nouveau voyage'});e.querySelector('.g2-row').before(vzPasseport(cl,P));panneau(e);dernier=t;bilan=true;scene.classList.add('bilan');zz.classList.remove('eau');cadre();
+  const e=g2Fin({title:g45Title(ok,n,gForm('Bravo, grand voyageur !','Bravo, grande voyageuse !','Bravo, beau voyage !'),'Voyage parfait !'),lines:[`${ok} bonne${ok>1?'s':''} réponse${ok>1?'s':''} du premier coup sur ${n}.`,t,g45Learn(ok,n)],got,msg:g45Msg(ok,n,got,ch,false),again:()=>{zeze('courage',1);lance()},againLabel:'🔁 Nouveau voyage'});e.querySelector('.g2-row').before(vzPasseport(cl,P));panneau(e);dernier=t;bilan=true;scene.classList.add('bilan');zz.classList.remove('eau');cadre();
   await gameSave('JEU_VILLES',reps.slice(),secs,99,got)}
  function accueil(){pose(-5.35,6.05);zz.classList.add('grand');voile();cam(null,1);zeze('courage',1);const n=cl==='CE1'?4:5,deja=Object.keys(P).length>0,t=cl==='CE1'?`Aide Zézé à trouver les ${n} points cardinaux sur la carte.`:cl==='CE2'?`${n} invitations attendent Zézé. Conduis-le chez ceux qui l’invitent !`:`${n} étapes attendent Zézé. Conduis-le au bon endroit !`;dire(t);dernier=t;
   VZ_E[cl].filter(s=>P[s.id]).forEach(marque);
   panneau(h('p',{class:'vz-q'},deja?'On repart ?':'À chaque étape, tu gagnes un tampon.'),deja?vzPasseport(cl,P):h('div',{class:'vz-ex','aria-hidden':'true',html:VZ_E[cl].filter((s,i,A)=>A.findIndex(o=>cl==='CE1'?o.p===s.p:(o.g||o.ic)===(s.g||s.ic))===i).slice(0,3).map(s=>vzTampon(s,1)).join('')}),h('button',{type:'button',class:'go vz-suite',onclick:()=>{playSfx('tap');lance()}},'🧳 Partir en voyage'));auto(t)}
  const taille=()=>{if(vivant)cadre()};addEventListener('resize',taille);
  ov._stop=()=>{vivant=false;removeEventListener('resize',taille);cancelAnimationFrame(raf);T.forEach(clearTimeout);T.clear();taire()};
+ /* critique 51 B1 : « ✕ » au milieu du voyage demande d'abord, puis garde les étoiles des étapes finies (les tampons sont déjà gardés) */
+ if(cb){const fermer=cb.onclick;cb.onclick=async()=>{if(document.getElementById('capConfirmOv'))return;
+  if(!bilan&&!garde&&faits>0){const R2=reps.slice(0,faits),bons=R2.filter(r=>r.ok===1).length,got=g43Stars(bons,R2.length,2,16,.3),k=nFaits;
+   const ok=await uiConfirm(nbspFr(`Arrêter le voyage ?\nTes ${k} étape${k>1?'s':''} ${k>1?'sont gardées':'est gardée'}${got>0?` : +${got} ⭐`:''}. Tes tampons restent dans ton passeport.`),'Arrêter','Continuer le voyage',{focusCancel:true});if(!ok){backGuard();return}
+   if(!bilan&&!garde){garde=true;window.__gStarsShown=Date.now();await gameSave('JEU_VILLES',R2,Math.round((Date.now()-t0)/1000),99,got);if(got>0)try{toast(`+${got} ⭐ gardée${got>1?'s':''}`)}catch(e){}}}
+  if(fermer)fermer()}}
  accueil();requestAnimationFrame(taille);apres(taille,350);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(taille).catch(()=>0)}
 function vzCap2(p){const v=p[1]>8.4?'nord':p[1]<6.2?'sud':'',o=p[0]<-6.6?'ouest':p[0]>-4.2?'est':'';return v?'au '+v+(o?'-'+o:''):o?'à l’'+o:'au centre'}
 function vzBarque(){return '<svg viewBox="0 0 60 44"><path d="M4 28Q30 38 56 28Q50 40 38 41H22Q10 40 4 28Z" fill="#8A4B24"/><path d="M9 32Q30 40 51 32" stroke="#FFD166" stroke-width="2.4" fill="none"/><path d="M29 31V3" stroke="#5E3516" stroke-width="2.4"/><path d="M31 4Q49 14 46 28H31Z" fill="#F28C28"/><path d="M27 7V28H13Z" fill="#fff"/></svg>'}
@@ -21010,7 +21016,7 @@ openCalculFcfa=function(){
 };
 /* Parent : ce que l'enfant fait aussi (dessins animés, jeu du marché) */
 function cineParentLine(sep){try{const d=cineDoneList();const last=d.length?CINE_EPISODES.find(e=>e.id===d[d.length-1]):null;const best=+(LS.get(kidKey('cap6:fcfaBest'))||0);
- const a=`🎬 Ciné Zézé : ${d.length}/${CINE_EPISODES.length} épisode${d.length>1?'s':''} vu${d.length>1?'s':''}${last?` (dernier : ${last.titre})`:''}.`;const b=`🪙 Jeu du marché : record ${best} bonne${best>1?'s':''} réponse${best>1?'s':''}.`;return (sep||'')+a+(best>0?' '+b:'')}catch(e){return ''}}
+ const a=`🎬 Ciné Zézé : ${d.length}/${CINE_EPISODES.length} épisode${d.length>1?'s':''} vu${d.length>1?'s':''}${last?` (dernier : ${last.titre})`:''}.`;const ch=+(LS.get(kidKey('cap6:marcheChronoBest'))||0),bn=Math.min(5,best);/* critique 51 B3 : un record par mode, en clients servis */const b=`🧺 Le Marché de Zézé : ${[best>0?`record ${bn} client${bn>1?'s':''} servi${bn>1?'s':''} sur 5`:'',ch>0?`record du défi 60 s : ${ch} client${ch>1?'s':''}`:''].filter(Boolean).join(', ')}.`;return (sep||'')+a+(best>0||ch>0?' '+b:'')}catch(e){return ''}}
 {const _bw=bilanWaText;bilanWaText=function(){const t=_bw.apply(this,arguments);try{const l=cineParentLine('');if(!l)return t;const i=t.lastIndexOf('\nRévise');return i>0?t.slice(0,i)+'\n'+l+t.slice(i):t+'\n'+l}catch(e){return t}}}
 {const _d345=dashboard;dashboard=function(wrap){const w=_d345.apply(this,arguments);try{const host=w||wrap;
  const card=h('section',{class:'card'},h('h3',null,'🎬 Dessins animés et jeu du marché'),h('p',{class:'small',style:'margin:4px 0 0'},cineParentLine('')));
@@ -22201,7 +22207,7 @@ function g3CepeSujets(wrap){const six=curClasse()==='6e';
    les films vus, les cartes trésors, le journal et les boss. Les anciens codes (sans x) s'importent comme avant. */
 const G4_ERR_L=/^(REVUE|CONJ|GRAM|VOC|ORTH|PB|GEO|DICT|CEPE|CB|OP|CMT|NUM|FD|PP|AP|CONV)/;
 const G4_ID=/^[A-Za-z0-9_\-]{1,48}$/;
-const G4_BEST=['blitzBest','vfBest','zezeDashBest','detectiveZezeBest','jeuConjSprint','fcfaBest'];
+const G4_BEST=['blitzBest','vfBest','zezeDashBest','detectiveZezeBest','jeuConjSprint','fcfaBest','marcheChronoBest'];
 const G4_DATE=/^\d{4}-\d{2}-\d{2}$/;
 function g4Num(v,mx){v=+v;return isFinite(v)?Math.max(0,Math.min(mx,v)):0}
 function g4Agg(reps,skip){const m=new Map();for(const r of (Array.isArray(reps)?reps:[])){if(!r||typeof r!=='object'||Array.isArray(r)||r.x)continue;if(skip&&skip(r))continue;
@@ -24382,9 +24388,9 @@ function mzNiveau(cl,sem,o){o=o||{};
 /* les pièces les plus grandes d'abord, comme on paie au marché */
 function mzPieces(n,caisse){const L=[];for(const v of caisse.slice().sort((a,b)=>b-a))while(n>=v&&L.length<40){L.push(v);n-=v}return n===0?L:null}
 const mzRetenue=(a,b)=>{while(a||b){if(a%10+b%10>9)return true;a=Math.floor(a/10);b=Math.floor(b/10)}return false};
-function mzAchat(N,k,f){f=f||Math.random;const pick=L=>L[Math.floor(f()*L.length)],F=n=>nf(n)+'\u00A0F',noms=Object.keys(MZ_ART);
+function mzAchat(N,k,f,fixe){f=f||Math.random;/* fixe : les prix déjà affichés pendant la partie (critique 51 B4) */const pick=L=>L[Math.floor(f()*L.length)],F=n=>nf(n)+'\u00A0F',noms=Object.keys(MZ_ART);
  for(let essai=0;essai<400;essai++){
-  const art=()=>{const id=pick(noms),a=MZ_ART[id],x=a.x.filter(v=>v<=N.max);return x.length?{id,a,prix:pick(x),q:1}:null};
+  const art=()=>{const id=pick(noms),a=MZ_ART[id],x=(fixe&&fixe[id]?[fixe[id]]:a.x).filter(v=>v<=N.max);return x.length?{id,a,prix:pick(x),q:1}:null};
   const A=art();if(!A)continue;const dit=l=>l.q>1?`${nf(l.q)} ${l.a.p}`:l.a.s;let L=[A],total,dire,calc,fin,extra=null,rendre=k[0]==='r'&&k!=='rem';
   if(k==='rem'){const r=pick([10,20,50]);if(A.prix<250||A.prix*r/100%25)continue;const m=A.prix*r/100;total=A.prix-m;extra={rem:r};
    dire=`${A.a.s}, avec la remise de ${r} %`;calc=`${r} % de ${F(A.prix)} = ${F(m)}. ${nf(A.prix)} − ${nf(m)} = ${F(total)}.`;fin=`calcule ${r} % de ${F(A.prix)}, puis enlève-les du prix.`}
@@ -24399,8 +24405,14 @@ function mzAchat(N,k,f){f=f||Math.random;const pick=L=>L[Math.floor(f()*L.length
   const pieces=mzPieces(but,N.caisse);if(!pieces||pieces.length>7||(k!=='p1'&&!rendre&&!L[1]&&k[0]==='p'&&k!=='pro'))continue;
   return{k,L,total,don,but,dire,calc,indice:fin,extra,pieces,cle:L.map(l=>l.q+l.id+l.prix).sort().join('+')+'/'+don}}
  return null}
-/* les 5 achats : jamais deux fois le même, le même prix pour le même article pendant toute la partie, et si possible jamais deux fois de suite le même montant à poser */
-function mzTirage(N,f){const vus=new Set(),prix={};let av=0;return i=>{let a=null,note=-1;for(let t=0;t<150&&note<7;t++){const b=mzAchat(N,N.suite[i%N.suite.length],f);if(!b)continue;const n=(vus.has(b.cle)?0:4)+(b.L.every(l=>!prix[l.id]||prix[l.id]===l.prix)?2:0)+(b.but!==av?1:0);if(n>note){a=b;note=n}}if(!a)a=mzAchat(N,'p1',f);vus.add(a.cle);a.L.forEach(l=>{prix[l.id]=prix[l.id]||l.prix});av=a.but;return a}}
+/* les 5 achats : le même prix pour le même article pendant toute la partie (les prix déjà affichés sont imposés à mzAchat), jamais deux fois le même achat quand c'est possible,
+   et si possible jamais deux fois de suite le même montant à poser. Critique 51 B4 : les 5 achats d'une partie sont tirés ensemble, plusieurs fois s'il le faut,
+   pour que les premiers prix n'empêchent pas les suivants (CE1, semaines 1 à 4 : sous 100 F il n'y a que 4 articles). Au-delà de 5 (défi 60 s), on continue un par un. */
+function mzTirage(N,f){const n5=Math.min(5,N.suite.length);let E=null;const neuf=()=>({vus:new Set(),prix:{},av:0});
+ const un=(e,i)=>{const k=N.suite[i%N.suite.length];let a=null,note=-1,nul=0;for(let t=0;t<150&&note<5;t++){const b=mzAchat(N,k,f,e.prix);if(!b){if(++nul>2)break;continue}const n=(e.vus.has(b.cle)?0:4)+(b.but!==e.av?1:0);if(n>note){a=b;note=n}}return a};
+ const garde=(e,a)=>{e.vus.add(a.cle);a.L.forEach(l=>{e.prix[l.id]=e.prix[l.id]||l.prix});e.av=a.but};
+ let tete=null,mieux=-1;for(let essai=0;essai<25&&mieux<n5;essai++){const e=neuf(),T=[];let ok=0;for(let i=0;i<n5;i++){let a=un(e,i);const bon=!!a&&!e.vus.has(a.cle);if(!a)a=mzAchat(N,'p1',f,e.prix)||mzAchat(N,'p1',f);if(bon)ok++;garde(e,a);T.push(a)}if(ok>mieux){mieux=ok;tete=T;E=e}}
+ return i=>{if(i<n5&&tete)return tete[i];const a=un(E,i)||mzAchat(N,'p1',f,E.prix)||mzAchat(N,'p1',f);garde(E,a);return a}}
 function mzOuvert(){const cl=curClasse();const o={};try{if(cl==='CM1')o.pro=o.rem=c49aOuverte('CM1_M2',cl);else if(!['CE1','CE2'].includes(cl)){const V=seen(MATHS,plan(today()).m).map(l=>l.id);o.pro=V.includes('M4');o.rem=V.includes('M16')}}catch(e){}return mzNiveau(cl,c1Sem(today()),o)}
 
 function openMarcheUnique(){
@@ -24420,13 +24432,14 @@ function openMarcheUnique(){
  let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.3,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
  const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');try{say(t,.9,1,{noApi:true})}catch(e){}};
  /* état */
- let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,left0=60,indice='',apres='';
+ let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,left0=60,indice='',apres='',finT=0,garde=false;
  const stopTic=()=>{if(tic){clearInterval(tic);tic=null}};
  ov._stop=()=>{stopTic();rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
- const startTic=()=>{stopTic();tic=setInterval(()=>{if(!ov.isConnected){stopTic();return}reste--;const p=bar.querySelector('.mz-chrono');if(p)p.textContent=`⏱️ ${Math.max(0,reste)} s`;if(reste<=0)finir()},1000)};
+ /* critique 51 B2 : une heure de fin fixée au début du défi ; le chrono n'est jamais arrêté ni relancé entre deux clients */
+ const startTic=()=>{stopTic();tic=setInterval(()=>{if(!ov.isConnected){stopTic();return}reste=Math.max(0,Math.ceil((finT-Date.now())/1000));const p=bar.querySelector('.mz-chrono');if(p)p.textContent=`⏱️ ${reste} s`;if(reste<=0)finir()},250)};
  const somme=()=>plateau.reduce((a,v)=>a+v,0),F=n=>nf(n)+'\u00A0F';
- const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;indice=apres='';phase='jeu';if(chrono)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne())};
- const partie=c=>{rien();stopTic();chrono=!!c;reste=60;tirer=mzTirage(N);ordre=MZ_CLIENTS.slice().sort(()=>Math.random()-.5);i=0;servis=0;serie=0;etoiles=0;reps=[];t0=Date.now();try{left0=gameStarsLeft()}catch(e){left0=60}zz.classList.remove('fete');nouveau()};
+ const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;indice=apres='';phase='jeu';if(chrono&&!tic)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne())};
+ const partie=c=>{rien();stopTic();chrono=!!c;reste=60;finT=Date.now()+60000;garde=false;tirer=mzTirage(N);ordre=MZ_CLIENTS.slice().sort(()=>Math.random()-.5);i=0;servis=0;serie=0;etoiles=0;reps=[];t0=Date.now();try{left0=gameStarsLeft()}catch(e){left0=60}zz.classList.remove('fete');nouveau()};
  const INTRO=['Bonjour Zézé ! Je voudrais','Bonjour ! Il me faut','Zézé, donne-moi','Je prends','Je voudrais'];
  const phrase=()=>{const s=ach.extra&&ach.extra.lot?`${nf(ach.extra.lot)} ${ach.L[0].a.p} coûtent ${F(ach.extra.lotPrix)}. J’en veux ${ach.L[0].q}.`:`${ach.dire.length>22?['Bonjour ! Je voudrais','Il me faut','Je voudrais'][i%3]:INTRO[i%INTRO.length]} ${ach.dire}.`;return s+(ach.don?` Voici ${F(ach.don)}.`:'')};
  const consigne=()=>ach.don?`Rends la monnaie sur ${F(ach.don)}.`:`Aide ${cli.nom} à payer ${ach.extra?(ach.extra.rem?'le prix après la remise':ach.dire):'le prix exact'}.`;/* on dit qui paie : le client, avec l'aide de l'enfant */
@@ -24465,7 +24478,7 @@ function openMarcheUnique(){
  const suite=t=>{const b=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');rien();i++;if(!chrono&&i>=NB)finir();else nouveau()}},t||(!chrono&&i+1>=NB?'Voir mon panier ›':'Client suivant ›'));return b};
  const explique=()=>ach.calc+(ach.don?` ${nf(ach.don)} − ${nf(ach.total)} = ${F(ach.but)} à rendre.`:'');
  const note=(ok,pose)=>{reps.push({ok,q:phrase()+' '+consigne(),r:F(pose),c:F(ach.but)})};
- function valide(){if(phase!=='jeu')return;const s=somme();if(!s)return;stopTic();fixe();
+ function valide(){if(phase!=='jeu')return;const s=somme();if(!s)return;if(!chrono)stopTic();fixe();
   if(s===ach.but){phase='ok';servis++;const premier=!essais;note(premier?1:.5,s);etoiles+=premier?2:1;serie=premier?serie+1:0;playSfx('ok',serie);zeze('joie');if(!chrono){burstConfetti(16);if(etoiles<=left0)floatPop(premier?'+2 ⭐':'+1 ⭐')}parle(serie===3?'superSerie':serie===5?'waouh':premier?(servis%2?gForm('genial','geniale','incroyable'):'incroyable'):'continue');
    haut();zCli.classList.remove('entre');zCli.classList.add('content');zEtal.classList.add('vendu');zBulle.replaceChildren(h('b',null,cli.nom),gForm('Merci, champion ! C’est juste.','Merci, championne ! C’est juste.','Merci beaucoup ! C’est juste.'));zBulle.classList.add('ok');
    const b=suite();zBas.replaceChildren(h('p',{class:'mz-dit ok'},'✅ '+explique()),plat(plateau,F(s)),h('div',{class:'mz-act'},b));b.focus({preventScroll:true});live('Bravo ! '+explique());
@@ -24481,17 +24494,28 @@ function openMarcheUnique(){
    if(n&&!calme()){const j=[...zBas.querySelectorAll('.mz-pose>*')].pop();if(j)j.classList.add('tombe')}
    if(fini){b.focus({preventScroll:true});live('On compte ensemble. '+explique())}else plusTard(()=>{playSfx('tap');etape(n+1)},n?850:1100)};
   etape(calme()?L.length:0)}
- async function finir(){if(phase==='fin')return;phase='fin';stopTic();rien();let left=60;try{left=gameStarsLeft()}catch(e){}const got=chrono?g43Stars(servis,reps.length,1,10,1/3):Math.max(0,Math.min(10,etoiles,left));window.__gStarsShown=Date.now();
-  const secs=Math.max(1,Math.round((Date.now()-t0)/1000)),deja=marcheToday(),score=reps.filter(r=>r.ok===1).length,av=+(LS.get(kidKey('cap6:fcfaBest'))||0);
+ /* critique 51 B1 et B3 : la même sauvegarde à la fin de la partie et quand l'enfant quitte avec « ✕ » (étoiles, record, étape 3 du jour) ;
+    un record par mode : cap6:fcfaBest pour la partie de 5 clients, cap6:marcheChronoBest pour le défi 60 s */
+ const gains=()=>{let left=60;try{left=gameStarsLeft()}catch(e){}return chrono?g43Stars(servis,reps.length,1,10,1/3):Math.max(0,Math.min(10,etoiles,left))};
+ const cleRec=()=>chrono?kidKey('cap6:marcheChronoBest'):kidKey('cap6:fcfaBest');
+ async function garder(){const got=gains(),av=+(LS.get(cleRec())||0);if(garde)return{got:0,av};garde=true;const secs=Math.max(1,Math.round((Date.now()-t0)/1000)),score=reps.filter(r=>r.ok===1).length;
   if(reps.length)try{await Store.put('entrainements',today()+'-jeu_marche-'+Date.now().toString(36),{date:today(),lecon:'JEU_MARCHE',game:1,score,total:reps.length,duree:secs,xp:got,reponses:reps.slice(),ts:Date.now()})}catch(e){}
-  try{if(servis>=3)LS.set(kidKey('cap6:marche:'+today()),1);if(servis>av)LS.set(kidKey('cap6:fcfaBest'),servis)}catch(e){}
+  try{if(servis>=3)LS.set(kidKey('cap6:marche:'+today()),1);if(servis>av)LS.set(cleRec(),servis)}catch(e){}
+  return{got,av}}
+ {const fermer=quit.onclick;quit.onclick=async()=>{if(document.getElementById('capConfirmOv'))return;/* Échap dans la question : la question se ferme seule */
+  if(phase!=='fin'&&reps.length&&!garde){const got=gains(),deja=marcheToday(),sv=servis>1?'s':'';
+   const msg=(servis?`Tes ${servis} client${sv} servi${sv} ${servis>1?'sont gardés':'est gardé'}${got>0?` : +${got} ⭐`:''}.`:'Tu n’as pas encore servi de client.')+(deja?'':servis>=3?' Le marché d’aujourd’hui est fini.':' Pour finir le marché d’aujourd’hui, sers 3 clients dans une partie.');
+   const ok=await uiConfirm(nbspFr('Quitter le marché ?\n'+msg),'Quitter','Continuer à jouer',{focusCancel:true});if(!ok){backGuard();return}
+   if(phase!=='fin'){phase='fin';stopTic();rien();const r=await garder();if(r.got>0)try{toast(`+${r.got} ⭐ gardée${r.got>1?'s':''}`)}catch(e){}}}
+  fermer()}}
+ async function finir(){if(phase==='fin')return;phase='fin';stopTic();rien();window.__gStarsShown=Date.now();const deja=marcheToday(),{got,av}=await garder();
   if(!ov.isConnected)return;try{render()}catch(e){}
   const bien=servis>=3;haut();zz.classList.toggle('fete',bien);zeze(bien?'joie':'courage');if(bien){playSfx('win');burstConfetti(60)}else playSfx('combo');
   const tit=chrono?`Temps écoulé : ${servis} client${servis>1?'s':''} servi${servis>1?'s':''} !`:servis===NB?'🎉 Étal vide : tout est vendu !':`${servis} client${servis>1?'s':''} servi${servis>1?'s':''} sur ${NB}`;
   const r=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(false)}},'🔁 Rejouer');
   body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz),
    h('div',{class:'mz-etal vide','aria-hidden':'true'}),
-   h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,`Ton record : ${Math.max(servis,av)} client${Math.max(servis,av)>1?'s':''}${servis>av&&av>0?' · nouveau record !':''}`),
+   h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,(()=>{const m=Math.max(servis,av),k=chrono?m:Math.min(NB,m),nv=servis>av&&av>0?' · nouveau record !':'';return chrono?`Record du défi 60 s : ${k} client${k>1?'s':''}${nv}`:`Ton record : ${k} client${k>1?'s':''} sur ${NB}${nv}`})()),
     (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
     h('div',{class:'mz-act'},r,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');partie(true)}},'⏱️ Défi 60 s'),g2FinBtn())));
   if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*4);
