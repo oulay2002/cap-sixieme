@@ -19894,7 +19894,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v388'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v389'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -24126,7 +24126,10 @@ function c50Hors(p,q){try{const s=C50N(p),qp=C50N(q&&q.p),ch=Array.isArray(q&&q.
  const RE_O1=new RegExp('_{3,}(?='+SPa+'(?:'+OPS+'|-'+SPa+'\\d))','g'),RE_O2=new RegExp('((?:[+×÷−]|\\d'+SPa+'-)'+SPa+')_{3,}(?!'+SPa+'[A-Za-zÀ-ÿ])','g');
  const c50Op=s=>String(s).replace(RE_O1,'quel nombre').replace(RE_O2,'$1quel nombre');
  const c50Guil=s=>String(s).replace(/([.!?…])([ \u00A0\u202F]*)»(?=[ \u00A0\u202F]*\S)/g,' »$1');
- const c50Voix=t=>{let s=String(t==null?'':t);if(s.indexOf('___')>=0)s=c50Op(s);if(s.indexOf('»')>=0)s=c50Guil(s);return s};
+ /* les textes de dictée gardent leur découpage : leurs sons sont enregistrés dans le paquet de voix (VOIX_PACK) */
+ let C50D=null;const c50N=x=>String(x||'').replace(/[\s\u00A0\u202F]+/g,' ').trim();
+ const c50Dict=t=>{try{if(!C50D){C50D=new Set();const add=x=>{C50D.add(c50N(x));try{dictChunks(x).forEach(c=>{C50D.add(c50N(c));try{C50D.add(c50N(spoken(c)))}catch(e){}})}catch(e){}};(SUJETS_DICT||[]).forEach(A=>A&&A.dict&&add(A.dict));(DICTEES_VOC||[]).forEach(d=>(d&&d.ph||[]).forEach(add))}return C50D.has(c50N(t))}catch(e){return false}};
+ const c50Voix=t=>{let s=String(t==null?'':t);if(s.indexOf('___')>=0)s=c50Op(s);if(s.indexOf('»')>=0&&!c50Dict(s))s=c50Guil(s);return s};
  window.__c50aVoix=c50Voix;
  {const _qs50=qSpeakText;qSpeakText=function(q){try{if(q&&/_{3,}|»/.test(String(q.p||'')))return _qs50.call(this,Object.assign({},q,{p:c50Voix(String(q.p))}))}catch(e){}return _qs50.apply(this,arguments)}}
  {const _ct50a=cleanForTTS;cleanForTTS=function(t){return _ct50a.call(this,c50Voix(t))}}
