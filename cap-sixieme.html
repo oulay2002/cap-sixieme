@@ -4882,7 +4882,7 @@ function boostAudioEl(aud,gainVal){
  });
  return aud;
 }
-function uiConfirm(msg,okLab,cancelLab){
+function uiConfirm(msg,okLab,cancelLab,opt){
  return new Promise(resolve=>{
   const old=document.getElementById('capConfirmOv');if(old)old.remove();
   const ov=document.createElement('div');ov.id='capConfirmOv';
@@ -4899,8 +4899,10 @@ function uiConfirm(msg,okLab,cancelLab){
   bNo.onclick=()=>close(false);bYes.onclick=()=>close(true);
   ov.onclick=e=>{if(e.target===ov)close(false)};
   document.addEventListener('keydown',onKey);
-  row.append(bNo,bYes);box.append(p,row);ov.append(box);document.body.append(ov);
-  setTimeout(()=>bYes.focus(),20);
+  /* critique 50 C4 · opt.extra = {label, val} : un 3e choix ; opt.focusCancel : le focus part sur le choix sûr */
+  let bX=null;if(opt&&opt.extra){bX=document.createElement('button');bX.type='button';bX.className='btn small';bX.style.minHeight='44px';bX.textContent=opt.extra.label;bX.onclick=()=>close(opt.extra.val||'extra')}
+  row.append(...[bNo,bX,bYes].filter(Boolean));box.append(p,row);ov.append(box);document.body.append(ov);
+  setTimeout(()=>(opt&&opt.focusCancel?bNo:bYes).focus(),20);
  });
 }
 function uiPrompt(msg,defVal,placeholder,maxLen){
@@ -8218,7 +8220,10 @@ async function importTransferCode(raw){
  if(!m)throw new Error('bad_code');
  const d=g4Expand(decodeUtf8B64(m[1]));if(!d||d.v!==1)throw new Error('bad_ver');
  {const np=d.p&&String(d.p.prenom||'').trim(),cp=S.profil&&String(S.profil.prenom||'').trim();if(np&&cp&&np.toLowerCase()!==cp.toLowerCase()&&(S.jours||[]).some(j=>j.fini)&&!(await uiConfirm(`Ce code est celui ${g6de(np)}. Il va remplacer la progression ${g6de(cp)} sur ce téléphone. Continuer ?`,'Continuer')))throw new Error('cancel')}
- if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;if(p.prenom)p.prenom=onbMaj(String(p.prenom)).slice(0,30);S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
+ if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;if(p.prenom)p.prenom=onbMaj(String(p.prenom)).slice(0,30);
+  /* critique 50 C1 · le report des étoiles et de la série part avec le profil, dans la même écriture */
+  if(d.s&&typeof d.s==='object'){const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));p.trReport={xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''}}
+  S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
  if(d.a&&typeof d.a==='object'){S.avatar=Object.assign({},S.avatar||{},cleanAvatarImport(d.a));await Store.put('config','avatar',S.avatar);applyWorld()}
  const keepR=x=>{const c=cleanImported(x,0);if(c)c.reponses=trUnReps(x&&x.r);if(c)delete c.r;return c};
  if(Array.isArray(d.j))d.j=d.j.map(keepR).filter(Boolean);if(Array.isArray(d.e))d.e=d.e.map(keepR).filter(Boolean);
@@ -22003,7 +22008,14 @@ function g4BuildCode(d,lim){
  try{const c=s=>String(s||'').slice(0,lim.jt);o.jn=journalList().filter(e=>e&&G4_DATE.test(String(e.date||''))).slice(0,lim.jn).map(e=>{const r={date:e.date,h:String(e.h||'').slice(0,8)};if(e.appris)r.appris=c(e.appris);if(e.diff)r.diff=c(e.diff);if(e.fier)r.fier=c(e.fier);if(e.rep)r.rep=c(e.rep);return r})}catch(e){}
  /* feuilleton déjà lu et records des jeux */
  try{const fl=['','CE'].map(c=>Math.floor(g4Num(LS.get('cap6:feuilletonLu'+c+(KID?'-'+KID:'')),100)));if(fl[0]||fl[1])o.fl=fl}catch(e){}
- try{const gb={};G4_BEST.forEach(k=>{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v});if(Object.keys(gb).length)o.gb=gb}catch(e){}
+ try{const gb={};G4_BEST.forEach(k=>{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v});
+  /* critique 50 C2 · aussi la série du Défi du jour et les records rangés par classe (Défi Tables, Défi Chrono 3 min, Course de calcul) ; les versions d'avant ignorent ces clés */
+  const num=k=>{try{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v}catch(e){}};num('zezeDailyStreak');num('jeuCalcul');['CE1','CE2','CM1','CM2'].forEach(c=>{num('defiTables:'+c);num('chrono3Best:'+c)});
+  if(gb.zezeDailyStreak)try{const l=localStorage.getItem(kidKey('cap6:zezeDailyLast'))||'';if(G4_DATE.test(l))o.zdl=l}catch(e){}
+  if(Object.keys(gb).length)o.gb=gb}catch(e){}
+ /* records en temps et en erreurs (le plus petit gagne) : Jeu des dates, des villes, de la carte, des paires */
+ try{const gs={};const ob=k=>{try{const v=JSON.parse(localStorage.getItem(kidKey('cap6:'+k))||'null');if(v&&typeof v==='object'&&isFinite(+v.secs)&&isFinite(+v.errs))gs[k]=[Math.floor(g4Num(v.secs,1e5)),Math.floor(g4Num(v.errs,1e3))]}catch(e){}};
+  ['jeuDates','jeuVilles','jeuGeoCI'].concat(['CE1','CE2','CM1','CM2'].map(c=>'jeuPaires:'+c)).forEach(ob);if(Object.keys(gs).length)o.gs=gs}catch(e){}
  return 'CAP6-'+encodeUtf8B64(o)}
 {const _ex4=exportTransferCode;exportTransferCode=function(){const code=_ex4.apply(this,arguments);try{const d=decodeUtf8B64(String(code).slice(5));if(!d||d.v!==1)return code;
  /* le code doit rester assez court pour WhatsApp et pour l'import (64 Ko au plus) */
@@ -22034,8 +22046,14 @@ function g4Expand(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
    const add=d.jn.slice(0,40).filter(x=>x&&typeof x==='object'&&G4_DATE.test(String(x.date||''))&&!have.has(x.date)).map(x=>{const r={date:x.date,h:s(x.h,8),appris:s(x.appris,300),diff:s(x.diff,300),fier:s(x.fier,300),ts:Date.parse(x.date)||0};if(x.rep)r.rep=s(x.rep,300);return r});
    if(add.length)await journalSave(L.concat(add).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,120))}
   if(Array.isArray(d.fl))['','CE'].forEach((c,i)=>{const k='cap6:feuilletonLu'+c+(KID?'-'+KID:'');const v=Math.floor(g4Num(d.fl[i],100));if(v>(+LS.get(k)||0))LS.set(k,v)});
-  if(d.gb&&typeof d.gb==='object')G4_BEST.forEach(k=>{const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
-  if(d.cd||d.col||d.zb||d.jn||d.fl||d.gb||d.rc2)render()}}catch(e){}return d}}
+  if(d.gb&&typeof d.gb==='object'){G4_BEST.forEach(k=>{const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
+   /* critique 50 C2 · records par classe : on garde le meilleur des deux téléphones */
+   Object.keys(d.gb).slice(0,40).forEach(k=>{if(!/^(?:jeuCalcul|(?:defiTables|chrono3Best):(?:CE1|CE2|CM1|CM2))$/.test(k))return;const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
+   /* série du Défi du jour : la plus longue des deux, avec son dernier jour */
+   {const v=Math.floor(g4Num(d.gb.zezeDailyStreak,1e4)),kk=kidKey('cap6:zezeDailyStreak');if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v));if(G4_DATE.test(String(d.zdl||'')))localStorage.setItem(kidKey('cap6:zezeDailyLast'),d.zdl)}catch(e){}}}
+  if(d.gs&&typeof d.gs==='object')Object.keys(d.gs).slice(0,20).forEach(k=>{if(!/^(?:jeuDates|jeuVilles|jeuGeoCI|jeuPaires:(?:CE1|CE2|CM1|CM2))$/.test(k))return;const a=d.gs[k];if(!Array.isArray(a))return;const nv={secs:Math.floor(g4Num(a[0],1e5)),errs:Math.floor(g4Num(a[1],1e3))};if(!nv.secs)return;const kk=kidKey('cap6:'+k);let cur=null;try{cur=JSON.parse(localStorage.getItem(kk)||'null')}catch(e){}
+   if(!cur||typeof cur!=='object'||nv.errs<(+cur.errs||0)||(nv.errs===(+cur.errs||0)&&nv.secs<(+cur.secs||1e9)))try{localStorage.setItem(kk,JSON.stringify(nv))}catch(e){}});
+  if(d.cd||d.col||d.zb||d.jn||d.fl||d.gb||d.gs||d.rc2)render()}}catch(e){}return d}}
 
 /* C8 · import depuis le premier écran : une vraie confirmation, fixée à l'écran, puis redémarrage */
 function g4ImportDone(){const old=document.getElementById('g4ImpOv');if(old)old.remove();try{window.scrollTo(0,0)}catch(e){}
@@ -23927,12 +23945,14 @@ g4Expand=function(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
  const o=Object.assign({},d);o.j=j;o.e=e.filter(x=>!(x.ts&&mine.has(x.ts)));delete o.jx;delete o.ex;delete o.er;delete o.ag;return o}catch(err){return d}};
 /* trUnReps garde jusqu'à des milliers de réponses par séance (résumés dépliés) : rien à changer, il lit les tableaux [leçon, matière, points] */
 /* la carte prévient l'adulte avant de copier ou d'envoyer un code raccourci */
-function c49TrMsg(info){return 'Ce code est raccourci : l’historique est trop long pour un seul message. Ne passeront pas :\n• '+info.pertes.join('\n• ')+'\n\nLes étoiles, la série, les séances et la réussite par leçon passent. Pour tout garder, utilisez plutôt la sauvegarde par fichier (bouton « Télécharger la sauvegarde ») : elle garde tout.'}
+function c49TrMsg(info){return 'Ce code est raccourci : l’historique est trop long pour un seul message. Ne passeront pas :\n• '+info.pertes.join('\n• ')+'\n\nLes étoiles, la série, les séances et la réussite par leçon passent. Pour tout garder, utilisez plutôt la sauvegarde par fichier (bouton « 💾 Télécharger la sauvegarde » ci-dessous) : elle garde tout.'}
 {const _tc49=transfertCard;transfertCard=function(){const c=_tc49.apply(this,arguments);try{
   const p=c.querySelector('p.small.muted');if(p){p.textContent=p.textContent.replace('la sauvegarde complète (fichier) ci-dessous','la sauvegarde complète (fichier)');p.append(' Si l’historique est trop long pour un seul code, vous serez prévenu avant de l’envoyer : la sauvegarde par fichier garde toujours tout.')}
   let pass=null;[...c.querySelectorAll('button')].filter(b=>/Sauvegarder sur WhatsApp|Copier le code CAP6/.test(b.textContent||'')).forEach(b=>b.addEventListener('click',async ev=>{if(pass===b){pass=null;return}
    let info=null;try{exportTransferCode();info=c49Info}catch(e){}if(!info||!info.reduit)return;ev.preventDefault();ev.stopImmediatePropagation();
-   if(await uiConfirm(c49TrMsg(info),/WhatsApp/.test(b.textContent)?'Envoyer quand même':'Copier quand même','Annuler')){pass=b;b.click()}else{try{toast('Rien n’a été envoyé.')}catch(e){}}},true))}catch(e){}return c}}
+   const wa=/WhatsApp/.test(b.textContent);const r=await uiConfirm(c49TrMsg(info),wa?'Envoyer quand même':'Copier quand même','Annuler',{focusCancel:true,extra:{label:'💾 Télécharger la sauvegarde',val:'file'}});
+   if(r==='file'){let m=c.querySelector('.c50bkMsg');if(!m){m=h('p',{class:'small c50bkMsg',role:'status','aria-live':'polite',style:'margin:6px 0 0'});b.parentNode.after(m)}m.textContent='Préparation du fichier…';try{await backupSave(m)}catch(e){m.textContent='Le fichier n’a pas pu être créé. Utilisez « Télécharger la sauvegarde » plus bas.'}}
+   else if(r){pass=b;b.click()}else{try{toast(wa?'Rien n’a été envoyé.':'Rien n’a été copié.')}catch(e){}}},true))}catch(e){}return c}}
 
 /* critique 49 C5 · après un changement de classe, le cahier d'erreurs dit vrai comme la boîte de confirmation : les erreurs des leçons
    de la classe actuelle et de la classe d'avant (en CM2 : CM1 et CM2), comme les révisions ; les erreurs des ateliers communs à toutes
@@ -23992,6 +24012,47 @@ try{const st=document.createElement('style');st.textContent='@media screen and (
  {const _hf50=hintFor;hintFor=function(q){try{if(q&&/choisis\s*«\s*être\s*»\s*ou\s*«\s*avoir\s*»/i.test(stripHtml(String(q.p||''))))return 'Essaie les deux verbes dans la phrase : « avoir », c’est posséder quelque chose ou dire son âge ; « être », c’est dire comment on est ou où on est. Puis accorde le verbe avec le sujet.'}catch(e){}return _hf50.apply(this,arguments)}}
  {const _ct50=cleanForTTS;cleanForTTS=function(t){return _ct50.call(this,c50Avant(t))}}
 }
+/* ── v389-c50c ── */
+/* critique 50 C3 · un code CAP6 collé avec des espaces, des retours à la ligne ou des caractères invisibles (zéro-width, NBSP) est lu quand même.
+   On essaie d'abord le code entier recollé, puis sans les derniers morceaux (texte ajouté après le code), puis le code tel qu'avant. */
+function c50Codes(raw){const s=String(raw==null?'':raw).replace(/[\u200B-\u200F\u2028\u2029\u2060-\u2064\uFEFF\u00AD]/g,'');const i=s.indexOf('CAP6-');if(i<0)return [s];
+ const t=s.slice(i+5),strict=(t.match(/^[A-Za-z0-9\-_]+/)||[''])[0];const run=(t.match(/^[A-Za-z0-9\-_\s\u00A0\u202F\u2007]+/)||[''])[0];
+ const seg=run.split(/[\s\u00A0\u202F\u2007]+/).filter(Boolean);const out=[];for(let k=seg.length;k>1&&k>=seg.length-6;k--)out.push('CAP6-'+seg.slice(0,k).join(''));out.push('CAP6-'+strict);return [...new Set(out)]}
+/* critique 50 C1 · restauration par code : l'écran a le temps de se peindre entre les étapes, et les séances et entraînements
+   sont écrits d'un seul coup (avant : une écriture complète de la liste à chaque séance, 24 s sur un téléphone lent). */
+const c50Paint=()=>new Promise(r=>{let done=false;const go=()=>{if(!done){done=true;setTimeout(r,0)}};try{requestAnimationFrame(go)}catch(e){}setTimeout(go,120)});
+let c50B=null,c50Quiet=null,c50Pre=null,c50Prog=null;
+{const _m0=Store._m,_e0=Store._emit,_ls0=LS.set;const col=c=>/^(jours|entrainements)(-|$)/.test(String(c));
+ Store._m=function(c){if(c50B&&Store.mode!=='db'&&col(c)){if(!c50B.m[c])c50B.m[c]=_m0.call(this,c);return c50B.m[c]}return _m0.apply(this,arguments)};
+ LS.set=function(k,v,q){if(c50B&&typeof k==='string'&&k.indexOf('cap6:')===0){const c=k.slice(5);if(c50B.m[c]&&c50B.m[c]===v){c50B.dirty.add(c);return true}}return _ls0.apply(this,arguments)};
+ Store._emit=function(c,mm){if(c50B&&c50B.m[c]){c50B.em.add(c);return}return _e0.apply(this,arguments)};
+ /* tout ce qui a été mis de côté est écrit maintenant, une fois par liste */
+ window.c50Flush=function(){const B=c50B;if(!B)return;c50B=null;for(const c of Object.keys(B.m)){const m=B.m[c];if(B.dirty.has(c)&&!_ls0.call(LS,'cap6:'+c,m,1)){try{compactStorage(true)}catch(e){}if(!_ls0.call(LS,'cap6:'+c,m)){try{storageFull()}catch(e){}}}if(B.em.has(c)||B.dirty.has(c))try{_e0.call(Store,c,m)}catch(e){}}}}
+{const _rq50=render;render=function(){if(c50Quiet){try{c50Flush()}catch(e){}c50Quiet.n++;return}return _rq50.apply(this,arguments)}}
+/* le code déjà lu n'est pas relu par l'import */
+{const _d50=decodeUtf8B64;decodeUtf8B64=function(str){if(c50Pre&&c50Pre.dec&&str===c50Pre.s){const x=c50Pre.dec;c50Pre.dec=null;return x}return _d50.apply(this,arguments)}}
+{const _x50=g4Expand;g4Expand=function(d){if(c50Pre&&c50Pre.ex&&d===c50Pre.raw){const x=c50Pre.ex;c50Pre.ex=null;return x}return _x50.apply(this,arguments)}}
+{const _im50=importTransferCode;importTransferCode=async function(raw){const prog=c50Prog;c50Prog=null;const step=(n,t)=>{try{if(prog)prog(n,t)}catch(e){}};
+ step(1,'lecture du code');await c50Paint();
+ const C=c50Codes(raw);let code=null,dec=null;for(const c of C){try{const x=decodeUtf8B64(c.slice(5));if(x&&typeof x==='object'&&x.v===1){code=c;dec=x;break}}catch(e){}if(C.length>1)await c50Paint()}
+ if(!code)return _im50.call(this,C[C.length-1]);
+ step(2,'préparation des séances');await c50Paint();
+ let ex=dec;try{ex=g4Expand(dec)}catch(e){ex=dec}
+ step(3,'enregistrement');await c50Paint();
+ c50Pre={s:code.slice(5),dec,raw:dec,ex};c50Quiet={n:0};if(Store.mode!=='db')c50B={m:{},dirty:new Set(),em:new Set()};
+ try{return await _im50.call(this,code)}
+ finally{try{c50Flush()}catch(e){}c50B=null;c50Pre=null;const q=c50Quiet;c50Quiet=null;/* la page est redessinée juste après : le message de réussite s’affiche d’abord */if(q&&q.n)setTimeout(()=>{try{render()}catch(e){}},30)}}}
+/* la carte « Transfert entre téléphones » : bouton désactivé et message tout de suite, avec les étapes */
+{const _tc50=transfertCard;transfertCard=function(){const c=_tc50.apply(this,arguments);try{const b=[...c.querySelectorAll('button')].find(x=>/Restaurer ce profil/.test(x.textContent||''));const ta=c.querySelector('textarea');if(!b||!ta)return c;
+  const nb=b.cloneNode(true);const live=h('p',{class:'small',role:'status','aria-live':'polite',style:'margin:6px 0 0;font-weight:700'});let busy=false;
+  nb.addEventListener('click',async()=>{if(busy)return;const v=ta.value;if(!v.trim()){toast('Colle d’abord un code CAP6-…');return}
+   if(!await parentGate('Les données de ce code vont remplacer une partie de celles de ce téléphone.'))return;
+   busy=true;nb.disabled=true;nb.setAttribute('aria-busy','true');nb.textContent='⏳ Restauration en cours…';ta.readOnly=true;
+   const say=(n,t)=>{live.textContent=`⏳ Restauration en cours, ne fermez pas l’application… (étape ${n} sur 3 : ${t})`};say(1,'lecture du code');
+   c50Prog=say;try{await importTransferCode(v);const nm=v348Nom();live.textContent='✅ Profil restauré.';playSfx('win');burstConfetti(70);toast(`Profil ${nm&&nm!=='ton enfant'?deN(nm):'de l’élève'} restauré ! 🎉`)}
+   catch(e){live.textContent='';toast(e&&e.message==='cancel'?'Restauration annulée.':'Code invalide ou incomplet.')}
+   finally{c50Prog=null;busy=false;nb.disabled=false;nb.removeAttribute('aria-busy');nb.textContent='✅ Restaurer ce profil';ta.readOnly=false}});
+  b.replaceWith(nb);nb.parentNode.after(live)}catch(e){}return c}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
