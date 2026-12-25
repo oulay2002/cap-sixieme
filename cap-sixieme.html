@@ -23709,7 +23709,9 @@ function c49aOuverte(lid,cl,ds){try{cl=cl||curClasse();if(!lid||!['CE1','CE2','C
   const done=cineDoneList();let A=CINE_EPISODES.filter(x=>x&&x.hasVideo);if(cl==='CE1')A=A.filter(x=>String(x.niveau||'').includes('CE1'));
   const lie=x=>c49aLid(x,cl)?0:1;
   let r=A.filter(x=>!done.includes(x.id)&&ok(x)).sort((a,b)=>lie(a)-lie(b)||a.num-b.num)[0];
-  if(!r){const V=A.filter(x=>ok(x)&&!lie(x)),B=V.length?V:A.filter(ok);if(B.length)r=B[Math.floor(pYmd(ds).getTime()/864e5)%B.length]}
+  if(!r){const d0=pYmd(ds).getTime(),vu=new Set();for(let k=1;k<=6;k++){try{const v=LS.get(kidKey('cap6:cineJour:'+ymd(new Date(d0-k*864e5))));if(v)vu.add(v)}catch(e3){}}
+   /* revoir un film d’une leçon ouverte, mais pas un film vu ces 6 derniers jours ; sinon un nouveau film (sans « S’entraîner » tant que sa leçon est fermée) */
+   const V=A.filter(x=>ok(x)&&!lie(x)&&!vu.has(x.id)),B=V.length?V:A.filter(x=>ok(x)&&!vu.has(x.id));if(B.length)r=B[Math.floor(d0/864e5)%B.length];else r=A.filter(x=>!done.includes(x.id)).sort((p,q)=>p.num-q.num)[0]||null}
   if(!r)return e;try{LS.set(kidKey('cap6:cineDuJour:'+ds+':'+cl),r.id)}catch(e2){}return r}catch(err){return e}}}
 /* A2 · « 🔊 Lire » dans les jeux : d’abord le texte prévu pour la voix (data-lire), jamais un compteur (caisse, mangues, « Phrase 1 / 5 ») ;
    « Phrase 1 / 5 » se dit « phrase 1 sur 5 » et les guillemets ne coupent plus la phrase en morceaux */
