@@ -3362,6 +3362,8 @@ const EDHCI=[
  {f:'tailleur',c:'Une machine à coudre au travail',cr:'Amuzujoe, CC BY-SA 4.0',k:/tailleur|couturi|coudre|tissu|vêtement/,x:/tailleur|couturi|tissu|coudre/,d:['E11']},
  {f:'communaute',c:'Des femmes et des élèves de Doumorossi après la récolte',cr:'Kouamé Daniel, directeur de l’école de Doumorossi, CC BY-SA 4.0',k:/solidarit|entraid|communaut|cohésion|association|coopérative|\bclub|gouvernement scolaire/,x:/récolte|doumorossi/,d:[]}];
 const MATHI=[
+ /* critique 45 · A9 : pas de photo sur un problème de partage (« partage 8 cahiers entre 2 équipes » n’est pas un match de football) */
+ {k:/\bpartag\w*\b[^.?]*\bentre\b|combien (pour|par|dans) chaque|\bchaque (équipe|enfant|élève|ami|famille|classe|groupe) (reçoit|aura|a)\b/},
  {f:'jardin',s:'images_edhc/e_communaute.jpg',c:'Des élèves et leurs mamans après la récolte du jardin, à Doumorossi',cr:'Kouamé Daniel, CC BY-SA 4.0',k:/jardin scolaire|potager/,x:/(?!)/},
  {f:'instruments',s:'images_geo/g_instruments.jpg',c:'Les instruments de géométrie',cr:'Conrado Secassi, Dmitry Makeev, Radomil — CC BY-SA',k:/instrument|on utilise/,x:/(?!)/},
  {f:'pyramide',s:'images_geo/g_pyramide.jpg',c:'La pyramide de Khéphren, en Égypte : une pyramide à base carrée',cr:'Daaaveee, CC BY-SA 3.0',k:/pyramide à base carrée/,x:/(?!)/},
@@ -3387,7 +3389,7 @@ const MATHI=[
  {f:'oranges',s:'images_fd/fd_orange.jpg',c:'Des oranges coupées',cr:'Forest et Kim Starr, CC BY 3.0',k:/oranges? coûte/,x:/(?!)/},
  {f:'essence',s:'images_hg/g_population.jpg',c:'Une grande avenue d’Abidjan',cr:'ArnoBOUJIKA, CC0',k:/essence|kilomètres/,x:/(?!)/},
  {f:'plan',s:'images_conv/cv_metre.jpg',c:'Un mètre ruban pour mesurer un mur ou une salle',cr:'Evan-Amos, domaine public',k:/\bplan\b/,x:/(?!)/},
- {f:'eleves',s:'images_fr/f_classe.jpg',c:'Des élèves dans leur salle de classe',cr:'Mmante, CC0',k:/cahiers?|élèves|CEPE/,x:/(?!)/},
+ {f:'eleves',s:'images_fr/f_classe.jpg',c:'Des élèves dans leur salle de classe',cr:'Mmante, CC0',k:/(?<!achète (un|des|\d+) )cahiers?|élèves|CEPE/,x:/(?!)/},
  {f:'pieces',s:'images_maths/m_pieces.jpg',c:'Des pièces de monnaie en francs CFA',cr:'Sommerluk, CC0',k:/banque|épargne|économis|intérêt|salaire|bénéfice|\bprix\b|achète|dépense|\d\s?f\b|partagent|facture|^calcule \d+ ?%/,x:/(?!)/}];
 const FLAG_SVG='<svg viewBox="0 0 300 200" style="display:block;width:100%;max-width:300px;margin:0 auto;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25)" role="img" aria-label="Drapeau de la Côte d’Ivoire"><rect width="100" height="200" fill="#F77F00"/><rect x="100" width="100" height="200" fill="#fff"/><rect x="200" width="100" height="200" fill="#009E60"/></svg>';
 function hgPicFor(q){if(q&&/combien de poumons/i.test(q.p||''))return ''; /* le schéma montrerait la réponse */
@@ -4445,11 +4447,13 @@ function openGamePaires(){
    body.querySelector('.endBox').innerHTML=`<div class="end"><b>${serieErrs===0?'⭐ Série parfaite !':'✅ Série '+serie+'/'+TOTAL_SERIES+' terminée !'}</b> ${pick.length} paires trouvées (${serieErrs} erreur${serieErrs>1?'s':''}).<br><button class="go" data-next style="margin-top:10px">➡️ Série suivante (${serie+1}/${TOTAL_SERIES})</button></div>`;
    return;
   }
-  const secs=Math.round((Date.now()-t0)/1000);const best=bestPaires(cl);const rec=!best||errs<best.errs||(errs===best.errs&&secs<best.secs);
+  const secs=Math.round((Date.now()-t0)/1000);const best=bestPaires(cl);
+  /* critique 45 · B5 : record, fête et « Bravo » seulement si la plupart des paires sont trouvées du premier coup */
+  const pScore=allReps.filter(r=>r.ok===1).length,pGood=c45Fete(pScore,allReps.length),rec=pGood&&(!best||errs<best.errs||(errs===best.errs&&secs<best.secs));
   if(rec)try{localStorage.setItem(kidKey('cap6:jeuPaires:'+cl),JSON.stringify({secs,errs}))}catch(e){}
   if(errs===0||rec){playSfx('win');burstConfetti(60)}
-  const pScore=allReps.filter(r=>r.ok===1).length,pGot=g43Stars(pScore,allReps.length,2,30);window.__gStarsShown=Date.now();{const cs=body.querySelector('.cols');if(cs)cs.remove()}
-  body.querySelector('.endBox').replaceChildren(g2Fin({title:errs===0?'🏆 Parfait sur les 5 séries !':'🎉 Bravo, 5 séries terminées !',lines:[`${allReps.length} paires en ${secs} s, ${errs} erreur${errs>1?'s':''}.`,rec?'Nouveau record !':best?`Ton record : ${Number(best.secs)||0} s, ${Number(best.errs)||0} erreur${Number(best.errs)>1?'s':''}.`:''],got:pGot,msg:g43Msg(pScore,allReps.length,pGot),again:openGamePaires,againLabel:'🔁 Rejouer 5 séries'}));
+  const pGot=g43Stars(pScore,allReps.length,2,30);window.__gStarsShown=Date.now();{const cs=body.querySelector('.cols');if(cs)cs.remove()}
+  body.querySelector('.endBox').replaceChildren(g2Fin({title:errs===0?'🏆 Parfait sur les 5 séries !':g45Title(pScore,allReps.length,'🎉 Bravo, 5 séries terminées !','🏆 Parfait sur les 5 séries !'),lines:[`${allReps.length} paires en ${secs} s, ${errs} erreur${errs>1?'s':''}.`,rec?'Nouveau record !':best?`Ton record : ${Number(best.secs)||0} s, ${Number(best.errs)||0} erreur${Number(best.errs)>1?'s':''}.`:'',g45Learn(pScore,allReps.length)],got:pGot,msg:g45Msg(pScore,allReps.length,pGot,0.5,false),again:openGamePaires,againLabel:'🔁 Rejouer 5 séries'}));
   const score=allReps.filter(r=>r.ok===1).length;try{await Store.put('entrainements',today()+'-paires-'+Date.now().toString(36),{date:today(),lecon:'JEU_PAIRES',score,total:allReps.length,duree:secs,xp:pGot,reponses:allReps,ts:Date.now()})}catch(e){}
  };
  body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.again!=null){openGamePaires();return}if(b.dataset.next!=null){renderSerie();return}if(b.classList.contains('ok'))return;
@@ -4494,14 +4498,15 @@ function openDefiTables(){
  };
  const finish=async()=>{
   if(done)return;done=true;stop();
-  const best=bestTables(cl),rec=pts>best;
+  /* critique 45 · B6 : record et fête seulement à 60 % de réponses justes ou plus */
+  const tbGood=c45Fete(okN,tot),best=bestTables(cl),rec=tbGood&&pts>best;
   if(rec)try{localStorage.setItem(kidKey('cap6:defiTables:'+cl),String(pts))}catch(e){}
-  if(rec||okN>=12){playSfx('win');burstConfetti(60)}
+  if(tbGood&&(rec||okN>=12)){playSfx('win');burstConfetti(60)}
   const cEl=body.querySelector('#tbCh');if(cEl)cEl.innerHTML='';
   const endEl=body.querySelector('#tbEnd');
   const tbQ0=body.querySelector('#tbQ');if(tbQ0)tbQ0.remove();
   const tbGot=g2Stars(okN,tot,2,40);window.__gStarsShown=Date.now();
-  if(endEl)endEl.replaceChildren(g2Fin({title:rec&&okN*2>=tot?'🏆 Nouveau record !':'🎉 Temps écoulé !',score:`${pts} pts`,lines:[`${okN} bonne${okN>1?'s':''} réponse${okN>1?'s':''} sur ${tot}.${!rec&&best?` Ton record (${cl}) : ${best} pts.`:''}`],got:tbGot,msg:g2Msg(okN,tot,tbGot),again:openDefiTables,againLabel:`🔁 Rejouer (${TT} s)`}));
+  if(endEl)endEl.replaceChildren(g2Fin({title:rec?'🏆 Nouveau record !':tbGood?'🎉 Temps écoulé !':'⏱️ Temps écoulé',score:`${pts} pts`,lines:[`${okN} bonne${okN>1?'s':''} réponse${okN>1?'s':''} sur ${tot}.${!rec&&best?` Ton record (${cl}) : ${best} pts.`:''}`,g45Learn(okN,tot)],got:tbGot,msg:g2Msg(okN,tot,tbGot),again:openDefiTables,againLabel:`🔁 Rejouer (${TT} s)`}));
   try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:okN,total:Math.max(1,tot),duree:60,xp:tbGot,reponses:reps.slice(-20),ts:Date.now()})}catch(e){}
  };
  body.addEventListener('click',e=>{
@@ -4753,9 +4758,10 @@ function openGameCalcul(){const CE=['CE1','CE2'].includes(curClasse()),CD=CE?90:
    reps.push({l:'CMT',m:'maths',ok:good?1:0,q:stripHtml(it.p).slice(0,170),r:v,c:String(it.at)});sc.textContent=`${ok} juste${ok>1?'s':''}`;it=GEN(R);showQ()};
   body.querySelector('.ok').onclick=submit;inp.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
   const tick=setInterval(async()=>{if(window.__gRead){end+=250;return}const left=Math.max(0,Math.ceil((end-Date.now())/1000));clk.textContent='⏱️ '+left+' s';if(left<=0){clearInterval(tick);inp.disabled=true;
-   const {rec,best}=gameRecord(kidKey('cap6:jeuCalcul'),ok,(a,b)=>a>b);if(rec&&ok>0){playSfx('win');burstConfetti(60)}
+   /* critique 45 · B6 : fête et « Nouveau record » seulement à 60 % de calculs justes ou plus */
+   const {rec:rec0c,best}=gameRecord(kidKey('cap6:jeuCalcul'),ok,(a,b)=>a>b),ccGood=c45Fete(ok,tot),rec=rec0c&&ccGood;if(rec&&ok>0){playSfx('win');burstConfetti(60)}
    const cGot=g2Stars(ok,tot,2,40,1);window.__gStarsShown=Date.now();
-   body.querySelector('.zg-stage').replaceChildren(g2Fin({title:rec&&ok>0?'🏆 Nouveau record !':'⏱️ Temps écoulé !',lines:[`${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${tot}.${!(rec&&ok>0)&&best!=null?` Ton record : ${best}.`:''}`],got:cGot,msg:g2Msg(ok,tot,cGot,1),again:openGameCalcul,againLabel:'🔁 Rejouer'}));
+   body.querySelector('.zg-stage').replaceChildren(g2Fin({title:rec&&ok>0?'🏆 Nouveau record !':'⏱️ Temps écoulé !',lines:[`${ok} calcul${ok>1?'s':''} juste${ok>1?'s':''} sur ${tot}.${!(rec&&ok>0)&&best!=null&&!rec0c?` Ton record : ${best}.`:''}`,g45Learn(ok,tot)],got:cGot,msg:g2Msg(ok,tot,cGot,1),again:openGameCalcul,againLabel:'🔁 Rejouer'}));
    if(reps.length)try{await Store.put('entrainements',today()+'-jeu_calcul-'+Date.now().toString(36),{date:today(),lecon:'JEU_CALCUL',game:1,score:ok,total:tot,duree:CD,xp:cGot,reponses:reps.slice(-40),ts:Date.now()})}catch(e){}}},250);ov._stop=()=>clearInterval(tick)}}
 /* ===== Moteur Ludique : Sons Web Audio, Confettis, Popups, Quêtes & Arcade ===== */
 let _ac=null,_acComp=null;
@@ -5100,13 +5106,13 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
    h('div',{class:'zg-stage'},
     best?h('p',{class:'small'},h('b',null,`🏆 Ton record : ${best} pts`)):h('p',{class:'small muted'},`Aucun record encore : fais le meilleur score en ${CS} secondes !`),
     h('div',{class:'field'},h('label',null,'Temps travaillés'),sel),goBtn))};
- const run=()=>{const R=newRng();let pts=0,combo=0,bestC=0,right=0,tot=0,left=CS,done=false,tick=null;
+ const run=()=>{const R=newRng();let pts=0,combo=0,bestC=0,right=0,tot=0,left=CS,done=false,tick=null,chS=0;
   ov._stop=()=>{done=true;if(tick){clearInterval(tick);tick=null}};
   const clk=h('span',{class:'pill warn num'},`⏱️ ${CS} s`),cmb=h('span',{class:'combo-pill'},'🔥 ×1'),ptsEl=h('span',{class:'pill good num'},'0 pts'),stage=h('div',{class:'zg-stage'});
   const nextVerb=()=>{if(done)return;const it=conjSprintItem(R,mode);const mult=Math.min(4,1+Math.floor(combo/3));
    cmb.textContent=`🔥 Série ${combo} (×${mult})`;
    const ch=h('div',{class:'choices'},it.ch.map(c=>{const pr=it.p!==undefined?cjPron(it.p,c,it.t,false):it.pron;const b=h('button',{class:'choice'},(pr+c).replace('’ ','’'));
-    b.onclick=()=>{if(done)return;tot++;
+    b.onclick=()=>{if(done)return;tot++;chS+=1/Math.max(2,it.ch.length);
      if(c===it.a){right++;combo++;if(combo>bestC)bestC=combo;const m=Math.min(4,1+Math.floor(combo/3));pts+=10*m;left=Math.min(CS,left+2);
       b.classList.add('right');playSfx('ok',combo);if(combo>0&&combo%3===0){playSfx('combo');floatPop(`🔥 Combo ×${m} !`)}
      }else{combo=0;left=Math.max(1,left-1);b.classList.add('wrong');playSfx('ko');try{const bs=[...b.parentElement.children];bs.forEach(x=>x.disabled=true);const rb=bs[it.ch.indexOf(it.a)];if(rb)rb.classList.add('right')}catch(e){}}
@@ -5116,15 +5122,13 @@ function openGameConjSprint(){markArcadePlay();playSfx('tap');
   body.replaceChildren(conjScene('Choisis la bonne forme du verbe !'),h('div',{class:'zg-hud'},clk,cmb,ptsEl),stage);
   tick=setInterval(async()=>{if(done||window.__gRead)return;left--;clk.textContent=`⏱️ ${Math.max(0,left)} s`;
    if(left<=0){done=true;clearInterval(tick);let best=0;try{best=+(localStorage.getItem(kidKey('cap6:jeuConjSprint'))||0)}catch(e){}
-    const rec=pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:jeuConjSprint'),String(pts))}catch(e){}
-    const xp=g2Stars(right,tot,3,45);window.__gStarsShown=Date.now();if((rec&&pts>0)||pts>=80){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
+    /* critique 45 · B6 : étoiles selon la précision (rien au hasard), record et fête seulement si la plupart des verbes sont justes */
+    const csCh=tot>0?chS/tot:1/3,csGood=c45Fete(right,tot,csCh),rec=csGood&&pts>best;if(rec)try{localStorage.setItem(kidKey('cap6:jeuConjSprint'),String(pts))}catch(e){}
+    const xp=g43Stars(right,tot,3,45,csCh);window.__gStarsShown=Date.now();if(rec||(csGood&&pts>=80)){playSfx('win');burstConfetti(85)}else playSfx('ok',2);
     const xpShow=xp;floatPop(xpShow?`+${xpShow} ⭐`:'Sprint terminé !');
-    stage.replaceChildren(h('div',{style:'text-align:center;padding:12px'},
-     h('h2',{style:'margin:0 0 6px'},rec&&pts>0?'🏆 Nouveau record !':'⏱️ Sprint terminé !'),
-     h('p',{style:'font-size:1.55rem;font-weight:900;color:var(--orange)'},`${pts} points`),
-     h('p',null,`${right}/${tot} verbes justes · Meilleure série : ${bestC} · Record : ${Math.max(best,pts)} pts`),
-     h('p',{style:'font-weight:800'},g2Msg(right,tot,xpShow)),
-     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:10px'},h('button',{class:'go',onclick:run},'🔁 Rejouer'),h('button',{class:'cl',onclick:setup},'Changer de temps'),g2FinBtn())));
+    const csFin=g2Fin({title:rec?'🏆 Nouveau record !':csGood?'⏱️ Sprint terminé !':'Partie terminée',score:`${pts} points`,lines:[`${right}/${tot} verbes justes · Meilleure série : ${bestC}${rec||best>0?` · Record : ${rec?pts:best} pts`:''}`,g45Learn(right,tot)],got:xpShow,msg:g45Msg(right,tot,xpShow,csCh,true),again:run});
+    try{const rw=csFin.querySelector('.g2-row');if(rw)rw.insertBefore(h('button',{type:'button',class:'cl',onclick:setup},'Changer de temps'),rw.lastChild)}catch(e){}
+    stage.replaceChildren(csFin);
     try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:right,total:Math.max(1,tot),duree:['CE1','CE2'].includes(curClasse())?90:45,xp,reponses:[],ts:Date.now()})}catch(e){}}},1000);
   nextVerb()};
  setup()}
@@ -5269,13 +5273,13 @@ function openFlashcards(startOnlyRev){
  const deck=curFlashDeck(),cl=curClasse();
  const t0=Date.now();const ov=gameOverlay('flashView',`🃏 Cartes à retourner — ${cl}`,'Retourne chaque carte pour vérifier ta réponse, puis marque « Je sais ✅ » ou « À revoir 🔁 ».');
  const body=ov.querySelector('.gbody');
- let subj='all',onlyRev=!!startOnlyRev,idx=0,flipped=false,guess='',order=[];const sess=[];
+ let subj='all',onlyRev=!!startOnlyRev,idx=0,flipped=false,guess='',g1=null,order=[];const sess=[];
  const build=(shuffle)=>{
   const st=flashGet();
   let list=flashFilter(deck,subj,onlyRev,st);
   if(!list.length&&onlyRev){onlyRev=false;list=flashFilter(deck,subj,false,st)}
   if(shuffle){const R=newRng();order=R.shuffle(list.slice())}else order=list.slice();
-  idx=0;flipped=false;guess='';sess.length=0;draw();
+  idx=0;flipped=false;guess='';g1=null;sess.length=0;draw();
  };
  const draw=()=>{
   const st=flashGet();
@@ -5293,18 +5297,20 @@ function openFlashcards(startOnlyRev){
   }
   if(idx>=order.length){
    const nOk=sess.filter(r=>r.ok===1).length,nRev=sess.length-nOk;
+   /* critique 45 · B1 : une étoile seulement pour une carte nouvelle ou à revoir, marquée « Je sais » avec une réponse écrite juste avant de la retourner ; 5 ⭐ au plus par série */
+   const nHit=sess.filter(r=>r.w===1).length,fGot=c45FlashGot(sess);c45FlashPay(sess,fGot);
    const rNow=deck.filter(c=>flashGet()[c.id]==='rev').length;
    body.replaceChildren(tabs,
     h('div',{class:'end'},
      h('b',{style:'font-size:1.15rem'},`Série terminée ! 🎉`),
      h('p',null,`✅ ${nOk} carte${nOk>1?'s':''} sue${nOk>1?'s':''} · 🔁 ${nRev} à revoir (${rNow} au total à revoir)`),
-     h('p',{style:'font-weight:800'},v348StarsMsg((window.__gStarsShown=Date.now(),Math.min(nOk,gameStarsLeft())))),
+     h('p',{style:'font-weight:800'},(window.__gStarsShown=Date.now(),c45FlashMsg(fGot,sess))),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:8px'},
       rNow?h('button',{class:'go',onclick:()=>{onlyRev=true;build(true)}},rNow>1?`🔁 Revoir les ${rNow} cartes à travailler`:'🔁 Revoir la carte à travailler'):null,
       h('button',{class:'cl',onclick:()=>{onlyRev=false;build(true)}},'Mélanger et recommencer'),
       h('button',{class:'cl',onclick:()=>{ov.remove();render()}},'Terminer'))));
-   gameSave('FLASHCARDS',sess,Math.round((Date.now()-t0)/1000),1);
-   playSfx(nOk>=Math.ceil(sess.length*.7)?'win':'good');if(nOk>=Math.ceil(sess.length*.7))burstConfetti();return;
+   gameSave('FLASHCARDS',sess,Math.round((Date.now()-t0)/1000),1,fGot);
+   const fete=sess.length>0&&nHit>=Math.ceil(sess.length*.7);playSfx(fete?'win':'good');if(fete)burstConfetti();return;
   }
   const c=order[idx];const curStat=st[c.id];
   const flColors={maths:'linear-gradient(135deg,#E86F0C,#C95206)',fr:'linear-gradient(135deg,#1D63B8,#144687)',sciences:'linear-gradient(135deg,#0D7A4D,#085937)',sci:'linear-gradient(135deg,#0D7A4D,#085937)',hg:'linear-gradient(135deg,#C68A12,#996608)',edhc:'linear-gradient(135deg,#7C3AED,#5B21B6)'};
@@ -5320,7 +5326,7 @@ function openFlashcards(startOnlyRev){
   const evalSlot=h('div',{style:'width:100%'});
   const refreshEval=()=>{
    evalSlot.replaceChildren();
-   const gTxt=guess.trim();if(!gTxt)return;
+   const gTxt=(g1!==null?g1:guess).trim();if(!gTxt)return;
    const sc=flashScoreGuess(gTxt,c.a);
    const msg=sc==='hit'?'🌟 Bravo ! Ta réponse correspond très bien !':sc==='close'?'👍 Presque ! Compare bien avec la réponse officielle :':'✍️ Ta réponse (compare avec la réponse officielle) :';
    evalSlot.append(h('div',{class:'fl-eval '+sc},h('b',null,msg),h('div',{style:'margin-top:2px'},`« ${gTxt} »`)));
@@ -5353,19 +5359,22 @@ function openFlashcards(startOnlyRev){
   const guessIn=h('input',{id:'flGuessIn',type:'text',value:guess,maxlength:120,placeholder:'Tape ta réponse ici (facultatif)…',style:'flex:1;min-width:170px;padding:10px 12px;border-radius:10px;border:1.5px solid #CBB994;background:#fff;color:#1F1A14;font:inherit',oninput:e=>{guess=e.target.value}});
   const guessBox=h('div',{class:'fl-guess-box',style:flipped?'display:none':''},
    h('label',{for:'flGuessIn'},'✍️ Ta réponse avant de retourner la carte :'),
+   h('p',{class:'small muted',style:'margin:2px 0 4px'},'Écris ta réponse avant de retourner la carte pour gagner des étoiles.'),
    h('div',{class:'row',style:'gap:8px;align-items:center'},
     guessIn,
     h('button',{type:'button',class:'go',onclick:()=>setFlip(true)},'🔍 Vérifier')));
   const mark=res=>{
    const cur=flashGet();cur[c.id]=res;flashSet(cur);
-   sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,q:c.q.slice(0,140),r:guess.trim()||res,c:c.a.slice(0,140)});
-   playSfx(res==='ok'?'good':'tap');idx++;flipped=false;guess='';draw();
+   const w=c45FlashJuste(g1,c.a)?1:0;
+   sess.push({l:'FLASH',m:c.m==='hg'?'histoire':c.m,ok:res==='ok'?1:0,w,e:res==='ok'&&w&&!c45FlashPaid().has(c.id)?1:0,id:c.id,q:c.q.slice(0,140),r:(g1||'').trim()||res,c:c.a.slice(0,140)});
+   playSfx(res==='ok'?'good':'tap');idx++;flipped=false;guess='';g1=null;draw();
   };
   const flipBtn=h('button',{class:'cl',onclick:()=>setFlip(!flipped)},flipped?'↩️ Voir la question':'🔄 Retourner sans écrire');
   const revBtn=h('button',{class:'cl',style:`border-color:var(--orange,#E8800F);color:#8C4704;${flipped?'':'display:none'}`,onclick:()=>mark('rev')},'🔁 À revoir');
   const okBtn=h('button',{class:'go',style:flipped?'':'display:none',onclick:()=>mark('ok')},'✅ Je sais');
   const setFlip=next=>{
    flipped=!!next;
+   if(flipped&&g1===null)g1=guess;
    refreshEval();
    flCard.classList.toggle('back',flipped);
    guessBox.style.display=flipped?'none':'';
@@ -5466,9 +5475,10 @@ function openVraiFaux(){
   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},'×3 MAX'));
  const finish=()=>{
   if(over)return;over=true;if(iv){clearInterval(iv);iv=null}
-  let prev=0;try{prev=+(localStorage.getItem(kidKey('cap6:vfBest'))||0)}catch(e){}const isRec=score>prev;
+  /* critique 45 · B6 : record et fête seulement à 70 % de réponses justes ou plus (2 choix) */
+  let prev=0;try{prev=+(localStorage.getItem(kidKey('cap6:vfBest'))||0)}catch(e){}const vfGood=c45Fete(good,tot,0.5),isRec=vfGood&&score>prev;
   if(isRec)try{localStorage.setItem(kidKey('cap6:vfBest'),String(score))}catch(e){}
-  const vXp=g43Stars(good,tot,1,15);window.__gStarsShown=Date.now();if(good>0&&good>=tot/2){playSfx('win');burstConfetti(75)}floatPop(vXp>0?'+'+vXp+' ⭐ Vrai/Faux !':'⚡ Partie terminée !');
+  const vXp=g43Stars(good,tot,1,15);window.__gStarsShown=Date.now();if(vfGood){playSfx('win');burstConfetti(75)}floatPop(vXp>0?'+'+vXp+' ⭐ Vrai/Faux !':'⚡ Partie terminée !');
   Store.put('entrainements',today()+'-vf-'+Date.now().toString(36),{date:today(),lecon:'VRAI_FAUX',score:good,total:Math.max(1,tot),xp:vXp,duree:['CE1','CE2'].includes(curClasse())?90:60,reponses:[],ts:Date.now()}).catch(()=>{});
   body.replaceChildren(
    (sc=>{try{sc.lastChild&&sc.lastChild.remove()}catch(e){}return sc})(vfScene('⚡ Fin du chrono !')),
@@ -5476,6 +5486,7 @@ function openVraiFaux(){
     h('h2',{style:'margin:0 0 6px'},isRec?'🏆 Nouveau record Vrai ou Faux !':'⚡ Partie terminée !'),
     h('p',{style:'font:900 2.1rem var(--f-display);color:var(--green);margin:6px 0'},`${score} pts`),
     h('p',{class:'small muted'},`${good}/${tot} bonnes réponses${bestCombo>1?` · meilleure série : ${bestCombo} bonnes réponses d’affilée`:''}`),
+    g45Learn(good,tot)&&!vfGood?h('p',{style:'margin:4px 0'},g45Learn(good,tot)):null,
     h('p',{class:'g2-stars',style:'font-weight:800;margin:6px 0 0'},g43Msg(good,tot,vXp)),
     h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
      h('button',{type:'button',class:'go',onclick:()=>openVraiFaux()},'🔁 Rejouer'),
@@ -5549,10 +5560,10 @@ function openZezeDash(){
  markArcadePlay();playSfx('tap');
  const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! Tu as 3 cœurs. 3 bonnes réponses de suite : tes points comptent double. Toutes les 5 questions, une question plus dure.');
  const body=ov.querySelector('.gbody');
- let missed=[],hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
+ let dCh=0,missed=[],hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
  try{best=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0)}catch(e){}
  let dSaved=false;
- const dSave=()=>{dSaved=true;const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));const g=Math.min(mangues*2,20,gameStarsLeft());window.__gStarsShown=Date.now();gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),2,20);return g};
+ const dSave=()=>{dSaved=true;const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));/* critique 45 · B7 : étoiles selon la précision (rien au hasard) ; une course finit toujours sur 3 erreurs, donc au moins 5 mangues et une marge de plus sur le hasard */const g=mangues>=5?g43Stars(mangues,step,2,20,Math.min(.7,c45DashCh()+.15)):0;window.__gStarsShown=Date.now();gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),2,g);return g};const c45DashCh=()=>step>0?dCh/step:1/3;
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}if(hearts<=0&&!dSaved)dSave()};
  const draw=()=>{
   const isBoss=(step>0&&(step+1)%5===0);
@@ -5566,11 +5577,11 @@ function openZezeDash(){
     h('div',{style:'margin-bottom:8px'},zgZeze(82,pts>=100?'happy':'')),
     h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Course terminée : ${pts} pts !`),
     h('p',{class:'small',style:'font-weight:700'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
-    h('p',{class:'small',style:'font-weight:800;margin:4px 0 0'},v348StarsMsg(dGot)),
+    h('p',{class:'small',style:'font-weight:800;margin:4px 0 0'},(dGot<=0&&mangues>0&&mangues<5&&gameStarsLeft()>0?'Pas d’étoile cette fois : attrape au moins 5 mangues pour gagner des étoiles.':g45Msg(mangues,step,dGot,Math.min(.7,c45DashCh()+.15),true))),
     h('p',{class:'small',style:'margin:6px 0 0'},pts>=100?'Belle course ! Regarde quand même ce qui t’a fait trébucher :':pts>0?'Bien couru ! Voici ce qui t’a fait trébucher :':'La savane, c’est dur au début ! Regarde ces réponses, puis recours.'),
     missed.length?h('div',{style:'text-align:left;margin:10px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px'},missed.slice(-3).map(m=>h('div',{style:'padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.9);color:#0F172A;font-size:.85rem;line-height:1.35'},h('div',null,m.p),h('b',{style:'color:#0D7A4D'},'✔ '+m.a)))):null,
     h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
-     h('button',{type:'button',class:'go',onclick:()=>{missed=[];hearts=3;pts=0;combo=0;step=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;dSaved=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'go',onclick:()=>{missed=[];hearts=3;pts=0;combo=0;step=0;dCh=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;dSaved=false;draw()}},'🔁 Recourir avec Zézé'),
      g2FinBtn())));
    return;
   }
@@ -5594,7 +5605,7 @@ function openZezeDash(){
      ...cur.opts.map((op,i)=>{
       const cls='zg-opt'+(picked!==null?(op===cur.a?' ok':(op===picked?' ko':'')):'');
       return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
-       if(locked)return;locked=true;picked=op;step++;
+       if(locked)return;locked=true;picked=op;step++;dCh+=1/Math.max(2,cur.opts.length);
        if(op===cur.a){
         combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;fbOk=true;
         playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
@@ -5813,6 +5824,11 @@ function openDefiJourZeze(){
  const doneKey=kidKey('cap6:zezeDailyDone:'+dayKey+':'+cl);
  let streak=0,lastDay='',already=null;
  try{streak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);lastDay=localStorage.getItem(kidKey('cap6:zezeDailyLast'))||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
+ /* critique 45 · B3 : la série ne compte que les jours où le bonus est réussi (3 sur 5, premier essai ou « S’entraîner encore ») */
+ const g45Prev=(()=>{const d=pYmd(dayKey);for(let i=0;i<40;i++){d.setDate(d.getDate()-1);if(!isNoSchool(d))break}return ymd(d)})();
+ if(!(lastDay===dayKey||(lastDay&&lastDay<dayKey&&lastDay>=g45Prev)))streak=0;
+ const c45Advance=()=>{if(lastDay===dayKey)return;streak=streak+1;lastDay=dayKey;try{localStorage.setItem(kidKey('cap6:zezeDailyStreak'),String(streak));localStorage.setItem(kidKey('cap6:zezeDailyLast'),dayKey)}catch(e){}};
+ const c45Shown=()=>lastDay===dayKey?streak:0;
  const seedStr=dayKey+'-'+cl+'-zeze';
  let sd=2166136261;for(let i=0;i<seedStr.length;i++){sd^=seedStr.charCodeAt(i);sd=Math.imul(sd,16777619)}
  const rng=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
@@ -5838,14 +5854,14 @@ function openDefiJourZeze(){
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const drawDone=(score,dots,isNew,prac)=>{
   prac=!!(prac&&already);const shScore=prac?already.score:score,shDots=prac?(already.dots||[]):dots;
-  const shareTxt=`🐘 Cap Sixième · Bonus de Zézé (${dayKey}, ${cl}) : ${shScore}/5 ${shDots.join('')} · 🎁 ${streak} jour${streak>1?'s':''} d’affilée !`;
+  const sk=c45Shown();const shareTxt=`🐘 Cap Sixième · Bonus de Zézé (${dayKey}, ${cl}) : ${shScore}/5 ${shDots.join('')}${(()=>{const bb=g45BonusBest();return bb>=3&&shScore<3?` · ✅ réussi en s’entraînant (${bb}/5)`:''})()}${sk>0?` · 🎁 ${sk} jour${sk>1?'s':''} d’affilée !`:''}`;
   body.replaceChildren(
    h('div',{class:'zg-scene',style:"height:146px;background-image:url('./croquis/jeux/defi_jour.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 16px"},
     h('div',{style:'display:flex;align-items:center;gap:10px'},
      zgZeze(62,score>=4?'happy':''),
      h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.65)'},
       h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},prac?'🔁 PARTIE D’ENTRAÎNEMENT':isNew?(score>=3?'🎁 COFFRE DÉBLOQUÉ !':'🎁 BONUS DU JOUR TERMINÉ'):`✅ DÉFI DU ${dayKey}`),
-      h('div',{style:'font-size:1.1rem;font-weight:900'},`Score : ${score}/5 · 🎁 Bonus ${streak} jour${streak>1?'s':''} d’affilée`))),
+      h('div',{style:'font-size:1.1rem;font-weight:900'},`Score : ${score}/5`+(sk>0?` · 🎁 Bonus ${sk} jour${sk>1?'s':''} d’affilée`:'')))),
     h('span',{style:'padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.82rem;border:1px solid rgba(253,230,138,.45)'},'🎁 Bonus')),
    h('div',{class:'zg-stage',style:'text-align:center;padding:18px'},
     h('div',{style:'font-size:1.6rem;letter-spacing:5px;margin:4px 0 10px'},dots.join(' ')),
@@ -5864,13 +5880,13 @@ function openDefiJourZeze(){
    const dots=res.map(r=>r?'🟩':'🟥');const g2Prac=!!already;
    if(!already){
     const yest=ymd(new Date(Date.now()-86400000));
-    const g45Prev=(()=>{const d=pYmd(dayKey);for(let i=0;i<40;i++){d.setDate(d.getDate()-1);if(!isNoSchool(d))break}return ymd(d)})();streak=(lastDay===yest||(lastDay&&lastDay<dayKey&&lastDay>=g45Prev))?streak+1:(lastDay===dayKey?Math.max(1,streak):1);
+    if(okCnt>=3)c45Advance();
     const _gl0=(typeof gameStarsLeft==='function')?gameStarsLeft():999;already={score:okCnt,dots,got:okCnt>=3?Math.max(0,Math.min(okCnt*8,_gl0)):0,c:_gl0<=0?1:0};g45BonusNote(okCnt);
-    try{localStorage.setItem(doneKey,JSON.stringify(already));localStorage.setItem(kidKey('cap6:zezeDailyStreak'),String(streak));localStorage.setItem(kidKey('cap6:zezeDailyLast'),dayKey)}catch(e){}
+    try{localStorage.setItem(doneKey,JSON.stringify(already))}catch(e){}
     const _gl=_gl0;window.__gStarsShown=Date.now();gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),99,already.got);
     const _gx=already.got;if(okCnt>=3){playSfx('win');burstConfetti(65)}else playSfx('tap');floatPop(_gx>0?`🎁 BONUS DU JOUR +${_gx} ⭐ !`:okCnt>=3&&_gl<=0?'🎁 Bonus terminé (étoiles des jeux déjà gagnées aujourd’hui)':'🎁 Bonus terminé : pas d’étoile cette fois');
    }
-   if(g2Prac)g45BonusNote(okCnt);drawDone(okCnt,dots,true,g2Prac);return;
+   if(g2Prac){g45BonusNote(okCnt);if(okCnt>=3)c45Advance()}drawDone(okCnt,dots,true,g2Prac);return;
   }
   const q=qs[idx];
   body.replaceChildren(
@@ -10682,7 +10698,7 @@ function openHorlogeFcfa(){
      h('div',{class:'zg-opts'},
       ...cq.opts.map(opt=>h('button',{type:'button',class:'zg-opt',style:'font-size:1.08rem',onclick:()=>{
        if(ans)return;ans=true;cIdx++;
-       if(opt===cq.good){cScore++;playSfx('ok',2);try{gameSave('HORLOGE_FCFA',[{ok:1}],10,4)}catch(e){}fb.style.color='#0D7A4D';fb.textContent=`✅ Bravo ! Il est bien ${cq.good}.${cq.soir?` On dit aussi ${fmtH(cq.h12,cq.m)} du soir.`:''}`}
+       if(opt===cq.good){cScore++;playSfx('ok',2);try{gameSave('HORLOGE_FCFA',[{ok:1}],10,4)}catch(e){}fb.style.color='#0D7A4D';fb.textContent=`✅ Bravo ! Il est bien ${cq.good}.${cq.soir?(cq.h12>=6?` On dit aussi ${fmtH(cq.h12,cq.m)} du soir.`:` On dit aussi ${fmtH(cq.h12,cq.m)} de l’après-midi.`):''}`}
        else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne heure était ${cq.good} (${cq.soir?'l’après-midi et le soir, on ajoute 12 h':'le matin'}).`}
        nextBtn.style.display='inline-flex';
       }},opt))),
@@ -14456,7 +14472,7 @@ function openFlashcards3D(){
     h('button',{type:'button',class:'btn small '+(mat===id?'orange':'ghost'),onclick:()=>{mat=id;buildDeck();draw()}},lb)));
   if(!deck.length){
    playSfx('win');burstConfetti(75);zezeSpeak('Bravo, paquet maîtrisé !','coach_ok');
-   const fGot=Math.min(Math.max(5,total),gameStarsLeft());window.__gStarsShown=Date.now();try{gameSave('FLASHCARDS',[{l:'FLASH',m:'maths',ok:1,q:`Cartes mémoire (${mat})`,r:`${known}/${total}`,c:'Maîtrisé'}],40,Math.max(5,total))}catch(e){}
+   const fGot=Math.min(5,gameStarsLeft());window.__gStarsShown=Date.now();try{gameSave('FLASHCARDS',[{l:'FLASH',m:'maths',ok:1,q:`Cartes mémoire (${mat})`,r:`${known}/${total}`,c:'Maîtrisé'}],40,5,fGot)}catch(e){}
    body.replaceChildren(filters,h('div',{class:'center',style:'padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:10px'},
     h('div',{style:'font-size:2.4rem'},'🏆'),
     h('h3',{style:'margin:0'},`Bravo ! Les ${total} cartes sont maîtrisées !`),
@@ -14764,7 +14780,8 @@ function buildDaily(ds){const cl=curClasse();const R=makeRng(hashStr(ds+'|'+pren
   const byM=list=>['maths','fr','sci','hg','edhc'].map(m=>list.filter(l=>l.m===m)).filter(g=>g.length);
   const recent=recentQKeys(ds,7);const addN=(l)=>{for(let k=0;k<5;k++){const n0=qs.length;addQ(qs,l,R);if(qs.length===n0)return;if(!recent.has(qKey(qs[qs.length-1].p))||k===4)return;qs.pop()}};
   if(ds===today()){try{const due=srDue();let nr=0;for(const e of due){if(nr>=3)break;const q=srQuestion(e,R);if(q&&q.type==='qcm'&&!qs.some(x=>x.p===q.p)){q.sr=1;qs.push(q);nr++}}}catch(e){}}
-  byM(curL).forEach(g=>addN(g.length>1&&R.f()<.5?g[g.length-1]:R.pick(g)));
+  /* critique 45 · A5 : en CE1 et CE2, la leçon de la semaine du programme (la dernière ouverte) est toujours la première question de chaque matière */
+  byM(curL).forEach(g=>addN(g.length>1&&(cl!=='CM1'||R.f()<.5)?g[g.length-1]:R.pick(g)));
   let guard=0;
   while(qs.length<(prevL.length?6:8)&&guard++<40&&curL.length)addN(R.pick(curL));
   guard=0;
@@ -15637,11 +15654,12 @@ function genFcfaProblem(){
    return {q:`Tu achètes un bonbon à ${a} F CFA et un gâteau à ${b} F CFA. Combien paies-tu ?`,ans,exp:`${a} F CFA + ${b} F CFA = ${ans} F CFA.`};
   }
   if(r===1){
-   const u=[25,50,100][Math.floor(Math.random()*3)],ans=u*2;
-   return {q:`Tu achètes 2 beignets à ${u} F CFA chacun. Combien paies-tu en tout ?`,ans,exp:`${u} F CFA + ${u} F CFA = ${ans} F CFA.`};
+   const u=[25,50,75,100][Math.floor(Math.random()*4)],ans=u*2,it=['beignets','bananes','oranges','mangues'][Math.floor(Math.random()*4)];
+   return {q:`Tu achètes 2 ${it} à ${u} F CFA chacun${it==='beignets'?'':'e'}. Combien paies-tu en tout ?`,ans,exp:`${u} F CFA + ${u} F CFA = ${ans} F CFA.`};
   }
   const bill=[100,200][Math.floor(Math.random()*2)],p=bill===100?[25,50,75][Math.floor(Math.random()*3)]:[50,100,150][Math.floor(Math.random()*3)],ans=bill-p;
-  return {q:`Tu donnes ${bill} F CFA pour un goûter qui coûte ${p} F CFA. Combien te rend-on ?`,ans,exp:`${bill} F CFA − ${p} F CFA = ${ans} F CFA.`};
+  const gt=['un goûter','un jus','un pain','un cahier'][Math.floor(Math.random()*4)];
+  return {q:`Tu donnes ${bill} F CFA pour ${gt} qui coûte ${p} F CFA. Combien te rend-on ?`,ans,exp:`${bill} F CFA − ${p} F CFA = ${ans} F CFA.`};
  }
  if(cl==='CE2'){
   const r=Math.floor(Math.random()*3);
@@ -18709,7 +18727,9 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
  if(/synonyme|veut dire|signifie/.test(low))return 'Remplace le mot par chaque réponse dans la phrase : laquelle garde le même sens ?';
  if(/périmètre/.test(low))return 'Le périmètre, c’est le tour de la figure : additionne les longueurs de tous les côtés.';
  if(/\baire\b|surface/.test(low))return 'L’aire d’un rectangle : longueur × largeur. Vérifie que les deux mesures sont dans la même unité.';
- if(/\bheures?\b|\bminutes?\b|durée/.test(low))return 'Compte d’abord les heures entières, puis les minutes. Une heure, c’est 60 minutes.';
+ /* critique 45 · A10 : l’aide « heures puis minutes » seulement quand l’énoncé parle de minutes ; un jour complet a son aide */
+ if(/jour complet|journée \+ nuit|journée et (la |une )?nuit/.test(low))return 'Un jour complet, c’est la journée ET la nuit : la petite aiguille fait deux fois le tour de la montre, 2 fois 12 heures.';
+ if(/\bminutes?\b|\bmin\b|\d\s*h\s*\d|durée[^?]*\d/.test(low))return 'Compte d’abord les heures entières, puis les minutes. Une heure, c’est 60 minutes.';
  if(/fraction|\d\s*\/\s*\d/.test(low))return 'Le nombre du bas dit en combien de parts égales on coupe ; celui du haut, combien de parts on prend.';
  if(/double|moitié/.test(low))return 'Le double : on multiplie par 2. La moitié : on partage en 2 parts égales.';
  if(/coûte|\bprix\b|monnaie|\d\s*(f|fcfa)\b/.test(low))return 'Écris l’opération : pour plusieurs objets, on multiplie ; pour rendre la monnaie, on soustrait.';
@@ -19161,11 +19181,12 @@ CE1_M8:[
  R=>{const h=R.int(1,11),g=R.int(1,11),m=g*5,H=(a,b)=>`${a} h ${b} min`,s=g===h?H(h+1,m):H(g,h*5);
   const q=mkq(R,`Petite aiguille entre ${h} et ${h+1}, grande aiguille sur ${g}. Quelle heure est-il le matin ?`,H(h,m),[H(h,g),s],`La petite aiguille a dépassé ${h} : il est ${h} h. La grande est sur ${g} : ${g} fois 5 minutes = ${m} minutes.`);
   if(q)q.pic=c1Montre(h,m);return q},
- R=>{const h=R.int(1,6),m=R.int(1,11)*5,H=a=>`${a} h ${m} min`;
-  return mkq(R,`Il est ${H(h)} de l’après-midi. Comment peut-on l’écrire aussi ?`,H(h+12),[H(h+10),H(h+11)],`Après midi, on ajoute 12 heures : ${h} + 12 = ${h+12}. On dit aussi ${H(h)} du soir.`)},
+ /* critique 45 · D1 · A8 : de 13 h à 17 h, c’est l’après-midi ; « du soir » à partir de 18 h */
+ R=>{const h=R.int(1,5),m=R.int(1,11)*5,H=a=>`${a} h ${m} min`;
+  return mkq(R,`Il est ${H(h)} de l’après-midi. Comment peut-on l’écrire aussi ?`,H(h+12),[H(h+10),H(h+11)],`Après midi, on ajoute 12 heures : ${h} + 12 = ${h+12}. ${H(h)} de l’après-midi, c’est ${H(h+12)}.`)},
  /* v371 · la petite aiguille entre deux nombres (manuel de maths CE1, semaine 17) */
  R=>{const h=R.int(1,11),m=R.int(1,11)*5,pm=R.f()<.35,E=a=>`entre ${a} et ${a+1}`,W=[h-1,h+1,h-2,h+2].filter(a=>a>=1&&a<=11).slice(0,2);
-  return mkq(R,`Il est ${pm?h+12:h} h ${m} min. Entre quels nombres se trouve la petite aiguille ?`,E(h),W.map(E),`${pm?`${h+12} h, c’est ${h} h du soir. `:''}La petite aiguille a dépassé ${h}, mais elle n’est pas encore sur ${h+1}.`)},
+  return mkq(R,`Il est ${pm?h+12:h} h ${m} min. Entre quels nombres se trouve la petite aiguille ?`,E(h),W.map(E),`${pm?`${h+12} h, c’est ${h} h ${h>=6?'du soir':'de l’après-midi'}. `:''}La petite aiguille a dépassé ${h}, mais elle n’est pas encore sur ${h+1}.`)},
  R=>{const [n,g]=R.pick([['Awa','Elle'],['Koffi','Il'],['Aya','Elle'],['Yao','Il']]),b=R.pick([500,1000]),p=b===500?R.int(2,9)*50:R.int(11,19)*50,ans=b-p,x=b===500?R.pick(['un jus de bissap','un pain','un stylo']):R.pick(['un cahier','un savon','un ballon']);
   return mkq(R,`${n} achète ${x} à ${p} F. ${g} paie avec ${nf(b)} F. Combien lui rend-on ?`,`${ans} F`,[`${ans+50} F`,`${ans+100} F`],`${nf(b)} − ${p} = ${ans}. On lui rend ${ans} F.`)},
  R=>{const [n,g]=R.pick([['Fanta','elle'],['Moussa','il'],['Akissi','elle'],['Kouamé','il']]),a=R.pick([100,200,500]),k=R.int(2,4),c=R.pick([25,50]),ans=a+k*c;
@@ -19562,7 +19583,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v379'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v380'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20168,7 +20189,7 @@ function v294Entete(ep,noteTxt){const pr=(S.profil&&String(S.profil.prenom||'').
 {const _vq294=viewQuiz;viewQuiz=function(){const w=_vq294.apply(this,arguments);try{const Q=S.quiz;if(Q&&w){
  if(v294Fixe(Q.lecon)){w.querySelectorAll('details.ltext').forEach(d=>{const s=d.querySelector('summary');if(s&&/dictée/i.test(s.textContent))return;d.classList.add('v294fixe');if(!Q.v294plie)d.open=true;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)';d.addEventListener('toggle',()=>{Q.v294plie=!d.open;if(s)s.textContent=d.open?'📖 Le texte (touche ici pour le replier)':'📖 Le texte (touche ici pour l’afficher)'})})}
  const ep=v294Ep(Q.lecon);if(ep&&Q.i===0&&!Q.preview)w.insertBefore(v294Entete(ep,'……'),w.firstChild)}}catch(e){}return w}}
-{const _vr294=viewResult;viewResult=function(){const w=_vr294.apply(this,arguments);try{const d=S.result&&S.result.doc;const ep=d&&v294Ep(d.lecon);if(ep&&d.total&&w){const n20=Math.round(d.score/d.total*40)/2;w.insertBefore(v294Entete(ep,nf(Math.round(d.score/d.total*(ep.max||42.5)*10)/10)),w.firstChild)}}catch(e){}return w}}
+{const _vr294=viewResult;viewResult=function(){const w=_vr294.apply(this,arguments);try{const d=S.result&&S.result.doc;const ep=d&&v294Ep(d.lecon);if(ep&&d.total&&w){const n20=Math.round(d.score/d.total*40)/2;w.insertBefore(v294Entete(ep,nf((ep.max||42.5)===20?n20:Math.round(d.score/d.total*(ep.max||42.5)*10)/10)),w.firstChild)/* critique 45 · B4 : sur 20, la copie prend la note du résultat (au demi-point) */}}catch(e){}return w}}
 try{document.head.insertAdjacentHTML('beforeend','<style>.v294copie{border:2px solid var(--ink,#1d2b22);border-radius:10px;padding:10px 14px;margin:8px 0}.v294copie .v294h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line,#ccc);padding-bottom:6px;margin-bottom:6px;font-size:1.05rem;letter-spacing:.02em}.v294copie .v294g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.v294copie .v294g>div{display:flex;flex-direction:column}.v294copie .v294n{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#ccc);text-align:right;font-size:1.1rem}details.ltext.v294fixe{border:2px solid var(--green,#1A9356)}details.ltext.v294fixe[open] p{max-height:46vh;overflow:auto}@media (min-height:820px){details.ltext.v294fixe[open] p{max-height:none}}</style>')}catch(e){}
 /* ===== v295 · Rien ne déborde de l’écran du téléphone (boutons longs, grandes polices Android) ===== */
 try{document.head.appendChild(h('style',{id:'v295-debord'},[
@@ -20398,11 +20419,13 @@ openCalculFcfa=function(){
  const isCe1=curClasse()==='CE1';const N=5;
  const ov=gameOverlay('fcfaCalcOv','🪙 Jeu du marché (compter sa monnaie)',(isCe1?'Petits achats faciles ! Touche 🔊 pour écouter la question.':'Calcule tes achats et ta monnaie rendue en F CFA.')+' 5 achats par partie. 3 bons achats ou plus : +1 ⭐ par bon achat.');
  const body=ov.querySelector('.gbody');
- let i=0,score=0,cur=genFcfaProblem(),choices=null,picked=null,timed=false,timeLeft=60,timerId=null,t0=Date.now();const reps=[];
+ /* critique 45 · A6 : jamais deux fois le même achat dans une partie */
+ const seenQ=new Set(),genNew=()=>{let p=null;for(let k=0;k<40;k++){p=genFcfaProblem();if(!p||!seenQ.has(p.q))break}if(p&&p.q)seenQ.add(p.q);return p};
+ let i=0,score=0,cur=genNew(),choices=null,picked=null,timed=false,timeLeft=60,timerId=null,t0=Date.now();const reps=[];
  const stopT=()=>{if(timerId){clearInterval(timerId);timerId=null}};ov._stop=stopT;
  const live=t=>{try{const l=ov.querySelector('[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
  const mk=ans=>{const set=new Set([ans]);const step=isCe1?[-25,-20,-10,10,20,25]:[-150,-100,-50,50,100,150];let k=0;while(set.size<3&&k++<50){const d=step[Math.floor(Math.random()*step.length)];set.add(Math.max(5,ans+d))}return [...set].sort(()=>Math.random()-.5)};
- const reset=()=>{stopT();i=0;score=0;reps.length=0;timed=false;timeLeft=60;t0=Date.now();cur=genFcfaProblem();choices=null;picked=null;draw()};
+ const reset=()=>{stopT();seenQ.clear();i=0;score=0;reps.length=0;timed=false;timeLeft=60;t0=Date.now();cur=genNew();choices=null;picked=null;draw()};
  const finish=async()=>{stopT();const got=g45MarcheGot(score,reps.length,timed);window.__gStarsShown=Date.now();const wasDone=marcheToday();
   try{await gameSave('JEU_MARCHE',reps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),1,got)}catch(e){}
   try{markArcadePlay();if(score>=3)LS.set(kidKey('cap6:marche:'+today()),1)}catch(e){}
@@ -20420,7 +20443,7 @@ openCalculFcfa=function(){
   live(`Partie finie : ${score} bonne${score>1?'s':''} réponse${score>1?'s':''}.`);
   try{render()}catch(e){}
   const b=body.querySelector('.btn');if(b)b.focus()};
- const next=()=>{i++;picked=null;choices=null;if(!timed&&i>=N){finish();return}cur=genFcfaProblem();if(timed)startT();draw()};
+ const next=()=>{i++;picked=null;choices=null;if(!timed&&i>=N){finish();return}cur=genNew();if(timed)startT();draw()};
  const startT=()=>{stopT();timerId=setInterval(()=>{if(!document.body.contains(ov)){stopT();return}timeLeft--;if(timeLeft<=0){finish();return}const pill=body.querySelector('.pill.info');if(pill)pill.textContent=`⏱️ ${timeLeft} s`},1000)};
  function draw(){
   if(!choices)choices=mk(cur.ans);const done=picked!=null;const ok=done&&picked===cur.ans;
@@ -22674,7 +22697,7 @@ const C2GEO2={CE2_G1:[
   [26,"Une commerçante de Gagnoa envoie ses bananes à Abidjan. Qui les transporte ?",["Le chauffeur de camion","Le tisserand","Le potier"],"Le commerce intérieur donne du travail aux vendeurs, mais aussi à ceux qui transportent les produits.","Il faut un véhicule et quelqu’un pour le conduire."],
   [26,"À quoi sert la facture que te donne le commerçant ?",["À prouver ce que tu as payé","À emballer le pain","À fermer la boutique"],"La facture dit ce que tu as acheté et à quel prix. Garde-la : elle sert si tu dois rapporter l’objet.","La facture porte la liste de tes achats et les prix."],
   [27,"Pourquoi la Côte d’Ivoire achète-t-elle du blé à d’autres pays ?",["Pour faire de la farine et du pain","Pour faire du tissu et des pagnes","Pour faire du ciment et des briques"],"Avec le blé, le moulin fait de la farine, et le boulanger fait du pain.","Que fabrique le boulanger ?"],
-  [27,"Le Mali et le Burkina Faso n’ont pas de mer. Par où passent beaucoup de leurs marchandises ?",["Par le port d’Abidjan","Par le lac de Kossou","Par le mont Nimba"],"Les bateaux arrivent au port d’Abidjan, puis des camions et des trains vont vers ces pays.","Il faut un lieu où les grands bateaux peuvent arriver."],
+  [27,"Le Mali et le Burkina Faso n’ont pas de mer. Par où passent beaucoup de leurs marchandises ?",["Par le port d’Abidjan","Par le lac de Kossou","Par le mont Nimba"],"Les bateaux arrivent au port d’Abidjan. Des camions vont vers ces pays, et le train va jusqu’au Burkina Faso.","Il faut un lieu où les grands bateaux peuvent arriver."],
   [27,"Qui contrôle les marchandises à la frontière et au port ?",["Le douanier","L’infirmier","Le maçon"],"Le douanier vérifie ce qui entre dans le pays et ce qui en sort. On lui paie une taxe pour le pays.","Son nom ressemble au mot « douane »."],
   [27,"La Côte d’Ivoire gagne de l’argent en vendant son cacao. À quoi cet argent peut-il servir ?",["À acheter ce qui manque au pays","À faire tomber la pluie","À agrandir la mer"],"Avec l’argent des exportations, le pays peut acheter des machines, des médicaments ou des camions.","Pense aux machines et aux médicaments qui viennent d’autres pays."]]};
 Object.keys(C2GEO2).forEach(id=>C2GEO2[id].forEach(x=>C2HG[id].push(x.slice(0,4))));
@@ -22704,6 +22727,24 @@ const C2HGAIDE=[[/^À quel siècle appartient/,'Compte les centaines de l’ann�
  plus('CE2_H2',['Les Akan forestiers (Baoulé, Agni, Abron) vivent loin de la côte ; les Akan lagunaires (Ébrié, Abouré, Adjoukrou) vivent près des lagunes.','Les Mandé du Nord (Malinké, Koyaka) et les Mandé du Sud (Dan, Gouro, Gban) sont les deux branches des Mandé.','Un peuple peut avoir deux noms : Ébrié ou Tchaman, N’zima ou Appolo, Gban ou Gagou.','Chaque peuple a sa région, mais des familles de tous les peuples vivent partout dans le pays.']);
  plus('CE2_G1',['Un dessin, un schéma ou une maquette montrent aussi un lieu. Le plan est plus simple que la photo : il garde seulement les éléments importants.']);
  plus('CE2_G2',['La pêche artisanale se fait en pirogue, la pêche industrielle avec de grands bateaux. La pisciculture, c’est élever des poissons ; l’aviculture, c’est élever des volailles.','Le commerce intérieur se fait dans le pays. Le commerce extérieur se fait avec d’autres pays : exporter, c’est leur vendre ; importer, c’est leur acheter.','Au Nord, dans la savane, on cultive le mil, le sorgho et le coton, et on élève beaucoup de bœufs. Élevage bovin : les bœufs ; ovin : les moutons ; porcin : les porcs.','L’usine transforme une matière première (le cacao, le coton) en produit fini (le chocolat, le tissu). Des artisans peuvent se regrouper en coopérative pour mieux vendre.'])}
+/* ── v380-c45 ── */
+/* critique 45 · jeux et contenus (B1, B4 à B7, A5, A6, A9, A10) */
+/* B1 · Cartes à retourner : une carte rapporte une étoile seulement si la réponse écrite AVANT de la retourner est juste (mots de la réponse, pas seulement « le », « les »…) */
+const C45_STOP=new Set(['le','la','les','un','une','des','de','du','d','et','ou','en','a','au','aux','pour','par','sur','dans','est','sont','avec','qui','que','ce','se','ne','pas','il','elle','on','son','sa','ses','plus','l','c','j','s','y']);
+function c45FlashJuste(g,a){try{g=String(g||'').trim();if(!g)return false;const sc=flashScoreGuess(g,a);if(sc!=='hit'&&sc!=='close')return false;
+ const gT=flashNorm(g).split(' ').filter(w=>w&&(w.length>1||/\d/.test(w))&&!C45_STOP.has(w)),aT=flashNorm(a).split(' ').filter(w=>w&&!C45_STOP.has(w));
+ return gT.some(w=>aT.some(t=>t===w||(w.length>=4&&(t.startsWith(w)||w.startsWith(t)))))}catch(e){return false}}
+/* B5 · B6 · fête (son, confettis, « Nouveau record ») seulement à 60 % de réponses justes ou plus */
+/* chance = part de bonnes réponses au hasard ; avec 2 choix (Vrai ou Faux), il faut 70 % */
+function c45Fete(ok,total,chance){ok=+ok||0;total=+total||0;const s=Math.max(0.6,(chance>0&&chance<1?chance:0)+0.2);return total>0&&ok/total>=s}
+/* une carte ne rapporte qu’une fois : la liste des cartes déjà payées est gardée par enfant */
+function c45FlashPaid(){try{return new Set(JSON.parse(localStorage.getItem(kidKey('cap6:flashPaid'))||'[]'))}catch(e){return new Set()}}
+function c45FlashPay(sess,got){try{if(!(got>0))return;const s=c45FlashPaid();(sess||[]).filter(r=>r&&r.e===1).slice(0,got).forEach(r=>s.add(r.id));localStorage.setItem(kidKey('cap6:flashPaid'),JSON.stringify([...s]))}catch(e){}}
+function c45FlashGot(sess){const n=(sess||[]).filter(r=>r&&r.e===1).length;let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(5,n,left))}
+function c45FlashMsg(got,sess){if(got>0)return v348StarsMsg(got)+((sess||[]).filter(r=>r&&r.e===1).length>got?' (5 ⭐ au plus par série)':'');
+ let left=1;try{left=gameStarsLeft()}catch(e){}if(left<=0)return v348StarsMsg(0,0);
+ return (sess||[]).some(r=>r&&r.w===1&&r.ok===1)?'Pas d’étoile cette fois : ces cartes t’ont déjà rapporté une étoile. Les étoiles viennent des cartes nouvelles.':'Pas d’étoile cette fois : écris ta réponse avant de retourner la carte pour gagner des étoiles.'}
+
 /* ── g1 ── */
 /* v378 · Voix de Zézé partout : chaque phrase lue à voix haute vient d’abord d’un son de Zézé gardé sur le téléphone,
    sinon du service en ligne /api/voix (la phrase est créée une seule fois puis gardée pour tous), sinon de la voix du téléphone. */
