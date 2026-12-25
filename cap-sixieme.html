@@ -6378,10 +6378,10 @@ function v382NomsAdultes(){const T=[];const add=x=>{if(typeof x==='string'&&x.tr
  return T}
 function kidsCard(){const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1';const mainGenre=(S.mainProfil&&S.mainProfil.genre)||'';const all=[{id:'',prenom:mainName,genre:mainGenre}].concat(S.enfants||[]);const msg=h('span',{class:'small muted'});const inp=h('input',{id:'kNom',placeholder:'Prénom du frère ou de la sœur',maxlength:30});
  const gSel=h('select',{id:'kGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G'},'👦 Garçon'),h('option',{value:'F'},'👧 Fille'));const cSel=h('select',{id:'kClasse'},h('option',{value:''},'Choisir…'),...['CE1','CE2','CM1','CM2'].map(c=>h('option',{value:c},c)));
- return h('section',{class:'card'},h('h3',null,'Enfants'),h('p',{class:'small muted'},`Profil affiché : ${(all.find(k=>k.id===KID)||all[0]).prenom}. Chaque enfant a sa propre progression, ses notes et ses récompenses.`),
-  h('div',{class:'list'},all.map(k=>{const gi=k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'';return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,gi+k.prenom+(k.id===KID?' (affiché)':'')),h('span',{class:'row',style:'gap:6px'},k.id===KID?null:h('button',{class:'btn small ghost',onclick:()=>kidSwitch(k.id)},'Passer à ce profil'),k.id&&k.id!==KID?h('button',{class:'btn small ghost','aria-label':'Retirer '+k.prenom,onclick:async()=>{if(!(await uiConfirm(`Retirer ${k.prenom} de la liste ? Sa progression reste sur ce téléphone, mais il ne sera plus possible de la retrouver ici, sauf en restaurant une sauvegarde complète faite avant (espace Parent).`,'Retirer')))return;const list=(S.enfants||[]).filter(x=>x.id!==k.id);try{await Store.put('config','enfants',{list});S.enfants=list;render()}catch(e){}}},'Retirer'):null))})),
+ return h('section',{class:'card'},h('h3',null,'Enfants'),h('p',{class:'small muted'},`Profil affiché : ${onbMaj((all.find(k=>k.id===KID)||all[0]).prenom)}. Chaque enfant a sa propre progression, ses notes et ses récompenses.`),
+  h('div',{class:'list'},all.map(k=>{const gi=k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'';return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,gi+onbMaj(k.prenom)+(k.id===KID?' (affiché)':'')),h('span',{class:'row',style:'gap:6px'},k.id===KID?null:h('button',{class:'btn small ghost',onclick:()=>kidSwitch(k.id)},'Passer à ce profil'),k.id&&k.id!==KID?h('button',{class:'btn small ghost','aria-label':'Retirer '+k.prenom,onclick:async()=>{if(!(await uiConfirm(`Retirer ${k.prenom} de la liste ? Sa progression reste sur ce téléphone, mais il ne sera plus possible de la retrouver ici, sauf en restaurant une sauvegarde complète faite avant (espace Parent).`,'Retirer')))return;const list=(S.enfants||[]).filter(x=>x.id!==k.id);try{await Store.put('config','enfants',{list});S.enfants=list;render()}catch(e){}}},'Retirer'):null))})),
   h('div',{class:'grid2',style:'margin-top:8px'},fld('Ajouter un enfant','kNom',inp),fld('Genre (pour accorder les messages)','kGenre',gSel),fld('Classe','kClasse',cSel)),
-  h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:async()=>{const n=inp.value.trim();if(!n){msg.textContent='Indiquez le prénom.';return}if(!cSel.value){msg.textContent='Choisissez sa classe.';return}const gv=gSel.value;const list=(S.enfants||[]).concat([{id:'e'+Date.now().toString(36),prenom:n.slice(0,30),genre:gv,classe:cSel.value}]);try{await Store.put('config','enfants',{list});msg.textContent=`${n} est ${gv==='F'?'ajoutée':gv==='G'?'ajouté':'ajouté(e)'}. Utilisez « Passer à ce profil » pour l’ouvrir.`;inp.value='';gSel.value='';cSel.value='';S.enfants=list;const nm=n;render();try{toast(`${nm} est dans la liste : touchez « Passer à ce profil » pour l’ouvrir.`)}catch(e){}}catch(e){msg.textContent='Enregistrement impossible, réessayez.'}}},'Ajouter'),msg))}
+  h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:async()=>{const n=onbMaj(inp.value.trim());if(!n){msg.textContent='Indiquez le prénom.';return}if(!cSel.value){msg.textContent='Choisissez sa classe.';return}const gv=gSel.value;const list=(S.enfants||[]).concat([{id:'e'+Date.now().toString(36),prenom:n.slice(0,30),genre:gv,classe:cSel.value}]);try{await Store.put('config','enfants',{list});msg.textContent=`${n} est ${gv==='F'?'ajoutée':gv==='G'?'ajouté':'ajouté(e)'}. Utilisez « Passer à ce profil » pour l’ouvrir.`;inp.value='';gSel.value='';cSel.value='';S.enfants=list;const nm=n;render();try{toast(`${nm} est dans la liste : touchez « Passer à ce profil » pour l’ouvrir.`)}catch(e){}}catch(e){msg.textContent='Enregistrement impossible, réessayez.'}}},'Ajouter'),msg))}
 {const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{const kc=kidsCard();if(kc&&kc.dataset)kc.dataset.keep='1';w.insertBefore(kc,w.children[1]||null)}catch(e){}return w}}
 
 /* ===== 1. Parcours de remise à niveau (leçons sous 50 % de réussite) ===== */
@@ -8192,7 +8192,7 @@ async function importTransferCode(raw){
  if(!m)throw new Error('bad_code');
  const d=g4Expand(decodeUtf8B64(m[1]));if(!d||d.v!==1)throw new Error('bad_ver');
  {const np=d.p&&String(d.p.prenom||'').trim(),cp=S.profil&&String(S.profil.prenom||'').trim();if(np&&cp&&np.toLowerCase()!==cp.toLowerCase()&&(S.jours||[]).some(j=>j.fini)&&!(await uiConfirm(`Ce code est celui ${g6de(np)}. Il va remplacer la progression ${g6de(cp)} sur ce téléphone. Continuer ?`,'Continuer')))throw new Error('cancel')}
- if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
+ if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;if(p.prenom)p.prenom=onbMaj(String(p.prenom)).slice(0,30);S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
  if(d.a&&typeof d.a==='object'){S.avatar=Object.assign({},S.avatar||{},cleanAvatarImport(d.a));await Store.put('config','avatar',S.avatar);applyWorld()}
  const keepR=x=>{const c=cleanImported(x,0);if(c)c.reponses=trUnReps(x&&x.r);if(c)delete c.r;return c};
  if(Array.isArray(d.j))d.j=d.j.map(keepR).filter(Boolean);if(Array.isArray(d.e))d.e=d.e.map(keepR).filter(Boolean);
@@ -14216,7 +14216,7 @@ function compactStorage(force){const t=today();let freed=0;try{if(!force&&localS
   if(force&&/^cap6:(entrainements|jours)(-.+)?$/.test(k)){let m=null;try{m=JSON.parse(localStorage.getItem(k))}catch(e){}if(!m||typeof m!=='object')continue;let ch=false;
    for(const id of Object.keys(m)){const x=m[id];if(x&&x.date&&x.date<cut&&Array.isArray(x.reponses)&&x.reponses.length){const nr=g4SlimReps(x.reponses);if(nr){x.reponses=nr;ch=true}}}
    if(ch){const before=(localStorage.getItem(k)||'').length;try{localStorage.setItem(k,JSON.stringify(m));freed+=before-JSON.stringify(m).length}catch(e){}}}
-  else{const md=k.match(/^cap6:draft:(\d{4}-\d{2}-\d{2})(@.*)?$/);if(md&&md[1]<t){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}const mm=k.match(/^cap6:(?:play|zezeDailyDone|jour|express|pbjour|pg):(?:[^:@]*:)?(\d{4}-\d{2}-\d{2})/);if(mm&&mm[1]<cut2){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}}}}
+  else{const md=k.match(/^cap6:draft:(\d{4}-\d{2}-\d{2})(@.*)?$/);if(md&&md[1]<t){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}const mm=k.match(/^cap6:(?:play|zezeDailyDone|jour|express|pbjour|pg):(?:[^:@]*:)?(\d{4}-\d{2}-\d{2})/);if(mm&&mm[1]<cut2){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}/* critique 49 C6 : traces d’un seul jour (bonus, film, marché, parcours) effacées après 60 jours */const m6=k.match(/^cap6:(?:bonusBest|cineJour|marche|parcours):(\d{4}-\d{2}-\d{2})(@.*)?$/);if(m6&&m6[1]<cut){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}}}}
  try{localStorage.setItem('cap6:compact',t)}catch(e){}return freed}
 let _storageWarnAt=0;
 function storageFull(){try{S.storageFull=true}catch(e){}const now=Date.now();if(now-_storageWarnAt<60000)return;_storageWarnAt=now;try{toast('⚠️ La mémoire de l’appareil est pleine : la progression n’a pas pu être enregistrée. Demande à un parent de faire une sauvegarde (espace Parent).')}catch(e){}try{render()}catch(e){}}
@@ -14896,7 +14896,7 @@ const COLS=['config','jours','entrainements','aides','messages','redactions'];
 const today=()=>ymd();
 function curGenre(){const g=S.profil&&S.profil.genre;return g==='F'||g==='G'?g:''}
 function gForm(m,f,neu){const g=curGenre();return g==='F'?f:g==='G'?m:(neu!=null?neu:m)}
-const prenom=()=>(S.profil&&S.profil.prenom)||'Jeune génie';
+const prenom=()=>onbMaj((S.profil&&S.profil.prenom)||'Jeune génie');
 
 /* ----- Calendrier scolaire et leçon du jour ----- */
 function schoolWeek(ds){const r=pYmd((S.profil&&S.profil.rentree)||DEFAULT_RENTREE),d=pYmd(ds);const days=Math.round((d-r)/864e5);if(days<0)return{week:1,vac:false};
@@ -17075,7 +17075,7 @@ function setupView(wrap){wrap.append(h('h1',null,'Configurer Cap Sixième'),h('p
  const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink)'});
  wrap.append(h('section',{class:'card'},h('div',{class:'grid2'},fld('Prénom de l’enfant','sPrenom',f.prenom),fld('Genre de l’enfant (pour Zézé)','sGenre',f.genre),fld('Signature de vos messages','sDe',f.de),fld('Classe de l’enfant','sClasse',f.classe),h('div',null,fld('Date de la rentrée scolaire','sRent',f.rentree),h('p',{class:'small muted',id:'sRentH',style:'margin:4px 0 0'},'Gardez cette date si vous ne la connaissez pas : elle sert à suivre le programme semaine après semaine.')),fld('Code parent','sPin',f.pin),fld('Confirmer le code','sPin2',f.pin2)),err,
   h('button',{class:'btn',onclick:async()=>{if(!/\p{L}/u.test(f.prenom.value)){err.textContent='Indiquez le prénom (en lettres).';return}if(!f.classe.value){err.textContent='Choisissez la classe de l’enfant.';return}if(!/^\d{4}$/.test(f.pin.value)){err.textContent='Le code doit faire 4 chiffres.';return}if(f.pin.value!==f.pin2.value){err.textContent='Les deux codes sont différents.';return}
-   const salt=genSalt();const doc=Object.assign({},S.profil||{},{prenom:f.prenom.value.trim().slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,classe:f.classe.value||(S.profil&&S.profil.classe)||'CM2',anneeClasse:syStart(),salt,pin:await hashPin(salt,f.pin.value),cree:Date.now()});
+   const salt=genSalt();const doc=Object.assign({},S.profil||{},{prenom:onbMaj(f.prenom.value.trim()).slice(0,30),genre:f.genre.value,de:f.de.value.trim().slice(0,30)||'Tes parents',rentree:f.rentree.value||DEFAULT_RENTREE,classe:f.classe.value||(S.profil&&S.profil.classe)||'CM2',anneeClasse:syStart(),salt,pin:await hashPin(salt,f.pin.value),cree:Date.now()});
    try{await Store.put('config','profil',doc);S.parentOk=true;S.adultOk=true;S.pReset=false;try{localStorage.removeItem('cap6:pin:reset')}catch(e){}toast('Code enregistré. Bienvenue dans l’espace adulte.');render()}catch(e){err.textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}}},'Enregistrer')));try{wrap.append(backupCard({restoreOnly:true}))}catch(e){}return wrap}
 function fld(l,id,inp){return h('div',{class:'field'},h('label',{for:id},l),inp)}
 function pinView(wrap){wrap.append(h('section',{class:'card center'},h('h2',null,'Espace parent'),h('p',{class:'muted'},'Entrez votre code à 4 chiffres.')));
@@ -17146,7 +17146,7 @@ function settingsCard(p){const sel=(id,list,v)=>h('select',{id},h('option',{valu
   h('div',{class:'grid2',style:'margin-top:12px'},fld('Prénom','pPrenom',f.prenom),fld('Genre (pour accorder les messages)','pGenre',f.genre),fld('Signature','pDe',f.de),fld('Rentrée scolaire','pRent',f.rentree),
    ...(curClasse()==='CM2'?[fld('Leçon de maths en classe','pOvM',f.ovM),fld('Leçon de français en classe','pOvF',f.ovF),fld('Leçon d’EDHC en classe','pOvE',f.ovE),fld('Leçon de sciences en classe','pOvS',f.ovS),fld('Leçon d’histoire-géo en classe','pOvH',f.ovH)]:[]),fld('Nouveau code parent','pPin',f.pin)),
   curClasse()==='CM2'?h('p',{class:'small muted'},'Si la classe avance plus vite ou moins vite que la progression officielle, choisissez la leçon en cours : les séances suivront.'):h('p',{class:'small muted'},'Les séances suivent la progression de l’année à partir de la date de rentrée.'),
-  h('button',{class:'btn',onclick:async()=>{const d={prenom:f.prenom.value.trim().slice(0,30)||p.prenom,genre:f.genre.value,de:f.de.value.trim().slice(0,30),rentree:f.rentree.value||DEFAULT_RENTREE,email:'',ovM:f.ovM.value,ovF:f.ovF.value,ovE:f.ovE.value,ovS:f.ovS.value,ovH:f.ovH.value};
+  h('button',{class:'btn',onclick:async()=>{const d={prenom:onbMaj(f.prenom.value.trim()).slice(0,30)||p.prenom,genre:f.genre.value,de:f.de.value.trim().slice(0,30),rentree:f.rentree.value||DEFAULT_RENTREE,email:'',ovM:f.ovM.value,ovF:f.ovF.value,ovE:f.ovE.value,ovS:f.ovS.value,ovH:f.ovH.value};
    if(f.pin.value){if(!/^\d{4}$/.test(f.pin.value)){toast('Le code doit faire 4 chiffres.');return}d.salt=genSalt();d.pin=await hashPin(d.salt,f.pin.value)}
    try{await Store.patch('config','profil',d);toast('Réglages enregistrés')}catch(e){toast('Enregistrement impossible.')}}},'Enregistrer les réglages'),
   (()=>{const frVs=(S.tts&&typeof S.tts.voices==='function')?S.tts.voices():[];return h('div',{style:'margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'},
@@ -17390,9 +17390,9 @@ function openDevoirMaitre(){const P=plan(today());let dv0=P.m.id;try{const _all=
  const infoBox=h('div',{class:'card soft',style:'padding:10px 12px;margin:8px 0'});
  const cur=()=>({v:1,t:inT.value.trim().slice(0,60)||`Devoir de révision ${curClasse()}`,m:inM.value.trim().slice(0,32),e:inE.value.trim().slice(0,36),ls:chosen.slice(),n:+(selN.value||3),s:seed});
  const draw=()=>{
-  chipsBox.replaceChildren(...chosen.map(id=>{const l=LBY[id];return h('span',{class:'pill info',style:'display:inline-flex;align-items:center;gap:6px'},
-   h('span',null,(l&&(l.tOff||l.t))||id),
-   chosen.length>1?h('button',{type:'button',style:'border:0;background:transparent;cursor:pointer;font-weight:800;font-size:1.15rem;padding:0;min-width:44px;min-height:44px;margin:-10px -12px -10px -8px;color:inherit','aria-label':'Retirer '+((l&&(l.tOff||l.t))||id),onclick:()=>{const i=chosen.indexOf(id);if(i>=0)chosen.splice(i,1);draw()}},'×'):null)}));
+  chipsBox.replaceChildren(...chosen.map(id=>{const l=LBY[id];return h('span',{class:'pill info',style:'display:flex;align-items:center;gap:4px;white-space:normal;overflow:visible;max-width:100%;flex:0 1 auto;min-width:0;padding:2px 2px 2px 12px;border-radius:14px;text-align:left;line-height:1.3'},
+   h('span',{style:'flex:1 1 auto;min-width:0;overflow-wrap:anywhere;padding:6px 0'},(l&&(l.tOff||l.t))||id),
+   chosen.length>1?h('button',{type:'button',style:'border:0;background:transparent;cursor:pointer;font-weight:800;font-size:1.15rem;padding:0;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;margin:0;color:inherit','aria-label':'Retirer '+((l&&(l.tOff||l.t))||id),onclick:()=>{const i=chosen.indexOf(id);if(i>=0)chosen.splice(i,1);draw()}},'×'):null)}));
   const d=cur();const tot=chosen.length*d.n;const url=devoirShareUrl(d);
   infoBox.replaceChildren(
    h('p',{class:'small',style:'margin:0 0 4px;font-weight:700'},`${chosen.length} leçon${chosen.length>1?'s':''} sélectionnée${chosen.length>1?'s':''} · ${tot} questions · Note /20${tot<6?' (peu de questions : chaque erreur coûte beaucoup de points)':''}`),
@@ -23670,6 +23670,140 @@ function c48Fin(lecon,reps,t0,per,chance){reps=Array.isArray(reps)?reps:[];const
 try{const e=CINE_EPISODES.find(x=>x&&x.id==='ep02_eveil');if(e){e.leconId=null;e.ce2Id=null}}catch(e){}
 /* croquis de chaîne alimentaire (S1, « Le réseau alimentaire » du CM2) : aucune leçon de CE2 ni de CM1 n’enseigne qui mange qui ;
    ils ne sont plus proposés qu’au CM2. Le CE1 (CE1_S1) n’en reçoit pas : un seul croquis, posé un jour sur deux, se répéterait environ 70 fois dans l’année. */
+/* ── v388-c49c ── */
+/* critique 49 C1 · code de transfert : plus aucune perte sans le dire.
+   1) forme x:2 complète : toutes les séances et tous les entraînements avec le résumé de leurs réponses par leçon
+      (questions, réponses justes, réponses justes du premier coup), tout le cahier d'erreurs, tout le journal ;
+   2) si elle dépasse 60 000 caractères : la même, compressée (LZW, code « CAP6-Z… », lu par cette version et les suivantes) ;
+   3) puis les réponses des séances les plus anciennes regroupées par semaine et par leçon (ag) : les pourcentages par leçon,
+      le graphique semaine après semaine et les bonnes réponses de la semaine restent justes ;
+   4) en dernier recours seulement : phrases du journal et questions raccourcies, puis moins de pages, d'erreurs ou de vieux
+      entraînements. L'adulte est prévenu avant de copier ou d'envoyer, avec le conseil de la sauvegarde par fichier. */
+const C49_MAX=60000,C49_NJ=2000,C49_NE=4000;
+let c49Info=null,c49Cap=null,c49Memo=null;
+function c49Lzw(b){const D=new Map();let next=256,w=-1,k=0,acc=0,nb=0;const out=[];
+ const emit=c=>{const W=Math.min(16,32-Math.clz32(256+k));k++;acc|=c<<nb;nb+=W;while(nb>=8){out.push(acc&255);acc>>>=8;nb-=8}};
+ for(let i=0;i<b.length;i++){const x=b[i];if(w<0){w=x;continue}const key=w*256+x;const v=D.get(key);if(v!==undefined){w=v;continue}emit(w);if(next<65536)D.set(key,next++);w=x}
+ if(w>=0)emit(w);if(nb>0)out.push(acc&255);return Uint8Array.from(out)}
+function c49Unlzw(b,max){const pre=new Int32Array(65536),suf=new Uint8Array(65536),fst=new Uint8Array(65536),len=new Int32Array(65536);
+ for(let i=0;i<256;i++){pre[i]=-1;suf[i]=i;fst[i]=i;len[i]=1}
+ let size=256,k=0,acc=0,nb=0,pos=0,prev=-1,o=0,out=new Uint8Array(Math.max(1024,b.length*4));
+ for(;;){const W=Math.min(16,32-Math.clz32(256+k));while(nb<W&&pos<b.length){acc|=b[pos++]<<nb;nb+=8}if(nb<W)break;const c=acc&((1<<W)-1);acc>>>=W;nb-=W;
+  if(k>0){if(c>size||(c===size&&size>=65536))throw new Error('bad_z');if(size<65536){pre[size]=prev;suf[size]=c<size?fst[c]:fst[prev];fst[size]=fst[prev];len[size]=len[prev]+1;size++}}
+  else if(c>255)throw new Error('bad_z');
+  k++;const L=len[c];if(o+L>max)throw new Error('too_big');if(o+L>out.length){const n=new Uint8Array(Math.min(max,Math.max(out.length*2,o+L)));n.set(out.subarray(0,o));out=n}
+  let p=o+L-1,x=c;while(x>=0){out[p--]=suf[x];x=pre[x]}o+=L;prev=c}
+ return out.subarray(0,o)}
+function c49B64(bytes){let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function c49Pack(obj){return 'Z'+c49B64(c49Lzw(new TextEncoder().encode(JSON.stringify(obj))))}
+function c49Unpack(s){s=String(s||'');if(s.length>400000)throw new Error('too_big');s=s.replace(/-/g,'+').replace(/_/g,'/');const pad=s.length%4?'='.repeat(4-(s.length%4)):'';const bin=atob(s+pad);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+ return JSON.parse(new TextDecoder().decode(c49Unlzw(b,8e6)))}
+/* lecture : « Z… » = code compressé ; les autres codes (eyJ…) se lisent comme avant */
+{const _dec=decodeUtf8B64;decodeUtf8B64=function(str){const s=String(str||'');if(s.charAt(0)==='Z')return c49Unpack(s.slice(1));return _dec.apply(this,arguments)}}
+function c49Dec(code){const s=String(code||'').slice(5);if(s.charAt(0)==='Z')return c49Unpack(s.slice(1));const t=s.replace(/-/g,'+').replace(/_/g,'/');const pad=t.length%4?'='.repeat(4-(t.length%4)):'';const bin=atob(t+pad);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(b))}
+function c49Mon(ds){const d=pYmd(String(ds));d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+/* résumé par leçon : [leçon, matière, total des points, nombre de réponses, réponses justes du premier coup] */
+function c49Agg(reps,skip){const m=new Map();for(const r of (Array.isArray(reps)?reps:[])){if(!r||typeof r!=='object'||Array.isArray(r)||r.x)continue;if(skip&&skip(r))continue;
+  const l=(r.d?'DICTEE':String(r.l||'')).slice(0,24),mm=String(r.m||'').slice(0,10),k=l+'|'+mm;let a=m.get(k);if(!a){a=[l,mm,0,0,0];m.set(k,a)}const ok=g4Num(r.ok,1);a[2]+=ok;a[3]++;if(ok===1)a[4]++}
+ return [...m.values()].map(a=>{a[2]=Math.round(a[2]*100)/100;return a})}
+/* dépliage : avec le 5e nombre, les réponses justes du premier coup restent exactes */
+{const _ua=g4Unagg;g4Unagg=function(A){if(!Array.isArray(A)||!A.some(a=>Array.isArray(a)&&a.length>4))return _ua.apply(this,arguments);const out=[];
+ for(const a of A.slice(0,300)){if(!Array.isArray(a))continue;if(a.length<5){out.push(..._ua([a]));continue}const l=String(a[0]||'').slice(0,24),m=String(a[1]||'').slice(0,10);
+  const n=Math.floor(g4Num(a[3],5000)),tot=g4Num(a[2],n),n1=Math.min(n,Math.floor(g4Num(a[4],tot))),k=n-n1,rest=Math.max(0,tot-n1);
+  for(let i=0;i<n1;i++)out.push([l,m,1]);let acc=0;for(let i=0;i<k;i++){const v=Math.max(0,Math.min(.99,Math.round((rest*(i+1)/k-acc)*100)/100));acc+=v;out.push([l,m,v])}if(out.length>60000)break}
+ return out}}
+/* séances et entraînements, avec leurs réponses résumées ; les réponses ratées du cahier d'erreurs sont mises à part (elles reviennent par « er ») */
+function c49Prep(erN){let E=[];try{E=(c49ErrAll||errList)().slice(0,erN)}catch(e){}const byK=new Map();E.forEach(e=>byK.set(e.k,{e,t:null,ok:0}));
+ const skipFor=(date,tag,isE,lecon)=>r=>{if(!(r.ok<1)||!r.q||r.lect)return false;if(isE&&!(LBY[lecon]||G4_ERR_L.test(lecon)))return false;let k;try{k=errKey(String(r.q).trim())}catch(e){return false}
+  const o=byK.get(k);if(!o||o.t!=null||o.e.date!==date)return false;o.t=tag;o.ok=g4Num(r.ok,1);return true};
+ const J=(S.jours||[]).filter(x=>x&&G4_DATE.test(String(x.date||''))).slice(-C49_NJ),X=(S.entr||[]).filter(x=>x&&G4_DATE.test(String(x.date||''))).slice(-C49_NE);
+ const jr=J.map(x=>({d:x.date,fin:!!x.fini,row:[x.date,x.fini?1:0,g4Num(x.score,1e4),g4Num(x.total,1e4),g4Num(x.xp,1e5),Math.round(g4Num(x.duree,1e5))],agg:c49Agg(x.reponses,skipFor(x.date,'j',false))}));
+ const xr=X.map(x=>{const L=String(x.lecon||'').slice(0,40);return {d:x.date,fin:true,row:[x.date,L,g4Num(x.score,1e4),g4Num(x.total,1e4),g4Num(x.xp,1e5),g4Num(x.ts,1e14),Math.round(g4Num(x.duree,1e5))],agg:c49Agg(x.reponses,skipFor(x.date,'e'+(+x.ts||0),true,L))}});
+ return {jr,xr,er:[...byK.values()],nErr:E.length}}
+function c49Build(base,P,o2){const o=Object.assign({},base);delete o.j;delete o.e;o.x=2;const cut=o2.cut||'',ag=new Map();
+ const addAg=(d,A)=>{const w=c49Mon(d);for(const a of A){const k=w+'|'+a[0]+'|'+a[1];let g=ag.get(k);if(!g){g=[w,a[0],a[1],0,0,0];ag.set(k,g)}g[3]+=a[2];g[4]+=a[3];g[5]+=a[4]}};
+ const det=s=>!cut||s.d>=cut;
+ o.jx=P.jr.map(s=>{if(det(s))return s.row.concat([s.agg]);if(s.fin)addAg(s.d,s.agg);return s.row.concat([[]])});
+ const xr=P.xr.slice(o2.dropE||0);o.ex=(o2.extra||[]).concat(xr.map(s=>{if(det(s))return s.row.concat([s.agg]);addAg(s.d,s.agg);return s.row.concat([[]])}));
+ if(ag.size)o.ag=[...ag.values()].map(g=>{g[3]=Math.round(g[3]*100)/100;return g});else delete o.ag;
+ o.er=P.er.map(x=>{const e=x.e;return [String(e.q).slice(0,o2.q),String(e.c||'').slice(0,100),Array.isArray(e.ch)?e.ch.slice(0,5).map(c=>String(c).slice(0,60)):0,String(e.m||'').slice(0,10),String(e.l||'').slice(0,24),e.date,x.t||'',x.t?x.ok:0]});
+ if(o2.s)o.s=o2.s;return o}
+/* report d'étoiles et de série calculé sur ce qui passe dans le code */
+function c49Rep(base,P,extra,dropE){try{if(!base.s||typeof base.s!=='object')return null;const Ji=P.jr.map(s=>({date:s.d,fini:s.fin,xp:s.row[4],reponses:[]}));const Xi=(extra||[]).map(x=>({date:x[0],xp:x[4]||0,reponses:[]})).concat(P.xr.slice(dropE||0).map(s=>({date:s.d,xp:s.row[4],reponses:[]})));
+  const st=stats(),raw=g3StatsRaw(Ji,Xi,[],[]);const xpIn=Ji.reduce((a,x)=>a+(x.fini?(+x.xp||0):0),0)+Xi.reduce((a,x)=>a+(+x.xp||0),0);
+  return Object.assign({},base.s,{xp:Math.max(0,Math.round((+st.xp||0)-xpIn)),cur:Math.max(0,(+st.cur||0)-(+raw.cur||0)),from:Ji.filter(x=>x.fini).map(x=>x.date).sort()[0]||''})}catch(e){return null}}
+function c49Make(d){const enc=o=>'CAP6-'+encodeUtf8B64(o),zip=o=>'CAP6-'+c49Pack(o),fit=c=>c.length<=C49_MAX;
+ const jAll=journalList().filter(e=>e&&G4_DATE.test(String(e.date||'')));let nErrAll=0;try{nErrAll=(c49ErrAll||errList)().length}catch(e){}const nEAll=(S.entr||[]).length;
+ const LV=[{q:170,jt:300,jn:120,er:80},{q:140,jt:160,jn:120,er:80},{q:120,jt:80,jn:120,er:80},{q:100,jt:60,jn:60,er:80},{q:100,jt:60,jn:30,er:60},{q:90,jt:40,jn:15,er:40},{q:80,jt:0,jn:0,er:20},{q:80,jt:0,jn:0,er:20,dropE:.5},{q:80,jt:0,jn:0,er:0,dropE:.8}];
+ const preps={};const prep=n=>preps[n]||(preps[n]=c49Prep(n));
+ const info=(L,P,dropE)=>{const out=[];const jn=Math.min(L.jn,jAll.length);if(jn<jAll.length)out.push(jn?`le journal : ${jn} page${jn>1?'s':''} sur ${jAll.length} (les plus récentes)`:`le journal (${jAll.length} page${jAll.length>1?'s':''})`);
+  else if(L.jt<300&&jAll.some(e=>['appris','diff','fier','rep'].some(f=>String(e[f]||'').length>L.jt)))out.push('la fin des phrases les plus longues du journal');
+  if(P.nErr<nErrAll)out.push(P.nErr?`le cahier d’erreurs : ${P.nErr} erreur${P.nErr>1?'s':''} sur ${nErrAll} (les plus récentes)`:`le cahier d’erreurs (${nErrAll} erreur${nErrAll>1?'s':''})`);
+  if(dropE)out.push(`les ${dropE} plus anciens entraînements (leurs étoiles restent)`);return {reduit:out.length>0,pertes:out}};
+ for(let i=0;i<LV.length;i++){const L=LV[i];let base;try{base=c49Dec(d1BuildX2(d,{j:0,e:0,er:0,q:L.q,jn:L.jn,jt:L.jt}))}catch(e){return null}if(!base||base.v!==1)return null;
+  const P=prep(L.er);const dropE=L.dropE?Math.floor(P.xr.length*L.dropE):0;
+  const have=new Set(P.xr.slice(dropE).map(s=>+s.row[5]||0));const extra=(Array.isArray(d.e)?d.e:[]).filter(x=>x&&G4_DATE.test(String(x.date||''))&&!have.has(+x.ts||0)&&(+x.xp||0)===0).slice(0,200).map(x=>[x.date,String(x.lecon||'').slice(0,40),g4Num(x.score,1e4),g4Num(x.total,1e4),0,g4Num(x.ts,1e14),0,[]]);
+  const s=c49Rep(base,P,extra,dropE);const mk=cut=>c49Build(base,P,{cut,q:L.q,extra,dropE,s});const nf2=info(L,P,dropE);
+  if(i===0){const full=mk('');let c=enc(full);if(fit(c)){for(const n of [80,40,20]){try{const c2=enc(d1AddLegacy(full,'',n,0));if(fit(c2))return {code:c2,info:nf2}}catch(e){}}return {code:c,info:nf2}}
+   c=zip(full);if(fit(c))return {code:c,info:nf2}}
+  if(!fit(zip(mk('9999'))))continue;
+  const D=[...new Set(P.jr.map(s=>s.d).concat(P.xr.slice(dropE).map(s=>s.d)))].sort();let lo=0,hi=D.length-1,best='9999';
+  while(lo<=hi){const mid=(lo+hi)>>1;if(fit(zip(mk(D[mid])))){best=D[mid];hi=mid-1}else lo=mid+1}
+  return {code:zip(mk(best)),info:nf2}}
+ return null}
+{const _g4b=g4BuildCode;g4BuildCode=function(d){if(c49Cap&&!c49Cap.d){c49Cap.d=d;throw new Error('c49cap')}return _g4b.apply(this,arguments)}}
+{const _ex49=exportTransferCode;exportTransferCode=function(){
+ const key=[(S.jours||[]).length,(S.entr||[]).length,journalList().length,window.__dv||0,typeof KID!=='undefined'?KID:'',today()].join('|');
+ if(c49Memo&&c49Memo.key===key&&Date.now()-c49Memo.t<20000){c49Info=c49Memo.info;return c49Memo.code}
+ /* 1er passage : on ne garde que les données préparées par les versions d'avant (le découpage d'avant n'est pas calculé) */
+ c49Cap={d:null};try{_ex49.apply(this,arguments)}catch(e){}const d=c49Cap&&c49Cap.d;c49Cap=null;let r=null,code;
+ try{if(d&&d.v===1)r=c49Make(d)}catch(e){r=null}
+ if(r&&r.code){code=r.code;c49Info=r.info}else{code=_ex49.apply(this,arguments);c49Info={reduit:false,pertes:[]}}
+ c49Memo={key,code,info:c49Info,t:Date.now()};return code}}
+/* après l'import : les pages du journal au-delà des 40 premières */
+{const _im49=importTransferCode;importTransferCode=async function(){const d=await _im49.apply(this,arguments);try{if(d&&Array.isArray(d.jn)&&d.jn.length>40){const L=journalList();const have=new Set(L.map(x=>x&&x.date));const s=(v,n)=>String(v||'').replace(/[<>]/g,'').slice(0,n);
+  const add=d.jn.slice(0,120).filter(x=>x&&typeof x==='object'&&G4_DATE.test(String(x.date||''))&&!have.has(x.date)).map(x=>{const r={date:x.date,h:s(x.h,8),appris:s(x.appris,300),diff:s(x.diff,300),fier:s(x.fier,300),ts:Date.parse(x.date)||0};if(x.rep)r.rep=s(x.rep,300);return r});
+  if(add.length){await journalSave(L.concat(add).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,120));render()}}}catch(e){}return d}}
+/* dépliage d'un code x:2 : plus de séances, et les réponses regroupées par semaine (ag) remises dans une séance de la même semaine */
+g4Expand=function(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
+ const J=(Array.isArray(d.jx)?d.jx:[]).slice(-C49_NJ).filter(x=>Array.isArray(x)&&G4_DATE.test(String(x[0]||'')));
+ const X=(Array.isArray(d.ex)?d.ex:[]).slice(-C49_NE-200).filter(x=>Array.isArray(x)&&G4_DATE.test(String(x[0]||'')));
+ const j=J.map(x=>({date:x[0],fini:!!x[1],score:g4Num(x[2],1e4),total:g4Num(x[3],1e4),xp:g4Num(x[4],1e5),duree:g4Num(x[5],1e5),r:g4Unagg(x[6])}));
+ const e=X.map(x=>({date:x[0],lecon:String(x[1]||'').slice(0,40),score:g4Num(x[2],1e4),total:g4Num(x[3],1e4),xp:g4Num(x[4],1e5),ts:g4Num(x[5],1e14),duree:g4Num(x[6],1e5),r:g4Unagg(x[7])}));
+ const byD=new Map();j.forEach(x=>{if(!byD.has(x.date))byD.set(x.date,x)});const byT=new Map();e.forEach(x=>{if(x.ts&&!byT.has(x.ts))byT.set(x.ts,x)});
+ const near=dt=>{let best=null;for(const x of j){if(x.date<=dt&&(!best||x.date>best.date))best=x}return best||j[j.length-1]||null};
+ if(Array.isArray(d.ag)&&d.ag.length){const wk=new Map();j.forEach(x=>{if(x.fini){const w=c49Mon(x.date);if(!wk.has(w))wk.set(w,x)}});e.forEach(x=>{const w=c49Mon(x.date);if(!wk.has(w))wk.set(w,x)});let tot=0;
+  for(const a of d.ag.slice(0,6000)){if(!Array.isArray(a)||!G4_DATE.test(String(a[0]||'')))continue;const w=c49Mon(a[0]);let host=wk.get(w);if(!host){host={date:w,lecon:'REVUE',score:0,total:0,xp:0,ts:0,duree:0,r:[]};e.push(host);wk.set(w,host)}
+   const R=g4Unagg([[a[1],a[2],a[3],a[4],a[5]]]);tot+=R.length;if(tot>300000)break;for(const t of R)host.r.push(t)}}
+ for(const t of (Array.isArray(d.er)?d.er:[]).slice(0,80)){if(!Array.isArray(t))continue;const q=String(t[0]||'').slice(0,170),c=String(t[1]||'').slice(0,100);if(q.length<6||!c)continue;
+  const dt=G4_DATE.test(String(t[5]||''))?t[5]:'';const tag=String(t[6]||'');
+  const rep={l:String(t[4]||'').slice(0,24),m:String(t[3]||'').slice(0,10),ok:Math.min(.99,g4Num(t[7],1)),q,c,ch:Array.isArray(t[2])?t[2].slice(0,5).map(s=>String(s).slice(0,90)):undefined};
+  let host=tag==='j'?byD.get(dt):tag.startsWith('e')?byT.get(+tag.slice(1)):null;if(!host)host=(dt&&byD.get(dt))||near(dt||'9999');
+  if(!host){host={date:dt||today(),lecon:'REVUE',score:0,total:0,xp:0,ts:0,duree:0,r:[]};e.push(host)}host.r.push(rep)}
+ let mine=new Set();try{mine=new Set((S.entr||[]).map(x=>+(x&&x.ts)||0).filter(Boolean))}catch(err){}
+ const o=Object.assign({},d);o.j=j;o.e=e.filter(x=>!(x.ts&&mine.has(x.ts)));delete o.jx;delete o.ex;delete o.er;delete o.ag;return o}catch(err){return d}};
+/* trUnReps garde jusqu'à des milliers de réponses par séance (résumés dépliés) : rien à changer, il lit les tableaux [leçon, matière, points] */
+/* la carte prévient l'adulte avant de copier ou d'envoyer un code raccourci */
+function c49TrMsg(info){return 'Ce code est raccourci : l’historique est trop long pour un seul message. Ne passeront pas :\n• '+info.pertes.join('\n• ')+'\n\nLes étoiles, la série, les séances et la réussite par leçon passent. Pour tout garder, utilisez plutôt la sauvegarde par fichier (bouton « Télécharger la sauvegarde ») : elle garde tout.'}
+{const _tc49=transfertCard;transfertCard=function(){const c=_tc49.apply(this,arguments);try{
+  const p=c.querySelector('p.small.muted');if(p){p.textContent=p.textContent.replace('la sauvegarde complète (fichier) ci-dessous','la sauvegarde complète (fichier)');p.append(' Si l’historique est trop long pour un seul code, vous serez prévenu avant de l’envoyer : la sauvegarde par fichier garde toujours tout.')}
+  let pass=null;[...c.querySelectorAll('button')].filter(b=>/Sauvegarder sur WhatsApp|Copier le code CAP6/.test(b.textContent||'')).forEach(b=>b.addEventListener('click',async ev=>{if(pass===b){pass=null;return}
+   let info=null;try{exportTransferCode();info=c49Info}catch(e){}if(!info||!info.reduit)return;ev.preventDefault();ev.stopImmediatePropagation();
+   if(await uiConfirm(c49TrMsg(info),/WhatsApp/.test(b.textContent)?'Envoyer quand même':'Copier quand même','Annuler')){pass=b;b.click()}else{try{toast('Rien n’a été envoyé.')}catch(e){}}},true))}catch(e){}return c}}
+
+/* critique 49 C5 · après un changement de classe, le cahier d'erreurs dit vrai comme la boîte de confirmation : les erreurs des leçons
+   de la classe actuelle et de la classe d'avant (en CM2 : CM1 et CM2), comme les révisions ; les erreurs des ateliers communs à toutes
+   les classes restent. Rien n'est effacé : en revenant à l'ancienne classe, elles reviennent, et le code de transfert garde tout le cahier. */
+let c49ErrAll=null;
+{const _el=errList;c49ErrAll=function(){return _el.apply(this,arguments)};errList=function(){const L=_el.apply(this,arguments);try{const O=['CE1','CE2','CM1','CM2'];const cl=curClasse();const k=O.indexOf(cl);if(k<0||!Array.isArray(L))return L;
+  /* on écarte seulement les leçons des autres classes ; les ateliers communs (conjugaison, calcul…) restent */
+  const keep=cl==='CM2'?['CM1','CM2']:[cl,O[k-1]].filter(Boolean);const no=new Set(),ok=new Set();O.forEach(c=>{try{classLessons(c).forEach(l=>(keep.includes(c)?ok:no).add(l.id))}catch(e){}});ok.forEach(x=>no.delete(x));if(!no.size)return L;return L.filter(e=>!e||!no.has(e.l))}catch(e){return L}}}
+
+/* critique 49 C3 · fiche PNAPAS sur téléphone : sous 600 px (à l'écran, pas à l'impression), chaque étape devient une carte :
+   le nom de l'étape, puis « Activités de l'enseignant(e) », « Stratégies » et « Activités des élèves » l'un sous l'autre. */
+try{const st=document.createElement('style');st.textContent='@media screen and (max-width:600px){#prepPnapasOverlay table.c49pile{display:block;overflow:visible;border:0;width:100%}#prepPnapasOverlay table.c49pile>thead{display:none}#prepPnapasOverlay table.c49pile>tbody{display:block}#prepPnapasOverlay table.c49pile>tbody>tr{display:block;border:1.5px solid #222;border-radius:10px;margin:0 0 12px;overflow:hidden}#prepPnapasOverlay table.c49pile>tbody>tr>td{display:block;width:auto!important;border:0;border-top:1px solid #C9D3CB;padding:8px 10px;overflow-wrap:anywhere}#prepPnapasOverlay table.c49pile>tbody>tr>td:first-child{border-top:0;background:#EAF1E8}#prepPnapasOverlay table.c49pile>tbody>tr>td[data-l]::before{content:attr(data-l);display:block;font-weight:800;font-size:11px;color:#0D7A4D;margin-bottom:3px}#prepPnapasOverlay table.c49pile .pe table{display:block;max-width:100%;overflow-x:auto}}';document.head.appendChild(st)}catch(e){}
+{const _fp49=openFichePrepPnapas;openFichePrepPnapas=function(){const r=_fp49.apply(this,arguments);try{const ov=document.getElementById('prepPnapasOverlay');if(ov)ov.querySelectorAll('table').forEach(t=>{const hd=[...t.querySelectorAll(':scope>thead>tr>th')].map(x=>(x.textContent||'').trim());if(hd.length<3)return;t.classList.add('c49pile');
+  t.querySelectorAll(':scope>tbody>tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(i>0&&hd[i])td.setAttribute('data-l',hd[i].charAt(0)+hd[i].slice(1).toLowerCase())}))})}catch(e){}return r}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
