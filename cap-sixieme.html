@@ -22839,7 +22839,7 @@ const CM1_OPS={CM1_M7:3,CM1_M8:3,CM1_M9:5,CM1_M10:6};
 function cm1Lire(s){const m=String(s||'').replace(/[\u00A0\u202F]/g,' ').trim().match(/^(\d[\d ]*(?: [+−×÷] \d[\d ]*)+?)(?: = \d[\d ]*| : quotient \d[\d ]*, reste \d[\d ]*)\.?$/);if(!m)return null;
  const L=m[1].split(/ ([+−×÷]) /),op=L[1],n=L.filter((_,i)=>i%2===0).map(x=>+x.replace(/ /g,''));if(L.some((x,i)=>i%2&&x!==op)||(op!=='+'&&n.length!==2))return null;return{op,n}}
 /* l'opération posée, colonne par colonne, avec un petit espace entre les classes. cache : [ligne, rang] du chiffre remplacé par « ? » */
-function cm1Pose(op,n,cache){const D=x=>String(x).split('').reverse().map(Number),cw=22,gp=9,ink=C1D.n,or=C1D.o,vr=C1D.v;let s='',y=0;
+function cm1Pose(op,n,cache){const D=x=>String(x).split('').reverse().map(Number),cw=op==='−'?29:22,gp=op==='÷'?0:9,ink=C1D.n,or=C1D.o,vr=C1D.v;let s='',y=0;
  const larg=k=>k*cw+Math.floor((k-1)/3)*gp,titre={'+':'plus','−':'moins','×':'multiplié par','÷':'divisé par'}[op];
  if(op==='÷'){const [a,d]=n,A=String(a).split('').map(Number),k=A.length,g=22,xr=g+larg(k),X=i=>{const j=k-1-i;return xr-j*cw-Math.floor(j/3)*gp-cw/2};
   const mot=(v,fin,yy,c)=>{const t=String(v);for(let i=0;i<t.length;i++)s+=c1T(X(fin-t.length+1+i),yy,t[i],{s:21,c})};
@@ -22849,13 +22849,13 @@ function cm1Pose(op,n,cache){const D=x=>String(x).split('').reverse().map(Number
   const x0=xr+12,Q=Math.floor(a/d),w=Math.max(String(nf(d)).length,String(nf(Q)).length)*12+18;
   s+=c1L(x0,8,x0,Math.max(y+4,66),ink,2.5)+c1L(x0,36,x0+w,36,ink,2.5)+c1T(x0+10,28,nf(d),{s:21,a:'start'})+c1T(x0+10,60,nf(Q),{s:21,a:'start',c:vr});
   return c1Svg(Math.max(210,x0+w+12),Math.max(y+12,76),`Division posée : ${nf(a)} ${titre} ${nf(d)}`,s)}
- const res=op==='+'?n.reduce((x,z)=>x+z,0):op==='−'?n[0]-n[1]:n[0]*n[1],R0=D(res),W=Math.max(...n.map(x=>String(x).length),R0.length),xr=26+larg(W),X=j=>xr-j*cw-Math.floor(j/3)*gp-cw/2;
+ const res=op==='+'?n.reduce((x,z)=>x+z,0):op==='−'?n[0]-n[1]:n[0]*n[1],R0=D(res),W=Math.max(...n.map(x=>String(x).length),R0.length),xr=(op==='−'?34:26)+larg(W),X=j=>xr-j*cw-Math.floor(j/3)*gp-cw/2;
  const lig=(L,c,l)=>L.forEach((v,j)=>{const h=cache&&cache[0]===l&&cache[1]===j;if(h)s+=`<rect x="${(X(j)-10).toFixed(1)}" y="${y-20}" width="20" height="26" rx="5" fill="${C1D.j}"/>`;s+=c1T(X(j),y,h?'?':v,{s:21,c:h?or:c})});
  const pt=(x,yy,t)=>{s+=c1T(x,yy,t,{s:11,c:or})},barre=()=>{y+=8;s+=c1L(8,y,xr+4,y,ink,2.5)};
  if(op==='+'){y=16;let c=0;for(let j=0;j<W;j++){const t=n.reduce((x,z)=>x+(D(z)[j]||0),0)+c;c=Math.floor(t/10);if(c&&j+1<W&&!cache)pt(X(j+1),y,c)}
   n.forEach((v,i)=>{y+=26;if(i)s+=c1T(14,y,'+',{s:21,c:vr});lig(D(v),ink,i)});barre();y+=26;lig(R0,vr,n.length)}
  else if(op==='−'){const A=D(n[0]),B=D(n[1]);y=30;let r=0;const up=[],dn=[];A.forEach((x,j)=>{const b=(B[j]||0)+r;if(r)dn.push(j);r=x<b?1:0;if(r)up.push(j)});
-  if(!cache)up.forEach(j=>pt(X(j)-10,y-9,'1'));lig(A,ink,0);y+=32;if(!cache)dn.forEach(j=>pt(X(j)-(B[j]==null?0:11),y-11,'+1'));s+=c1T(14,y,'−',{s:21,c:vr});lig(B,ink,1);barre();y+=26;lig(R0,vr,2)}
+  if(!cache)up.forEach(j=>pt(X(j)-11,y-9,'1'));lig(A,ink,0);y+=32;if(!cache)dn.forEach(j=>pt(X(j)-(B[j]==null?0:13),y-10,'+1'));s+=c1T(14,y,'−',{s:21,c:vr});lig(B,ink,1);barre();y+=26;lig(R0,vr,2)}
  else{const B=D(n[1]);y=28;lig(D(n[0]),ink,0);y+=27;s+=c1T(14,y,'×',{s:21,c:vr});lig(B,ink,1);barre();
   if(B.length>1){B.forEach((b,k)=>{if(!b)return;y+=26;if(k)s+=c1T(14,y,'+',{s:21,c:or});D(n[0]*b*Math.pow(10,k)).forEach((v,j)=>{s+=c1T(X(j),y,v,{s:21,c:j<k?or:ink})})});barre()}y+=26;lig(R0,vr,2)}
  return c1Svg(Math.max(210,xr+14),y+12,`${{'+':'Addition','−':'Soustraction','×':'Multiplication'}[op]} posée : ${n.map(nf).join(' '+titre+' ')}`,s)}
