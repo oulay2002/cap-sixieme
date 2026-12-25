@@ -24518,7 +24518,7 @@ function openMarcheUnique(){
  .mz-zeze{position:absolute;left:2%;bottom:calc(var(--zh)*-.2 - 25px);height:var(--zh);z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}.mz-zeze .v353{display:block;margin:0}
  /* premier plan à part du fond : chaque objet se mesure à Zézé (--zh = sa taille), donc les proportions tiennent sur tous les écrans. Seulement à côté de l’étal, là où il y a la place */
  .mz-cote{display:none}
- @media (min-width:760px){.mz-cote{display:block;position:absolute;z-index:0;pointer-events:none;--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw);--m:calc((100vw - 560px)/2)}.mz-foule .mz-cote{--zh:min(74cqh,46cqw)}
+ @media (min-width:760px){.mz-cote{display:block;position:absolute;z-index:0;pointer-events:none;--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw);--m:calc((100vw - 560px)/2)}.mz-foule .mz-cote{--zh:min(74cqh,46cqw)}.mz-foule .mz-cote.pou{display:none}
   .mz-cote.ban{--h:min(var(--zh)*2.3,100cqh + 38px + var(--zh)*.56);height:var(--h);bottom:calc(var(--zh)*-.56);left:calc(max(0px,var(--m)/2 - var(--h)*.223) - var(--m))}
   .mz-cote.jar{width:min(var(--zh)*.93,var(--m) - 14px);height:auto;bottom:max(var(--zh)*-.95,-205px);left:calc(100% + max(6px,var(--m)/2 - var(--zh)*.5))}
   .mz-cote.pou{width:min(var(--zh)*.57,var(--m) - 46px);height:auto;bottom:max(var(--zh)*-1.6,-345px);left:calc(100% + max(10px,var(--m)/2 - var(--zh)*.2))}}
@@ -24552,7 +24552,7 @@ function openMarcheUnique(){
  partie(false)}
 if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;/* la carte en double de la page Jeux disparaît : la grande tuile « Marché d’Adjamé » reste */calculFcfaCard=function(){return null}}
 
-/* ===== v398 · Zézé Dash, la vraie course (demande de Jean Paul, 25/12 : « Commence Zézé Dash ») =====
+/* ===== v400 · Zézé Dash, la vraie course (demande de Jean Paul, 25/12 : « Commence Zézé Dash ») =====
    Zézé court en entier dans cinq lieux de Côte d'Ivoire et n'avance que sur une bonne réponse. Trois panneaux barrent la route : l'enfant touche le bon, Zézé fonce à travers.
    Une erreur : il rebondit, la bonne réponse s'allume avec l'explication (chrono arrêté), puis une autre question. 10 bonnes réponses = l'arrivée. Le record est un temps.
    Les questions viennent seulement des leçons déjà vues par la classe (makeQ). Pour revenir à l'ancien jeu : DASH_COURSE=false (son code et ses records sont restés en place). */
@@ -24605,25 +24605,25 @@ function openDashCourse(){
  const trace=()=>{piste.replaceChildren(h('span',{class:'zd-fil'}),...Array.from({length:ZD_NB},(_,i)=>h('i',{class:(i<bons?'ok':i===bons?'la':'')+(i&&i%ZD_PAR===0?' sep':'')},h('img',{src:'./images_marche/mangue.webp',alt:'',draggable:'false'}))),h('b',{'aria-hidden':'true'},'🏁'),rec?h('span',{class:'zd-rec',title:'Ta meilleure course'},'record'):null);piste.setAttribute('role','img');piste.setAttribute('aria-label',`${bons} bonne${bons>1?'s':''} réponse${bons>1?'s':''} sur ${ZD_NB}`);affiche()};
  const decor=n=>{if(n===lieu)return false;const u=`url("./${ZD_LIEUX[n].im}.webp")`,pre=lieu>=0;lieu=n;if(ZD_LIEUX[n+1]){const i=new Image();i.src=`./${ZD_LIEUX[n+1].im}.webp`}net.style.backgroundImage=flou.style.backgroundImage=u;net.classList.remove('entre');void net.offsetWidth;if(pre&&!calme())net.classList.add('entre');nom.textContent=ZD_LIEUX[n].nom;nom.classList.remove('dit');void nom.offsetWidth;nom.classList.add('dit');return true};
  const vide=()=>{carte.className='zd-carte';carte.replaceChildren();pans.replaceChildren();pans.className='zd-pans'};
- const suivant=async()=>{rien();phase='arrive';vide();const neuf=decor(Math.min(ZD_LIEUX.length-1,Math.floor(bons/ZD_PAR)));trace();q=tire();if(!q){finir();return}
+ const suivant=async()=>{rien();phase='arrive';vide();const neuf=decor(Math.min(ZD_LIEUX.length-1,Math.floor(bons/ZD_PAR)));trace();q=tire();if(!q){dashFini();return}
   net.style.setProperty('--k',1+bons%ZD_PAR*.07);zeze('court');playSfx('tap');const h0=H();cour.style.opacity=1;await anime([{transform:place(0,-h0*.13,.34)},{transform:place(0,0,1)}],neuf?1150:800,'cubic-bezier(.35,.1,.45,1)');if(!ov.isConnected||phase!=='arrive')return;poser()};
  const poser=()=>{phase='jeu';zeze('calme');
   carte.replaceChildren(h('span',{class:'zd-mat'},SUBJ[q.m]||'Question'),h('p',{html:q.html}));carte.classList.add('la');if(q.txt.length>80)carte.classList.add('long');
-  pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan',style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('span',{class:'zd-bois'+(c.length>14?' long':'')},c),h('i',{class:'zd-pied'}))));pans.classList.add('n'+q.ch.length);live(q.txt+' '+q.ch.join(', '));compte()};
+  pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('span',{class:'zd-bois'+(c.length>14?' long':'')},c),h('i',{class:'zd-pied'}))));pans.classList.add('n'+q.ch.length);live(q.txt+' '+q.ch.join(', '));compte()};
  const couloir=b=>{const a=b.getBoundingClientRect(),c=cour.getBoundingClientRect();return a.width?(a.left+a.width/2)-(c.left+c.width/2):0};
  async function repond(c,b){if(phase!=='jeu')return;stop();phase='court';const ok=c===q.a,x=couloir(b),h0=H();reps.push({ok:ok?1:0,q:q.txt,r:c,c:q.a});pans.querySelectorAll('button').forEach(e=>{e.disabled=true});carte.classList.add('fin');zeze('court');
   if(ok){bons++;serie++;await anime([{transform:place(0,0,1)},{transform:place(x*.8,h0*.05,1.18)}],calme()?0:300,'ease-in');if(!ov.isConnected)return;
    playSfx('ok',serie);burstConfetti(14);b.classList.add('ouvre');pans.classList.add('tombe');trace();if(serie===3)parle('superSerie');else if(serie===6)parle('waouh');else if(serie===9)parle('incroyable');live('Oui ! '+q.a);
    if(calme())await new Promise(r=>setTimeout(r,650));else await anime([{transform:place(x*.8,h0*.05,1.18),opacity:1},{transform:place(x*1.25,h0*.42,2.3),opacity:1,offset:.85},{transform:place(x*1.4,h0*.6,2.7),opacity:0}],620,'ease-in');
-   if(!ov.isConnected)return;if(bons>=ZD_NB)finir();else suivant()}
+   if(!ov.isConnected)return;if(bons>=ZD_NB)dashFini();else suivant()}
   else{serie=0;temps+=ZD_PENAL;rate.push(q);await anime([{transform:place(0,0,1)},{transform:place(x*.75,h0*.05,1.18)}],300,'ease-in');if(!ov.isConnected)return;playSfx('bad');b.classList.add('non');
    zeze('courage');await anime([{transform:place(x*.75,h0*.05,1.18)},{transform:place(x*.3,-h0*.06,1),offset:.5},{transform:place(0,0,1)}],480,'ease-out');if(!ov.isConnected)return;phase='faux';affiche();parle(rate.length%2?'pasgrave':'jecrois');
-   const bon=[...pans.querySelectorAll('button')].find(e=>e.querySelector('span').textContent===q.a);if(bon)bon.classList.add('bon');
+   const bon=pans.querySelector(`[data-i="${q.ch.indexOf(q.a)}"]`);/* par le rang : l'appli retouche les espaces du texte affiché */if(bon)bon.classList.add('bon');
    const go=h('button',{type:'button',class:'go',onclick:()=>{if(phase!=='faux')return;playSfx('tap');zeze('court');suivant()}},'Repartir ›');
    carte.className='zd-carte la aide';carte.replaceChildren(h('p',{class:'zd-rep'},'La bonne réponse : ',h('b',null,q.a)),q.e?h('p',{class:'zd-exp'},q.e):null,h('div',{class:'zd-act'},h('span',null,`+${ZD_PENAL} s`),go));go.focus({preventScroll:true});live(`La bonne réponse : ${q.a}. ${q.e}`)}}
  const etoiles=()=>bons>=5?g43Stars(bons,reps.length,2,20,1/3):0;
  const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();await gameSave('ZEZE_DASH',reps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),2,g);return g};
- async function finir(){if(phase==='fin')return;phase='fin';stop();rien();const tout=bons>=ZD_NB,s=Math.max(1,Math.round(temps)),bat=tout&&(!rec||s<rec),av=rec;const g=await enregistre();if(bat)try{localStorage.setItem(kidKey('cap6:dashChrono'),String(Math.max(1,ZD_MAX-s)))}catch(e){}
+ async function dashFini(){if(phase==='fin')return;phase='fin';stop();rien();const tout=bons>=ZD_NB,s=Math.max(1,Math.round(temps)),bat=tout&&(!rec||s<rec),av=rec;const g=await enregistre();if(bat)try{localStorage.setItem(kidKey('cap6:dashChrono'),String(Math.max(1,ZD_MAX-s)))}catch(e){}
   if(!ov.isConnected)return;try{render()}catch(e){}vide();trace();nom.classList.remove('dit');cour.style.opacity=1;cour.style.transform='none';ov.classList.add('zd-fini');zeze(tout?'joie':'courage');if(tout){playSfx('win');burstConfetti(70);parle(rate.length?'continue':gForm('genial','geniale','incroyable'))}
   const tit=tout?`🏁 Arrivée en ${zdTemps(s)} !`:`Course arrêtée : ${bons} mangue${bons>1?'s':''} sur ${ZD_NB}`,re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'🔁 Recourir');
   const mot=!tout?'Va jusqu’au drapeau pour avoir un temps.':bat&&av?`Nouveau record ! Avant : ${zdTemps(av)}.`:bat?'C’est ton premier record. Essaie de le battre !':`Ton record : ${zdTemps(av)}.`;
@@ -24633,7 +24633,7 @@ function openDashCourse(){
    h('div',{class:'zd-act'},re,g2FinBtn()));live(tit+' '+st);re.focus({preventScroll:true})}
  /* ✕ en pleine course : on demande, et ce qui est couru est gardé */
  quit.onclick=ev=>{if(phase==='fin'||!reps.length)return sortir&&sortir.call(quit,ev);if(phase==='pause'||phase==='arrive'||phase==='court')return;const p0=phase,cl=carte.className,ct=[...carte.childNodes];stop();phase='pause';pans.classList.add('pause');carte.className='zd-carte la aide';
-  carte.replaceChildren(h('p',{class:'zd-rep'},'Tu veux arrêter la course ?'),h('div',{class:'zd-act'},h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');finir()}},'Arrêter'),h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');phase=p0;pans.classList.remove('pause');carte.className=cl;carte.replaceChildren(...ct);if(p0==='jeu')compte()}},'Continuer')))};
+  carte.replaceChildren(h('p',{class:'zd-rep'},'Tu veux arrêter la course ?'),h('div',{class:'zd-act'},h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');dashFini()}},'Arrêter'),h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');phase=p0;pans.classList.remove('pause');carte.className=cl;carte.replaceChildren(...ct);if(p0==='jeu')compte()}},'Continuer')))};
  ov._stop=()=>{stop();rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}if(phase!=='fin'&&reps&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`🏁 Course enregistrée : ${bons} mangue${bons>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
  const partie=()=>{rien();stop();ov.classList.remove('zd-fini');tire=zdTirage();bons=0;serie=0;reps=[];rate=[];temps=0;sauve=false;t0=Date.now();rec=dashRecord();lieu=-1;suivant()};
  ov.append(h('style',null,`
