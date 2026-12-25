@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v389';
+const CACHE_NAME = 'cap6-offline-v401';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=389", "./boot.js?v=389"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=401", "./boot.js?v=401"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -308,6 +308,16 @@ const IMAGE_ASSETS = [
   "./images_accueil/autres.webp",
   "./images_accueil/matin1.webp",
   "./images_accueil/quiz.webp",
+  "./images_marche/banane.webp",
+  "./images_marche/bonbon.webp",
+  "./images_marche/comptoir.webp",
+  "./images_marche/jus.webp",
+  "./images_marche/livre.webp",
+  "./images_marche/mangue.webp",
+  "./images_marche/manioc.webp",
+  "./images_marche/pain.webp",
+  "./images_marche/plantain.webp",
+  "./images_marche/poisson.webp",
   "./images_quiz/zeze_repos.webp",
   "./images_quiz/zeze_bras.webp",
   "./images_cine/ep01_maths.jpg",

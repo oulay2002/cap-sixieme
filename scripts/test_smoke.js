@@ -26,6 +26,12 @@ const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(scriptMatch, "Bloc <script> introuvable");
 const js = scriptMatch[1];
 
+// numéro de version du service worker : comparé comme un nombre (les anciens motifs s'arrêtaient à v399) ; le cache et les ?v= doivent porter le même
+function versionSW(sw) {
+  const c = +(/cap6-offline-v(\d+)/.exec(sw) || [])[1], q = [...sw.matchAll(/\?v=(\d+)/g)].map((m) => +m[1]);
+  return q.length && q.every((n) => n === c) ? c : 0;
+}
+
 test("1. Syntaxe JS & SW", () => {
   new Function(js);
   new Function(sw);
@@ -628,7 +634,7 @@ test("31. v285 : questions séparées par classe, croquis communs, indices propr
   assert(!src.includes("Combo ×${Q.combo}"), "Le compteur « Combo » doit être remplacé par « Série »");
   assert(src.includes("'CE2 · Les fractions et la proportionnalité'"), "Libellé CE2_M3 non corrigé");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(28[5-9]|29\d|3\d\d)/.test(sw) && /app\.js\?v=(28[5-9]|29\d|3\d\d)/.test(sw), "sw.js doit être en v285 ou plus");
+  assert(versionSW(sw) >= 285, "sw.js doit être en v285 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("indiceSpecifique") || app.includes("Commencer ma journ"), "dist/app.js n'a pas été reconstruit en v285");
 });
@@ -640,7 +646,7 @@ test("32. v286 : diplôme « waouh » en fin de séance et phrase de progrès Pa
   }
   assert(!src.includes("Envoyer à Papa"), "Le bouton doit s’adresser à toute la famille");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(28[6-9]|29\d|3\d\d)/.test(sw) && /app\.js\?v=(28[6-9]|29\d|3\d\d)/.test(sw), "sw.js doit être en v286 ou plus");
+  assert(versionSW(sw) >= 286, "sw.js doit être en v286 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("LE PROGRÈS DE LA SEMAINE") && app.includes("Envoyer à ma famille"), "dist/app.js n'a pas été reconstruit en v286");
 });
@@ -652,7 +658,7 @@ test("33. v290 : vrai barème du CEPE (50/50/50/20) et séance complète enchaî
   }
   assert(!src.includes("' / 42,5'") && !src.includes("note*2.125"), "L’ancien barème 4 × 42,5 doit avoir disparu");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29\d|3\d\d)/.test(sw) && /app\.js\?v=(29\d|3\d\d)/.test(sw), "sw.js doit être en v290 ou plus");
+  assert(versionSW(sw) >= 290, "sw.js doit être en v290 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("Commencer la séance complète") && app.includes("(dictée) sur 20, soit 170 points"), "dist/app.js n'a pas été reconstruit en v290");
 });
@@ -699,7 +705,7 @@ test("36. v294 : copie d’examen (texte ouvert, en-tête CEPE blanc)", () => {
   const head = src.slice(src.indexOf("function v294Entete("), src.indexOf("{const _vq294"));
   for (const bad of ["MINIST", "DIRECTION DES EXAMENS", "SESSION 20", "Numéro de table"]) assert(!head.toUpperCase().includes(bad.toUpperCase()), `L’en-tête ne doit pas imiter le sujet officiel : ${bad}`);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29[4-9]|3\d\d)/.test(sw), "sw.js doit être en v294 ou plus");
+  assert(versionSW(sw) >= 294, "sw.js doit être en v294 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("CEPE blanc · Cap Sixième"), "dist/app.js n'a pas été reconstruit en v294");
 });
@@ -713,7 +719,7 @@ test("37. v295 : rien ne déborde de l’écran (boutons longs)", () => {
   assert(blk.includes(".row>*{min-width:0;max-width:100%}"), "Les éléments d’une rangée ne doivent pas dépasser");
   assert(src.indexOf("v295-debord") > src.indexOf(".btn.small{white-space:nowrap}"), "Le bloc v295 doit venir après l’ancienne règle nowrap");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29[5-9]|3\d\d)/.test(sw), "sw.js doit être en v295 ou plus");
+  assert(versionSW(sw) >= 295, "sw.js doit être en v295 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("v295-debord"), "dist/app.js n'a pas été reconstruit en v295");
 });
@@ -727,7 +733,7 @@ test("38. v296 : l’image score s’affiche dans l’appli (plus d’écran bla
   assert(!fn.includes("navigator.share("), "shareCardPng ne doit plus ouvrir le partage système directement");
   assert(src.includes("function scoreImgPreview(blob,opts)"), "Aperçu de l’image manquant");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29[6-9]|3\d\d)/.test(sw), "sw.js doit être en v296 ou plus");
+  assert(versionSW(sw) >= 296, "sw.js doit être en v296 ou plus");
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8");
   assert(app.includes("scoreImgView"), "dist/app.js n'a pas été reconstruit");
 });
@@ -764,7 +770,7 @@ test("40. v297 : revue complète (copie, lien « Aller au contenu », messages v
     assert(body.includes("if(!isTouchDevice()){scoreImgPreview("), fn + " : sur ordinateur, l’image doit s’afficher avant tout partage");
   }
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29[7-9]|3\d\d)/.test(sw), "sw.js doit être en v297 ou plus");
+  assert(versionSW(sw) >= 297, "sw.js doit être en v297 ou plus");
 });
 
 test("41. v298 : l'appareil photo de l'accueil ouvre la photo, et la phrase dit où va la photo", () => {
@@ -775,7 +781,7 @@ test("41. v298 : l'appareil photo de l'accueil ouvre la photo, et la phrase dit 
   assert(src.includes("La photo reste sur cet appareil. Elle n’est envoyée sur Internet que si un parent active la sauvegarde cloud."), "phrase sur la photo manquante");
   assert(!src.includes("reste enregistrée sur ton profil"), "ancienne phrase floue encore présente");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(29[89]|3\d\d)/.test(sw), "sw.js doit être en v298 ou plus");
+  assert(versionSW(sw) >= 298, "sw.js doit être en v298 ou plus");
 });
 
 test("42. v299 : accueil premium (habillage ajouté en dernier, chemin du jour en 3 tuiles)", () => {
@@ -785,7 +791,7 @@ test("42. v299 : accueil premium (habillage ajouté en dernier, chemin du jour e
   for (const c of ["cg-step s1", "cg-step s2", "cg-step s3"]) assert(src.includes(c), c + " manquant");
   assert(src.includes("function v299WeekLine(") && src.includes("go('parent')"), "la ligne « Cette semaine » doit ouvrir l’Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v(299|3\d\d)/.test(sw), "sw.js doit être en v299 ou plus");
+  assert(versionSW(sw) >= 299, "sw.js doit être en v299 ou plus");
 });
 
 test("43. v300/v302 : tuile « Mon petit ciné » en CE1 et CE2, « Ciné Zézé » en CM1", () => {
@@ -794,7 +800,7 @@ test("43. v300/v302 : tuile « Mon petit ciné » en CE1 et CE2, « Ciné Zézé
   assert((src.match(/b2:'2 · Ciné Zézé'/g) || []).length === 1, "« Ciné Zézé » doit être en CM1 seulement");
   assert(/CM1:\{[^}]*b2:'2 · Ciné Zézé'/.test(src), "la tuile CM1 doit s'appeler « Ciné Zézé »");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3\d\d/.test(sw), "sw.js doit être en v300 ou plus");
+  assert(versionSW(sw) >= 300, "sw.js doit être en v300 ou plus");
 });
 
 test("44. v301 : la ligne « Cette semaine » compte aussi les entraînements", () => {
@@ -802,12 +808,12 @@ test("44. v301 : la ligne « Cette semaine » compte aussi les entraînements", 
   const i = src.indexOf("function v299WeekStats("); const f = src.slice(i, src.indexOf("\nfunction ", i + 10));
   assert(f.includes("S.entr") && f.includes("COFFRE_"), "les entraînements (hors coffre) doivent compter");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[1-9]|[1-9]\d)/.test(sw), "sw.js doit être en v301 ou plus");
+  assert(versionSW(sw) >= 301, "sw.js doit être en v301 ou plus");
 });
 
 test("45. v302 : version 302", () => {
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[2-9]|[1-9]\d)/.test(sw), "sw.js doit être en v302 ou plus");
+  assert(versionSW(sw) >= 302, "sw.js doit être en v302 ou plus");
 });
 
 test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
@@ -820,7 +826,7 @@ test("46. v303 : textes de l'Espace Parent justes et cohérents", () => {
   assert(src.includes("une leçon ne peut pas être à la fois point fort et notion à revoir"), "bilan du dimanche cohérent");
   assert(src.includes("st3.id='v303titres'"), "titre lisible sur les décors photo");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[3-9]|[1-9]\d)/.test(sw), "sw.js doit être en v303 ou plus");
+  assert(versionSW(sw) >= 303, "sw.js doit être en v303 ou plus");
 });
 
 test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison, sans texte d'auteur)", () => {
@@ -831,7 +837,7 @@ test("47. v304 : sujets officiels du CEPE (énoncés retapés, corrigés maison,
   assert(!/fomesoutra/i.test(src.slice(src.indexOf("const SO_SVG"), src.indexOf("function sujetsOfficielsCard"))), "aucune reprise de Fomesoutra");
   assert(!src.includes("BIGTOGO") && !src.includes("Bictogo"), "pas de nom qui change avec le temps");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[4-9]|[1-9]\d)/.test(sw), "sw.js doit être en v304 ou plus");
+  assert(versionSW(sw) >= 304, "sw.js doit être en v304 ou plus");
 });
 
 test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, textes maison)", () => {
@@ -840,7 +846,7 @@ test("48. v305 : 3 sujets d'entraînement CEPE complets (4 épreuves chacun, tex
   for (const n of [1, 2, 3]) for (const e of ["M", "E", "T", "D"]) assert(src.includes("{id:'S" + n + e + "',mat:"), "épreuve S" + n + e + " manquante");
   assert(src.includes("ce n’est pas un sujet officiel"), "présentés comme sujets d'entraînement");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[5-9]|[1-9]\d)/.test(sw), "sw.js doit être en v305 ou plus");
+  assert(versionSW(sw) >= 305, "sw.js doit être en v305 ou plus");
 });
 
 test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validation, note dans l'Espace Parent", () => {
@@ -851,7 +857,7 @@ test("49. v306 : saisie des résultats des sujets CEPE, corrigé après validati
   assert(src.includes("lecon:'SUJET_'+sid"), "la note est enregistrée comme un entraînement");
   assert(src.includes("function soParentCard("), "carte des notes dans l'Espace Parent");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[6-9]|[1-9]\d)/.test(sw), "sw.js doit être en v306 ou plus");
+  assert(versionSW(sw) >= 306, "sw.js doit être en v306 ou plus");
 });
 
 test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insertion seule)", () => {
@@ -864,7 +870,7 @@ test("50. v307 : formulaire d'avis des testeurs (sans nom ni téléphone, insert
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   assert((v.rewrites || []).some((r) => r.source === "/avis"), "adresse courte /avis");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[7-9]|[1-9]\d)/.test(sw), "sw.js doit être en v307 ou plus");
+  assert(versionSW(sw) >= 307, "sw.js doit être en v307 ou plus");
 });
 
 test("51. v308 : « Mon petit ciné » partout en CE1-CE2, opérations posées adaptées au CE1", () => {
@@ -873,7 +879,7 @@ test("51. v308 : « Mon petit ciné » partout en CE1-CE2, opérations posées a
   assert(!/épisode de Ciné Zézé et joue au jeu du marché pour compter/.test(html), "texte CE2 du chemin du jour");
   assert(html.includes("const ce2=['CE1','CE2'].includes(curClasse());"), "opérations posées : CE1 aussi en petits nombres");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(0[89]|[1-9]\d)/.test(sw), "sw.js doit être en v308 ou plus");
+  assert(versionSW(sw) >= 308, "sw.js doit être en v308 ou plus");
 });
 
 test("52. v309 : noms officiels des épreuves du CEPE (Éveil au milieu, Orthographe)", () => {
@@ -881,7 +887,7 @@ test("52. v309 : noms officiels des épreuves du CEPE (Éveil au milieu, Orthogr
   assert(!html.includes("'AEM : Histoire-Géo") && !html.includes("'Sujets d’AEM type CEPE'") && !html.includes("cbTitle='AEM · '"), "plus de « AEM » affiché");
   assert(["S1D","S2D","S3D"].every((id) => html.includes(`{id:'${id}',mat:'Orthographe',`)), "sujets d'entraînement : Orthographe");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(09|[1-9]\d)/.test(sw), "sw.js doit être en v309 ou plus");
+  assert(versionSW(sw) >= 309, "sw.js doit être en v309 ou plus");
 });
 
 test("53. v310 : cases de réponse pour les exercices à relier, entourer, compléter (maths et éveil officiels)", () => {
@@ -896,7 +902,7 @@ test("54. v310 : division guidée par deux chiffres (4 niveaux, erreurs expliqu�
   for (const tok of ["function openDivGuidee(", "function dvPlan(", "function dvExplique(", "function dvParentCard(", "AT_MIN={DIV2:'CM1',", "'Division guidée (2 chiffres)'", "Trop grand : ", "Trop petit : ", "On écrit 0 au quotient"]) assert(html.includes(tok), "manque " + tok);
   assert(html.includes("placeholder:'Écris ta réponse ici (recopie ce que tu as écrit sur ta feuille).'"), "case de réponse rédigée");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1\d|[2-9]\d)/.test(sw), "sw.js doit être en v310 ou plus");
+  assert(versionSW(sw) >= 310, "sw.js doit être en v310 ou plus");
 });
 
 test("55. v310 : sujets d'entraînement, une case par question rédigée et notation mixte", () => {
@@ -909,7 +915,7 @@ test("56. v311 : réponses rédigées, rédaction et dictée vérifiées par l'a
   assert(!/self:1,w:\[|,sp:14,w:|self:1,dict:1/.test(html), "plus de notation par le parent dans les sujets");
   assert([1,2,3].every((n) => html.includes(`S${n}D:[null,{pts:20,a:[_D(`)), "dictées comparées mot à mot");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[1-9]|[2-9]\d)/.test(sw) && /\?v=3(1[1-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v311 ou plus");
+  assert(versionSW(sw) >= 311, "sw.js doit passer en v311 ou plus");
 });
 
 test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre sur l'accueil)", () => {
@@ -920,7 +926,7 @@ test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre su
 test("58. v312 : accueil épuré (chemin du jour sous le prénom, Zézé en bulle, étoiles dans le coin)", () => {
   for (const tok of ["function v312PathSteps(", "Ton chemin du jour", "v312-stars", "v312-zz", "Les 3 étapes faites = +50 étoiles"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[2-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v312");
+  assert(versionSW(sw) >= 312, "sw.js doit passer en v312");
 });
 
 test("59. v313 : soustraction guidée (compensation : +10 en haut, +1 en bas), voix, suivi parent", () => {
@@ -930,7 +936,7 @@ test("59. v313 : soustraction guidée (compensation : +10 en haut, +1 en bas), v
 test("60. v314 : chaque case de réponse juste sous sa question dans les sujets", () => {
   for (const tok of ["function soPlace(", "function soMark(", "so-inl", "Quand tu as répondu sous chaque question"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[4-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v314");
+  assert(versionSW(sw) >= 314, "sw.js doit passer en v314");
 });
 
 test("61. v315 : 2 nouvelles exploitations de texte (sujets 4 et 5), écrites par Cap Sixième, avec corrigés", () => {
@@ -940,7 +946,7 @@ test("61. v315 : 2 nouvelles exploitations de texte (sujets 4 et 5), écrites pa
 test("62. v316 : atelier CE1 « comme dans mon manuel » (base 10, droite numérique, rangées, grille), sans retenue", () => {
   for (const tok of ["function openCe1Manuel(", "function c1mLine(", "function c1mB10(", "['maths','CE1_MANUEL'", "CE1_MANUEL:'CE2'", "k:'add',w:4", "k:'mdr',w:6", "k:'mdg',w:7", "k:'sub',w:9", "k:'gri',w:10"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[6-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v316");
+  assert(versionSW(sw) >= 316, "sw.js doit passer en v316");
 });
 
 test("63. v316 : soustraction guidée « casser une dizaine » en CE1-CE2 (manuel S16), compensation gardée en CM", () => {
@@ -959,48 +965,48 @@ test("63. v316 : soustraction guidée « casser une dizaine » en CE1-CE2 (manue
 test("64. v317 : semaines 15 (addition avec retenue, tableau c d u) et 25 (multiplication avec retenue) dans l’atelier CE1", () => {
   for (const tok of ["k:'adr',w:15", "k:'mur',w:25", "k:'sg16',w:16", "P.adr=()=>", "P.mur=()=>", "c’est 10 + combien ?", "c1m-tab"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[7-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v317");
+  assert(versionSW(sw) >= 317, "sw.js doit passer en v317");
 });
 
 test("65. v318 : barre du bas lisible (« Accueil »), rubriques sur une rangée, un seul nom et un seul bouton par étape", () => {
   for (const tok of ["const ROUTES=[['aujourdhui','Accueil','home'],", "clamp(13px,.8125rem,14.5px)", "subtabs[aria-label=\"Rubriques du jour\"]", "v318-seance", "Pas de mini-CEPE aujourd’hui ? Fais ta séance du jour"]) assert(html.includes(tok), "manque " + tok);
   assert(!html.includes("'C’est parti ! · 5–10 min'"), "le bouton principal garde un seul nom");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(1[8-9]|[2-9]\d)/.test(sw), "sw.js doit passer en v318");
+  assert(versionSW(sw) >= 318, "sw.js doit passer en v318");
 });
 
 test("66. v319 : le texte du bouton principal passe à la ligne au lieu de déborder (gros texte)", () => {
   assert(html.includes(".card.hero .hero-cta,.v312-ctarow .hero-cta{white-space:normal!important"), "le bouton principal doit pouvoir passer à la ligne");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3(19|[2-9]\d)/.test(sw), "sw.js doit passer en v319");
+  assert(versionSW(sw) >= 319, "sw.js doit passer en v319");
 });
 
 test("67. v320 : les 3 numéros du chemin du jour dans une même colonne, hors des cadres", () => {
   for (const tok of [".v320-row{display:flex", "class:'v320-row'"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert(/cap6-offline-v3([2-9]\d)/.test(sw), "sw.js doit passer en v320");
+  assert(versionSW(sw) >= 320, "sw.js doit passer en v320");
 });
 
 test("68. v321 : chiffres 1, 2, 3 centrés dans leurs cercles (police rognée au chiffre)", () => {
   for (const tok of [".v312-path .v312-n>.v321-g{display:block;line-height:1;text-box:trim-both cap alphabetic}", "h('span',{class:'v321-g'},s.done?'✓':String(s.n))", "h('span',{class:'v321-g'},P.s1done?'✓':'1')", "letter-spacing:0!important"]) assert(html.includes(tok), "manque " + tok);
-  assert(/cap6-offline-v3(2[1-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v321");
+  assert(versionSW(sw) >= 321, "sw.js doit passer en v321");
 });
 test("69. v321 : rubriques du jour en grille de 3 par ligne sur téléphone, sans défilement", () => {
   for (const tok of ["/* v321 · toutes les rubriques visibles sur téléphone", "grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important", ".subtab:nth-child(4):nth-last-child(2){grid-column:2/span 2}", "overflow-wrap:normal;word-break:normal"]) assert(html.includes(tok), "manque " + tok);
 });
 test("70. v322 : tuiles des rubriques toutes de la même forme, la choisie ne change que de couleur", () => {
   for (const tok of ["/* v322 · même forme pour toutes les tuiles", "{grid-auto-rows:1fr!important;align-items:stretch!important}", "border-radius:14px!important;background:var(--surface-2)!important", "transform:none!important"]) assert(html.includes(tok), "manque " + tok);
-  assert(/cap6-offline-v3(2[2-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v322");
+  assert(versionSW(sw) >= 322, "sw.js doit passer en v322");
 });
 test("71. v323 : rubrique finie = coche verte + « Fait », plus de pastilles orange sur les tuiles", () => {
   for (const tok of ["const v323Fait=", "class:'subtab'+(v323Fait[id]?' v323-fait':'')", "h('span',{class:'v323-txt'},'Fait')", ".subtab .v323-ok{position:absolute", "/* v323 · rubrique finie = coche"]) assert(html.includes(tok), "manque " + tok);
   assert(!html.includes("badge?h('span',{class:'dot','aria-hidden':'true'},badge):null,badge?h('span',{class:'sr-only'},' (nouveau)')"), "pastilles encore présentes");
-  assert(/cap6-offline-v3(2[3-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v323");
+  assert(versionSW(sw) >= 323, "sw.js doit passer en v323");
 });
 test("72. v324 : parcours enchaîné depuis « Commencer ma journée » (séance → ciné en CE → jeu → fin)", () => {
   for (const tok of ["/* v324 · parcours enchaîné", "const v324K=()=>kidKey('cap6:parcours:'+today())", "v324Card('Ta séance est finie !',st)", "'Continuer ma journée'", "'Revenir à l’accueil'", "🎉 Ta journée est finie !", "function v324Erreurs()", "launchQuiz('REVUE',v324ErrQs())", "ROUTES.splice(ix,1)", "function v324Demain()", "'🐘 Demain avec Zézé'", "if(cl==='CM2'){const no=new Set();"]) assert(html.includes(tok), "manque " + tok);
   assert(html.indexOf("/* v324 · parcours enchaîné") < html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/), "le bloc v324 doit précéder boot()");
-  assert(/cap6-offline-v3(2[4-9]|[3-9]\d)/.test(sw), "sw.js doit passer en v324");
+  assert(versionSW(sw) >= 324, "sw.js doit passer en v324");
 });
 test("73. v328 : quiz Ciné Zézé, une mauvaise réponse ne reçoit plus de félicitations", () => {
   for (const tok of ["chosen===q.answer", "'La bonne réponse était : '+q.choices[q.answer]+'. '+cineExplication(g45Fem(q.praise))", "function cineExplication(t){"]) assert(html.includes(tok), "manque " + tok);
@@ -1014,7 +1020,7 @@ test("73. v328 : quiz Ciné Zézé, une mauvaise réponse ne reçoit plus de fé
     assert(e.length > 15, "explication vide pour : " + p);
     assert(!/^(Bravo|Super|Génial|Exactement|Félicitations|Magnifique)\b/.test(e) && !/Tu (es|gères|connais)\b/.test(e), "félicitations restantes : " + e);
   }
-  assert(/cap6-offline-v3(2[89]|[3-9]\d)/.test(sw), "sw.js doit passer en v328");
+  assert(versionSW(sw) >= 328, "sw.js doit passer en v328");
 });
 test("74. v332 : compteur anonyme (classe seule, sans prénom) + page admin protégée côté serveur", () => {
   for (const tok of ["/* ===== v332 · Compteur anonyme des élèves", "function v332Signal()", "'/rest/v1/rpc/cap6_signal'", "body:{p_appareil:id,p_classe:cl,p_version:cloudAppVersion()}", "localStorage.getItem('cap6cnt:off')!=='1'", "kidKey('cap6cnt:j')", "'Participer au comptage anonyme'"]) assert(html.includes(tok), "manque " + tok);
@@ -1032,7 +1038,7 @@ test("74. v332 : compteur anonyme (classe seule, sans prénom) + page admin prot
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   assert((v.rewrites || []).some((r) => r.source === "/admin" && r.destination === "/admin.html"), "adresse courte /admin");
   assert(fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8").includes('"admin.html", "admin.js"'), "build : copier admin.html et admin.js");
-  assert(/cap6-offline-v3(3[2-9]|[4-9]\d)/.test(sw), "sw.js doit passer en v332");
+  assert(versionSW(sw) >= 332, "sw.js doit passer en v332");
 });
 test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui disparaît seul après le 10 janvier 2027", () => {
   const m = js.match(/const NOEL_FIN=Date\.UTC\(2027,0,11\);\r?\nfunction noelActif\(t\)\{[^\n]*\}/);
@@ -1049,7 +1055,7 @@ test("75. v347 : bandeau « Joyeux Noël » sur l'accueil, fermable, qui dispara
   assert(card.includes("'Joyeux Noël ! 🎁'") && !/[⭐✨🌟]/u.test(card), "cadeau, pas d'étoile ni d'étincelles");
   assert(!/playSfx|speak|Audio|fetch\(|posthog|capture\(/i.test(card), "pas de son ni d'envoi");
   assert(js.includes("addSafe(noelCard,storageFullCard,updateCard,pwaCard,"), "affiché en haut de l'accueil");
-  assert(/cap6-offline-v3(4[7-9]|[5-9]\d)/.test(sw), "sw.js doit passer en v347");
+  assert(versionSW(sw) >= 347, "sw.js doit passer en v347");
 });
 test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre une seule activité", () => {
   const i = html.indexOf("/* ===== v349 · Accueil simplifié"), fin = html.search(/try\{ccApplyStored\(\)\}catch\(e\)\{\}\r?\nboot\(\);/);
@@ -1080,7 +1086,7 @@ test("76. v349 : accueil simplifié (un grand bouton, deux entrées) sans perdre
   for (const tok of ["'Quiz par matière'", "'Autres activités'", "'Ma séance du\\u00a0jour'", "Mes 3 étapes du jour : ", "'Finis ta séance pour lire la suite.'", "v349Plus(_vt349.apply(this,arguments))"]) assert(blk.includes(tok), "manque " + tok);
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "le nouvel accueil n'écrit ni n'efface aucun progrès");
   assert(html.includes("&&v349Parent())v349Retour();"), "la touche Retour du téléphone doit remonter d'une page");
-  assert(/cap6-offline-v3(49|[5-9]\d)/.test(sw), "sw.js doit passer en v349");
+  assert(versionSW(sw) >= 349, "sw.js doit passer en v349");
 });
 test("77. v351 : une couleur et une icône par matière, la même partout, avec un texte lisible", () => {
   const i = html.indexOf("/* ===== v351 · Une couleur"), blk = html.slice(i, html.indexOf("/* ── ", i));
@@ -1099,7 +1105,7 @@ test("77. v351 : une couleur et une icône par matière, la même partout, avec 
   for (const [m, c] of [["maths", "maths"], ["fr", "fr"], ["edhc", "edhc"], ["sci", "eveil"], ["hg", "eveil"], ["histoire", "eveil"], ["geo", "eveil"]])
     assert(html.includes(`.card[data-subj="${m}"]`) && new RegExp(`\\[data-subj="${m}"\\][^{]*\\{border-top-color:${pal[c].fond}\\}`).test(html), "couleur différente dans l'écran de la question : " + m);
   assert(!/LS\.(set|del)|localStorage|Store\./.test(blk), "les couleurs n'écrivent ni n'effacent aucun progrès");
-  assert(/cap6-offline-v3(5[1-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v351");
+  assert(versionSW(sw) >= 351, "sw.js doit passer en v351");
 });
 test("78. v352 : les icônes des tuiles ne couvrent jamais l'image (Merveille et Zézé restent visibles)", () => {
   const regles = [...html.matchAll(/\.v350-ics(?:\.plusieurs)?\{([^}]*)\}/g)].map((x) => x[1]);
@@ -1143,7 +1149,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
   const lieux = [...(blk.match(/const V354_LIEUX=\{([^\n]*)\};/) || ["", ""])[1].matchAll(/(\w+):\{/g)].map((m) => m[1]);
   assert(lieux.length >= 8, "huit lieux au moins dans le tour des quiz");
   for (const n of lieux) { const f = path.join(ROOT, "images_quiz", n + ".webp"); assert(fs.existsSync(f) && fs.statSync(f).size < 130000, `images_quiz/${n}.webp : absente ou trop lourde`); }
-  assert(/cap6-offline-v3(5[4-9]|[6-9]\d)/.test(sw), "sw.js doit passer en v354");
+  assert(versionSW(sw) >= 354, "sw.js doit passer en v354");
 });
 test("81. v356 : le fond acheté entre dans le tour des lieux, et les blocs du quiz restent transparents sur tous les fonds", () => {
   const f = html.match(/function v354Lieu\(Q\)\{[\s\S]*?return Q\.lieu=n\}/), l = html.match(/const V354_LIEUX=\{[^\n]*\};/);
@@ -1174,7 +1180,7 @@ test("82. v359 : brûlure (l'adulte avant les 20 minutes d'eau), sujets officiel
   for (const [sid, l, v] of [["S1M", "a) 25", "900"], ["S1M", "a) 25", "900 F"], ["S1M", "a) 25", "900 FCFA"], ["S2M", "a) Longueur", "31,4 cm"], ["S2M", "b) Aire", "78,5 cm²"], ["M24", "a) Nombre", "6 parts"], ["M17", "45 hg", "4,5 kg"], ["M17", "320 min", "5 heures 20 minutes"], ["S1M", "c) Ordre", "0,07 ; 0,7 ; 0,707 ; 0,77"], ["S1M", "c) Ordre", "0,07 < 0,7 < 0,707 < 0,77"]]) assert.strictEqual(note(sid, l, v), 1, `« ${v} » doit être juste (${sid} ${l})`);
   for (const [sid, l, v] of [["S1M", "a) 25", "900 kg"], ["S1M", "a) 25", "90 F"], ["S2M", "a) Longueur", "31,4 m"], ["S2M", "b) Aire", "78,5 cm"], ["M24", "a) Nombre", "6 livres"], ["M24", "a) 15 %", "300 F"], ["M17", "45 hg", "45 kg"], ["S1M", "c) Ordre", "0,07 ; 0,707 ; 0,7 ; 0,77"], ["S1M", "c) Ordre", "0,77 ; 0,707 ; 0,7 ; 0,07"]]) assert.strictEqual(note(sid, l, v), 0, `« ${v} » ne doit pas être juste (${sid} ${l})`);
   assert(!html.includes("Qui choisit le Maire et les conseillers municipaux"), "les habitants n'élisent pas directement le Maire");
-  assert(/cap6-offline-v3(59|[6-9]\d)/.test(sw), "sw.js doit passer en v359");
+  assert(versionSW(sw) >= 359, "sw.js doit passer en v359");
 });
 test("83. v360 : relecture complète (secours, indices selon la classe, images, version)", () => {
   const sec = html.slice(html.indexOf("const SECOURS=["), html.indexOf("const SECOURS_NUM="));
@@ -1191,7 +1197,7 @@ test("83. v360 : relecture complète (secours, indices selon la classe, images, 
   assert(!/pense à l’emprunt/.test(html), "« emprunt » n'est plus dans les indices");
   assert(/hgPicFor\(q\)\{if\(q&&\/combien de poumons/.test(html), "l'image ne donne plus le nombre de poumons");
   assert(!/La régularité est \+/.test(html), "CE1 : « le saut »");
-  assert(/cap6-offline-v3[6-9]\d/.test(sw), "sw.js doit passer en v360");
+  assert(versionSW(sw) >= 360, "sw.js doit passer en v360");
 });
 test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, version)", () => {
   assert(!/[Rr]alentir et (?:se préparer à )?s’arrêter|ralentir\/s’arrêter/.test(html), "feu orange : une seule règle (arrêt, sauf si freiner devient dangereux)");
@@ -1206,7 +1212,7 @@ test("84. v361 : onze points choisis (orange, Javel, menus des sujets, IGR, vers
   const abc = ["a", "b", "c"], h = { a: abc.map((v) => ({ k: "c", o: abc, v })) };
   assert(String(soMenu(h.a[0], h)) !== String(abc), "menu : jamais dans l'ordre de la réponse");
   assert(!/IGR, taxe de marché/.test(html), "épisode 18 : impôt sur les salaires");
-  assert(/cap6-offline-v3(6[1-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v361");
+  assert(versionSW(sw) >= 361, "sw.js doit passer en v361");
 });
 test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choix et corrigé)", () => {
   assert(!/escH\(ev\.q\)/.test(html), "l'énoncé calculé ne doit plus être échappé");
@@ -1218,7 +1224,7 @@ test("85. v362 : fiches du maître sans code (fractions, tableaux, figures, choi
   assert(/a\) x.*b\) y.*c\) z/.test(b.q) && b.a === "b) y", "choix affichés, bonne lettre au corrigé");
   const c = ex({ type: "trace", p: "", at: "", a: null, task: { kind: "poly", p: "Trace un carré.", e: "4 côtés égaux." } });
   assert(c.q === "Trace un carré." && c.a === "4 côtés égaux.", "figure à tracer : énoncé et conseil");
-  assert(/cap6-offline-v3(6[2-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v362");
+  assert(versionSW(sw) >= 362, "sw.js doit passer en v362");
 });
 test("86. v364 : CE1, première série du programme officiel (vocabulaire, grammaire, conjugaison, maths)", () => {
   const f6 = html.slice(html.indexOf("{id:'CE1_F6'"), html.indexOf("{id:'CE1_S1'"));
@@ -1233,7 +1239,7 @@ test("86. v364 : CE1, première série du programme officiel (vocabulaire, gramm
   const g = html.slice(html.indexOf(" const c1Montre="), html.indexOf("CE1_M2:[", html.indexOf("const GEN_CE=({")));
   assert(/<svg viewBox="0 0 200 200"/.test(g) && /q\.pic=c1Montre\(h,m\)/.test(html), "la montre est dessinée avec la question de l'heure");
   assert(/25 leçons de CE1/.test(html) && /Les 25 leçons de CE1/.test(fs.readFileSync(path.join(ROOT, "programme-ce1.html"), "utf8")), "25 leçons annoncées partout");
-  assert(/cap6-offline-v3(6[4-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v364");
+  assert(versionSW(sw) >= 364, "sw.js doit passer en v364");
 });
 test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", () => {
   const a = html.indexOf("const C1_GARDE="), b = html.indexOf("let c1Jour=null", a);
@@ -1251,7 +1257,7 @@ test("87. v365 : CE1 dans l'ordre du programme officiel, semaine par semaine", (
   assert(c1SemQ("CE1_M8", "Petite aiguille entre 6 et 7, grande aiguille sur 11. Quelle heure est-il le matin ?", "6 h 55 min", "") === 17, "heure en semaine 17");
   for (const id in C1_OUV) assert(id === "CE1_F1" || id.startsWith("CE1_F") || C1_CAL[id][0] === C1_OUV[id], `première semaine de ${id}`);
   assert(/if\(cid!=='CE1'\)return _cldV365\.apply\(this,arguments\)/.test(html), "les autres classes gardent l'ancienne règle");
-  assert(/cap6-offline-v3(6[5-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v365");
+  assert(versionSW(sw) >= 365, "sw.js doit passer en v365");
 });
 test("89. v372 : CE2, première série du programme officiel (vocabulaire, orthographe, grammaire, conjugaison)", () => {
   const f7 = html.slice(html.indexOf("{id:'CE2_F7'"), html.indexOf("{id:'CE2_S1'"));
@@ -1269,7 +1275,7 @@ test("89. v372 : CE2, première série du programme officiel (vocabulaire, ortho
   }
   assert(/CE2_F7:'Les mots pour bien vivre'/.test(html) && /CE2_F7:\['Les mots se rangent/.test(html), "leçon de vocabulaire : titre court et résumé de l'enfant");
   assert(/22 leçons de CE2/.test(html) && /Les 22 leçons de CE2/.test(fs.readFileSync(path.join(ROOT, "programme-ce2.html"), "utf8")), "22 leçons annoncées partout");
-  assert(/cap6-offline-v3(7[2-9]|[89]\d)/.test(sw), "sw.js doit passer en v372");
+  assert(versionSW(sw) >= 372, "sw.js doit passer en v372");
 });
 test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   const a = html.indexOf("const C1D={"), b = html.indexOf("{const mkq=", a), c = html.indexOf("/* semaine de chaque question nouvelle", b);
@@ -1291,7 +1297,7 @@ test("88. v366 : CE1, les séances de maths qui demandent un dessin", () => {
   const S = (id) => String([...sem[id]].sort((x, y) => x - y));
   assert(S("CE1_M1") === "6,10,22" && S("CE1_M2") === "4" && S("CE1_M3") === "10,14" && S("CE1_M7") === "25,27" && S("CE1_M8") === "15", "chaque notion à sa semaine");
   assert(c1Dessin("Combien font 3 × 4 ?") === "" && c1Dessin("Un quadrillage a 4 lignes et 7 colonnes. Combien a-t-il de cases ?") === "", "les autres questions gardent leur écran");
-  assert(/cap6-offline-v3(6[6-9]|[7-9]\d)/.test(sw), "sw.js doit passer en v366");
+  assert(versionSW(sw) >= 366, "sw.js doit passer en v366");
 });
 test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jamais une erreur", () => {
   const q = html.match(/\['Un point est sur la ligne E et sur la ligne 4\.[^\n]*\]/);
@@ -1303,7 +1309,7 @@ test("90. v368 : CE1, quadrillage, l'écriture inversée du bon nœud n'est jama
   const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
   assert(String(z.ch) === "(D ; 6),(D ; 5),(E ; 5)" && /\(5 ; D\)/.test(z.e), "ancienne erreur en révision corrigée");
   assert(!/lettre de (?:sa|la) colonne/.test(html), "plus de règle « la lettre d'abord »");
-  assert(/cap6-offline-v3(6[89]|[7-9]\d)/.test(sw), "sw.js doit passer en v368");
+  assert(versionSW(sw) >= 368, "sw.js doit passer en v368");
 });
 test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication sans retenue, carré et rectangle", () => {
   const i = html.indexOf("Quelle heure le soir ?`"), gen = html.slice(i, i + 200);
@@ -1314,7 +1320,7 @@ test("91. v371 : CE1, l'heure du soir se dit de deux façons, multiplication san
   const z = new Function("srQuestion", html.slice(a, b) + ";return srQuestion")(() => old)();
   assert(String(z.ch) === "8 heures du matin,20 heures,18 heures" && /8 heures du soir/.test(z.e), "ancienne erreur en révision corrigée");
   for (const tok of ["k:'mus',w:18", "P.mus=()=>", "Entre quels nombres se trouve la petite aiguille ?", "ses deux premières droites", "vérifie-t-il les angles droits ?"]) assert(html.includes(tok), "manque " + tok);
-  assert(/cap6-offline-v3(7[1-9]|[89]\d)/.test(sw), "sw.js doit passer en v371");
+  assert(versionSW(sw) >= 371, "sw.js doit passer en v371");
 });
 test("92. v373 : CE2 dans l'ordre du programme officiel, semaine par semaine", () => {
   const a = html.indexOf("const C2_GARDE="), b = html.indexOf("/* leçons gardées ouvertes en entier : celles de l'ancienne règle, au plus tard à la date C2_GARDE", a);
@@ -1333,7 +1339,7 @@ test("92. v373 : CE2 dans l'ordre du programme officiel, semaine par semaine", (
   assert(c2SemQ("CE2_M1", "Compare : 5 309 ___ 5 390.", "<", "") === 3 && c2SemQ("CE2_M1", "Trouve le nombre manquant : 37 850 ; ___ ; 57 850 ; 67 850.", "47 850", "") === 20, "nombres : la semaine suit la tranche étudiée");
   assert(Object.keys(C2_SEM).length === 12 && Object.keys(C2_OUV).length === 13 && Object.keys(C2_CAL).every((id) => C2_CAL[id][0] === (id === "CE2_M1" ? 2 : C2_OUV[id])), "chaque leçon a sa première semaine");
   assert(/if\(cid!=='CE2'\)return _cl\.apply\(this,arguments\)/.test(html) && /curClasse\(\)!=='CE2'\)return 0/.test(html), "les autres classes ne changent pas");
-  assert(/cap6-offline-v3(7[3-9]|[89]\d)/.test(sw), "sw.js doit passer en v373");
+  assert(versionSW(sw) >= 373, "sw.js doit passer en v373");
 });
 test("93. v374 : CE2, les séances de maths du programme qui n'avaient pas de question", () => {
   const ligne = (d) => { const i = html.indexOf(d); assert(i > 0, "introuvable : " + d); return i; };
@@ -1369,14 +1375,14 @@ test("93. v374 : CE2, les séances de maths du programme qui n'avaient pas de qu
   assert(html.includes("c2SemQ(id,q.p,q.a,q.e)<=w))return fin(q,R)"), "une question nouvelle attend sa semaine");
   assert(html.includes("function c2Div(){try{return curClasse()==='CE2'}catch(e){return false}}") && html.includes("'$1 divisé par '"), "la division s'écrit « : » en CE2 seulement, et la voix dit « divisé par »");
   assert(!html.includes("8 h 60"), "8 h 60 vaut 9 h : ce n'est plus un mauvais choix");
-  assert(/cap6-offline-v3(7[4-9]|[89]\d)/.test(sw), "sw.js doit passer en v374");
+  assert(versionSW(sw) >= 374, "sw.js doit passer en v374");
 });
 test("94. v375 : CE2, six questions de maths réécrites avec des nombres et des contextes à nous", () => {
   for (const v of ["23 500 ; ___ ; 33 500", "28 filles, 21 garçons", "Ahou a 5 000 F", "44 000 œufs", "ont gagné 45 000 F", "85 chaises"]) assert(!html.includes(v), "ancienne version encore là : " + v);
   assert(26200 - 5000 === 21200 && 34 + 27 === 61 && 340 - 60 === 280 && 26000 + 7400 === 33400 && 32000 - 18500 === 13500 && 72 / 4 === 18, "réponses recalculées");
   for (const v of ["36 200.',['21 200'", "['34 femmes et 27 hommes'", "['280 mangues','400 mangues','60 mangues']", "['33 400 ananas','18 600 ananas','26 000 ananas']", "['13 500 F','50 500 F','18 500 F']", "['18 oranges','16 oranges','68 oranges']"]) assert(html.includes(v), "nouvelle question absente : " + v);
   assert(html.includes("[/un vélo à/,5]") && html.includes("[/tas égaux/,25]"), "les questions réécrites gardent leur semaine");
-  assert(/cap6-offline-v3(7[5-9]|[89]\d)/.test(sw), "sw.js doit passer en v375");
+  assert(versionSW(sw) >= 375, "sw.js doit passer en v375");
 });
 test("95. v376 : CE2, histoire-géographie dans l'ordre du programme, une seule bonne réponse", () => {
   const a = html.indexOf("const C2HG="), b = html.indexOf(";\n/* semaines du programme de chaque leçon */", a); assert(a > 0 && b > a, "bloc C2HG introuvable");
@@ -1398,7 +1404,7 @@ test("95. v376 : CE2, histoire-géographie dans l'ordre du programme, une seule 
   assert(!/les Krou[^"]*(?:12|13|15|17)e siècle/.test(html.slice(a, b)), "pas de question sur les dates d'arrivée");
   assert(html.includes('"Autour de Gagnoa et Daloa","Autour de Korhogo","Autour d’Abengourou"') && html.includes('"Au Sud-Ouest et à l’Ouest","Au Nord-Est","Au Sud-Est"'), "anciens choix corrigés");
   assert(html.includes("const w=curClasse()==='CE2'?c1Sem():0") && html.includes("if(cid!=='CE2')return L;"), "les autres classes ne changent pas");
-  assert(/cap6-offline-v3(7[6-9]|[89]\d)/.test(sw), "sw.js doit passer en v376");
+  assert(versionSW(sw) >= 376, "sw.js doit passer en v376");
 });
 test("96. v377 : CE2, géographie, au moins 8 questions par leçon et une aide qui ne donne pas la réponse", () => {
   const a = html.indexOf("const C2GEO2="), b = html.indexOf("\nObject.keys(C2GEO2)", a); assert(a > 0 && b > a, "bloc C2GEO2 introuvable");
@@ -1412,7 +1418,7 @@ test("96. v377 : CE2, géographie, au moins 8 questions par leçon et une aide q
     assert(!/Bondoukou|Toulepleu|Odienné|toiture/i.test(p + ch.join()), "sujet à éviter : " + p);
   }
   for (const w of Object.keys(avant)) assert(avant[w] + (par[w] || 0) >= 8, "moins de 8 questions, semaine " + w);
-  assert(/cap6-offline-v3(7[7-9]|[89]\d)/.test(sw), "sw.js doit passer en v377");
+  assert(versionSW(sw) >= 377, "sw.js doit passer en v377");
 });
 test("99. critique 45 : voix de Zézé (arrêts, hors ligne, phrases jetables, protections du service, sons hors ligne)", () => {
   const i = html.indexOf("/* ── v380-voix2 ── */"); assert(i > 0, "bloc v380-voix2 introuvable");
@@ -1481,7 +1487,7 @@ test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
   for (const id of ["CM1_M7", "CM1_M8", "CM1_M9", "CM1_M10"]) assert(html.includes(`{id:'${id}',m:'maths',t:'CM1 · `) && html.includes(`"${id}": [`), "leçon et cours de l'enfant : " + id);
   assert(html.includes("const CM1_OPS={CM1_M7:3,CM1_M8:3,CM1_M9:5,CM1_M10:6}"), "semaines du programme");
   assert(html.includes("ajoute 10 en haut, puis ajoute 1 en bas dans la colonne suivante"), "soustraction par compensation");
-  assert(/cap6-offline-v3[89]\d/.test(sw), "sw.js doit passer en v380");
+  assert(versionSW(sw) >= 380, "sw.js doit passer en v380");
 });
 test("101. critique 46 : voix de Zézé (phrases d'école acceptées, textes des adultes, compteurs, paquet hors ligne, « : », chiffre caché, aires)", () => {
   const v = require(path.join(ROOT, "api", "voix.js"));
@@ -1601,7 +1607,7 @@ test("104. critique 49 zone C : code de transfert sans perte (compressé, résum
   assert(html.includes("const m6=k.match(" + re.toString() + ");if(m6&&m6[1]<cut)"), "clés datées purgées après 60 jours");
   assert(re.test("cap6:marche:2026-10-03@e1") && re.test("cap6:bonusBest:2026-10-03") && !re.test("cap6:marcheBest"), "motif des clés datées");
 });
-test("105. Mot Mystère : une question par mot, réponse unique, première lettre, trois mots au choix, lettres à cueillir (v389)", () => {
+test("105. Mot Mystère : une question par mot, réponse unique, première lettre, trois mots au choix, lettres à cueillir (v401)", () => {
   const a = js.indexOf("const MM_MOTS=["), b = js.indexOf("\n];\n", a); assert(a > 0 && b > a, "MM_MOTS introuvable");
   const M = new Function(js.slice(a, b + 4) + "return MM_MOTS")();
   const nu = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
@@ -1622,5 +1628,35 @@ test("105. Mot Mystère : une question par mot, réponse unique, première lettr
   assert(g.includes("20+(aide?0:lives*5)"), "20 points quand les trois mots ont servi");
   assert(g.includes("filter(x=>x.le[cl])") && g.includes("v353Zeze(pose,true)"), "mots des leçons de la classe, Zézé en entier");
   assert(g.includes("prefers-reduced-motion:no-preference") && g.includes("if(calme()||!r0)return"), "mouvement réduit respecté");
+});
+test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours composables, étoiles et record gardés (v391)", () => {
+  const a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a), c = js.indexOf("function openMarcheUnique(){"); assert(a > 0 && b > a && c > b, "bloc du Marché introuvable");
+  const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+  const M = new Function("nf", js.slice(a, b) + "return{MZ_CLIENTS,MZ_ART,mzNiveau,mzTirage,mzRetenue}")(nf);
+  for (const f of [...M.MZ_CLIENTS.map((x) => "client_" + x.im), ...Object.keys(M.MZ_ART), "comptoir"]) {
+    const p = path.join(ROOT, "images_marche", f + ".webp"); assert(fs.existsSync(p) && fs.statSync(p).size < 45000, "image absente ou trop lourde : " + f);
+    if (!f.startsWith("client_")) assert(sw.includes(`"./images_marche/${f}.webp"`), "image absente du mode hors ligne : " + f); /* les clients se gardent à la première partie : le pack est à 19 Mo */
+  }
+  let g = 7; const alea = () => (g = (g * 48271) % 2147483647) / 2147483647;
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (let sem = 1; sem <= 34; sem++) for (const o of [{}, { pro: true, rem: true }]) {
+    const N = M.mzNiveau(cl, sem, o);
+    for (let k = 0; k < 12; k++) {
+      const t = M.mzTirage(N, alea), vus = new Set();
+      for (let i = 0; i < 5; i++) {
+        const x = t(i), ou = `${cl} semaine ${sem} : ${x && x.cle}`; assert(x && x.k === N.suite[i], "achat manquant " + ou);
+        assert(x.but > 0 && x.pieces.reduce((s, v) => s + v, 0) === x.but && x.pieces.every((v) => N.caisse.includes(v)), "montant impossible à poser " + ou);
+        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle), "achat en double " + ou); vus.add(x.cle);
+        if (cl === "CE1") { assert(sem >= 5 || x.total <= 100, "CE1 : 100 F au plus avant la semaine 5 " + ou); assert(sem >= 12 || !x.don, "CE1 : la monnaie à rendre vient avec la soustraction " + ou); assert(sem >= 16 || !x.don || x.total % 100 === 0, "CE1 : pas de retenue avant la leçon " + ou); assert(x.L.every((l) => l.q === 1), "CE1 : pas de multiplication " + ou);
+          if (sem < 15 && x.L[1] && x.total !== 100) assert(!M.mzRetenue(x.L[0].prix, x.L[1].prix), "CE1 : addition sans retenue avant la semaine 15 " + ou); }
+        if (cl === "CE2") assert(!x.extra && (sem >= 10 || !x.don), "CE2 : ni remise ni proportion " + ou);
+        if (!o.rem) assert(!x.extra, "remise ou proportion avant la leçon " + ou);
+      }
+    }
+  }
+  const z = js.slice(c, js.indexOf("if(MARCHE_UNIQUE){", c));
+  assert(z.includes("lecon:'JEU_MARCHE'") && z.includes("kidKey('cap6:marche:'+today())") && z.includes("kidKey('cap6:fcfaBest')") && z.includes("if(servis>av)"), "mêmes clés qu'avant : rien n'est perdu");
+  assert(z.includes("{noApi:true}") && !/say\((?![^;]*noApi)/.test(z), "aucune nouvelle voix payante");
+  assert(z.includes("v353Zeze(p,true)") && z.includes("prefers-reduced-motion"), "Zézé en entier, mouvement réduit respecté");
+  assert(js.includes("if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;") && js.includes("function openMarcheZeze(){") && js.includes("openCalculFcfa=function(){"), "les deux anciens jeux restent, un seul réglage pour y revenir");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
