@@ -1433,6 +1433,7 @@ test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
     if ((x = p.match(/^Pose et effectue : ([\d +−×]+)$/))) { poses++; const T = x[1].trim().split(" "); let v = +T[0]; for (let i = 1; i < T.length; i += 2) v = T[i] === "+" ? v + +T[i + 1] : T[i] === "−" ? v - T[i + 1] : v * T[i + 1]; assert(q.type === "num" && q.a === v && v > 0 && v < 1e9, "résultat faux : " + p); }
     if ((x = p.match(/^Pose et effectue : (\d+) ÷ (\d+)(?: Écris seulement le (\w+))?/))) { poses++; const Q = Math.floor(x[1] / x[2]), r = x[1] % x[2]; assert(x[3] === "quotient" ? q.a === Q : x[3] === "reste" ? q.a === r : net(q.a) === `quotient ${Q}, reste ${r}`, "division fausse : " + p); }
     if (/caché/.test(p)) assert(/>\?</.test(cm1Dessin(q.p)), "le chiffre caché est dessiné : " + p);
+    if (/caché/.test(p)) for (const n of q.p.match(/<b>(.*?)\.<\/b>/)[1].split(/ [+−=] /)) assert(/^[\d?]{1,3}(\u202F[\d?]{3})*$/.test(n), "espaces insécables entre les classes, chiffre caché compris : " + n);
     if (/^Pose/.test(p)) { const s = cm1Epic(q.e), col = {}; assert(s.includes("<svg"), "la correction montre l'opération posée : " + p); for (const t of s.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="21"[^>]*>\d</g)) col[t[2]] = Math.max(col[t[2]] || 0, +t[1]); if (!p.includes("÷")) assert(new Set(Object.values(col)).size === 1, "unités sous unités : " + p); }
   }
   assert(poses > 1000, "les opérations posées sont refaites");
