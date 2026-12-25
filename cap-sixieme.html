@@ -24403,6 +24403,7 @@ function mzAchat(N,k,f){f=f||Math.random;const pick=L=>L[Math.floor(f()*L.length
 function mzTirage(N,f){const vus=new Set(),prix={};let av=0;return i=>{let a=null,note=-1;for(let t=0;t<150&&note<7;t++){const b=mzAchat(N,N.suite[i%N.suite.length],f);if(!b)continue;const n=(vus.has(b.cle)?0:4)+(b.L.every(l=>!prix[l.id]||prix[l.id]===l.prix)?2:0)+(b.but!==av?1:0);if(n>note){a=b;note=n}}if(!a)a=mzAchat(N,'p1',f);vus.add(a.cle);a.L.forEach(l=>{prix[l.id]=prix[l.id]||l.prix});av=a.but;return a}}
 function mzOuvert(){const cl=curClasse();const o={};try{if(cl==='CM1')o.pro=o.rem=c49aOuverte('CM1_M2',cl);else if(!['CE1','CE2'].includes(cl)){const V=seen(MATHS,plan(today()).m).map(l=>l.id);o.pro=V.includes('M4');o.rem=V.includes('M16')}}catch(e){}return mzNiveau(cl,c1Sem(today()),o)}
 
+const mzCotes=()=>[['ban','bananier_plantain'],['jar','jarres'],['pou','poules']].map(([c,n])=>h('img',{class:'mz-cote '+c,src:`./images_marche/${n}.webp`,alt:'',draggable:'false',onerror:e=>e.currentTarget.remove()}));
 function openMarcheUnique(){
  const N=mzOuvert(),NB=5,cl=curClasse(),petit=cl==='CE1'||cl==='CE2';
  const ov=gameOverlay('marcheOv','🧺 Le Marché de Zézé','');markArcadePlay();
@@ -24415,7 +24416,7 @@ function openMarcheUnique(){
  /* Zézé en entier, le même que dans les quiz : il danse, encourage, puis attend */
  const zz=h('div',{class:'mz-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&!zz.classList.contains('fete'))zeze('calme')},d)};
  ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);
- [...MZ_CLIENTS.map(c=>'client_'+c.im),...Object.keys(MZ_ART),'comptoir'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
+ [...MZ_CLIENTS.map(c=>'client_'+c.im),...Object.keys(MZ_ART),'comptoir','fond','bananier_plantain','jarres','poules'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
  /* les phrases de Zézé déjà enregistrées (aucune nouvelle voix) */
  let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.3,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
  const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');try{say(t,.9,1,{noApi:true})}catch(e){}};
@@ -24443,13 +24444,13 @@ function openMarcheUnique(){
    phase!=='fin'?h('button',{type:'button',class:'cl mz-h','aria-label':'Écouter le client',onclick:()=>lire(phrase()+' '+consigne())},'🔊'):null)};
  /* décor, client, étal */
  const etal=()=>h('div',{class:'mz-etal'},...ach.L.map(l=>h('div',{class:'mz-art'},
-   h('div',{class:'mz-img'},h('img',{src:`./images_marche/${l.id}.webp`,alt:l.a.p,draggable:'false'}),l.q>1?h('b',{class:'mz-q'},`×${l.q}`):null),
+   h('div',{class:'mz-img'},h('img',{src:`./images_marche/${l.id}.webp`,alt:l.a.p,draggable:'false'}))/* pas de badge « ×2 » (demande de Jean Paul, 25/12) : la bulle dit combien, l'étiquette donne le prix d'un seul article */,
    h('span',{class:'mz-prix'},ach.extra&&ach.extra.lot?`${ach.extra.lot} pour ${F(ach.extra.lotPrix)}`:F(l.prix),ach.extra&&ach.extra.rem?h('em',null,`−${ach.extra.rem} %`):null))));
  let zBulle,zEtal,zBas,zCli;
  const scene=entre=>{haut();
   zBulle=h('p',{class:'mz-bulle'},h('b',null,cli.nom),phrase());zEtal=etal();zBas=h('div',{class:'mz-bas'});
   zCli=h('div',{class:'mz-client'+(entre?' entre':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),ach.don?h('span',{class:'mz-don'},argent(ach.don)):null);
-  body.replaceChildren(h('div',{class:'mz-scene'},zz,zCli,h('div',{class:'mz-gauche'},zBulle)),zEtal,zBas);caisse()};
+  body.replaceChildren(h('div',{class:'mz-scene'},zz,zCli,h('div',{class:'mz-gauche'},zBulle),...mzCotes()),zEtal,zBas);caisse()};
  /* bas : consigne, plateau, caisse */
  const poseDe=(L,clic)=>h('div',{class:'mz-pose'},...L.map((v,k)=>clic?h('button',{type:'button',class:'mz-jeton','aria-label':`Reprendre ${F(v)}`,onclick:()=>retire(k)},argent(v)):h('span',{class:'mz-jeton'},argent(v))));
  const plat=(L,txt,clic)=>h('div',{class:'mz-plateau'},L.length?poseDe(L,clic):h('span',{class:'mz-vide'},clic?'Touche les pièces'+(N.caisse.some(v=>v>=1000)?' et les billets':''):''),h('strong',{class:'mz-somme'},txt));
@@ -24489,7 +24490,7 @@ function openMarcheUnique(){
   const bien=servis>=3;haut();zz.classList.toggle('fete',bien);zeze(bien?'joie':'courage');if(bien){playSfx('win');burstConfetti(60)}else playSfx('combo');
   const tit=chrono?`Temps écoulé : ${servis} client${servis>1?'s':''} servi${servis>1?'s':''} !`:servis===NB?'🎉 Étal vide : tout est vendu !':`${servis} client${servis>1?'s':''} servi${servis>1?'s':''} sur ${NB}`;
   const r=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(false)}},'🔁 Rejouer');
-  body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz),
+  body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz,...mzCotes()),
    h('div',{class:'mz-etal vide','aria-hidden':'true'}),
    h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,`Ton record : ${Math.max(servis,av)} client${Math.max(servis,av)>1?'s':''}${servis>av&&av>0?' · nouveau record !':''}`),
     (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
@@ -24497,12 +24498,12 @@ function openMarcheUnique(){
   if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*4);
   live(tit+' '+v348StarsMsg(got));r.focus({preventScroll:true})}
  ov.append(h('style',null,`
- #marcheOv{padding:0;overflow:hidden;background:#E9C893 url('./images_quiz/marche.webp') center bottom/cover}
- /* écran large (ordinateur, tablette) : étiré sur toute la largeur, le décor grossissait et la poule dépassait Zézé. Il prend juste la hauteur de l’écran et se prolonge en miroir de chaque côté */
+ #marcheOv{padding:0;overflow:hidden;background:#E9C893 url('./images_marche/fond.webp') center bottom/cover}
+ /* écran large (ordinateur, tablette) : étiré sur toute la largeur, le décor grossissait. Il prend juste la hauteur de l’écran et se prolonge en miroir de chaque côté */
  @media (min-width:561px){#marcheOv{--dw:max(56.3vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat}
   #marcheOv::before,#marcheOv::after{content:'';position:absolute;z-index:-1;top:0;bottom:0;width:var(--dw);background:inherit;background-position:center bottom;transform:scaleX(-1);clip-path:inset(0 2px);pointer-events:none}#marcheOv::before{right:calc(50% + var(--dw)/2 - 4px)}#marcheOv::after{left:calc(50% + var(--dw)/2 - 4px)}}
  #marcheOv .in{max-width:560px;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0}
- #marcheOv .bar{margin:0 8px;padding:0;gap:6px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
+ #marcheOv .bar{position:relative;z-index:4;margin:0 8px;padding:0;gap:6px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
  #marcheOv .bar .cl{min-width:44px;min-height:44px;padding:4px 11px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 6px rgba(40,25,10,.28);white-space:nowrap}
  #marcheOv .mz-paniers,#marcheOv .mz-chrono,#marcheOv .mz-nb{background:var(--surface,#fff);color:var(--ink,#13251B);border-radius:14px;height:44px;display:flex;align-items:center;padding:0 9px;font-weight:900;box-shadow:0 2px 6px rgba(40,25,10,.28)}
  #marcheOv .mz-paniers,#marcheOv .mz-chrono{margin-right:auto;gap:3px}.mz-paniers i{font-style:normal;font-size:1.12rem;width:24px;height:30px;display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.45;border-radius:8px}.mz-paniers i.ok{filter:none;opacity:1}.mz-paniers i.la{opacity:1;filter:none;background:rgba(232,128,15,.22);outline:2px solid #E8800F}.mz-paniers i.non{filter:none;opacity:.8;font-size:1.8rem}
@@ -24515,6 +24516,12 @@ function openMarcheUnique(){
  /* Zézé est derrière l'étal, au même plan que le client : la table cache ses pieds (un cinquième de sa taille) ; la bulle garde la place du saut */
  .mz-gauche,.mz-zeze{--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw)}.mz-gauche{padding-bottom:calc(var(--zh)*.8 - 16px)}
  .mz-zeze{position:absolute;left:2%;bottom:calc(var(--zh)*-.2 - 25px);height:var(--zh);z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}.mz-zeze .v353{display:block;margin:0}
+ /* premier plan à part du fond : chaque objet se mesure à Zézé (--zh = sa taille), donc les proportions tiennent sur tous les écrans. Seulement à côté de l’étal, là où il y a la place */
+ .mz-cote{display:none}
+ @media (min-width:760px){.mz-cote{display:block;position:absolute;z-index:0;pointer-events:none;--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw);--m:calc((100vw - 560px)/2)}.mz-foule .mz-cote{--zh:min(74cqh,46cqw)}
+  .mz-cote.ban{--h:min(var(--zh)*2.3,100cqh + 38px + var(--zh)*.56);height:var(--h);bottom:calc(var(--zh)*-.56);left:calc(max(0px,var(--m)/2 - var(--h)*.223) - var(--m))}
+  .mz-cote.jar{width:min(var(--zh)*.93,var(--m) - 14px);height:auto;bottom:max(var(--zh)*-.95,-205px);left:calc(100% + max(6px,var(--m)/2 - var(--zh)*.5))}
+  .mz-cote.pou{width:min(var(--zh)*.57,var(--m) - 46px);height:auto;bottom:max(var(--zh)*-1.6,-345px);left:calc(100% + max(10px,var(--m)/2 - var(--zh)*.2))}}
  .mz-client{position:absolute;right:0;bottom:-36px;height:min(100cqh + 30px,74cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
  .mz-don{position:absolute;left:-9%;top:40%;width:31%;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-piece{width:62%;margin-left:24%;transform:none}
  .mz-piece{border-radius:50%;aspect-ratio:1;object-fit:cover;display:block}.mz-billet{border-radius:4px;aspect-ratio:440/230;object-fit:cover;display:block}
@@ -24522,7 +24529,6 @@ function openMarcheUnique(){
  .mz-etal{--dessus:38px;--face:40px;position:relative;z-index:2;display:flex;justify-content:center;gap:clamp(18px,9vw,60px);padding:0 10px 6px;min-height:104px;box-sizing:border-box;align-items:flex-end;flex:0 0 auto}
  .mz-etal::before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--dessus) + var(--face));background:linear-gradient(180deg,rgba(255,233,190,.75) 0 3px,rgba(30,14,3,.5) 4px,rgba(30,14,3,0)) 0 var(--dessus)/100% 13px no-repeat,linear-gradient(180deg,rgba(236,178,108,.5),rgba(250,205,140,.62)) 0 0/100% var(--dessus) no-repeat,url('./images_marche/comptoir.webp') center 0/auto calc(var(--dessus)*2) repeat-x,url('./images_marche/comptoir.webp') center bottom/auto var(--face) repeat-x;box-shadow:0 -2px 8px rgba(40,25,10,.3)}.mz-etal.vide{--dessus:26px;--face:36px;min-height:62px}
  .mz-art{position:relative;display:flex;flex-direction:column;align-items:center;gap:15px}.mz-img{position:relative;height:52px;display:flex;align-items:flex-end}.mz-img::before{content:'';position:absolute;left:-3%;right:-3%;bottom:-6px;height:17px;background:radial-gradient(closest-side,rgba(28,12,2,.75),rgba(28,12,2,.35) 60%,transparent)}.mz-img img{position:relative;max-height:58px;max-width:100px;width:auto;display:block}
- .mz-q{position:absolute;right:-20px;top:4px;background:#0D7A4D;color:#fff;border-radius:99px;padding:1px 8px;font-size:1rem;font-weight:900;border:2px solid #fff}
  .mz-prix{background:#FFF3C4;color:#3B1F0B;border:2px solid #B8752A;border-radius:7px;padding:0 9px;font-weight:900;font-size:1.06rem;line-height:1.35;white-space:nowrap}.mz-prix em{font-style:normal;background:#B42318;color:#fff;border-radius:5px;padding:0 6px;margin-left:7px}
  .mz-bas{position:relative;z-index:2;flex:0 0 auto;background:var(--surface,#fff);color:var(--ink,#13251B);padding:8px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;box-shadow:0 -3px 10px rgba(40,25,10,.25);box-sizing:border-box}
  .mz-dit{margin:0;font-weight:900;font-size:1.06rem;line-height:1.28;text-align:center}.mz-dit.indice{color:#A8480A}.mz-dit.ok{color:#0B6B43}:root[data-theme="dark"] .mz-dit.indice{color:#FDBA74}:root[data-theme="dark"] .mz-dit.ok{color:#86EFAC}
