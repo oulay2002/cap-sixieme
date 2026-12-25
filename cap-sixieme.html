@@ -900,6 +900,7 @@ body.in-quiz .card[data-subj]{animation:capPopIn .2s ease-out both}
 .cine-choice:hover{border-color:var(--orange)}
 .cine-choice.ok{background:var(--good-soft);border-color:var(--good);color:var(--ink)}
 .cine-choice.ko{background:var(--bad-soft);border-color:var(--bad);color:var(--ink)}
+.cine-choice:disabled{cursor:default;opacity:1}.cine-choice:disabled:not(.ok):not(.ko){opacity:.7}
 .cine-points{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
 .cine-points li{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
 .cine-points li span{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.86rem}
@@ -3634,7 +3635,9 @@ function srCard(){let due=[],all=[];try{all=srState();due=srDue()}catch(e){retur
    v290 : barème des feuilles officielles (MENA 2017) : texte, éveil et maths sur 50 ; dictée sur 20 (confirmé par Jean Paul, enseignant). */
 const CB=[{id:'CEPEB_T',t:'Exploitation de texte',min:75,max:50},{id:'CEPEB_E',t:'Éveil au milieu',min:60,max:50},{id:'CEPEB_O',t:'Orthographe',min:45,max:20},{id:'CEPEB_M',t:'Mathématiques',min:60,max:50}];
 function cbPtsOf(c,note){return note==null?null:Math.round(note/20*(c.max||42.5)*10)/10}
-function cbTot170(list){return Math.round(list.reduce((a,r)=>a+(r.p!=null?r.p*20:r.note)/20*(r.c.max||42.5),0)*10)/10}
+/* v383-c47a B3 : une seule source de vérité pour le CEPE blanc. On part toujours des notes /20 affichées (cepeNote, au demi-point),
+   le total sur 170 est arrondi à l'unité, puis la moyenne vient de ce total. Carte, simulateur, bulletin et WhatsApp utilisent ces deux fonctions. */
+function cbTot170(list){return Math.round(list.reduce((a,r)=>a+(+r.note||0)/20*(r.c.max||42.5),0))}
 function cbMoyPond(list){return Math.round(cbTot170(list)/8.5*10)/10}
 function cepeMention(n){if(n>=16)return 'Très Bien';if(n>=14)return 'Bien';if(n>=12)return 'Assez Bien';if(n>=10)return 'Passable';return 'À consolider'}
 function cbExamMode(){const v=LS.get('cap6:cbExam');return v==null||v===''?true:!!v}
@@ -3657,12 +3660,12 @@ function cbFmt(ms){const t=Math.max(0,Math.round(ms/1000));return `${Math.floor(
  if(S.cbTick)clearInterval(S.cbTick);S.cbTick=setInterval(()=>{const Q2=S.quiz;if(!Q2||!Q2.deadline){clearInterval(S.cbTick);S.cbTick=null;return}const left=Q2.deadline-Date.now();{const mL=Math.ceil(left/60000);[10,5,1].forEach(m=>{if(left>0&&mL===m&&!Q2['warn'+m]){Q2['warn'+m]=1;try{toast(m===1?'Plus qu’une minute ! Relis et termine.':'Plus que '+m+' minutes.');playSfx('tap')}catch(e){}}});const c0=document.getElementById('cbClock');if(c0&&left<=5*60000)c0.style.color='var(--bad-ink)'}const c=document.getElementById('cbClock');if(c)c.textContent='Temps restant : '+cbFmt(left);
   if(left<=0){clearInterval(S.cbTick);S.cbTick=null;Q2.deadline=null;toast('Temps écoulé ! L’épreuve est terminée.');finishQuiz()}},1000)}}catch(e){}return w}}
 function bulletinStats(){const rows=CB.map(c=>{const l=S.entr.filter(e=>e.lecon===c.id).sort((a,b)=>(b.ts||0)-(a.ts||0));const last=l[0]||null;
-  const note=last?cepeNote(last):null;const best=l.length?Math.max(...l.map(cepeNote)):null;const p=last&&last.total?last.score/last.total:null;const pts=p!=null?Math.round(p*(c.max||42.5)*10)/10:cbPtsOf(c,note);
+  const note=last?cepeNote(last):null;const best=l.length?Math.max(...l.map(cepeNote)):null;const p=last&&last.total?last.score/last.total:null;const pts=cbPtsOf(c,note);/* v383-c47a B3 : points tirés de la note affichée */
   return{c,last,note,best,pts,p}});
  const done=rows.filter(r=>r.note!=null);
  const fullL=S.entr.filter(e=>e.lecon==='CEPEB_FULL').sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
  const compL=S.entr.filter(e=>e.lecon==='CEPEX').sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
- const pts170=done.length===4?Math.round(cbTot170(done)):null;
+ const pts170=done.length===4?cbTot170(done):null;
  const moy4=done.length===4?cbMoyPond(done):null;
  const fullNote=fullL?cepeNote(fullL):null;
  const refMoy=moy4!=null?moy4:(fullNote!=null?fullNote:null);const provMoy=done.length?Math.round(done.reduce((a,r)=>a+r.note,0)/done.length*10)/10:null;
@@ -3740,7 +3743,7 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
   h('div',{class:'list'},rows.map(r=>h('div',{class:'li'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('span',null,h('b',null,r.c.t),h('span',{class:'small muted'},` · ${r.c.min>=60?Math.floor(r.c.min/60)+' h'+(r.c.min%60?' '+(r.c.min%60)+' min':''):r.c.min+' min'}`)),
    h('span',{class:'row',style:'gap:6px;align-items:center'},r.last?h('span',{class:'pill '+(r.last.note>=10?'good':'bad')+' num'},g4CbPill(r.c,r.last.note,r.last.p)):null,h('button',{class:'btn small '+(r.last?'ghost':'orange'),onclick:()=>startCB(r.c.id)},r.last?'Refaire':'Commencer')))))),
-  moy!=null?h('div',{class:'fb '+(moy>=10?'good':'bad'),style:'margin-top:10px'},h('strong',null,`Moyenne : ${nf(Math.round(moy*10)/10)}/20 · ${Math.round(moy*8.5)}/170 (${cepeMention(moy)})`),h('p',null,moy>=10?'Au-dessus du seuil d’admission (85 points sur 170). Continue comme ça !':'En dessous du seuil d’admission (85 points sur 170). Revois tes erreurs et réessaie.')):h('p',{class:'small'},`${done.length}/4 épreuves passées. Le total sur 170 et le bulletin complet s’afficheront quand les 4 seront faites.`),
+  moy!=null?h('div',{class:'fb '+(moy>=10?'good':'bad'),style:'margin-top:10px'},h('strong',null,`Moyenne : ${nf(moy)}/20 · ${cbTot170(done.map(r=>({c:r.c,note:r.last.note})))}/170 (${cepeMention(moy)})`),h('p',null,moy>=10?'Au-dessus du seuil d’admission (85 points sur 170). Continue comme ça !':'En dessous du seuil d’admission (85 points sur 170). Revois tes erreurs et réessaie.')):h('p',{class:'small'},`${done.length}/4 épreuves passées. Le total sur 170 et le bulletin complet s’afficheront quand les 4 seront faites.`),
   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},
    h('button',{class:'btn small',onclick:openBulletinCepe},'📜 Ouvrir / Imprimer le bulletin CEPE'),
    h('button',{class:'btn ghost small',onclick:()=>shareBulletinPng(bulletinStats())},'📲 Partager mon bulletin (PNG)')),
@@ -3749,7 +3752,7 @@ function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=r
 /* ===== Simulateur Entrée en 6e & Guide pratique CM2 -> 6e ===== */
 const SIXIEME_CHK=['Maîtriser les 4 opérations (+, −, ×, ÷) et les décimaux','Connaître les tableaux de conversion (m, g, L, m², h/min)','Connaître les temps essentiels (présent, futur, imparfait, passé composé)','Vérifier les accords sujet–verbe et nom–adjectif','Résoudre un problème difficile avec un schéma en barres','Tenir une épreuve blanche complète de 45 à 75 min sans stress'];
 function sim6eCalc(v){const t=+v.t||0,e=+v.e||0,o=+v.o||0,m=+v.m||0,cls=v.cls!=null?+v.cls:null;
- const pts170=Math.round(t/20*50+e/20*50+o/20*20+m/20*50);const moy=Math.round(pts170/8.5*10)/10;const admis=pts170>=85;
+ const _l=[t,e,o,m].map((n,i)=>({c:CB[i],note:n}));const pts170=cbTot170(_l);const moy=cbMoyPond(_l);const admis=pts170>=85;/* v383-c47a B3 */
  const needPts=Math.max(0,85-pts170);const mention=cepeMention(moy);
  const subs=[{k:'t',lab:'Exploitation de texte',n:t},{k:'e',lab:'Éveil au milieu',n:e},{k:'o',lab:'Orthographe',n:o},{k:'m',lab:'Mathématiques',n:m}];
  const weak=subs.slice().sort((a,b)=>a.n-b.n)[0];
@@ -10467,6 +10470,8 @@ function openQuadrillageGeo(){
  const COLS=[1,2,3,4,5,6],ROWS=['A','B','C','D','E','F'];
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  let tCol=rI(1,6),tRow=ROWS[rI(0,5)],clicked=null;
+ /* v383-c47a B2 : verrou par question (nœud trouvé = touches suivantes ignorées jusqu'au nœud suivant) */
+ let qLock=false;
  const GEO_QS=[
   {q:'Comment appelle-t-on ces deux droites qui ne se coupent jamais (écart constant) ?',a:'Droites parallèles',o:['Droites parallèles','Droites perpendiculaires','Un segment'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="20" y1="28" x2="220" y2="28" stroke="#0D7A4D" stroke-width="4"/><line x1="20" y1="62" x2="220" y2="62" stroke="#0D7A4D" stroke-width="4"/></svg>'},
   {q:'Comment appelle-t-on ces deux droites qui se coupent en formant un angle droit ?',a:'Droites perpendiculaires',o:['Droites perpendiculaires','Droites parallèles','Un rayon'],svg:'<svg viewBox="0 0 240 90" style="width:100%;max-width:260px;display:block;margin:6px auto"><line x1="25" y1="55" x2="215" y2="55" stroke="#1D4ED8" stroke-width="4"/><line x1="120" y1="10" x2="120" y2="82" stroke="#1D4ED8" stroke-width="4"/><rect x="120" y="43" width="12" height="12" fill="none" stroke="#DC2626" stroke-width="2.5"/></svg>'},
@@ -10503,8 +10508,9 @@ function openQuadrillageGeo(){
    wrap.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('circle.qnode')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
     wrap.addEventListener('click',e=>{
     const el=e.target.closest('circle[data-c]');if(!el)return;
+    if(qLock)return;
     const c=Number(el.dataset.c),r=el.dataset.r;clicked={c,r};gDone++;
-    if(c===tCol&&r===tRow){gScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',[{ok:1}],10,4)}catch(e){}toast(`✅ Exact ! Nœud (${tRow} ; ${tCol})`);setTimeout(()=>{tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;draw()},550)}
+    if(c===tCol&&r===tRow){qLock=true;gScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',[{ok:1}],10,4)}catch(e){}toast(`✅ Exact ! Nœud (${tRow} ; ${tCol})`);setTimeout(()=>{tCol=rI(1,6);tRow=ROWS[rI(0,5)];clicked=null;qLock=false;draw()},550)}
     else{playSfx('bad');S._quadMsg=`❌ Tu as touché (${r} ; ${c}). Cherche (${tRow} ; ${tCol}) : suis la ligne ${tRow} et la ligne ${tCol} jusqu’à leur croisement !`;toast(S._quadMsg)}
     draw();
    });
@@ -10526,6 +10532,7 @@ function openQuadrillageGeo(){
     fig,
     h('div',{class:'zg-opts',style:'margin-top:10px'},
      ...opts.map(op=>h('button',{type:'button',class:'zg-opt',onclick:()=>{
+      if(qLock)return;
       dDone++;
       if(op===cur.a){dScore++;playSfx('ok',2);try{gameSave('QUAD_GEO',[{ok:1}],10,4)}catch(e){}toast('✅ Bravo !');dqIdx++;draw()}
       else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne réponse était : ${cur.a}.`}
@@ -10803,10 +10810,13 @@ function openSauterCases(){
  const ov=gameOverlay('sauterOv','🎮 Sauter sur les nombres et les syllabes','Écoute la consigne et fais sauter Zézé 🐘 sur la bonne case de la grille 3×3 (2 essais par tour) !');
  const body=ov.querySelector('.gbody');
  let mode='num',lvl=1,round=0,score=0,tries=0,zezePos=-1;
+ /* v383-c47a B2 : un seul résultat par tour (locked), une seule partie enregistrée (saved), les tours en attente d'une ancienne partie sont ignorés (gen) */
+ let locked=false,saved=false,sGot=0,gen=0;
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const SYL_POOL=['ma','pa','li','ro','tu','blé','flou','plan','soin','verre','pha','gno','chou','pou','bou','cra','gro','trou','sai','moi','bon','ton','pan','lan'];
  const mkRound=()=>{
-  tries=0;zezePos=-1;
+  tries=0;zezePos=-1;locked=false;
+  if(round===0){saved=false;sGot=0;gen++}
   if(mode==='num'){
    const max=lvl===1?99:lvl===2?999:9999;
    const set=new Set();while(set.size<9)set.add(rI(lvl===1?5:lvl===2?100:1000,max));
@@ -10826,21 +10836,25 @@ function openSauterCases(){
  const speak=()=>{try{say(cur.sayT,0.85)}catch(e){}};
  const draw=()=>{
   if(round>=8){
-   try{gameSave('SAUTER_PNAPAS',gsReps(score,8,'F1','fr'),0,2)}catch(e){}
-   if(score>=6){playSfx('win');burstConfetti(45)}
+   /* v383-c47a B2 : même seuil que les autres jeux (g43Stars, hasard ≈ 2 chances sur 9 avec 2 essais), étoiles annoncées */
+   const sCh=2/9;
+   if(!saved){saved=true;sGot=g43Stars(score,8,2,16,sCh);window.__gStarsShown=Date.now();try{gameSave('SAUTER_PNAPAS',gsReps(score,8,'F1','fr'),0,2,sGot)}catch(e){}
+    if(score>=6){playSfx('win');burstConfetti(45)}}
    body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},
     h('div',{style:'font-size:2.5rem'},score>=6?'🏆':'🐘'),
     h('h3',null,`Score : ${score} / 8 sauts réussis !`),
     h('p',{class:'small'},''+(score>=6?'Bravo ! Zézé a bondi comme un champion sur la grille.':'Continue : écoute bien la consigne, puis rejoue.')+''),
+    h('p',{style:'font-weight:800;margin:6px 0 10px'},g45Msg(score,8,sGot,sCh,false)),
     h('button',{type:'button',class:'go',onclick:()=>{round=0;score=0;cur=mkRound();draw();speak()}},'🔁 Rejouer')));
    return;
   }
   const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0;text-align:center'});
   const grid=h('div',{style:'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:10px auto'},
    ...cur.cells.map((val,i)=>h('button',{type:'button',style:`min-height:68px;border-radius:14px;border:2px solid ${zezePos===i?'#0D7A4D':'var(--line)'};background:${zezePos===i?'#DCFCE7':'var(--surface-2,#FFFDF7)'};color:${zezePos===i?'#14532D':'var(--ink,#13251B)'};font-size:1.25rem;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center`,onclick:()=>{
-    zezePos=i;
-    if(val===cur.target){score++;playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent='✅ Bravo ! Zézé a sauté sur la bonne case !';round++;setTimeout(()=>{cur=mkRound();draw();if(round<8)speak()},650)}
-    else{tries++;playSfx('bad');if(tries>=2){fb.style.color='#B91C1C';fb.textContent=`❌ C’était « ${cur.target} » ! On passe au saut suivant.`;round++;setTimeout(()=>{cur=mkRound();draw();if(round<8)speak()},900)}else{fb.style.color='#B45309';fb.textContent='⚠️ Essaie encore ! Il te reste 1 essai.'}}
+    if(locked||round>=8)return;
+    zezePos=i;const g0=gen;
+    if(val===cur.target){locked=true;score++;playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent='✅ Bravo ! Zézé a sauté sur la bonne case !';round++;setTimeout(()=>{if(g0!==gen)return;cur=mkRound();draw();if(round<8)speak()},650)}
+    else{tries++;playSfx('bad');if(tries>=2){locked=true;fb.style.color='#B91C1C';fb.textContent=`❌ C’était « ${cur.target} » ! On passe au saut suivant.`;round++;setTimeout(()=>{if(g0!==gen)return;cur=mkRound();draw();if(round<8)speak()},900)}else{fb.style.color='#B45309';fb.textContent='⚠️ Essaie encore ! Il te reste 1 essai.'}}
    }},zezePos===i?h('span',{style:'font-size:1.1rem'},'🐘'):null,h('span',null,mode==='num'?nf(Number(val)):val))));
   body.replaceChildren(
    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:8px'},
@@ -11064,7 +11078,10 @@ function openOperationsPosees(){
  body.insertAdjacentHTML('beforebegin','<style>#opsPoseesOv .opret{min-width:44px;min-height:44px} #opsPoseesOv .opgrid{display:inline-grid;gap:6px;align-items:center;justify-items:center;padding:14px 18px;border-radius:14px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:1.35rem;font-weight:800}#opsPoseesOv .opcell{width:40px;height:40px;display:grid;place-items:center}#opsPoseesOv input.opd{width:40px;height:42px;text-align:center;font:800 1.25rem ui-monospace,Consolas,monospace;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)}#opsPoseesOv input.opret{width:30px;height:28px;text-align:center;font:700 .88rem ui-monospace,Consolas,monospace;border:1.5px dashed var(--orange);border-radius:8px;background:var(--surface,#FFF);color:var(--orange)}#opsPoseesOv input.ok{border-color:#15803D;background:#DCFCE7;color:#14532D}#opsPoseesOv input.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>');
  const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  let mode='add',a=0,b=0,score=0,done=0;
+ /* v383-c47a B1 : une opération ne compte et ne rapporte qu'une fois (tried/solved remis à zéro à chaque nouvelle opération) */
+ let tried=false,solved=false;
  const newProb=()=>{
+  tried=false;solved=false;
   const ce2=['CE1','CE2'].includes(curClasse());
   if(mode==='add'){a=ce2?rInt(145,689):rInt(458,4879);b=ce2?rInt(128,295):rInt(267,3958)}
   else if(mode==='sub'){b=ce2?rInt(126,389):rInt(278,2489);a=b+rInt(ce2?85:245,ce2?480:3500)}
@@ -11080,12 +11097,15 @@ function openOperationsPosees(){
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🧮 Labo des opérations posées'),
      h('div',{style:'font-size:.96rem;font-weight:900'},mLab))),
-   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${score}/${done}`));
+   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)','data-opscore':'1'},`⭐ ${score}/${done}`));
   const tabs=h('div',{class:'zg-hud'},
    h('div',{class:'fl-tabs',style:'margin:0'},
     [['add','➕ Addition'],['sub','➖ Soustraction'],['mul','✖️ Multiplication'],['div','➗ Division']].map(([k,lb])=>
      h('button',{class:'fl-tab'+(mode===k?' on':''),onclick:()=>{mode=k;newProb();draw()}},lb))),
-   h('span',{class:'pill good'},`Réussites : ${score}/${done}`));
+   h('span',{class:'pill good','data-opscore':'2'},`Réussites : ${score}/${done}`));
+  /* v383-c47a B1 : met les compteurs à jour sans redessiner (les chiffres tapés restent) */
+  const majScore=()=>{scene.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=`⭐ ${score}/${done}`);tabs.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=`Réussites : ${score}/${done}`)};
+  const finiOp=()=>{const btn=body.querySelector('[data-opcheck]');if(btn){btn.disabled=true;btn.textContent='✅ Réussie'}};
   const fb=h('div',{class:'small',style:'margin-top:10px;font-weight:700;min-height:24px'});
   if(mode==='div'){
    const qExp=Math.floor(a/b),rExp=a%b;
@@ -11093,15 +11113,18 @@ function openOperationsPosees(){
    const rIn=h('input',{type:'number',inputmode:'numeric',placeholder:'Reste',style:'width:90px;padding:9px;font:800 1.15rem inherit;border:2px solid var(--orange);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)'});
    const checkDiv=()=>{
     const qv=Number(qIn.value),rv=Number(rIn.value);
+    if(solved){toast('Opération déjà réussie : touche « 🔀 Nouvelle opération ».');return}
     if(qIn.value===''||rIn.value===''){toast('Remplis le quotient et le reste.');return}
-    done++;
+    if(!tried){tried=true;done++}
     if(qv===qExp&&rv===rExp){
-     score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+     solved=true;score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+     finiOp();
      fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} = (${b} × ${qExp}) + ${rExp} (et ${rExp} < ${b}).`;
     }else{
      playSfx('bad');fb.style.color='#DC2626';
      fb.textContent=`❌ Vérification : ${b} × ${qExp} = ${b*qExp}, et ${a} − ${b*qExp} = ${rExp}. Donc Quotient = ${qExp} et Reste = ${rExp}.`;
     }
+    majScore();
    };
    body.replaceChildren(scene,tabs,
     h('div',{class:'zg-stage',style:'text-align:center'},
@@ -11112,7 +11135,7 @@ function openOperationsPosees(){
      h('div',{class:'row',style:'justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px'},
       h('label',{class:'small'},'Quotient : ',qIn),h('label',{class:'small'},'Reste : ',rIn)),
      h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
-      h('button',{type:'button',class:'go',onclick:checkDiv},'✅ Vérifier'),
+      h('button',{type:'button',class:'go','data-opcheck':'1',onclick:checkDiv},'✅ Vérifier'),
       h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
      fb));
    return;
@@ -11148,6 +11171,7 @@ function openOperationsPosees(){
    inputs.push(inp);grid.append(inp);
   }
   const checkCol=()=>{
+   if(solved){toast('Opération déjà réussie : touche « 🔀 Nouvelle opération ».');return}
    let allOk=true,firstErr='';
    for(let i=cols-1;i>=0;i--){
     const got=(inputs[i].value||'').trim(),exp=pAns[i].trim();
@@ -11155,13 +11179,15 @@ function openOperationsPosees(){
     inputs[i].classList.remove('ok','ko');inputs[i].classList.add(ok?'ok':'ko');
     if(!ok&&!firstErr){allOk=false;const cname=colNames[i]||'colonne';firstErr=`Regarde la colonne ${cname} : on attendait le chiffre ${exp}.`}
    }
-   done++;
+   if(!tried){tried=true;done++}
    if(allOk){
-    score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+    solved=true;score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+    finiOp();
     fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} ${sym} ${b} = ${ans} !`;
    }else{
     playSfx('bad');fb.style.color='#DC2626';fb.textContent=`❌ ${firstErr} (Réponse complète : ${ans})`;
    }
+   majScore();
   };
   body.replaceChildren(scene,tabs,
    h('div',{class:'zg-stage',style:'text-align:center'},
@@ -11169,7 +11195,7 @@ function openOperationsPosees(){
      h('span',{class:'pill info'},'Commence toujours par les Unités (U) à droite !')),
     grid,
     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px'},
-     h('button',{type:'button',class:'go',onclick:checkCol},'✅ Vérifier colonne par colonne'),
+     h('button',{type:'button',class:'go','data-opcheck':'1',onclick:checkCol},'✅ Vérifier colonne par colonne'),
      h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
     fb));
  };
@@ -11682,8 +11708,8 @@ function ardoiseBox(){
  const isTouch=(typeof navigator!=='undefined'&&navigator.maxTouchPoints>0)||(typeof window!=='undefined'&&'ontouchstart' in window);
  let mode=isTouch?'draw':'key',op='+',color='#1D4ED8',size=3,erasing=false,bgMode='grid',drawing=false,last=null;
  /* c46 A4 · le brouillon au clavier prend la taille de l'opération demandée : 3 nombres à additionner, une ligne par chiffre du multiplicateur ; « ➕ Une ligne » en ajoute */
- let nbL=2,npL=2;try{const q=S.quiz&&S.quiz.qs&&S.quiz.qs[S.quiz.i],t=stripHtml(String(q&&q.p||'')).replace(/[\u00A0\u202F]/g,' '),m=t.match(/\d+(?: \d{3})*(?: [+−×÷] \d+(?: \d{3})*)+/);
-  if(m){const P=m[0].trim().split(/ ([+−×÷]) /),sg=P[1];if(P.filter((_,i)=>i%2).every(x=>x===sg)){op=sg;const N=P.filter((_,i)=>i%2===0);if(sg==='+')nbL=Math.min(6,Math.max(2,N.length));if(sg==='×')npL=Math.min(5,Math.max(2,(N[1]||'').replace(/ /g,'').split('').filter(c=>c!=='0').length))}}}catch(e){}
+ let nbL=2,npL=2,mulRk=[];try{const q=S.quiz&&S.quiz.qs&&S.quiz.qs[S.quiz.i],t=stripHtml(String(q&&q.p||'')).replace(/[\u00A0\u202F]/g,' '),m=t.match(/\d+(?: \d{3})*(?: [+−×÷] \d+(?: \d{3})*)+/);
+  if(m){const P=m[0].trim().split(/ ([+−×÷]) /),sg=P[1];if(P.filter((_,i)=>i%2).every(x=>x===sg)){op=sg;const N=P.filter((_,i)=>i%2===0);if(sg==='+')nbL=Math.min(6,Math.max(2,N.length));if(sg==='×'){npL=Math.min(5,Math.max(2,(N[1]||'').replace(/ /g,'').split('').filter(c=>c!=='0').length));/* v383-c47a A2 : rang de chaque chiffre non nul du multiplicateur (402 → unités puis centaines) */mulRk=(N[1]||'').replace(/ /g,'').split('').reverse().map((c,k)=>c!=='0'?k:-1).filter(k=>k>=0)}}}}catch(e){}
  const box=h('div',{style:'display:flex;flex-direction:column;gap:8px;margin-top:6px'});
  // --- 1. Mode Clavier (opérations posées) ---
  const kWrap=h('div',{style:'display:flex;flex-direction:column;gap:8px'});
@@ -11691,7 +11717,7 @@ function ardoiseBox(){
  const opGridWrap=h('div',{style:'background:#FFFDF7;color:#13251B;border:2px solid var(--line);border-radius:12px;padding:12px;font-family:"Courier New",Consolas,monospace'});
  const mkNumIn=(ph,extra)=>h('input',{type:'text',inputmode:'decimal',placeholder:ph,style:'width:100%;text-align:right;font:800 1.25rem/1.3 "Courier New",Consolas,monospace;letter-spacing:.28em;padding:5px 8px;border:1.5px solid #D9E3D6;border-radius:8px;background:#FFF;color:#13251B;'+(extra||'')});
  const copyAns=v=>{const s=String(v||'').trim();if(!s){toast('Écris d’abord ton résultat.');return}const a=document.getElementById('ans');if(a){a.value=s;a.dispatchEvent(new Event('input',{bubbles:true}));toast('Résultat recopié dans la case réponse !')}else toast('Résultat noté : '+s)};
- const drawOp=()=>{
+ const drawOp=keep=>{
   opRow.replaceChildren(h('span',{class:'small muted'},'Opération :'),
    ...['+','−','×','÷'].map(sg=>h('button',{type:'button',class:'btn small '+(op===sg?'orange':'ghost'),style:'min-height:44px;min-width:44px;padding:4px 12px',onclick:()=>{op=sg;drawOp()}},sg)));
   if(op==='÷'){
@@ -11707,11 +11733,16 @@ function ardoiseBox(){
   }else{
    const ret=mkNumIn('Retenues (facultatif)','font-size:.92rem;color:#C2410C;border-style:dashed;background:#FFF7ED');
    const ord=i=>i?(i+1)+'e':'1er',nL=op==='+'?nbL:2,zz=['',' (avec 0)',' (avec 00)',' (avec 000)',' (avec 0000)'];
-   const N=Array.from({length:nL},(_,i)=>mkNumIn(ord(i)+' nombre')),P=Array.from({length:npL},(_,i)=>mkNumIn((i?(i+1)+'e':'1re')+' ligne'+zz[i])),res=mkNumIn('Résultat','border-color:var(--green);color:#0D7A4D');
+   /* v383-c47a A2 : le nombre de zéros suit le rang du chiffre (× 108 : 1re ligne, puis 2e ligne (avec 00)) ; lignes ajoutées : rang suivant */
+   const rk=i=>{const L=mulRk.length?mulRk:[0];return i<L.length?L[i]:L[L.length-1]+(i-L.length+1)};
+   const N=Array.from({length:nL},(_,i)=>mkNumIn(ord(i)+' nombre')),P=Array.from({length:npL},(_,i)=>mkNumIn((i?(i+1)+'e':'1re')+' ligne'+(zz[rk(i)]||''))),res=mkNumIn('Résultat','border-color:var(--green);color:#0D7A4D');
+   /* v383-c47a A1 : « ➕ Une ligne » redessine, puis remet ce que l'enfant avait déjà tapé */
+   if(keep){ret.value=keep.ret||'';(keep.N||[]).forEach((v,i)=>{if(N[i])N[i].value=v});(keep.P||[]).forEach((v,i)=>{if(P[i])P[i].value=v});res.value=keep.res||''}
    const sgn=x=>h('div',{style:'display:grid;grid-template-columns:28px 1fr;align-items:center;gap:6px'},h('b',{style:'font-size:1.35rem;text-align:center;color:var(--orange)'},op),x);
    const rows=[ret,N[0],...N.slice(1).map(sgn)];rows.push(h('div',{style:'height:3px;background:#13251B;border-radius:2px;margin:2px 0'}));
    if(op==='×')rows.push(...P,h('div',{style:'height:2px;background:#64748B;margin:2px 0'}));
-   const plus=op==='+'&&nbL<6?()=>{nbL++;drawOp()}:op==='×'&&npL<5?()=>{npL++;drawOp()}:null;
+   const garde=()=>({ret:ret.value,N:N.map(x=>x.value),P:P.map(x=>x.value),res:res.value});
+   const plus=op==='+'&&nbL<6?()=>{const k=garde();nbL++;drawOp(k);try{const L=opGridWrap.querySelectorAll('input');L[nbL]&&L[nbL].focus()}catch(e){}}:op==='×'&&npL<5?()=>{const k=garde();npL++;drawOp(k)}:null;
    rows.push(res,h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:4px;font-family:var(--f-body)'},
     h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px',onclick:()=>drawOp()},'🗑️ Vider'),
     plus?h('button',{type:'button',class:'btn ghost small',style:'min-height:44px;padding:4px 9px','aria-label':op==='+'?'Ajouter un nombre':'Ajouter une ligne de produit',onclick:plus},'➕ Une ligne'):null,
@@ -15153,7 +15184,7 @@ function feuDispo(sessions){return Math.min(FEUILLETON.ep.length,(sessions||0)+1
 function feuilletonNew(){try{return Math.max(0,feuDispo(stats().sessions)-(LS.get(feuLuKey())||0))}catch(e){return 0}}
 /* ===== Ciné Zézé — Capsules pédagogiques 3D (Merveille & Zézé) ===== */
 const CINE_EPISODES=[
- {id:'ep01_maths',num:1,hasVideo:1,vv:2,leconId:'M1',ce1Id:'CE1_M8',ce2Id:'CE2_M3',cm1Id:'CM1_M6',matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'1 min 15',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en F CFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
+ {id:'ep01_maths',num:1,hasVideo:1,vv:2,leconId:'M1',ce1Id:'CE1_M8',ce2Id:'CE2_M3',cm1Id:'CM1_M6',matiere:'maths',matiereLabel:'Mathématiques',niveau:'CE2 – CM2',duree:'1 min 25',titre:'Les fractions au marché',sousTitre:'Partager des mangues et calculer une fraction de prix en F CFA',image:'./images_cine/ep01_maths.jpg',videoUrl:'./videos/cine/ep01_maths.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s1.jpg',dialogue:'Bonjour les amis ! Moi c’est Merveille, et voici mon compagnon Zézé ! Aujourd’hui, au petit marché, on veut partager une grosse mangue bien sucrée en parts égales. Mais sais-tu comment les mathématiques appellent chaque part ?',keyword:'LES FRACTIONS'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths.jpg',dialogue:'Tantie ! J’ai coupé ma mangue en quatre morceaux égaux et j’en ai mangé trois ! Est-ce que j’ai mangé quatre tiers ou trois quarts ? Ma trompe s’emmêle !',keyword:'3 PARTS SUR 4 = 3/4'},
   {id:'s3',type:'explication',badge:'3 · La règle magique',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s3.jpg',dialogue:'C’est tout simple, Zézé ! En bas, le dénominateur 4 dit en combien de parts égales on a coupé la mangue. En haut, le numérateur 3 dit combien de parts on prend. Tu as donc mangé trois quarts : 3/4 ! Et pour calculer 3/4 de 200 francs CFA, on divise 200 par 4, ça fait 50 francs, puis on multiplie par 3 : 150 francs CFA !',keyword:'3/4 de 200 F CFA = (200 ÷ 4) × 3 = 150 F CFA'},
@@ -15161,7 +15192,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Défi du marché !',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep01_maths_s5.jpg',dialogue:'Deuxième question ! Une mangue coûte 200 francs CFA. Combien coûtent les 3/4 de 200 francs CFA ?',question:'Combien font les 3/4 de 200 F CFA ?',choices:['100 F CFA','150 F CFA','175 F CFA'],answer:1,praise:'Félicitations ! 200 ÷ 4 = 50, puis 50 × 3 = 150 F CFA. Tu es un champion du marché !'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep01_maths_s6.jpg',dialogue:'Super ! Retiens bien ces trois choses essentielles avant de continuer tes exercices sur Cap Sixième. À très bientôt avec Zézé !',points:['Le dénominateur (en bas) indique le nombre total de parts égales.','Le numérateur (en haut) indique le nombre de parts qu’on prend.','Pour trouver une fraction d’un nombre, on divise par le bas puis on multiplie par le haut.']}
  ]},
- {id:'ep02_eveil',num:2,hasVideo:1,vv:2,leconId:'S1',ce1Id:'CE1_S2',ce2Id:'CE2_S1',cm1Id:'CM1_S3',matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'1 min 20',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la cour d’école, la lagune et les nuages',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
+ {id:'ep02_eveil',num:2,hasVideo:1,vv:2,leconId:'S1',ce1Id:'CE1_S2',ce2Id:'CE2_S1',cm1Id:'CM1_S3',matiere:'sciences',matiereLabel:'Éveil au milieu',niveau:'CE1 – CM2',duree:'1 min 35',titre:'Le grand voyage de la goutte d’eau',sousTitre:'Comprendre le cycle de l’eau entre la cour d’école, la lagune et les nuages',image:'./images_cine/ep02_eveil.jpg',videoUrl:'./videos/cine/ep02_eveil.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep02_eveil_s1.jpg',dialogue:'Salut les amis ! Ce matin il a plu dans la cour de l’école, il y avait de grandes flaques… et à midi, le soleil a brillé et elles ont toutes disparu ! Où est passée toute cette eau ?',keyword:'LE CYCLE DE L’EAU'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep02_eveil_s2.jpg',dialogue:'Hein ? Quelqu’un a bu toute la flaque de la cour ?! Ou bien la terre a une énorme paille cachée dessous ? Aide-moi, Merveille !',keyword:'ÉVAPORATION'},
   {id:'s3',type:'explication',badge:'3 · Les 3 grandes étapes',speaker:'Merveille',avatar:'👧🏾',dialogue:'L’eau fait un grand voyage en boucle ! D’abord, chauffée par le soleil, l’eau de la lagune et des flaques monte dans l’air en vapeur invisible : c’est l’évaporation. Là-haut dans le ciel froid, la vapeur forme des nuages : c’est la condensation. Puis les gouttes deviennent lourdes et retombent en pluie : ce sont les précipitations !',keyword:'ÉVAPORATION → CONDENSATION → PRÉCIPITATIONS'},
@@ -15169,7 +15200,7 @@ const CINE_EPISODES=[
   {id:'s5',type:'quiz',badge:'5 · Question nuage !',speaker:'Zézé',avatar:'🐘',dialogue:'Et quand la vapeur refroidit dans le ciel pour former les gros nuages blancs, comment s’appelle cette étape ?',question:'Quelle étape transforme la vapeur d’eau en nuages dans le ciel ?',choices:['La condensation','L’évaporation','La fonte'],answer:0,praise:'Exactement ! La condensation change la vapeur d’eau en minuscules gouttelettes, qui forment les nuages.'},
   {id:'s6',type:'retenir',badge:'6 · 3 choses à retenir',speaker:'Merveille',avatar:'👧🏾',dialogue:'Tu connais maintenant le grand voyage de l’eau ! Retiens ces trois étapes et n’oublie jamais de ne pas gaspiller l’eau potable. Bye les amis !',points:['Évaporation : le soleil chauffe l’eau qui monte en vapeur.','Condensation : la vapeur refroidit et forme les nuages.','Précipitations : l’eau retombe en pluie et retourne vers les rivières et la lagune.']}
  ]},
- {id:'ep03_francais',num:3,hasVideo:1,vv:2,leconId:'F1',ce1Id:'CE1_F3',ce2Id:'CE2_F2',cm1Id:'CM1_F1',matiere:'fr',matiereLabel:'Français',niveau:'CE2 – CM2',duree:'1 min 20',titre:'Le secret de « a / à » et « et / est »',sousTitre:'L’astuce imparable pour ne plus confondre ces homophones en dictée',image:'./images_cine/ep03_francais.jpg',videoUrl:'./videos/cine/ep03_francais.mp4',scenes:[
+ {id:'ep03_francais',num:3,hasVideo:1,vv:2,leconId:'F1',ce1Id:'CE1_F3',ce2Id:'CE2_F2',cm1Id:'CM1_F1',matiere:'fr',matiereLabel:'Français',niveau:'CE2 – CM2',duree:'1 min 30',titre:'Le secret de « a / à » et « et / est »',sousTitre:'L’astuce imparable pour ne plus confondre ces homophones en dictée',image:'./images_cine/ep03_francais.jpg',videoUrl:'./videos/cine/ep03_francais.mp4',scenes:[
   {id:'s1',type:'accroche',badge:'1 · Accroche',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais_s1.jpg',dialogue:'Coucou les amis ! En dictée, il y a des petits mots qui se prononcent pareil mais ne s’écrivent pas pareil : « a » sans accent et « à » avec accent, « et » et « est ». Prêts à découvrir notre secret pour avoir zéro faute ?',keyword:'A / À  ·  ET / EST'},
   {id:'s2',type:'saynete',badge:'2 · Mise en situation',speaker:'Zézé',avatar:'🐘',image:'./images_cine/ep03_francais.jpg',dialogue:'Regarde mon ardoise, Merveille ! J’ai écrit : « Zézé à faim, il et content d’aller a la cantine. » Pourquoi le maître a souri en me disant de relire ?',keyword:'ASTUCE : AVAIT / ÉTAIT'},
   {id:'s3',type:'explication',badge:'3 · Le test magique',speaker:'Merveille',avatar:'👧🏾',image:'./images_cine/ep03_francais.jpg',dialogue:'Voici le test magique ! Pour « a », essaie de le remplacer par « avait ». « Zézé avait faim » : ça marche ! Donc c’est le verbe avoir « a », sans accent. Pour « aller à la cantine », on ne peut pas dire « aller avait la cantine » : donc on met l’accent « à » ! Et pour « est », remplace par « était » : « Il était content » fonctionne, donc on écrit E-S-T !',keyword:'a = avait  |  est = était  |  et = et puis'},
@@ -15365,7 +15396,9 @@ function cineQuizBox(q,inPlace){
   h('b',null,'🎯 '+q.question),
   h('div',{class:'cine-choices'},q.choices.map((ch,ci)=>{
    const cls='cine-choice'+(chosen!=null?(ci===q.answer?' ok':ci===chosen?' ko':''):'');
-   return h('button',{type:'button',class:cls,onclick:()=>{
+   /* v383-c47a A3 : un seul choix par question, comme dans les autres quiz (la correction reste affichée) */
+   return h('button',{type:'button',class:cls,disabled:chosen!=null||null,onclick:()=>{
+    if(((S.cineAns||{})[q.id])!=null)return;
     S.cineAns=Object.assign({},S.cineAns,{[q.id]:ci});
     if(ci===q.answer){playSfx('ok');toast('🎉 Bonne réponse !')}
     else{playSfx('ko');toast('Presque ! Regarde la bonne réponse en vert.')}
@@ -20480,7 +20513,9 @@ cineQuizBox=function(q,inPlace){
   h('b',null,'🎯 '+q.question),
   h('div',{class:'cine-choices'},cineOrd(q).map(ci=>{
    const cls='cine-choice'+(chosen!=null?(ci===q.answer?' ok':ci===chosen?' ko':''):'');
-   return h('button',{type:'button',class:cls,onclick:()=>{
+   /* v383-c47a A3 : un seul choix par question, comme dans les autres quiz (la correction reste affichée) */
+   return h('button',{type:'button',class:cls,disabled:chosen!=null||null,onclick:()=>{
+    if(((S.cineAns||{})[q.id])!=null)return;
     S.cineAns=Object.assign({},S.cineAns,{[q.id]:ci});
     if(ci===q.answer){playSfx('ok');toast('🎉 Bonne réponse !')}
     else{playSfx('ko');toast('Presque ! Regarde la bonne réponse en vert.')}
@@ -20938,10 +20973,12 @@ function g1CineFix(w){const ep=CINE_EPISODES.find(e=>e.id===S.cineEp);if(!ep||!A
 /* F17 · étoiles des jeux chronométrés : 2 ou 3 par bonne réponse si au moins 6 réponses justes sur 10.
    En dessous, la part diminue jusqu'à 0 au niveau du hasard (1 sur 3) : taper au hasard ne rapporte rien. Plafond du jeu et du jour, jamais de plancher.
    noGuess (réponse écrite, pas de hasard possible) : pas de réduction. */
-function g2Factor(right,total,noGuess){if(noGuess||!(total>0))return 1;const a=right/total;return a>=0.6?1:Math.max(0,(a-1/3)/(0.6-1/3))}
-function g2Stars(right,total,per,max,noGuess){right=Math.max(0,Math.floor(+right||0));total=Math.max(right,Math.floor(+total||0));const x=Math.round(right*per*g2Factor(right,total,noGuess));let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(max,x,left))}
+/* v383-c47a B4 : la précision compte jusqu'en haut du barème. Part pleine à 85 % de réponses justes, 0 au niveau du hasard (1 sur 3) ;
+   le plafond du jeu s'applique AVANT la part de précision : 34 justes sur 60 ne valent plus autant que 60 sur 60. */
+function g2Factor(right,total,noGuess){if(noGuess||!(total>0))return 1;const a=right/total;return a>=0.85?1:Math.max(0,(a-1/3)/(0.85-1/3))}
+function g2Stars(right,total,per,max,noGuess){right=Math.max(0,Math.floor(+right||0));total=Math.max(right,Math.floor(+total||0));const x=Math.round(Math.min(max,right*per)*g2Factor(right,total,noGuess));let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(max,x,left))}
 /* la ligne d'étoiles de fin, juste dans tous les cas */
-function g2Msg(right,total,got,noGuess){got=+got||0;right=+right||0;const slow=!noGuess&&g2Factor(right,total)<1;
+function g2Msg(right,total,got,noGuess){got=+got||0;right=+right||0;const slow=!noGuess&&total>0&&right/total<0.6;/* v383-c47a B4 : conseil seulement si la précision est faible */
  if(got>0)return v348StarsMsg(got)+(slow?'. Va moins vite : plus tu as de réponses justes, plus tu gagnes d’étoiles.':'');
  let left=1;try{left=gameStarsLeft()}catch(e){}
  if(right>0&&left>0)return 'Pas d’étoile cette fois : trop de réponses fausses. Va moins vite et réfléchis bien !';
@@ -22123,8 +22160,9 @@ cepeLevel=function(){const last=k=>(S.entr||[]).filter(e=>e&&e.lecon===k&&e.tota
  if(m.length>=2)return{src:'moyenne des mini-CEPE',n:m.reduce((a,e)=>a+cepeNote(e),0)/m.length};
  return null};
 /* g3 · B12 · note sur 50 calculée depuis score/total, arrondie une seule fois au dixième */
-g4NoteTxt=function(lecon,note20,p){const c=g4Bareme(lecon);if(!c)return `Note : ${nf(note20)} / 20`;const pts=p!=null&&isFinite(p)?Math.round(p*c.max*10)/10:cbPtsOf(c,note20);return `Note : ${nf(pts)} / ${c.max} (soit ${nf(note20)}/20)`};
-g4CbPill=function(c,note,p){if(note==null)return '';if(!c||!c.max||c.max===20)return nf(note)+'/20';const pts=p!=null&&isFinite(p)?Math.round(p*c.max*10)/10:cbPtsOf(c,note);return `${nf(pts)}/${c.max} (${nf(note)}/20)`};
+/* v383-c47a B3 : les points sur 50 viennent de la note /20 affichée (même source que le total sur 170, le bulletin et le simulateur) */
+g4NoteTxt=function(lecon,note20,p){const c=g4Bareme(lecon);if(!c)return `Note : ${nf(note20)} / 20`;const pts=cbPtsOf(c,note20);return `Note : ${nf(pts)} / ${c.max} (soit ${nf(note20)}/20)`};
+g4CbPill=function(c,note,p){if(note==null)return '';if(!c||!c.max||c.max===20)return nf(note)+'/20';const pts=cbPtsOf(c,note);return `${nf(pts)}/${c.max} (${nf(note)}/20)`};
 /* g3 · B8 · notion d’une question : sans le texte de lecture caché, rédaction = expression écrite, « son » / « lettre » au sens courant ne sont pas des sons */
 {const _qn=qNotion;qNotion=function(q){try{if(!q)return _qn.apply(this,arguments);
  const raw=String(q.p||'').replace(/<details[\s\S]*?<\/details>/gi,'');const t=stripHtml(raw).toLowerCase();
