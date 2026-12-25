@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DE3UZ97hjIGE3RennhK0V8a3BxgHCJvO/fVKMEs5774='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T98/+0qDqqatGFbCVrnnAws81EWoLpByShKKa68SZEI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20241,7 +20241,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v402'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v403'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -24497,11 +24497,24 @@ const MARCHE_UNIQUE=true;
 /* critique 51 A3 · un seul nom, pour l'enfant et pour le parent : « le Marché de Zézé » (les clés de stockage ne changent pas) ; ancien nom si MARCHE_UNIQUE=false */
 function mzNom(maj,ancien){let u=false;try{u=MARCHE_UNIQUE}catch(e){}return u?(maj?'Le Marché de Zézé':'le Marché de Zézé'):ancien}
 /* les clients (images de Jean Paul, 25/12, détourées) : en ajouter un = une image images_marche/client_<im>.webp et une ligne ici ; gardées sur le téléphone dès la première partie */
-const MZ_CLIENTS=[{im:'maman',nom:'Maman Awa'},{im:'cuisiniere',nom:'Tantie Affoué'},{im:'ecolier',nom:'Petit Koffi'},{im:'papi',nom:'Papi Yao'}];
+const MZ_CLIENTS=[{im:'maman',nom:'Maman Awa',main:[381,47.5,244.5],tient:[57.57,41.88,28.7]},{im:'cuisiniere',nom:'Tantie Affoué',main:[381,47.5,244],tient:[59.11,43.01,25.39]},{im:'ecolier',nom:'Petit Koffi',main:[364,49.5,235],tient:[54.85,40.59,27.7]},{im:'papi',nom:'Papi Yao',main:[360,51,238],tient:[52.45,41.72,28.63]}];
+/* l'argent est dans la main du client : main = largeur de l'image (haute de 480), puis x et y du creux entre le pouce et l'index. Le billet, à la taille d'un vrai billet, est posé dans la paume, et le pouce
+   (la même image, découpée) repasse devant ; une pièce est posée au creux de la paume. Nouveau client = relever ces trois nombres sur son image */
+const MZ_POUCE=[[-20,-22],[-6,-24],[8,-13],[16,-9],[16,12.5],[12,12.5],[5,9],[1.5,4],[-.6,.6],[-4,-3],[-10,-7],[-17,-13]];
+/* tient (images de Jean Paul, 25/12, main refermée sur un papier blanc) : le client serre le billet entre le pouce et les doigts. client_<im>_tient.webp = le même corps, au même cadrage, la main fermée ;
+   client_<im>_<billet>.webp = la main et le billet posé sur le papier, pouce et ombre devant ; les trois nombres (droite, haut, largeur, en % de la hauteur) placent cette pièce. Quand le client est servi, la main se rouvre et le billet part */
+const mzTient=(cli,v)=>!!cli.tient&&v>=1000;
+function mzMain(cli,img,billet){if(mzTient(cli,billet)){const [d,t,w]=cli.tient,k=Math.min(1,379.2/cli.main[0]);return [h('span',{class:'mz-tenu',style:`height:${(k*100).toFixed(2)}%`},...[['_tient','height:100%;right:0;top:0'],['_'+billet,`right:${d}cqh;top:${t}cqh;width:${w}cqh`]].map(([n,st])=>h('img',{src:`./images_marche/client_${cli.im}${n}.webp`,alt:'',draggable:'false',style:st}))),...mzMain({...cli,tient:null},img,true).slice(0,1)]}
+ const [l,nx,ny]=cli.main,B=379.2,x=v=>((B-l+v)/B*100).toFixed(2)+'%',y=v=>(v/4.8).toFixed(2)+'%';
+ const don=h('span',{class:'mz-don',style:billet?`left:${x(nx-51)};top:${y(ny-15.7)};width:16.35%`:`left:${x(nx-14)};top:${y(ny+3)};width:5.5%`},img);
+ return billet?[don,h('span',{class:'mz-pouce'},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',style:`clip-path:polygon(${MZ_POUCE.map(([a,b])=>x(nx+a)+' '+y(ny+b)).join(',')})`}))]:[don]}
 const MZ_ART={
  bonbon:{s:'un bonbon',p:'bonbons',x:[25,50]},banane:{s:'une banane',p:'bananes',x:[50,75,100]},mangue:{s:'une mangue',p:'mangues',x:[50,75,100,150]},
- manioc:{s:'un manioc',p:'maniocs',x:[100,150,200,250]},pain:{s:'un pain',p:'pains',x:[150,200]},jus:{s:'un jus',p:'jus',x:[150,200,250,300]},
+ manioc:{s:'un manioc',p:'maniocs',x:[100,150,200,250]},gbofloto:{s:'un gbofloto',p:'gbofloto',x:[50]},jus:{s:'un jus',p:'jus',x:[150,200,250,300]},
  livre:{s:'un cahier',p:'cahiers',x:[300,350,400,450,500]},plantain:{s:'un tas de bananes plantain',p:'tas de bananes plantain',x:[750,1000,1500]},poisson:{s:'un poisson braisé',p:'poissons braisés',x:[1000,1250,1500]}};
+/* l'étal montre toujours plus d'articles que le client n'en veut (demande de Jean Paul, 25/12) : combien on en voit sur chaque image ; celles qui n'y sont pas en montrent au moins neuf */
+const MZ_VUS={jus:2,livre:3,manioc:4,banane:4,plantain:1,poisson:1},MZ_LOT={jus:5,livre:4,manioc:4,banane:3,bonbon:2,mangue:2};
+function mzStock(l,lot){const n=lot?MZ_LOT[l.id]||1:l.q>1?Math.ceil((l.q+1)/(MZ_VUS[l.id]||9)):1;return h('div',{class:'mz-img t-'+l.id+(lot?' lot':n>1?' tas':'')},...Array.from({length:n},(_,k)=>h('img',{src:`./images_marche/${l.id}.webp`,alt:k?'':l.a.p,draggable:'false'})))}
 const mzArg=v=>`./croquis/fcfa/${v===500?'coin_500.svg':(v>=1000?'bill_':'coin_')+v+'.jpg'}`;
 /* ce que la classe a déjà vu : montant le plus grand, quantités, billet donné, pièces de la caisse et suite des 5 achats (du plus simple au plus difficile)
    p1, p2 : payer un, deux articles · pq : payer avec une quantité · r1, r2, rq : rendre la monnaie · rem : remise en % · pro : « 3 coûtent…, j'en veux 5 » */
@@ -24555,13 +24568,13 @@ function openMarcheUnique(){
  /* Zézé en entier, le même que dans les quiz : il danse, encourage, puis attend */
  const zz=h('div',{class:'mz-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&!zz.classList.contains('fete'))zeze('calme')},d)};
  ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);
- [...MZ_CLIENTS.map(c=>'client_'+c.im),...Object.keys(MZ_ART),'comptoir','fond','bananier_plantain','jarres','poules'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
+ [...MZ_CLIENTS.flatMap(c=>['',...(c.tient?['_tient',...N.caisse.concat(5000).filter(v=>v>=1000).map(v=>'_'+v)]:[])].map(x=>'client_'+c.im+x)),...Object.keys(MZ_ART),'comptoir','fond','bananier_plantain','jarres','poules'].forEach(n=>{const i=new Image();i.src=`./images_marche/${n}.webp`});
  /* les phrases de Zézé déjà enregistrées (aucune nouvelle voix) */
  let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.3,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
- const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');try{say(t,.9,1,{noApi:true})}catch(e){}};
+ const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');/* « gb » : la voix du téléphone épelle ou bute, on lui écrit le mot comme il s'entend */try{say(t.replace(/gbofloto/gi,'bofloto'),.9,1,{noApi:true})}catch(e){}};
  /* critique 51 A2 · en CE1/CE2 (« Lire chaque question » activé), la demande du client, l'aide après une erreur et « On compte ensemble » sont lus tout seuls,
     comme dans Le grand voyage : voix du téléphone (noApi), donc aucune nouvelle phrase demandée au service de voix ; ms laisse finir le petit mot enregistré de Zézé */
- const auto=(t,ms)=>{if(!petit||!t)return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(!ok)return;const go=()=>{try{const r=say(String(t).replace(/[«»]/g,''),.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};if(ms)plusTard(go,ms);else go()};
+ const auto=(t,ms)=>{if(!petit||!t)return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(!ok)return;const go=()=>{try{const r=say(String(t).replace(/[«»]/g,'').replace(/gbofloto/gi,'bofloto'),.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};if(ms)plusTard(go,ms);else go()};
  /* état */
  let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,left0=60,indice='',apres='',finT=0,garde=false;
  const stopTic=()=>{if(tic){clearInterval(tic);tic=null}};
@@ -24572,8 +24585,8 @@ function openMarcheUnique(){
  const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;indice=apres='';phase='jeu';if(chrono&&!tic)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne());auto(phrase()+' '+consigne(),450)};
  const partie=c=>{rien();stopTic();chrono=!!c;reste=60;finT=Date.now()+60000;garde=false;tirer=mzTirage(N);ordre=MZ_CLIENTS.slice().sort(()=>Math.random()-.5);i=0;servis=0;serie=0;etoiles=0;reps=[];t0=Date.now();try{left0=gameStarsLeft()}catch(e){left0=60}zz.classList.remove('fete');nouveau()};
  const INTRO=['Bonjour Zézé ! Je voudrais','Bonjour ! Il me faut','Zézé, donne-moi','Je prends','Je voudrais'];
- const phrase=()=>{const s=ach.extra&&ach.extra.lot?`${nf(ach.extra.lot)} ${ach.L[0].a.p} coûtent ${F(ach.extra.lotPrix)}. J’en veux ${ach.L[0].q}.`:`${ach.dire.length>22?['Bonjour ! Je voudrais','Il me faut','Je voudrais'][i%3]:INTRO[i%INTRO.length]} ${ach.dire}.`;return s+(ach.don?` Voici ${F(ach.don)}.`:'')};
- const consigne=()=>ach.don?`Rends la monnaie sur ${F(ach.don)}.`:`Aide ${cli.nom} à payer ${ach.extra?(ach.extra.rem?'le prix après la remise':ach.dire):'le prix exact'}.`;/* on dit qui paie : le client, avec l'aide de l'enfant */
+ const phrase=()=>{const s=ach.extra&&ach.extra.lot?`${nf(ach.extra.lot)} ${ach.L[0].a.p} coûtent ${F(ach.extra.lotPrix)}. Je veux ${ach.L[0].q}\u00A0${ach.L[0].a.p}. Combien je dois\u00A0payer ?`:`${ach.dire.length>22?['Bonjour ! Je voudrais','Il me faut','Je voudrais'][i%3]:INTRO[i%INTRO.length]} ${ach.dire.replace(/(^| )(\d+|une?) /g,'$1$2\u00A0')}.`;return s+(ach.don?` Voici ${F(ach.don)}.`:'')};
+ const consigne=()=>ach.extra&&ach.extra.lot?`Aide ${cli.nom} à trouver le prix de ${ach.dire}.`:ach.don?`Rends la monnaie sur ${F(ach.don)}.`:`Aide ${cli.nom} à payer ${ach.extra?(ach.extra.rem?'le prix après la remise':''):'le prix exact'}.`;/* on dit qui paie : le client, avec l'aide de l'enfant */
  const argent=(v,c)=>h('img',{src:mzArg(v),alt:'',class:(v>=1000?'mz-billet':'mz-piece')+(c?' '+c:''),draggable:'false'});
  /* la pièce vole de la caisse au plateau */
  const vole=(de,v)=>{if(calme()||!de)return;try{const vers=[...body.querySelectorAll('.mz-pose>*')].pop();if(!vers||!vers.animate)return;const a=de.getBoundingClientRect(),b=vers.getBoundingClientRect();vers.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(1.5)`},{transform:`translate(${(a.left-b.left)/2}px,${(a.top-b.top)/2-26}px) scale(1.35)`,offset:.55},{transform:'none'}],{duration:260,easing:'ease-out'})}catch(e){}};
@@ -24587,12 +24600,12 @@ function openMarcheUnique(){
    phase!=='fin'?h('button',{type:'button',class:'cl mz-h','aria-label':'Écouter le client',onclick:()=>lire(phrase()+' '+consigne())},'🔊'):null)};
  /* décor, client, étal */
  const etal=()=>h('div',{class:'mz-etal'},...ach.L.map(l=>h('div',{class:'mz-art'},
-   h('div',{class:'mz-img'},h('img',{src:`./images_marche/${l.id}.webp`,alt:l.a.p,draggable:'false'}))/* pas de badge « ×2 » (demande de Jean Paul, 25/12) : la bulle dit combien, l'étiquette donne le prix d'un seul article */,
+   mzStock(l,ach.extra&&ach.extra.lot)/* pas de badge « ×2 » (demande de Jean Paul, 25/12) : la bulle dit combien, l'étiquette donne le prix d'un seul article */,
    h('span',{class:'mz-prix'},ach.extra&&ach.extra.lot?`${ach.extra.lot} pour ${F(ach.extra.lotPrix)}`:F(l.prix),ach.extra&&ach.extra.rem?h('em',null,`−${ach.extra.rem} %`):null))));
  let zBulle,zEtal,zBas,zCli;
  const scene=entre=>{haut();
   zBulle=h('p',{class:'mz-bulle'},h('b',null,cli.nom),phrase());zEtal=etal();zBas=h('div',{class:'mz-bas'});
-  zCli=h('div',{class:'mz-client'+(entre?' entre':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),ach.don?h('span',{class:'mz-don'},argent(ach.don)):null);
+  zCli=h('div',{class:'mz-client'+(entre?' entre':'')+(mzTient(cli,ach.don)?' tient':'')},h('img',{src:`./images_marche/client_${cli.im}.webp`,alt:'',draggable:'false',onerror:e=>{e.currentTarget.style.visibility='hidden'}}),...(ach.don?mzMain(cli,argent(ach.don),ach.don>=1000&&ach.don):[]));
   body.replaceChildren(h('div',{class:'mz-scene'},zz,zCli,h('div',{class:'mz-gauche'},zBulle),...mzCotes()),zEtal,zBas);caisse();requestAnimationFrame(serre)};
  /* critique 51 C4 · texte « Grande » ou « Aa » sur un petit écran : la bulle reste sous la barre du haut ; si la phrase ne tient pas, la police baisse un peu */
  const serre=()=>{try{const g=zBulle&&zBulle.parentNode;if(!g||!g.isConnected)return;zBulle.style.fontSize='';const cs=getComputedStyle(g),base=parseFloat(getComputedStyle(zBulle).fontSize)||16;
@@ -24607,7 +24620,7 @@ function openMarcheUnique(){
   const pi=N.caisse.filter(v=>v<1000),bi=N.caisse.filter(v=>v>=1000),foc=document.activeElement&&zBas.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
   zBas.replaceChildren(h('p',{class:'mz-dit'+(indice?' indice':'')},indice||consigne()),plat(plateau,F(s),true),
    h('div',{class:'mz-caisse'},h('div',{class:'mz-pieces'},...pi.map(b)),bi.length?h('div',{class:'mz-billets'},...bi.map(b)):null),
-   h('div',{class:'mz-act'},h('button',{type:'button',class:'cl','aria-label':'Enlever la dernière pièce',disabled:!plateau.length||null,onclick:()=>retire(plateau.length-1)},'↩️'),
+   h('div',{class:'mz-act'},h('button',{type:'button',class:'cl mz-eff','aria-label':'Effacer : enlever la dernière pièce ou le dernier billet',disabled:!plateau.length||null,onclick:()=>retire(plateau.length-1)},'Effacer'),
     h('button',{type:'button',class:'go',disabled:!s||null,onclick:valide},ach.don?'Rendre la monnaie':'Donner')));
   if(foc){const f=[...zBas.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===foc&&!x.disabled);if(f)f.focus({preventScroll:true})}};
  const suite=t=>{const b=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');rien();i++;if(!chrono&&i>=NB)finir();else nouveau()}},t||(!chrono&&i+1>=NB?'Voir mon panier ›':'Client suivant ›'));return b};
@@ -24619,7 +24632,9 @@ function openMarcheUnique(){
    const b=suite();zBas.replaceChildren(h('p',{class:'mz-dit ok'},'✅ '+explique()),plat(plateau,F(s)),h('div',{class:'mz-act'},b));b.focus({preventScroll:true});live('Bravo ! '+explique());
    if(chrono)plusTard(()=>{if(phase==='ok')b.click()},1500);return}
   essais++;playSfx('bad');zeze('courage');zCli.classList.remove('entre');
-  if(essais<2&&!chrono){parle('pasgrave');const aide=ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1);indice=`${F(s)}, ${s>ach.but?'c’est trop':'ce n’est pas assez'}. ${aide}`;caisse();apres=aide;const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);auto(indice,1100);return}
+  /* achat par lot : Zézé aide en deux étapes (le prix d'un seul, puis le prix de tous), sans donner la réponse ; ensuite seulement on compte ensemble */
+  const lot=ach.extra&&ach.extra.lot;
+  if(essais<(lot?3:2)&&!chrono){parle('pasgrave');const aide=lot?(essais<2?`D’abord, trouve le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')} : partage ${F(ach.extra.lotPrix)} en ${lot}.`:`Ensuite, paie ${ach.dire} : ${ach.L[0].q} fois le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')}.`):ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1);indice=`${F(s)}, ${s>ach.but?'c’est trop':'ce n’est pas assez'}. ${aide}`;caisse();apres=aide;const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);auto(indice,1100);return}
   phase='non';note(0,s);serie=0;parle('jecrois');haut();ensemble()}
  /* deuxième erreur : on compte ensemble, pièce par pièce ; pour la monnaie, on part du prix et on va jusqu'au billet donné */
  function ensemble(){const L=ach.don?ach.pieces.slice().reverse():ach.pieces.slice(),dep=ach.don?ach.total:0;zBulle.replaceChildren(h('b',null,'Zézé'),'On compte ensemble !');zBulle.classList.add('zeze');
@@ -24649,7 +24664,7 @@ function openMarcheUnique(){
   const tit=chrono?`Temps écoulé : ${servis} client${servis>1?'s':''} servi${servis>1?'s':''} !`:servis===NB?'🎉 Étal vide : tout est vendu !':`${servis} client${servis>1?'s':''} servi${servis>1?'s':''} sur ${NB}`;
   const r=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(false)}},'🔁 Rejouer');
   body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz,...mzCotes()),
-   h('div',{class:'mz-etal vide','aria-hidden':'true'}),
+   h('div',{class:'mz-etal vide','aria-hidden':'true'}),h('img',{class:'mz-poule',src:'./images_marche/poules.webp',alt:'',draggable:'false',onerror:e=>e.currentTarget.remove()}),
    h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,(()=>{const m=Math.max(servis,av),k=chrono?m:Math.min(NB,m),nv=servis>av&&av>0?' · nouveau record !':'';return chrono?`Record du défi 60 s : ${k} client${k>1?'s':''}${nv}`:`Ton record : ${k} client${k>1?'s':''} sur ${NB}${nv}`})()),
     (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
     h('div',{class:'mz-act'},r,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');partie(true)}},'⏱️ Défi 60 s'),g2FinBtn())));
@@ -24677,18 +24692,21 @@ function openMarcheUnique(){
  .mz-gauche,.mz-zeze{--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw)}.mz-gauche{padding-bottom:calc(var(--zh)*.8 - 16px)}
  .mz-zeze{position:absolute;left:2%;bottom:calc(var(--zh)*-.2 - 25px);height:var(--zh);z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35))}.mz-zeze .v353{display:block;margin:0}
  /* premier plan à part du fond : chaque objet se mesure à Zézé (--zh = sa taille), donc les proportions tiennent sur tous les écrans. Seulement à côté de l’étal, là où il y a la place */
- .mz-cote{display:none}
+ .mz-cote,.mz-poule{display:none}
  @media (min-width:760px){.mz-cote{display:block;position:absolute;z-index:0;pointer-events:none;--zh:clamp(84px,min(100cqh - 62px,(100cqh - 92px)*1.25),52cqw);--m:calc((100vw - 560px)/2)}.mz-foule .mz-cote{--zh:min(74cqh,46cqw)}
   .mz-cote.ban{--h:min(var(--zh)*2.3,100cqh + 38px + var(--zh)*.56);height:var(--h);bottom:calc(var(--zh)*-.56);left:calc(max(0px,var(--m)/2 - var(--h)*.223) - var(--m))}
   .mz-cote.jar{width:min(var(--zh)*.93,var(--m) - 14px);height:auto;bottom:max(var(--zh)*-.95,-205px);left:calc(100% + max(6px,var(--m)/2 - var(--zh)*.5))}
-  .mz-cote.pou{width:min(var(--zh)*.57,var(--m) - 46px);height:auto;bottom:max(var(--zh)*-1.6,-345px);left:calc(100% + max(10px,var(--m)/2 - var(--zh)*.2))}}
- .mz-client{position:absolute;right:0;bottom:-36px;height:min(100cqh + 30px,74cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
- .mz-don{position:absolute;left:-9%;top:40%;width:31%;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-piece{width:62%;margin-left:24%;transform:none}
+  .mz-cote.pou{width:min(var(--zh)*.57,var(--m) - 46px);height:auto;bottom:max(var(--zh)*-1.6,-345px);left:calc(100% + max(10px,var(--m)/2 - var(--zh)*.2))}
+  /* écran de fin : la hauteur du bas change avec le texte, la poule tient donc au bas de l'écran, à gauche sous le bananier */.mz-foule .mz-cote.pou{display:none}.mz-poule{display:block;position:absolute;z-index:0;pointer-events:none;right:calc(100% + 16px);bottom:12px;height:auto;width:min(147px,17vh,(100vw - 560px)/2 - 46px)}}
+ .mz-client{position:absolute;right:0;bottom:-36px;height:min(100cqh + 30px,74cqw);aspect-ratio:.79;z-index:1;filter:drop-shadow(0 4px 6px rgba(40,25,10,.35));transform-origin:55% 100%}.mz-client>img,.mz-pouce img{height:100%;width:100%;object-fit:contain;object-position:right bottom;display:block}
+ .mz-don{position:absolute;z-index:2;filter:drop-shadow(0 1px 1.5px rgba(40,15,5,.55))}.mz-don img{width:100%;height:auto;transform:rotate(-7deg)}.mz-don img.mz-billet{border-radius:1px}.mz-don img.mz-piece{transform:none}
+ .mz-tenu{position:absolute;right:0;bottom:0;width:100%;container-type:size;z-index:2;pointer-events:none}.mz-tenu img{position:absolute;max-width:none;width:auto}.mz-client.tient:not(.content)>img,.mz-client.tient:not(.content) .mz-don,.mz-client.tient.content .mz-tenu{visibility:hidden}
+ .mz-pouce{position:absolute;inset:0;z-index:3;pointer-events:none;filter:drop-shadow(-1px 1px 1px rgba(30,10,0,.5))}.mz-client.content .mz-pouce{filter:none}
  .mz-piece{border-radius:50%;aspect-ratio:1;object-fit:cover;display:block}.mz-billet{border-radius:4px;aspect-ratio:440/230;object-fit:cover;display:block}
  /* l'étal : un dessus de table clair (--dessus) où les articles sont posés, puis la face avant (--face) où pendent les prix */
  .mz-etal{--dessus:38px;--face:40px;position:relative;z-index:2;display:flex;justify-content:center;gap:clamp(18px,9vw,60px);padding:0 10px 6px;min-height:104px;box-sizing:border-box;align-items:flex-end;flex:0 0 auto}
  .mz-etal::before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--dessus) + var(--face));background:linear-gradient(180deg,rgba(255,233,190,.75) 0 3px,rgba(30,14,3,.5) 4px,rgba(30,14,3,0)) 0 var(--dessus)/100% 13px no-repeat,linear-gradient(180deg,rgba(236,178,108,.5),rgba(250,205,140,.62)) 0 0/100% var(--dessus) no-repeat,url('./images_marche/comptoir.webp') center 0/auto calc(var(--dessus)*2) repeat-x,url('./images_marche/comptoir.webp') center bottom/auto var(--face) repeat-x;box-shadow:0 -2px 8px rgba(40,25,10,.3)}.mz-etal.vide{--dessus:26px;--face:36px;min-height:62px}
- .mz-art{position:relative;display:flex;flex-direction:column;align-items:center;gap:15px}.mz-img{position:relative;height:52px;display:flex;align-items:flex-end}.mz-img::before{content:'';position:absolute;left:-3%;right:-3%;bottom:-6px;height:17px;background:radial-gradient(closest-side,rgba(28,12,2,.75),rgba(28,12,2,.35) 60%,transparent)}.mz-img img{position:relative;max-height:58px;max-width:100px;width:auto;display:block}
+ .mz-art{position:relative;display:flex;flex-direction:column;align-items:center;gap:15px}.mz-img{position:relative;height:52px;display:flex;align-items:flex-end}.mz-img::before{content:'';position:absolute;left:-3%;right:-3%;bottom:-6px;height:17px;background:radial-gradient(closest-side,rgba(28,12,2,.75),rgba(28,12,2,.35) 60%,transparent)}.mz-img img{position:relative;flex:none;max-height:58px;max-width:100px;width:auto;display:block}/* plusieurs articles demandés : ils sont rangés sur deux ou trois rangs, les derniers derrière */.mz-img.tas{z-index:0;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;column-gap:2px}.mz-img.tas img{max-width:74px}.tas.t-jus{flex-wrap:nowrap;column-gap:0}.tas.t-jus img+img{margin-left:-4px}.mz-img.tas.t-banane{flex-wrap:nowrap;column-gap:0}.tas.t-banane img+img{margin-left:-9px}.mz-img.tas.t-livre,.mz-img.tas.t-manioc{width:104px}.mz-img.tas.t-livre img,.mz-img.tas.t-manioc img{max-width:92px}.tas.t-livre img:nth-child(n+2),.tas.t-manioc img:nth-child(n+2){z-index:-1;margin-bottom:-12px}.mz-img.tas.t-plantain,.mz-img.tas.t-poisson{width:min(152px,42vw)}.mz-img.tas.t-plantain img{max-width:64px}.tas.t-plantain img:nth-child(n+3){z-index:-1;margin-bottom:-24px}.tas.t-plantain img:nth-child(n+5){z-index:-2}.tas.t-poisson img:nth-child(n+3){z-index:-1;margin-bottom:-7px}.tas.t-poisson img:nth-child(n+5){z-index:-2}/* vente par lot : un seul article, donc un vrai tas bien garni */.mz-img.lot{justify-content:center;align-content:flex-end;flex-wrap:wrap}.mz-img.lot img{max-width:min(150px,36vw);max-height:84px}.lot.t-jus{flex-wrap:nowrap}.lot.t-jus img+img{margin-left:-3px}.lot.t-livre,.lot.t-manioc{width:min(270px,76vw)}.lot.t-livre img,.lot.t-manioc img{max-width:min(128px,36vw)!important}.lot.t-livre,.lot.t-manioc{column-gap:6px}.lot.t-livre img:nth-child(n+3),.lot.t-manioc img:nth-child(n+3){margin-top:-18px}.lot.t-banane{flex-wrap:nowrap}.lot.t-banane img{max-width:104px!important}.lot.t-banane img+img{margin-left:-10px}.lot.t-bonbon,.lot.t-mangue{flex-wrap:nowrap}.lot.t-bonbon img+img,.lot.t-mangue img+img{margin-left:-12px}
  .mz-prix{background:#FFF3C4;color:#3B1F0B;border:2px solid #B8752A;border-radius:7px;padding:0 9px;font-weight:900;font-size:1.06rem;line-height:1.35;white-space:nowrap}.mz-prix em{font-style:normal;background:#B42318;color:#fff;border-radius:5px;padding:0 6px;margin-left:7px}
  .mz-bas{position:relative;z-index:2;flex:0 0 auto;background:var(--surface,#fff);color:var(--ink,#13251B);padding:8px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;box-shadow:0 -3px 10px rgba(40,25,10,.25);box-sizing:border-box}
  .mz-dit{margin:0;font-weight:900;font-size:1.06rem;line-height:1.28;text-align:center}.mz-dit.indice{color:#A8480A}.mz-dit.ok{color:#0B6B43}:root[data-theme="dark"] .mz-dit.indice{color:#FDBA74}:root[data-theme="dark"] .mz-dit.ok{color:#86EFAC}
@@ -24697,7 +24715,7 @@ function openMarcheUnique(){
  .mz-caisse{display:flex;flex-direction:column;gap:6px}.mz-pieces,.mz-billets{display:flex;justify-content:center;gap:clamp(6px,2.6vw,16px)}
  #marcheOv .mz-bp,#marcheOv .mz-bb{padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:0;color:inherit;font-weight:900;font-size:.92rem;line-height:1.15;touch-action:manipulation}.mz-bp .mz-piece{width:clamp(48px,14.6vw,60px);box-shadow:0 3px 0 rgba(60,40,10,.45),0 5px 9px rgba(0,0,0,.25)}
  #marcheOv .mz-bb{flex-direction:row;gap:6px}.mz-bb .mz-billet{width:clamp(80px,25vw,110px);box-shadow:0 3px 0 rgba(60,40,10,.45),0 5px 9px rgba(0,0,0,.25)}
- .mz-act{margin-top:auto;display:flex;gap:8px;min-height:48px;justify-content:center;flex-wrap:wrap}.mz-act .go{flex:1;min-height:48px;font-size:1.1rem}.mz-act .go:disabled{filter:grayscale(.7);opacity:.6}.mz-act .cl{min-width:54px;margin:0!important}
+ .mz-act{margin-top:auto;display:flex;gap:8px;min-height:48px;justify-content:center;flex-wrap:wrap}.mz-act .go{flex:1;min-height:48px;font-size:1.1rem}.mz-act .go:disabled{filter:grayscale(.7);opacity:.6}.mz-act .cl{min-width:54px;margin:0!important}#marcheOv .mz-act .mz-eff{min-width:104px;min-height:48px;padding:4px 14px;border:2px solid #B42318;border-radius:14px;background:#FFF1EE;color:#9B1C10;font-weight:900;font-size:1.1rem;box-shadow:0 3px 0 #E3A79F}#marcheOv .mz-act .mz-eff:disabled{border-color:#B9B4AC;background:#F1EFEB;color:#6E6A63;box-shadow:none;opacity:1}.mz-act .go{white-space:nowrap}
  .mz-suite{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 7px;font-weight:900;font-size:1.12rem;min-height:1.4em}.mz-suite .der{color:#A8480A}:root[data-theme="dark"] .mz-suite .der{color:#FDBA74}
  .mz-fin{text-align:center;padding-top:14px}.mz-fin h2{margin:0;font-size:1.35rem;outline:0}.mz-fin p{margin:0;font-weight:800}.mz-et{font-size:1.2rem}
  .mz-foule .mz-client{height:min(84cqh,54cqw);right:auto;bottom:-14px}.mz-foule .mz-client:nth-child(1){left:-6%}.mz-foule .mz-client:nth-child(2){left:10%;height:min(104cqh,72cqw)}.mz-foule .mz-client:nth-child(3){left:43%;height:min(94cqh,60cqw)}.mz-foule .mz-client:nth-child(4){left:auto;right:0}.mz-foule .mz-zeze{--zh:min(74cqh,46cqw);left:50%;transform:translateX(-50%);bottom:calc(var(--zh)*-.16);z-index:2}
@@ -24706,7 +24724,7 @@ function openMarcheUnique(){
  :root[data-theme="dark"] #marcheOv{background-color:#3A2A18;background-blend-mode:multiply;background-color:#8C8494}
  @media (prefers-reduced-motion:no-preference){.mz-client.entre{animation:mzEntre .55s cubic-bezier(.2,.8,.3,1) both}.mz-client.content{animation:mzContent .5s ease-in-out 3}.mz-foule .mz-client:nth-child(2){animation-delay:.12s}.mz-foule .mz-client:nth-child(3){animation-delay:.24s}
   .mz-client.content .mz-don{animation:mzParti .4s .1s ease-in both}.mz-etal.vendu .mz-img{animation:mzVendu .7s .25s ease-in both}.mz-etal.vendu .mz-art:nth-child(2) .mz-img{animation-delay:.4s}.mz-jeton.tombe{animation:mzTombe .35s ease-out}.mz-dit.bouge{animation:zgShake .34s}.mz-bulle{animation:zgPop .28s .2s both}}
- @media (prefers-reduced-motion:reduce){.mz-etal.vendu .mz-img{visibility:hidden}}
+ @media (prefers-reduced-motion:reduce){.mz-etal.vendu .mz-img,.mz-client.tient .mz-don{visibility:hidden}}
  @keyframes mzEntre{from{transform:translateX(70%);opacity:0}}@keyframes mzContent{0%,100%{transform:none}50%{transform:translateY(-10px) rotate(1.5deg)}}@keyframes mzParti{to{transform:translateX(-60px) scale(.4);opacity:0}}
  @keyframes mzVendu{40%{transform:translate(30px,-46px) scale(1.05);opacity:1}to{transform:translate(120px,-30px) scale(.3);opacity:0}}@keyframes mzTombe{from{transform:translateY(-24px);opacity:0}}`));
  partie(false)}
