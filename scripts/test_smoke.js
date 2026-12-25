@@ -1605,11 +1605,12 @@ test("105. Mot Mystère : une question par mot, réponse unique, première lettr
   const a = js.indexOf("const MM_MOTS=["), b = js.indexOf("\n];\n", a); assert(a > 0 && b > a, "MM_MOTS introuvable");
   const M = new Function(js.slice(a, b + 4) + "return MM_MOTS")();
   const nu = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-  assert.strictEqual(M.length, 24); assert.strictEqual(M.filter((x) => x.lv === 1).length, 15, "15 mots au CE1 et au CE2");
-  assert.strictEqual(new Set(M.map((x) => nu(x.w))).size, 24, "mot en double"); assert.strictEqual(new Set(M.map((x) => x.q)).size, 24, "question en double");
+  assert.strictEqual(new Set(M.map((x) => nu(x.w))).size, M.length, "mot en double"); assert.strictEqual(new Set(M.map((x) => x.q)).size, M.length, "question en double");
+  for (const c of ["CE1", "CE2", "CM1", "CM2"]) assert(M.filter((x) => x.le[c]).length >= 15, "au moins 15 mots : " + c);
+  for (const x of M) for (const [c, id] of Object.entries(x.le)) assert(c === "CM2" ? /^[A-Z]+\d*$/.test(id) : id.startsWith(c + "_"), "leçon d'une autre classe : " + x.w + " " + id);
   for (const x of M) {
     assert(/^[A-ZÀ-Ý]{4,13}$/.test(x.w) && /^[A-Z]+$/.test(nu(x.w)), "lettres A à Z, accents compris : " + x.w);
-    assert(/\?/.test(x.q) && x.q.length <= 95, "question courte : " + x.w);
+    assert(/\?/.test(x.q) && x.q.length <= 80, "question courte : " + x.w);
     for (const t of [x.q, x.hint]) assert(!nu(t).includes(nu(x.w)), "le mot est soufflé : " + x.w);
     assert.strictEqual(x.no.length, 2); assert.strictEqual(new Set([x.w, ...x.no].map(nu)).size, 3, "choix en double : " + x.w);
     for (const n of x.no) assert(!nu(x.q + " " + x.hint).split(/[^A-Z]+/).includes(nu(n)), "mauvais choix cité dans la question ou l'indice : " + x.w + " / " + n);
@@ -1617,6 +1618,7 @@ test("105. Mot Mystère : une question par mot, réponse unique, première lettr
   const g = js.slice(js.indexOf("function openMotMystereZeze(){"), js.indexOf("function openDefiChrono3(){"));
   assert(g.includes("if(petit)poser(mot[0])") && g.includes("if(pos===0)poser(mot[0])") && g.includes("if(6-lives>=2)aide=true"), "règle des aides");
   assert(g.includes("20+(aide?0:lives*5)"), "20 points quand les trois mots ont servi");
+  assert(g.includes("filter(x=>x.le[cl])") && g.includes("v353Zeze(pose,true)"), "mots des leçons de la classe, Zézé en entier");
   assert(g.includes("prefers-reduced-motion:no-preference") && g.includes("if(calme()||!r0)return"), "mouvement réduit respecté");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
