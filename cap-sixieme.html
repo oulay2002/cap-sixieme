@@ -2757,7 +2757,7 @@ const VC=[
  ['F2','« Impoli » veut dire :','pas poli',['très poli','poli de nouveau'],'Le préfixe im- (in-) veut dire « pas ».'],
  ['F3','Lequel de ces mots appartient au champ lexical de l’intégration nationale ?','la fraternité',['la récolte','le filet'],'La fraternité unit les citoyens.'],
  ['F4','Quel mot n’appartient pas au champ lexical de la pêche ?','l’ardoise',['la nasse','la pirogue'],'L’ardoise appartient au champ lexical de l’école.'],
- ['F4','Quel mot n’appartient pas au champ lexical de l’élevage ?','l’hameçon',['le berger','l’enclos'],'L’hameçon sert à la pêche.'],
+ ['F4','Quel mot n’appartient pas au champ lexical de l’élevage ?','le hameçon',['le berger','l’enclos'],'Le hameçon sert à la pêche.'],
  ['F5','Avec quel suffixe forme-t-on un nom de métier à partir de « jardin » ?','-ier (jardinier)',['-age (jardinage)','-erie (jardinerie)'],'Le suffixe -ier sert souvent à former des noms de métiers.'],
  ['F5','Quel nom est formé à partir du verbe « laver » ?','le lavage',['la larve','la lave'],'lav- + -age = lavage, l’action de laver.'],
  ['F5','Quel adverbe est formé à partir de « lent » ?','lentement',['lenteur','ralentir'],'lente + -ment = lentement.'],
@@ -10219,11 +10219,11 @@ const PNAPAS_VOW=['a','i','o','u','e','é','è','ou','oi','on','an','au'];
 const pnapasSon=x=>String(x).replace('ph','f').replace('au','o').replace(/^g(?=[ieéè])/,'j');
 const PNAPAS_CONS=['m','l','r','p','b','t','d','f','v','s','z','n','ch','j','g','gn','ph'];
 const PNAPAS_TRIANGLES=[
- {th:'🛒 Le marché',s:['Maman','Tante Akissi','Les marchandes'],v:['vend','achète','préparent'],c:['des ignames fraîches.','du poisson fumé.','de l’attiéké chaud.']},
- {th:'🏫 L’école',s:['Le maître','Awa','Les élèves'],v:['explique','lit','recopient'],c:['la leçon de maths.','une belle histoire.','le résumé au tableau.']},
- {th:'🏡 Le village',s:['Le chef','Papa','Les jeunes'],v:['salue','nettoie','cultivent'],c:['les visiteurs.','la grande cour.','le champ de cacao.']},
- {th:'🌳 La forêt',s:['Le singe','L’éléphant','Les oiseaux'],v:['grimpe','marche','chantent'],c:['dans le grand fromager.','près de la rivière.','tôt le matin.']},
- {th:'👨‍👩‍👧 La famille',s:['Grand-mère','Koffi','Mes frères'],v:['raconte','aide','partagent'],c:['un conte du soir.','sa petite sœur.','le repas ensemble.']}
+ {th:'🛒 Le marché',s:['Maman','Tante Akissi','Les marchandes'],v:['vend','achète','préparent'],c:['des ignames fraîches.','du poisson fumé.','de l’attiéké chaud.'],vc:[[0,1,2],[0,1,2],[0,1,2]]},
+ {th:'🏫 L’école',s:['Le maître','Awa','Les élèves'],v:['explique','lit','recopient'],c:['la leçon de maths.','une belle histoire.','le résumé au tableau.'],vc:[[0,2],[0,1,2],[0,2]]},
+ {th:'🏡 Le village',s:['Le chef','Papa','Les jeunes'],v:['salue','nettoie','cultivent'],c:['les visiteurs.','la grande cour.','le champ de cacao.'],vc:[[0],[1,2],[2]]},
+ {th:'🌳 La forêt',s:['Le singe','L’éléphant','Les oiseaux'],v:['grimpe','marche','chantent'],c:['dans le grand fromager.','près de la rivière.','tôt le matin.'],sv:[[0,1,2],[1,2],[0,1,2]],vc:[[0,1,2],[1,2],[0,1,2]]},
+ {th:'👨‍👩‍👧 La famille',s:['Grand-mère','Koffi','Mes frères'],v:['raconte','aide','partagent'],c:['un conte du soir.','sa petite sœur.','le repas ensemble.'],vc:[[0],[1],[2]]}
 ];
 const PNAPAS_ERREURS=[
  {bad:'Ces garçons est beaux.',opts:['Ces garçons sont beaux.','Ces garçons suis beaux.','Ces garçons êtes beaux.'],ok:0,regle:'Avec le sujet pluriel « Ces garçons », le verbe être se conjugue : sont.'},
@@ -10285,6 +10285,9 @@ function openSyllabairePnapas(startTab){
   if(tab==='tri'){
    const tr=PNAPAS_TRIANGLES[triIdx];
    const okMatch=(selS<2&&selV<2)||(selS===2&&selV===2);
+   /* v389-c50d : la phrase doit aussi avoir du sens (sujet → verbe, verbe → complément permis) */
+   const okSens=(!tr.sv||tr.sv[selS].indexOf(selV)>=0)&&(!tr.vc||tr.vc[selV].indexOf(selC)>=0);
+   const okAll=okMatch&&okSens;
    const phrase=`${tr.s[selS]} ${tr.v[selV]} ${tr.c[selC]}`;
    const mkCol=(title,arr,cur,set)=>h('div',{style:'flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px'},
     h('b',{class:'small',style:'color:var(--green)'},title),
@@ -10298,11 +10301,11 @@ function openSyllabairePnapas(startTab){
       mkCol('1. Qui ? (Sujet)',tr.s,selS,v=>{selS=v}),
       mkCol('2. Fait quoi ? (Verbe)',tr.v,selV,v=>{selV=v}),
       mkCol('3. Quoi / Où ? (Complément)',tr.c,selC,v=>{selC=v})),
-     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okMatch?'#15803D':'#D97706')+';background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B)'},
+     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okAll?'#15803D':'#D97706')+';background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B)'},
       h('div',{style:'font-size:1.15rem;font-weight:800'},'« ',phrase,' »'),
-      h('div',{class:'small',style:'margin-top:4px;color:'+(okMatch?'#15803D':'#B45309')},okMatch?'✅ Accord Sujet–Verbe parfait !':'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !')),
+      h('div',{class:'small',style:'margin-top:4px;color:'+(okAll?'#15803D':'#B45309')},!okMatch?'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !':(okSens?'✅ Bravo : la phrase est bien accordée et elle a du sens !':'🤔 Ta phrase est bien accordée, mais a-t-elle du sens ? Change le verbe ou le complément.'))),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
-      h('button',{type:'button',class:'go',onclick:()=>{try{say(phrase,0.9)}catch(e){}if(okMatch)playSfx('ok',1)}},'🔊 Écouter ma phrase'))));
+      h('button',{type:'button',class:'go',onclick:()=>{try{say(phrase,0.9)}catch(e){}if(okAll)playSfx('ok',1)}},'🔊 Écouter ma phrase'))));
    return;
   }
   // Tab 3 : Corriger l'erreur (PNAPAS p. 170-171)
@@ -11581,7 +11584,7 @@ function openFichePrepPnapas(lessonId, ecole){
  const l=LBY[lessonId]||CE2_LESSONS[0];
  if(!l){toast('Sélectionnez d’abord une leçon.');return}
  const cl=String(l.id||'').startsWith('CE1_')?'CE1':String(l.id||'').startsWith('CE2_')?'CE2':String(l.id||'').startsWith('CM1_')?'CM1':'CM2';
- const discMap={maths:'Mathématiques',fr:'Français',sci:'Sciences et Technologie',hg:'Histoire-Géographie',histoire:'Histoire',geo:'Géographie',edhc:'EDHC'};
+ const discMap={maths:'Mathématiques',fr:'Français',sci:'Sciences et Technologie',sciences:'Sciences et Technologie',hg:'Histoire-Géographie',histoire:'Histoire',geo:'Géographie',edhc:'EDHC'};
  const disc=discMap[l.m]||'Enseignement Primaire';
  const isPnapas=((cl==='CE1'||cl==='CE2')&&(l.m==='maths'||l.m==='fr'));
  const escH=s=>esc(s);
@@ -11590,8 +11593,24 @@ function openFichePrepPnapas(lessonId, ecole){
  const R=newRng();
  if(Array.isArray(l.q)&&l.q.length)l.q.slice(0,3).forEach(it=>evals.push(fichePrepEx({p:escH(it[0]),ch:it[1]?R.shuffle(it[1].slice()):null,a:it[1]?it[1][0]:(it[3]||[''])[0]})));
  else for(let k=0;k<60&&evals.length<3;k++){let q=null;try{q=qFor(l.id,R)}catch(e){}if(!q||['dictee','lecture','mental'].includes(q.type)||(q.type==='trace'&&!traceSurPapier(q)))continue;const ev=fichePrepEx(q);if(!evals.some(x=>x.q===ev.q))evals.push(ev)}
- const routine=l.m==='maths'?'La Calculine (3 min) : bande numérique, calcul rapide horizontal et calcul mental.':'Routine de lecture (3 min) : bande de lecture, syllabaire ou lecture fluide à voix haute.';
- const sit=`Dans la classe de ${cl} de l’${ecole||'EPP du quartier'}, les élèves doivent résoudre une situation concrète de la vie courante portant sur « ${l.t.replace(/^(CE1|CE2|CM1) · /,'')} ». Ils décident d’observer, de manipuler et d’appliquer la règle pour réussir l’activité.`;
+ /* v389-c50d : titre sans « CE2 · » ni « (+ 2 notions) » ; « de l’ » seulement devant une voyelle ; situation et routine selon la matière */
+ const tLec=String(l.t||'').replace(/^(CE1|CE2|CM1|CM2)\s*·\s*/,'').replace(/\s*\(\+\s*\d+\s*notions?\)/g,'').trim();
+ const chez=(()=>{const e=String(ecole||'').trim();if(!e)return 'de l’EPP du quartier';
+  let m;if((m=e.match(/^les\s+(.+)$/i)))return 'des '+m[1];if((m=e.match(/^le\s+(.+)$/i)))return 'du '+m[1];if((m=e.match(/^la\s+(.+)$/i)))return 'de la '+e.slice(3);if((m=e.match(/^l[’'](.+)$/i)))return 'de l’'+m[1];
+  const w=e.split(/[\s-]+/)[0].toLowerCase();
+  if(/^(groupe|complexe|collège|college|cours|centre|lycée|lycee|foyer|jardin)$/.test(w))return 'du '+e;
+  if(/^[aeiouyéèêâîôh]/.test(w)&&!/^(hameau|haut)/.test(w))return 'de l’'+e;
+  if(/^(cité|cite|maison|mission)$/.test(w))return 'de la '+e;
+  return 'de l’école '+e})();
+ const mHg=/^(hg|histoire|geo)$/.test(l.m),mSci=/^(sci|sciences)$/.test(l.m);
+ const routine=l.m==='maths'?'La Calculine (3 min) : bande numérique, calcul rapide horizontal et calcul mental.':l.m==='fr'?'Routine de lecture (3 min) : bande de lecture, syllabaire ou lecture fluide à voix haute.':mSci?'Rappel (3 min) : questions orales sur la leçon précédente et observation d’un objet, d’une plante ou d’une image.':mHg?(l.m==='geo'?'Rappel (3 min) : questions orales sur la leçon précédente et lecture rapide de la carte.':l.m==='histoire'?'Rappel (3 min) : questions orales sur la leçon précédente et lecture de la frise chronologique.':'Rappel (3 min) : questions orales sur la leçon précédente, puis lecture de la carte ou de la frise chronologique.'):l.m==='edhc'?'Rappel (3 min) : chant ou règle de vie de la classe, puis questions orales sur la leçon précédente.':'Rappel (3 min) : questions orales sur la leçon précédente.';
+ const intro=`Dans la classe de ${cl} ${chez}, `;
+ const sit=intro+(l.m==='maths'?`les élèves doivent résoudre une situation concrète de la vie courante portant sur « ${tLec} ». Ils décident d’observer, de manipuler et d’appliquer la règle pour réussir l’activité.`
+  :l.m==='fr'?`les élèves lisent un court texte de la vie courante qui fait travailler « ${tLec} ». Ils décident d’observer les mots et les phrases, de trouver la règle et de l’appliquer pour bien parler et bien écrire.`
+  :mSci?`les élèves se posent une question sur « ${tLec} » à partir de ce qu’ils voient autour d’eux. Ils décident d’observer, d’expérimenter ou de se documenter pour trouver la réponse.`
+  :mHg?`les élèves découvrent un document (texte, image, ${l.m==='geo'?'carte':'carte ou frise'}) sur « ${tLec} ». Ils décident de l’observer, de le lire et d’en tirer les informations utiles pour comprendre et retenir.`
+  :l.m==='edhc'?`les élèves vivent une situation de tous les jours en lien avec « ${tLec} ». Ils décident d’en discuter, de dire ce qui est bien ou mal et de choisir la bonne conduite à adopter.`
+  :`les élèves travaillent sur « ${tLec} ». Ils décident d’observer, de comprendre et d’appliquer ce qu’ils ont appris.`);
  const pov=document.createElement('div');
  pov.id='prepPnapasOverlay';
  pov.style.cssText='position:fixed;inset:0;z-index:10000;background:#FFF;color:#111;overflow:auto;padding:18px;font-family:system-ui,Segoe UI,Arial,sans-serif';
@@ -11605,7 +11624,7 @@ function openFichePrepPnapas(lessonId, ecole){
     <div><div style="font-size:11px;font-weight:700">Modèle à adapter par l’enseignant${isPnapas?' · inspiré de la réforme PNAPAS':''}</div><h2 style="margin:3px 0;font-size:17px">FICHE PÉDAGOGIQUE DE PRÉPARATION DE LEÇON</h2></div>
     <div style="font-size:12px;text-align:right"><div><b>École :</b> ${escH(ecole||'........................')}</div><div><b>Classe :</b> ${cl} · <b>Date :</b> ${new Date().toLocaleDateString('fr-FR')}</div><div><b>Durée :</b> 40 min · <b>Discipline :</b> ${disc}</div></div>
    </div>
-   <p style="font-size:13px;margin:6px 0"><b>TITRE DE LA LEÇON :</b> ${escH(l.t)}</p>
+   <p style="font-size:13px;margin:6px 0"><b>TITRE DE LA LEÇON :</b> ${escH(tLec||l.t)}</p>
    <p style="font-size:12px;margin:4px 0"><b>Matériel didactique :</b> Tableau, ardoises, craies, manuel officiel ${cl}${isPnapas?'':''}, cahiers d’exercices.</p>
    <table><thead><tr><th style="width:28%">HABILETÉS</th><th>CONTENUS</th></tr></thead><tbody>
     <tr><td><b>Identifier / Connaître</b></td><td>${escH(pts[0])}</td></tr>
@@ -11614,7 +11633,7 @@ function openFichePrepPnapas(lessonId, ecole){
    <div style="border:1px solid #222;padding:8px 10px;background:#FAFAFA;font-size:12px;margin:8px 0"><b>SITUATION D’APPRENTISSAGE :</b><br>${escH(sit)}</div>
    <table><thead><tr><th style="width:18%">ÉTAPES</th><th style="width:42%">ACTIVITÉS DE L’ENSEIGNANT(E)</th><th style="width:14%">STRATÉGIES</th><th style="width:26%">ACTIVITÉS DES ÉLÈVES</th></tr></thead><tbody>
     <tr><td><b>1. PRÉSENTATION</b><br>(5 min)</td><td>• <b>Routine :</b> ${escH(routine)}<br>• Fait lire et expliquer la situation d’apprentissage.</td><td>Travail collectif · PLM (ardoises)</td><td>Exécutent la routine, écoutent la situation et relèvent les données utiles.</td></tr>
-    <tr><td><b>2. DÉVELOPPEMENT</b><br><i>Modèle explicite PNAPAS</i><br>(25 min)</td><td>• <b>JE FAIS (Modelage) :</b> Explique clairement la notion au tableau à voix haute :<br>— ${pts.map(p=>escH(p)).join('<br>— ')}<br>• <b>NOUS FAISONS (Pratique guidée) :</b> Résout 1 exemple pas à pas avec toute la classe.<br>• <b>TU FAIS (Pratique autonome) :</b> Propose un exercice court sur les ardoises et circule pour le feed-back correctif.</td><td>Travail collectif → Travail de groupe → Travail individuel</td><td>Observent, répètent la démarche avec le maître, puis appliquent seuls sur les ardoises et corrigent leurs erreurs.</td></tr>
+    <tr><td><b>2. DÉVELOPPEMENT</b><br><i>Modèle explicite${isPnapas?' PNAPAS':''}</i><br>(25 min)</td><td>• <b>JE FAIS (Modelage) :</b> Explique clairement la notion au tableau à voix haute :<br>— ${pts.map(p=>escH(p)).join('<br>— ')}<br>• <b>NOUS FAISONS (Pratique guidée) :</b> Résout 1 exemple pas à pas avec toute la classe.<br>• <b>TU FAIS (Pratique autonome) :</b> Propose un exercice court sur les ardoises et circule pour le feed-back correctif.</td><td>Travail collectif → Travail de groupe → Travail individuel</td><td>Observent, répètent la démarche avec le maître, puis appliquent seuls sur les ardoises et corrigent leurs erreurs.</td></tr>
     <tr><td><b>3. ÉVALUATION</b><br>(10 min)</td><td>Fait traiter individuellement dans le cahier les exercices ci-dessous :${evals.map((ev,i)=>`<div class="pe"><b>${i+1}.</b> ${ev.q}</div>`).join('')}</td><td>Travail individuel</td><td>Traitent les exercices dans les cahiers d’exercices et participent à la correction collective.</td></tr>
    </tbody></table>
    <div style="border:1px dashed #333;padding:7px 10px;font-size:11.5px;margin-top:8px"><b>CORRIGÉ RAPIDE DU MAÎTRE :</b> ${evals.map((ev,i)=>`(${i+1}) ${ev.a}`).join(' · ')}</div>
@@ -18929,7 +18948,24 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
  if(/%|pourcentage/.test(low))return '« 10 % », c’est 10 sur 100. Calcule d’abord 10 % (on divise par 10), puis ajuste.';
  if(/\d\s*(km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|hl|dal|dl|cl|ml|l)\b/i.test(raw)&&/reste/.test(low)&&!/=|convertis/.test(low))return 'On cherche ce qui reste : quelle opération enlève ce qui est déjà fait ?';
  if(/\d\s*(km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|hl|dal|dl|cl|ml|l)\b/i.test(raw)&&/=|convertis|combien (de|y a-t-il).*\b(dans|fait|font|vaut|valent)\b/.test(low))return 'Utilise le tableau de conversion : chaque colonne vaut 10 fois plus que celle de sa droite.';
- if(/pluriel/.test(low))return 'Pense à la règle de la leçon : la plupart des noms prennent un s ; ceux en -au, -eau, -eu prennent un x, sauf quelques exceptions (landau, bleu, pneu).';
+ if(/pluriel/.test(low)){
+  /* v389-c50d : l’indice suit la terminaison du mot demandé (-al, -ail, -ou, -au/-eau/-eu, s/x/z, nom composé) et la phrase au pluriel */
+  if(/\bphrase\b/.test(low))return 'Mets le nom au pluriel (avec un s ou un x) et regarde le verbe : avec un sujet au pluriel, il se termine souvent par -nt.';
+  const R50={
+   comp:'Dans un nom composé, regarde chaque partie : le nom et l’adjectif prennent la marque du pluriel ; le verbe et les petits mots ne la prennent pas.',
+   al:'Les noms en -al font -aux au pluriel, sauf quelques-uns qui prennent simplement un s : bal, carnaval, festival, chacal, récital, régal.',
+   ail:'Les noms en -ail prennent un s au pluriel, sauf 7 qui font -aux : bail, corail, émail, soupirail, travail, vantail, vitrail.',
+   ou:'Les noms en -ou prennent un s au pluriel, sauf 7 qui prennent un x : bijou, caillou, chou, genou, hibou, joujou, pou.',
+   eau:'Les noms en -au, -eau et -eu prennent un x au pluriel, sauf quelques-uns qui prennent un s : landau, sarrau, bleu, pneu, émeu.',
+   sxz:'Un nom qui finit déjà par s, x ou z ne change pas au pluriel.',
+   s:'La plupart des noms prennent simplement un s au pluriel.'};
+  const ws=[];raw.replace(/«\s*(?:un|une)\s+([^»]+?)\s*»/gi,(m,w)=>{ws.push(w);return m});raw.replace(/\b(?:un|une)\s+([A-Za-zÀ-ÖØ-öø-ÿŒœ’'-]+)\s*→/g,(m,w)=>{ws.push(w);return m});
+  const ks=[];const add=k=>{if(ks.indexOf(k)<0)ks.push(k)};
+  ws.forEach(w=>{w=String(w).toLowerCase().trim();if(/-/.test(w))return add('comp');if(/al$/.test(w))return add('al');if(/ail$/.test(w))return add('ail');if(/ou$/.test(w))return add('ou');if(/(au|eu)$/.test(w))return add('eau');if(/[sxz]$/.test(w))return add('sxz');add('s')});
+  if(!ks.length&&/en -ou\b/.test(low))add('ou');if(!ks.length&&/en -al\b/.test(low))add('al');if(!ks.length&&/en -ail\b/.test(low))add('ail');
+  if(ks.length)return ks.map(k=>R50[k]).join(' ');
+  return 'Pense à la règle de la leçon : la plupart des noms prennent un s ; ceux en -au, -eau, -eu prennent un x ; ceux en -al font souvent -aux.';
+ }
  if(/féminin/.test(low)&&/-t(i)?é\b|-té/.test(low))return 'La plupart des noms féminins en -té qui disent une qualité s’écrivent sans e à la fin.';
  if(/féminin/.test(low))return 'Pour le féminin, on ajoute souvent un e. Écoute si la fin du mot change aussi (-eur, -ien, -er…).';
  if(/contraire/.test(low))return 'Le contraire dit l’inverse. Mets chaque réponse dans une phrase : laquelle change le sens ?';
@@ -19515,7 +19551,7 @@ try{const st=document.createElement('style');st.textContent='@media (max-width:3
  if(/remets les mots|dans le bon ordre/.test(t))return 'Cherche d’abord qui fait l’action (le sujet), puis le verbe, puis le reste. La phrase commence par une majuscule et finit par un point.';
  if(ch.some(c=>/\bses\b/.test(c))&&ch.some(c=>/\bces\b/.test(c)))return '« ses » veut dire « les siens, les siennes » (à lui ou à elle) ; « ces » sert à montrer : « ces mangues-là ».';
  if(/quel est le cod/.test(t))return 'Pose la question « quoi ? » ou « qui ? » juste après le verbe : la réponse est le COD.';
- if(/conjugue.*être.*au présent/.test(t))return '« Être » est un verbe à part : récite je suis, tu es, il est, et continue.';
+ if(/conjugue.*être.*au présent/.test(t))return '« Être » est un verbe à part. Trouve d’abord le sujet, puis récite le verbe être au présent dans ta tête jusqu’à ce sujet.';
  if(/conjugue.*au présent/.test(t)&&/«\s*nous\b/.test(t))return 'Au présent, avec « nous », le verbe se termine presque toujours par -ons.';
  if(/thermomètre/.test(t))return '« Thermo » veut dire « chaleur » : cet appareil dit si le corps est trop chaud.';
  if(/absorbe l.eau/.test(t)&&/plante/.test(t))return 'Pense à la partie de la plante cachée sous la terre.';
@@ -22695,7 +22731,8 @@ C1_SEM.CE1_M7.unshift([/deux premières droites|vérifie-t-il les angles droits/
   return nb(R,`${x[0]} et ${y[0]} ont ${t} ${o} en tout. ${x[0]} en a ${a}. Combien ${y[0]} en a-t-${y[1]} ?`,b,[t+a,b+10,t],`${a} + ___ = ${t}. On calcule ${t} − ${a} = ${b}.`,o)},
  revient=R=>{const p=sansRet(R,2,1);if(!p)return null;const a=p[0]*500,f=p[1]*500,t=a+f,[n,g]=qui(R),o=R.pick(['des ignames','des sacs d’oignons','des régimes de bananes','des poulets']),k=R.pick(['le transport','le déchargement']);
   return a>f*2&&nb(R,`${n} achète ${o} à ${nf(a)} F et paie ${nf(f)} F pour ${k}. Quel est le prix de revient ?`,t,[a-f,a,t+1000],`Prix de revient = prix d’achat + frais : ${nf(a)} + ${nf(f)} = ${nf(t)} F.`,'F')},
- vente=R=>{const p=sansRet(R,2,1);if(!p)return null;const x=p[0]*500,d=p[1]*500,[n,g]=qui(R),o=R.pick(['un pagne','un vélo','une radio','un téléphone','une chèvre']),b=R.f()<.55,A=b?x:x+d,V=b?x+d:x,G=cap(g);if(x<=d)return null;
+ /* v389-c50d : un prix réaliste pour chaque objet (un vélo neuf ne coûte pas 7 500 F) */
+ vente=R=>{const [o,u,lo,hi]=R.pick([['un pagne',500,5000,15000],['un vélo',1000,35000,80000],['une radio',500,5000,25000],['un téléphone',1000,10000,60000],['une chèvre',1000,20000,50000]]);let p=null;for(let k=0;k<40&&!p;k++){const q=sansRet(R,2,1);if(q&&q[0]*u>=lo&&(q[0]+q[1])*u<=hi)p=q}if(!p)return null;const x=p[0]*u,d=p[1]*u,[n,g]=qui(R),b=R.f()<.55,A=b?x:x+d,V=b?x+d:x,G=cap(g);if(x<=d)return null;
   return mkq(R,`${n} achète ${o} à ${nf(A)} F et ${o.startsWith('une')?'la':'le'} revend ${nf(V)} F. Que fait-${g} ?`,`${b?'un bénéfice':'une perte'} de ${nf(d)} F`,[`${b?'une perte':'un bénéfice'} de ${nf(d)} F`,`${b?'un bénéfice':'une perte'} de ${nf(A+V)} F`],`Le prix de vente est plus ${b?'grand':'petit'} que le prix d’achat : c’est ${b?'un bénéfice':'une perte'}. ${nf(Math.max(A,V))} − ${nf(Math.min(A,V))} = ${nf(d)} F.`)},
  venteT=R=>{const k=R.int(2,4),m=Math.floor(9/k),u=R.int(1,m)*1000+R.int(0,m)*100,[n]=qui(R),o=R.pick(['nattes','paniers','pagnes','lampes']);
   return nb(R,`${n} vend ${k} ${o} à ${nf(u)} F l’un${/nattes|lampes/.test(o)?'e':''}. Quel est le prix de vente total ?`,u*k,[u+k*100,u*(k+1),u],`Prix de vente = ${nf(u)} × ${k} = ${nf(u*k)} F.`,'F')},
@@ -23884,6 +23921,45 @@ let c49ErrAll=null;
 try{const st=document.createElement('style');st.textContent='@media screen and (max-width:600px){#prepPnapasOverlay table.c49pile{display:block;overflow:visible;border:0;width:100%}#prepPnapasOverlay table.c49pile>thead{display:none}#prepPnapasOverlay table.c49pile>tbody{display:block}#prepPnapasOverlay table.c49pile>tbody>tr{display:block;border:1.5px solid #222;border-radius:10px;margin:0 0 12px;overflow:hidden}#prepPnapasOverlay table.c49pile>tbody>tr>td{display:block;width:auto!important;border:0;border-top:1px solid #C9D3CB;padding:8px 10px;overflow-wrap:anywhere}#prepPnapasOverlay table.c49pile>tbody>tr>td:first-child{border-top:0;background:#EAF1E8}#prepPnapasOverlay table.c49pile>tbody>tr>td[data-l]::before{content:attr(data-l);display:block;font-weight:800;font-size:11px;color:#0D7A4D;margin-bottom:3px}#prepPnapasOverlay table.c49pile .pe table{display:block;max-width:100%;overflow-x:auto}}';document.head.appendChild(st)}catch(e){}
 {const _fp49=openFichePrepPnapas;openFichePrepPnapas=function(){const r=_fp49.apply(this,arguments);try{const ov=document.getElementById('prepPnapasOverlay');if(ov)ov.querySelectorAll('table').forEach(t=>{const hd=[...t.querySelectorAll(':scope>thead>tr>th')].map(x=>(x.textContent||'').trim());if(hd.length<3)return;t.classList.add('c49pile');
   t.querySelectorAll(':scope>tbody>tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(i>0&&hd[i])td.setAttribute('data-l',hd[i].charAt(0)+hd[i].slice(1).toLowerCase())}))})}catch(e){}return r}}
+/* ── v389-c50d ── */
+/* critique 50 zone D · ce que dit la voix : « ?/15 » → « combien de quinzièmes », « 3/? » → « 3 sur combien » ;
+   barres obliques entourées d’espaces : mots à remettre en ordre, syllabes, paires de mots, vers d’un poème → pauses ;
+   au milieu d’une phrase (« sont Nord / Sud », « sources muettes / archéologiques ») → « ou » ; unités (« 80 F / kWh ») inchangées */
+{const NU=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize'];
+ const c50Mots=n=>{if(n<17)return NU[n];if(n<20)return 'dix-'+NU[n-10];
+  if(n<70){const D=['','','vingt','trente','quarante','cinquante','soixante'][Math.floor(n/10)],u=n%10;return u===0?D:u===1?D+'-et-un':D+'-'+NU[u]}
+  if(n<80)return n===71?'soixante-et-onze':'soixante-'+c50Mots(n-60);
+  if(n<100)return n===80?'quatre-vingts':'quatre-vingt-'+c50Mots(n-80);
+  if(n<1000){const c=Math.floor(n/100),r=n%100;const C=c===1?'cent':NU[c]+'-cent'+(r===0?'s':'');return r?C+'-'+c50Mots(r):C}
+  if(n<1000000){const m=Math.floor(n/1000),r=n%1000;const M=m===1?'mille':c50Mots(m)+'-mille';return r?M+'-'+c50Mots(r):M}
+  return String(n)};
+ /* nom des parts au pluriel : 15 → quinzièmes, 2 → demis, 1000 → millièmes */
+ const c50Parts=n=>{if(n===2)return 'demis';if(n===3)return 'tiers';if(n===4)return 'quarts';let w=c50Mots(n).replace(/s$/,'');
+  if(/cinq$/.test(w))w+='u';else if(/neuf$/.test(w))w=w.slice(0,-1)+'v';else w=w.replace(/e$/,'');return w+'ièmes'};
+ const SPc='[ \\t\\u00A0\\u202F]*',NB='(\\d(?:[\\d \\u00A0\\u202F]*\\d)?)';
+ const RE_QN=new RegExp('\\?'+SPc+'\\/'+SPc+NB+'(?![\\d,])','g'),RE_NQ=new RegExp('(\\d)'+SPc+'\\/'+SPc+'\\?','g');
+ const c50Frac=s=>s.replace(RE_QN,(m,d,o,all)=>{const n=parseInt(d.replace(/[^\d]/g,''),10);if(n<2)return m;return 'combien de '+c50Parts(n)+(/^[\s\u00A0\u202F]*$/.test(all.slice(o+m.length))?' ?':'')}).replace(RE_NQ,'$1 sur combien');
+ /* « a / b / c » : séparateurs entourés d’espaces */
+ const BND='«»:;!?\n';
+ const c50Mots2=x=>x.replace(/\([^()]*\)/g,' ').trim().split(/\s+/).filter(Boolean).length;
+ const c50Barres=s=>{const re=/[ \t\u00A0\u202F]+\/[ \t\u00A0\u202F]+/g;const sp=[];let m;while((m=re.exec(s)))sp.push({i:m.index,j:m.index+m[0].length});if(!sp.length)return s;
+  const gauche=k=>{const lim=k>0?sp[k-1].j:0;let a=lim;for(let x=sp[k].i-1;x>=lim;x--){const c=s[x];if(BND.indexOf(c)>=0||(c==='.'&&/\s/.test(s[x+1]||''))){a=x+1;break}if(c==='('&&s.slice(x,sp[k].i).indexOf(')')<0){a=x+1;break}}return s.slice(a,sp[k].i)};
+  const droite=k=>{const lim=k<sp.length-1?sp[k+1].i:s.length;let b=lim;for(let x=sp[k].j;x<lim;x++){const c=s[x];if(BND.indexOf(c)>=0||(c==='.'&&(x+1>=s.length||/\s/.test(s[x+1])))){b=x;break}if(c===')'&&s.slice(sp[k].j,x).indexOf('(')<0){b=x;break}}return s.slice(sp[k].j,b)};
+  const chaine=sp.map(()=>false);
+  for(let k=0;k<sp.length-1;k++){const mid=s.slice(sp[k].j,sp[k+1].i);if(/[«»:;!?\n]|\.\s/.test(mid)||/\s(?:et|ou)\s/.test(mid)||c50Mots2(mid)>3)continue;chaine[k]=chaine[k+1]=true}
+  let out='',pos=0;
+  sp.forEach((x,k)=>{const L=gauche(k),R=droite(k);let r;
+   if(/\d\s*(?:[A-Za-zµ²³]{1,4}\s*)?$/.test(L)||/^\s*\d/.test(R)||/^(?:h|min|s|kg|km|m|g|l|L|an|jour|mois)(?![A-Za-zÀ-ÖØ-öø-ÿ’'])/.test(R))r=s.slice(x.i,x.j);
+   else if(chaine[k])r=', ';
+   else if(c50Mots2(L)>=4&&c50Mots2(R)>=4)r=', ';
+   else if(c50Mots2(L)>=3&&c50Mots2(R.split(/\s(?:et|ou)\s|,/)[0])<=2)r=' ou ';
+   else r=', ';
+   out+=s.slice(pos,x.i)+r;pos=x.j});
+  return out+s.slice(pos)};
+ const c50Avant=t=>{let s=String(t==null?'':t);if(s.indexOf('?')>=0&&s.indexOf('/')>=0)s=c50Frac(s);if(s.indexOf('/')>=0)s=c50Barres(s);return s};
+ window.__c50Avant=c50Avant;
+ {const _ct50=cleanForTTS;cleanForTTS=function(t){return _ct50.call(this,c50Avant(t))}}
+}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
