@@ -1437,6 +1437,16 @@ test("97. v380 : CM1, les quatre opérations sur les grands nombres", () => {
     if (/^Pose/.test(p)) { const s = cm1Epic(q.e), col = {}; assert(s.includes("<svg"), "la correction montre l'opération posée : " + p); for (const t of s.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="21"[^>]*>\d</g)) col[t[2]] = Math.max(col[t[2]] || 0, +t[1]); if (!p.includes("÷")) assert(new Set(Object.values(col)).size === 1, "unités sous unités : " + p); }
   }
   assert(poses > 1000, "les opérations posées sont refaites");
+  /* multiplication posée : une ligne par chiffre non nul du multiplicateur, un « + » devant toutes sauf la première */
+  for (let k = 0; k < 900; k++) {
+    const m = k % 3 === 0 ? R.int(1, 9) * 10 : k % 3 === 1 ? R.int(1, 9) * 100 + R.int(0, 9) * 10 : R.int(11, 999), n = R.int(102, 9999);
+    const nz = String(m).split("").filter((c) => c !== "0").length, s = cm1Epic(`${n} × ${m} = ${n * m}`), T = [...s.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)];
+    const L = {}; for (const t of T) if (/^\d$/.test(t[3])) (L[+t[2]] = L[+t[2]] || []).push([+t[1], t[3]]);
+    const ys = Object.keys(L).map(Number).sort((x, y) => x - y), val = ys.map((y) => +L[y].sort((x, z) => x[0] - z[0]).map((t) => t[1]).join("")), plus = T.filter((t) => t[3] === "+").map((t) => +t[2]).sort((x, y) => x - y);
+    const prod = val.slice(2, -1), attendu = String(m).split("").reverse().map((c, i) => n * c * 10 ** i).filter(Boolean);
+    assert(val[0] === n && val[1] === m && val[val.length - 1] === n * m && prod.join() === (nz > 1 ? attendu : []).join(), `lignes de la multiplication : ${n} × ${m}`);
+    assert(plus.join() === ys.slice(3, -1).join(), `le « + » est devant chaque ligne sauf la première : ${n} × ${m}`);
+  }
   /* même division posée que dans les ateliers du CM2 : mêmes lignes, mêmes colonnes, « −0 » compris */
   const f2 = (n) => { const i = html.indexOf("\nfunction " + n + "("); return html.slice(i, html.indexOf("\nfunction ", i + 5)); };
   const poDiv = new Function(f1("nf") + ";const r8=(x)=>x;" + f2("poDivSteps") + ";return poDivSteps")();
