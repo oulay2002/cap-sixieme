@@ -4676,7 +4676,7 @@ function openDicteeAudio(){
  const renderStep=()=>{
   const item=pick[idx],phrase=item.text;
   body.innerHTML=`<style>#dictAudView textarea{width:100%;min-height:76px;padding:12px;border-radius:13px;border:2px solid var(--line,#ddd);font:inherit;font-size:1.05rem;background:var(--surface,#fff);color:var(--ink,#111)}#dictAudView .diff{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:1.02rem;font-weight:700}#dictAudView .w-ok{padding:3px 8px;border-radius:8px;background:#DCFCE7;color:#065F46}#dictAudView .w-ko{padding:3px 8px;border-radius:8px;background:#FEE2E2;color:#991B1B}</style>
-  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px" data-lire="Phrase ${idx+1} sur ${pick.length}. Touche « Écouter Zézé » pour entendre la phrase, puis écris-la sans faute.">
    <span class="pill info">Phrase ${idx+1} / ${pick.length}</span>
    <span class="pill good">✅ ${okN} réussie${okN>1?'s':''}</span>
   </div>
@@ -6068,7 +6068,7 @@ function openMarcheZeze(){
    return;
   }
   const it1=order.items[0],it2=order.items[1],cli=order.cli||CLIENTS[0];
-  const enonce=`Au marché d’Adjamé, ${cli.nom} achète ${it1.q} ${it1.q>1?it1.a.pl:it1.a.sg} à ${it1.a.p} F${it1.q>1?' l’unité':''} et ${it2.q} ${it2.q>1?it2.a.pl:it2.a.sg} à ${it2.a.p} F.`+(order.mode==='change'?` ${cli.pr} te remet un billet de ${order.paid.toLocaleString('fr-FR')} F.`:'');
+  const enonce=`Au marché d’Adjamé, ${cli.nom} achète ${it1.q} ${it1.q>1?it1.a.pl:it1.a.sg} à ${it1.a.p} F${it1.q>1?' l’unité':''} et ${it2.q} ${it2.q>1?it2.a.pl:it2.a.sg} à ${it2.a.p} F.`+(order.mode==='change'?` ${cli.pr} te remet ${order.paid===500?'une pièce':'un billet'} de ${order.paid.toLocaleString('fr-FR')} F.`:'');
   const qList=order.mode==='change'
    ?[`1) Quel est le montant total des achats de ${cli.nom} ?`,`2) Combien de FCFA dois-tu lui rendre sur ${order.paid.toLocaleString('fr-FR')} F ? Compose la monnaie exacte ci-dessous !`]
    :[`1) Repère le prix de chaque article acheté par ${cli.nom}.`,`2) Quel est le montant total à payer ? Compose ce prix exact ci-dessous !`];
@@ -6090,7 +6090,7 @@ function openMarcheZeze(){
      h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:8px'},
       h('span',{class:'small muted',style:'font-weight:900;letter-spacing:.06em'},'📝 ÉNONCÉ DU PROBLÈME'),
       order.mode==='change'?h('span',{class:'pill warn'},`Donne : ${order.paid.toLocaleString('fr-FR')} F`):h('span',{class:'pill info'},'Calcul du total')),
-     h('p',{style:'margin:0 0 10px;font-weight:800;font-size:1rem;line-height:1.45'},enonce),
+     h('p',{style:'margin:0 0 10px;font-weight:800;font-size:1rem;line-height:1.45','data-lire':enonce+' '+qList.join(' ')},enonce),
      h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px'},
       ...order.items.map(it=>h('span',{style:'padding:4px 10px;border-radius:10px;background:rgba(148,163,184,.14);border:1px solid var(--line);font-size:.82rem;font-weight:800'},`${it.q} × ${it.a.ico} ${it.a.nom} (${it.a.p} F${it.q>1?' pièce':''})`))),
      h('div',{style:'padding-top:8px;border-top:1px dashed var(--line)'},
@@ -6209,7 +6209,7 @@ function openMotMystereZeze(){
       h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},`CATÉGORIE : ${cur.cat.toUpperCase()}`),
       h('div',{style:'font-weight:900;font-size:.95rem'},won?'🎉 Zézé danse de joie !':lost?'😢 Les mangues sont tombées...':`${lives} mangue${lives>1?'s':''} restante${lives>1?'s':''}`))),
     h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.72);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.4)'},`${chars.length} lettres`)),
-   h('div',{class:'zg-stage',style:'text-align:center'},
+   h('div',{class:'zg-stage',style:'text-align:center','data-lire':won?`Bravo ! Le mot était bien ${ACCW[cur.w]||cur.w}.`:lost?`Le mot caché était : ${ACCW[cur.w]||cur.w}.`:`Mot ${idx+1} sur ${deck.length}. Catégorie : ${cur.cat.replace(/ CI$/,' de Côte d’Ivoire')}. Le mot caché a ${chars.length} lettres.`+(showHint?` Indice : ${cur.hint}`:'')},
     h('div',{style:'display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:6px 0 14px'},
      ...chars.map(ch=>h('span',{class:'zg-wood-tile',style:won?'border-color:#0D7A4D;color:#065F46;box-shadow:0 5px 0 #065F46':lost?'border-color:#DC2626;color:#991B1B;box-shadow:0 5px 0 #991B1B':''},(tried.has(ch)||lost)?ch:''))),
     showHint||won||lost?h('p',{class:'small',style:'font-weight:800;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface-2,#FFFDF7);border:1px solid var(--line)'},`💡 ${cur.hint}`):h('button',{type:'button',class:'cl',style:'margin-bottom:12px;font-size:.86rem',onclick:()=>{showHint=true;playSfx('tap');draw()}},'💡 Demander un indice à Zézé'),
@@ -14335,7 +14335,7 @@ function pjMake(R,cl){const L=cl==='CE1'?1:cl==='CE2'?2:cl==='CM1'?3:4;const p=R
  const big=(a,b,c,d)=>L===1?a:L===2?b:L===3?c:d;const T=[
   ()=>{const it=R.pick([['kg de tomates','le kilo'],['tas de piments','le tas'],['boîtes de sardines','la boîte'],['cahiers','le cahier'],['régimes de bananes plantain','le régime']]);const q=R.int(2,big(5,9,12,25)),pu=R.pick(big([50,100,200],[100,150,250,300],[250,350,450,600],[350,475,750,1250]));
    return{txt:`Au marché d’Adjamé, ${p} achète ${q} ${it[0]} à ${nf(pu)} F ${it[1]}. Combien faut-il payer en tout ?`,ask:'Le prix total à payer',askBad:['Le prix d’un seul article','Le nombre d’articles achetés'],op:'×',a:q,b:pu,res:q*pu,wrong:q+pu,u:'F',ans:r=>`${p} doit payer ${nf(r)} F.`,why:`On achète ${q} fois le même article : on multiplie le nombre d’articles par le prix d’un article.`}},
-  ()=>{const B=R.pick(big([500,1000],[1000,2000],[2000,5000],[5000,10000]));const c=R.int(2,Math.floor(B*0.9/25))*25;return{txt:`${p} achète un sac de riz à ${nf(c)} F et donne un billet de ${nf(B)} F à la marchande. Combien la marchande doit-elle rendre ?`,ask:'La monnaie que la marchande rend',askBad:['Le prix du sac de riz','La valeur du billet'],op:'−',a:B,b:c,res:B-c,wrong:B+c,u:'F',ans:r=>`La marchande rend ${nf(r)} F.`,why:'On enlève le prix de l’achat à l’argent donné : c’est une soustraction.'}},
+  ()=>{const B=R.pick(big([500,1000],[1000,2000],[2000,5000],[5000,10000]));const c=R.int(2,Math.floor(B*0.9/25))*25;return{txt:`${p} achète un sac de riz à ${nf(c)} F et donne ${B===500?'une pièce':'un billet'} de ${nf(B)} F à la marchande. Combien la marchande doit-elle rendre ?`,ask:'La monnaie que la marchande rend',askBad:['Le prix du sac de riz',B===500?'La valeur de la pièce':'La valeur du billet'],op:'−',a:B,b:c,res:B-c,wrong:B+c,u:'F',ans:r=>`La marchande rend ${nf(r)} F.`,why:'On enlève le prix de l’achat à l’argent donné : c’est une soustraction.'}},
   ()=>{const k=R.int(2,big(4,6,8,12)),per=R.int(big(2,4,6,12),big(6,12,25,45));const obj=R.pick(['mangues','oranges','bonbons','beignets']);return{txt:`${p} partage ${k*per} ${obj} en parts égales entre ${k} enfants. Combien ${g6de(obj)} chaque enfant reçoit-il ?`,ask:'La part de chaque enfant',askBad:[`Le nombre total ${g6de(obj)}`,'Le nombre d’enfants'],op:'÷',a:k*per,b:k,res:per,wrong:k*per-k,u:obj,ans:r=>`Chaque enfant reçoit ${nf(r)} ${obj}.`,why:'On partage en parts égales : c’est une division.'}},
   ()=>{const v=R.pick(['Yamoussoukro','Bouaké','Daloa','San-Pédro','Korhogo']);const d1=R.int(big(12,40,80,120),big(45,150,250,340)),d2=R.int(big(10,30,60,90),big(40,120,200,310));return{txt:`Un car part d’Abidjan pour ${v}. Le matin, il roule ${d1} km. L’après-midi, il roule encore ${d2} km. Quelle distance a-t-il parcourue dans la journée ?`,ask:'La distance totale de la journée',askBad:['La distance du matin','La différence entre les deux distances'],op:'+',a:d1,b:d2,res:d1+d2,wrong:Math.abs(d1-d2),u:'km',ans:r=>`Le car a parcouru ${nf(r)} km.`,why:'On met ensemble les deux distances : c’est une addition.'}},
   ()=>{const a=R.int(big(40,200,600,1200),big(95,600,1500,3000));const b=a-R.int(big(8,40,90,150),big(30,150,400,900));return{txt:`L’école ${g6de(p)} compte ${nf(a)} élèves. L’école du quartier voisin en compte ${nf(b)}. Combien d’élèves l’école ${g6de(p)} a-t-elle de plus ?`,ask:'La différence entre les deux écoles',askBad:['Le nombre total d’élèves des deux écoles','Le nombre d’élèves de l’école voisine'],op:'−',a,b,res:a-b,wrong:a+b,u:'élèves',ans:r=>`L’école ${g6de(p)} a ${nf(r)} élèves de plus.`,why:'« Combien de plus » : on cherche l’écart entre les deux nombres, c’est une soustraction.'}},
@@ -15557,7 +15557,7 @@ function cineCard(){
    h('h2',{style:'margin:6px 0 10px'},`Épisode ${ep.num} : ${ep.titre}`),
    stage);
   const _cl=curClasse();
-  const targetLid=_cl==='CE1'?(ep.ce1Id!==undefined?ep.ce1Id:ep.leconId):_cl==='CE2'?(ep.ce2Id!==undefined?ep.ce2Id:ep.leconId):_cl==='CM1'?(ep.cm1Id!==undefined?ep.cm1Id:ep.leconId):(ep.cm2Id!==undefined?ep.cm2Id:ep.leconId);
+  const targetLid=(lid=>lid&&c49aOuverte(lid,_cl)?lid:null)(_cl==='CE1'?(ep.ce1Id!==undefined?ep.ce1Id:ep.leconId):_cl==='CE2'?(ep.ce2Id!==undefined?ep.ce2Id:ep.leconId):_cl==='CM1'?(ep.cm1Id!==undefined?ep.cm1Id:ep.leconId):(ep.cm2Id!==undefined?ep.cm2Id:ep.leconId));
   if(mode==='video'){
    const ret=ep.scenes.find(s=>s.type==='retenir'&&Array.isArray(s.points));
    if(ret)body.append(h('div',{style:'margin-top:14px'},h('b',null,'📌 À retenir'),cinePointsList(ret.points)));
@@ -15873,7 +15873,7 @@ function genFcfaProblem(){
   }
   if(r===1){
    const bill=500,p=[150,200,250,300,350][Math.floor(Math.random()*5)],ans=bill-p;
-   return {q:`Tu paies un goûter de ${p} F CFA avec un billet de 500 F CFA. Combien te rend-on ?`,ans,exp:`500 F CFA − ${p} F CFA = ${ans} F CFA.`};
+   return {q:`Tu paies un goûter de ${p} F CFA avec une pièce de 500 F CFA. Combien te rend-on ?`,ans,exp:`500 F CFA − ${p} F CFA = ${ans} F CFA.`};
   }
   const a=[150,200,250,300][Math.floor(Math.random()*4)],b=[50,100,150,200][Math.floor(Math.random()*4)],ans=a+b;
   return {q:`Tu paies ${a} F CFA de mangues et ${b} F CFA de cacahuètes. Quel est le total ?`,ans,exp:`${a} F CFA + ${b} F CFA = ${ans} F CFA.`};
@@ -16410,7 +16410,7 @@ function qSpeakText(q){const raw=String(q.p||'').replace(/<details[\s\S]*?<\/det
 function viewQuiz(){const Q=S.quiz,q=Q.qs[Q.i];const L=LBY[q.l];const wrap=h('div',{class:'wrap'});
  wrap.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
   h('span',{class:'row',style:'gap:8px;align-items:center'},
-   h('span',{class:'eyebrow'},Q.examMode?`Copie d’examen · ${Q.i+1}/${Q.qs.length}`:Q.mode==='jour'?`Séance du jour · question ${Q.i+1}/${Q.qs.length}`:/^(CEPE|ANNALE_)/.test(Q.lecon||'')?`Mini-CEPE · question ${Q.i+1}/${Q.qs.length}`:`${Q.lecon==='REVUE'?'Révision':/^DEVOIR_/.test(Q.lecon||'')?'Devoir du maître':'Entraînement'} · ${Q.i+1}/${Q.qs.length}`),
+   h('span',{class:'eyebrow'},Q.examMode?`Copie d’examen · ${Q.i+1}/${Q.qs.length}`:Q.mode==='jour'?`${c49aSeanceNom()} · question ${Q.i+1}/${Q.qs.length}`:/^(CEPE|ANNALE_)/.test(Q.lecon||'')?`Mini-CEPE · question ${Q.i+1}/${Q.qs.length}`:`${Q.lecon==='REVUE'?'Révision':/^DEVOIR_/.test(Q.lecon||'')?'Devoir du maître':'Entraînement'} · ${Q.i+1}/${Q.qs.length}`),
    (!Q.examMode&&(Q.combo||0)>=2)?h('span',{class:'combo-pill'},`🔥 Série ×${Q.combo}`):null),
   h('button',{class:'btn ghost small',onclick:()=>pauseQuiz()},Q.mode==='jour'||isExamDraft(Q)?'Pause':'Arrêter')));
  wrap.append(h('div',{class:'segs',role:'img','aria-label':`Question ${Q.i+1} sur ${Q.qs.length}`},Q.qs.map((_,k)=>h('i',{class:'seg '+(k<Q.res.length?(Q.examMode?'ok':Q.res[k].ok===1?'ok':Q.res[k].ok>0?'half':'ko'):k===Q.i?'cur':'')}))));
@@ -19433,7 +19433,7 @@ CE1_M8:[
  R=>{const P=R.pick([5,10,25,50,100,200]),q=R.int(2,5),T=P*q,W=[q+1,q-1,q*2].filter((v,i,X)=>v>0&&v!==q&&X.indexOf(v)===i).slice(0,2);
   return mkq(R,`Combien de pièces de ${P} F faut-il pour faire ${nf(T)} F ?`,`${q} pièces`,W.map(v=>`${v} pièce${v>1?'s':''}`),`${q} × ${P} F = ${nf(T)} F.`)},
  R=>{const B=R.pick([500,1000,2000]),k=R.int(2,4),p=R.pick([25,50,100,200]),ans=B+k*p;
-  return mkq(R,`Un billet de ${nf(B)} F et ${k} pièces de ${p} F : quelle somme ?`,`${nf(ans)} F`,[`${nf(B+p)} F`,`${nf(B+(k+1)*p)} F`],`${nf(B)} F + ${k} × ${p} F = ${nf(ans)} F.`)}],
+  return mkq(R,`${B===500?'Une pièce':'Un billet'} de ${nf(B)} F et ${k} pièces de ${p} F : quelle somme ?`,`${nf(ans)} F`,[`${nf(B+p)} F`,`${nf(B+(k+1)*p)} F`],`${nf(B)} F + ${k} × ${p} F = ${nf(ans)} F.`)}],
 CE2_M3:[
  R=>{const b=R.int(2,10),a=R.int(1,b-1);
   return mkq(R,`Une bande a ${b} parts égales ; on en colorie ${a}. Quelle fraction est coloriée ?`,`${a}/${b}`,[`${b}/${a}`,`${a}/${b-a}`],`${a} part${a>1?'s':''} prise${a>1?'s':''} sur ${b} parts égales s’écrit ${a}/${b}.`)},
@@ -23670,6 +23670,45 @@ function c48Fin(lecon,reps,t0,per,chance){reps=Array.isArray(reps)?reps:[];const
 try{const e=CINE_EPISODES.find(x=>x&&x.id==='ep02_eveil');if(e){e.leconId=null;e.ce2Id=null}}catch(e){}
 /* croquis de chaîne alimentaire (S1, « Le réseau alimentaire » du CM2) : aucune leçon de CE2 ni de CM1 n’enseigne qui mange qui ;
    ils ne sont plus proposés qu’au CM2. Le CE1 (CE1_S1) n’en reçoit pas : un seul croquis, posé un jour sur deux, se répéterait environ 70 fois dans l’année. */
+/* ── v388-c49a ── */
+/* A1 · le film du jour suit le calendrier : en CE1, CE2 et CM1, il porte sur une leçon déjà ouverte (classLessonsToDate),
+   sinon sur un film sans leçon liée, sinon on revoit un film déjà vu ; jamais un film d’une leçon « plus tard dans l’année ».
+   Le bouton « S’entraîner sur cette leçon » n’apparaît pas pour une leçon encore fermée. */
+function c49aLid(ep,cl){if(!ep)return null;const k={CE1:'ce1Id',CE2:'ce2Id',CM1:'cm1Id'}[cl];if(!k)return ep.cm2Id!==undefined?ep.cm2Id:ep.leconId;return ep[k]!==undefined?ep[k]:ep.leconId}
+function c49aOuverte(lid,cl,ds){try{cl=cl||curClasse();if(!lid||!['CE1','CE2','CM1'].includes(cl))return true;const all=classLessons(cl);if(!all.some(l=>l&&l.id===lid))return true;return classLessonsToDate(cl,ds||today()).some(l=>l&&l.id===lid)}catch(e){return true}}
+{const _cdj49=cineDuJour;cineDuJour=function(){const e=_cdj49.apply(this,arguments);try{const cl=curClasse();if(!e||!['CE1','CE2','CM1'].includes(cl))return e;const ds=today();
+  if(LS.get(kidKey('cap6:cineJour:'+ds))===e.id)return e;/* film déjà regardé aujourd’hui */
+  const ok=x=>c49aOuverte(c49aLid(x,cl),cl,ds);if(ok(e))return e;
+  const done=cineDoneList();let A=CINE_EPISODES.filter(x=>x&&x.hasVideo);if(cl==='CE1')A=A.filter(x=>String(x.niveau||'').includes('CE1'));
+  const lie=x=>c49aLid(x,cl)?0:1;
+  let r=A.filter(x=>!done.includes(x.id)&&ok(x)).sort((a,b)=>lie(a)-lie(b)||a.num-b.num)[0];
+  if(!r){const V=A.filter(x=>ok(x)&&!lie(x)),B=V.length?V:A.filter(ok);if(B.length)r=B[Math.floor(pYmd(ds).getTime()/864e5)%B.length]}
+  if(!r)return e;try{LS.set(kidKey('cap6:cineDuJour:'+ds+':'+cl),r.id)}catch(e2){}return r}catch(err){return e}}}
+/* A2 · « 🔊 Lire » dans les jeux : d’abord le texte prévu pour la voix (data-lire), jamais un compteur (caisse, mangues, « Phrase 1 / 5 ») ;
+   « Phrase 1 / 5 » se dit « phrase 1 sur 5 » et les guillemets ne coupent plus la phrase en morceaux */
+{const C49_FIN=t=>String(t||'').replace(/(?<!\p{L})(phrase|question|manche|tour|partie|mot|étape|carte|niveau|client|dossier)\s+(\d+)\s*\/\s*(\d+)/giu,'$1 $2 sur $3').replace(/[«»“”]/g,m=>/[!?.…][\s\u00a0\u202f]*[»”]/.test(String(t))?' ':m).replace(/\s+([.,!?…])/g,'$1').replace(/\s+/g,' ').trim();
+ const CPT=/^(caisse|score|série|serie)\b|^[\d\s\u00a0\u202f]+(f|fcfa|f cfa|pts|points?)?$|^\d+\s+mangues?\b/i;
+ gameQText=function(ov){try{const g=ov.querySelector('.gbody')||ov;
+   const L=[...g.querySelectorAll('[data-lire]')].filter(el=>el.offsetParent).map(el=>el.getAttribute('data-lire')||el.innerText||'').map(x=>x.trim()).filter(Boolean);
+   if(L.length)return C49_FIN(L.join(' '));
+   let best=null,bs=0;g.querySelectorAll('p,h3,h4,div,span').forEach(el=>{if(!el.offsetParent||el.closest('button,.pill,.zg-hud,[aria-hidden="true"]'))return;if(el.querySelector('button,input,p,h3,h4,div'))return;
+    const t=(el.innerText||'').trim();if(t.length<6||t.length>260)return;if(/^[⏱️🔥⭐💰]|^\d+\s*(pts|s)\b/.test(t)||CPT.test(t.replace(/^[^\p{L}\d]+/u,'')))return;
+    const cs=getComputedStyle(el);const sc=parseFloat(cs.fontSize)*(parseInt(cs.fontWeight)>=700?1.3:1)+Math.min(8,t.length/12);if(sc>bs){bs=sc;best=t}});
+   return best?C49_FIN(best):null}catch(e){return null}}}
+/* A3 · mercredi, week-end, vacances, jour férié : l’accueil et la séance disent que c’est une petite séance facultative,
+   comme Zézé la veille (« une petite séance t’attend si tu veux ») */
+function c49aLibre(){try{const cl=curClasse();if(!['CE1','CE2','CM1'].includes(cl))return '';const ds=today();if(!isNoSchool(ds))return '';return isVacDay(ds)?'vac':isFerie(ds)?'ferie':'libre'}catch(e){return ''}}
+function c49aSeanceNom(){const k=c49aLibre();return k==='libre'?'Petite séance':k?'Petite révision':'Séance du jour'}
+{const _acc49=v349Accueil;v349Accueil=function(w){const r=_acc49.apply(this,arguments);try{const k=c49aLibre();if(!k||!r||!r.querySelector)return r;
+  const nom=k==='libre'?'Ma petite séance':'Ma petite révision',sp=r.querySelector('.v349-grand > span:last-child');
+  if(sp&&/^Ma séance du\s*jour$/.test(sp.textContent.replace(/[\u00a0\u202f]/g,' ').trim())){sp.textContent=nom;
+   const row=sp.closest('.v349-row');if(row&&!r.querySelector('.c49a-libre'))row.before(h('p',{class:'c49a-libre'},k==='vac'?'C’est les vacances : une petite révision, si tu veux.':k==='ferie'?'Jour férié, pas d’école : une petite révision, si tu veux.':'Pas d’école aujourd’hui : une petite séance, si tu veux.'))}
+  r.querySelectorAll('.v312-lab').forEach(x=>{if(/^Ma séance du/.test(x.textContent))x.textContent=nom})}catch(e){}return r}}
+try{document.head.append(h('style',{id:'c49a-css'},'.c49a-libre{margin:0 0 10px;color:#fff;font-weight:800;font-size:1rem;line-height:1.35}'))}catch(e){}
+/* A5 · indices écrits à la main pour les questions-pièges : l’aide ne doit pas conforter la mauvaise idée */
+{const C49_IND={'une eau devenue claire après le filtre est-elle sans microbes ?':'Petit rappel : les microbes sont si petits qu’on ne peut pas les voir à l’œil nu.'};
+ const nq=x=>stripHtml(String(x||'')).replace(/[\u00a0\u202f]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+ const _hf49=hintFor;hintFor=function(q){try{const t=q&&C49_IND[nq(q.p)];if(t)return t}catch(e){}return _hf49.apply(this,arguments)}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
