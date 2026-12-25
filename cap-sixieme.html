@@ -3745,7 +3745,7 @@ function openBulletinCepe(){const old=document.getElementById('bulletinView');if
 function cbCard(){const rows=CB.map(c=>({c,last:lastCepeOf(c.id)}));const done=rows.filter(r=>r.last);const moy=done.length===4?cbMoyPond(done.map(r=>({c:r.c,note:r.last.note}))):null;
  const fullLast=lastCepeOf('CEPEB_FULL');
  const chk=h('input',{type:'checkbox',id:'cbExamChk',checked:cbExamMode()||null});
- chk.onchange=()=>{LS.set('cap6:cbExam',chk.checked?1:0)};
+ chk.onchange=()=>{LS.set('cap6:cbExam',chk.checked?1:0);const o=document.getElementById('cepeExamChk');if(o)o.checked=chk.checked};
  return h('section',{class:'card'},
   h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px'},
    h('h3',null,'CEPE blanc chronométré')),
@@ -3778,8 +3778,8 @@ function openSim6e(startTab){playSfx('tap');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#sim6eView .tabs2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#sim6eView .tabs2 button{padding:10px;border-radius:12px;border:2px solid var(--line,#ddd);background:var(--surface,#fff);font-weight:700}#sim6eView .tabs2 button.on{background:var(--green,#0D7A4D);color:#fff;border-color:var(--green,#0D7A4D)}#sim6eView .sl{background:var(--surface-2,#EAF1E8);padding:10px 12px;border-radius:12px;margin-bottom:8px}#sim6eView .sl input[type=range]{width:100%;accent-color:var(--orange,#E8800F)}#sim6eView .gcard{background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin-bottom:10px}</style>');
  let tab=startTab||'sim';
- const defaults=()=>{const bs=bulletinStats();const lv=cepeLevel();const fb0=lv?Math.round(lv.n*2)/2:11;const c49X=(S.entr||[]).filter(e=>c49Full(e)&&e.total).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];let c49B=[];try{c49B=c49X?cepeBreakdown(c49X.reponses||[]):[]}catch(e){}const c49Sec={CEPEF:'Français',CEPEE:'Éveil',CEPEM:'Mathématiques'};const fb=k=>{const s=lastCepeOf(k);if(s)return s.note;const b=c49B.find(x=>x.mat===c49Sec[k]);if(b)return Math.round(b.note*2)/2;const x=lastCepeOf('CEPEX');return x?x.note:fb0};
-  return{t:bs.rows[0].note!=null?bs.rows[0].note:fb('CEPEF'),e:bs.rows[1].note!=null?bs.rows[1].note:fb('CEPEE'),o:bs.rows[2].note!=null?bs.rows[2].note:fb('CEPEF'),m:bs.rows[3].note!=null?bs.rows[3].note:fb('CEPEM'),cls:12,hasReal:bs.doneN>0||!!lv}};
+ const defaults=()=>{const bs=bulletinStats();const lv=cepeLevel();const fb0=lv?Math.round(lv.n*2)/2:11;const c49X=(S.entr||[]).filter(e=>c49Full(e)&&e.total).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];let c49B=[];try{c49B=c49X?cepeBreakdown(c49X.reponses||[]):[]}catch(e){}const c49Sec={CEPEF:'Français',CEPEE:'Éveil',CEPEM:'Mathématiques'};let c50U=0;const fb=k=>{const s=lastCepeOf(k);if(s)return s.note;const b=c49B.find(x=>x.mat===c49Sec[k]);if(b){c50U=1;return Math.round(b.note*2)/2}const x=lastCepeOf('CEPEX');return x?x.note:fb0};
+  return{t:bs.rows[0].note!=null?bs.rows[0].note:fb('CEPEF'),e:bs.rows[1].note!=null?bs.rows[1].note:fb('CEPEE'),o:bs.rows[2].note!=null?bs.rows[2].note:fb('CEPEF'),m:bs.rows[3].note!=null?bs.rows[3].note:fb('CEPEM'),cls:12,hasReal:bs.doneN>0||!!lv,get exNote(){/* v389-c50b B8 */return c50U&&c49X?Math.round(c49X.score/c49X.total*40)/2:null}}};
  const st=defaults();
  const draw=()=>{
   const topTabs=h('div',{class:'tabs2'},
@@ -3831,6 +3831,7 @@ function openSim6e(startTab){playSfx('tap');
      h('div',{style:'position:relative;height:12px;background:rgba(0,0,0,.1);border-radius:99px;overflow:hidden;margin:6px 0'},
       h('div',{style:`height:100%;width:${pct170}%;background:${r.admis?'var(--good,#1A9356)':'var(--orange,#E8800F)'}`}),
       h('div',{title:'Seuil CEPE : 85/170',style:'position:absolute;left:50%;top:0;bottom:0;width:3px;background:#13251B'})),
+     (!st.moved&&st.exNote!=null&&Math.abs(r.moy-st.exNote)>=0.05)?h('p',{class:'small',style:'margin:2px 0'},`Ta note au CEPE complet : ${nf(st.exNote)}/20, où chaque question compte pareil. Ici, chaque épreuve compte avec son vrai barème du CEPE (sur 170 points) : c’est pour cela que la note n’est pas tout à fait la même.`):null,
      st.hasReal?h('p',{style:'font-weight:700;margin:2px 0'},r.verdict):h('p',{style:'font-weight:700;margin:2px 0'},'Ces notes sont imaginées : fais d’abord un mini-CEPE pour une estimation avec tes vraies notes.'),
      !(st.hasReal||st.moved)?null:r.weak.n>=14?h('p',{class:'small'},'Tout est solide : garde le rythme !'):r.allEq?null:h('p',{class:'small'},`Matière prioritaire à renforcer : ${r.weak.lab} (${nf(r.weak.n)}/20).`),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},
@@ -5145,7 +5146,7 @@ function openGameGeoCI(){markArcadePlay();playSfx('tap');
    if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord(kidKey('cap6:jeuGeoCI'),{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
     const reps=ids.map(id=>({l:'G3',m:'geo',ok:errMap[id]?0:1,q:'Carte CI : '+GEO_CI_SPOTS[id].lab,r:errMap[id]?'erreur':'juste',c:GEO_CI_SPOTS[id].lab})),gN=ids.length,gOk=reps.filter(r=>r.ok===1).length,gCh=0.25,gGot=g43Stars(gOk,gN,3,24,gCh),gGood=gOk/gN>=0.6;window.__gStarsShown=Date.now();
     if(gGood){playSfx('win');burstConfetti(80)}
-    qEl.textContent=gGood?'🏆 Carte maîtrisée !':'Carte terminée';progEl.textContent=`${secs} s`;{const m=body.querySelector('.map');if(m)m.remove()}
+    qEl.textContent=gGood?'🏆 Carte maîtrisée !':'Carte terminée';progEl.textContent=`${secs} s`;{const m=body.querySelector('.map');if(m)m.remove()}/* v389-c50b B6 : écran de fin propre (sans consigne, pastille ni dernier conseil) */{const hd=body.querySelector('.zg-hud');if(hd)hd.style.display='none'}catEl.style.display='none';fb.textContent='';fb.style.display='none';
     body.querySelector('.endBox').replaceChildren(g2Fin({title:g45Title(gOk,gN,'Bravo !','Sans faute ! 🌟'),lines:[`${gOk} repère${gOk>1?'s':''} sur ${gN} trouvé${gOk>1?'s':''} du premier coup, en ${secs} s.`,g45Learn(gOk,gN),rec&&gGood?'Nouveau record !':best&&gGood?`Ton record : ${Number(best.secs)||0} s, ${Number(best.errs)||0} erreur${Number(best.errs)>1?'s':''}.`:''],got:gGot,msg:g45Msg(gOk,gN,gGot,gCh,false),again:openGameGeoCI}));
     await gameSave('JEU_GEOCI',reps,secs,99,gGot)}
    else show()}
@@ -5592,7 +5593,7 @@ function zezePickQ(subjFilter){
  if(cl==='CE1'&&typeof CE1_LESSONS!=='undefined')pool=CE1_LESSONS;
  else if(cl==='CE2'&&typeof CE2_LESSONS!=='undefined')pool=CE2_LESSONS;
  else if(cl==='CM1'&&typeof CM1_LESSONS!=='undefined')pool=CM1_LESSONS;
- else pool=[...FR,...SCI,...HG,...EDHC];
+ else{/* v389-c50b B3 : en CM2 et en 6e, une question sur 4 vient des maths (comme le CEPE) */if(!subjFilter&&Math.random()<0.25)return zezePickQ('maths');pool=[...FR,...SCI,...HG,...EDHC]}
  if(subjFilter){
   const map={maths:['maths'],fr:['fr'],hg:['hg','histoire','geo','edhc'],sci:['sci','sciences']};
   const okM=map[subjFilter]||[subjFilter];
@@ -5631,30 +5632,45 @@ const ZG_LETS=['A','B','C','D'];
 
 function openZezeDash(){
  markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! Tu as 3 cœurs. 3 bonnes réponses de suite : tes points comptent double. Toutes les 5 questions, une question plus dure.');
+ const ov=gameOverlay('zezeDashOv',`🐘💨 Zézé Dash : La Course des Savoirs (${curClasse()})`,'Fais courir Zézé dans la savane pour attraper les mangues dorées 🥭 ! Tu as 3 cœurs. 3 bonnes réponses de suite : tes points comptent double. Toutes les 5 questions, une question bonus qui rapporte +50 pts. Touche « 🏁 Finir la course » quand tu veux : ta course est enregistrée.');
  const body=ov.querySelector('.gbody');
- let dCh=0,missed=[],hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=zezePickQ(),locked=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
+ let dSeen=new Set();const dPick=()=>{let q=null;for(let k=0;k<10;k++){q=zezePickQ();if(!dSeen.has(q.p))break}dSeen.add(q.p);return q};
+ let dCh=0,missed=[],hearts=3,pts=0,combo=0,step=0,mangues=0,best=0,cur=dPick(),locked=false,dEnd=false,dAsk=false,picked=null,fbTxt='',fbOk=true,tNext=null,t0=Date.now();
  try{best=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0)}catch(e){}
  let dSaved=false;
  const dSave=()=>{dSaved=true;const reps=Array.from({length:Math.max(1,step)},(_,i)=>({ok:i<mangues?1:0}));/* critique 45 · B7 : étoiles selon la précision (rien au hasard) ; une course finit toujours sur 3 erreurs, donc au moins 5 mangues et une marge de plus sur le hasard */const g=mangues>=5?g43Stars(mangues,step,2,20,Math.min(.7,c45DashCh()+.15)):0;window.__gStarsShown=Date.now();gameSave('ZEZE_DASH',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),2,g);return g};const c45DashCh=()=>step>0?dCh/step:1/3;
- ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}if(hearts<=0&&!dSaved)dSave()};
+ /* v389-c50b B1 : une course commencée est toujours enregistrée (étoiles selon les bonnes réponses, record), même si l’enfant quitte */
+ const dRec=()=>{if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:zezeDashBest'),String(best))}catch(e){}}};
+ ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}if((hearts<=0||step>0)&&!dSaved){dRec();const g=dSave();if(step>0&&hearts>0)try{toast(g>0?`🏁 Course enregistrée : ${mangues} mangue${mangues>1?'s':''}, +${g} ⭐`:`🏁 Course enregistrée : ${mangues} mangue${mangues>1?'s':''}`)}catch(e){}}};
+ {const xb=ov.querySelector('.bar [data-close]');if(xb){const xo=xb.onclick;xb.onclick=ev=>{if(step>0&&!dSaved&&!dEnd&&hearts>0&&!dAsk){if(tNext){clearTimeout(tNext);tNext=null;cur=dPick();picked=null;locked=false;fbTxt=''}dAsk=true;draw();return}return xo&&xo.call(xb,ev)}}}
+ const dFinish=()=>{if(tNext){clearTimeout(tNext);tNext=null}dEnd=true;dAsk=false;locked=false;draw()};
  const draw=()=>{
   const isBoss=(step>0&&(step+1)%5===0);
   const mult=combo>=6?3:combo>=3?2:1;
   const pct=Math.min(84,6+(step%5)*19);
-  if(hearts<=0&&!locked){
-   if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:zezeDashBest'),String(best))}catch(e){}}
-   const dGot=dSave();
+  if(dAsk&&!dEnd&&hearts>0){
+   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:22px 18px'},
+    h('div',{style:'margin-bottom:8px'},zgZeze(70,'')),
+    h('h3',{style:'margin:4px 0;font-size:1.2rem'},'Tu veux arrêter ta course ?'),
+    h('p',{style:'font-weight:700;margin:6px 0'},`🥭 ${mangues} mangue${mangues>1?'s':''} sur ${step} · 🏆 ${pts} pts. Ta course sera enregistrée.`),
+    h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap'},
+     h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');dFinish()}},'🏁 Finir la course'),
+     h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');dAsk=false;draw()}},'▶ Continuer à courir'))));
+   return;
+  }
+  if(dEnd||(hearts<=0&&!locked)){
+   dRec();
+   const dGot=dSaved?(ov._dGot||0):(ov._dGot=dSave());
    if(pts>=100){playSfx('win');burstConfetti(50)}
-   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
+   body.replaceChildren(h('div',{class:'zg-stage zg-end',style:'text-align:center;padding:24px 18px'},
     h('div',{style:'margin-bottom:8px'},zgZeze(82,pts>=100?'happy':'')),
     h('h3',{style:'margin:4px 0;font-size:1.35rem'},`Course terminée : ${pts} pts !`),
     h('p',{class:'small',style:'font-weight:700'},`🥭 ${mangues} mangue${mangues>1?'s':''} attrapée${mangues>1?'s':''} · 🏆 Record : ${best} pts`),
     h('p',{class:'small',style:'font-weight:800;margin:4px 0 0'},(dGot<=0&&mangues>0&&mangues<5&&gameStarsLeft()>0?'Pas d’étoile cette fois : attrape au moins 5 mangues pour gagner des étoiles.':g45Msg(mangues,step,dGot,Math.min(.7,c45DashCh()+.15),false))),
-    h('p',{class:'small',style:'margin:6px 0 0'},pts>=100?'Belle course ! Regarde quand même ce qui t’a fait trébucher :':pts>0?'Bien couru ! Voici ce qui t’a fait trébucher :':'La savane, c’est dur au début ! Regarde ces réponses, puis recours.'),
+    !missed.length?h('p',{class:'small',style:'margin:6px 0 0'},'Aucune erreur : quelle course !'):h('p',{class:'small',style:'margin:6px 0 0'},pts>=100?'Belle course ! Regarde quand même ce qui t’a fait trébucher :':pts>0?'Bien couru ! Voici ce qui t’a fait trébucher :':'La savane, c’est dur au début ! Regarde ces réponses, puis recours.'),
     missed.length?h('div',{style:'text-align:left;margin:10px auto 0;max-width:420px;display:flex;flex-direction:column;gap:6px'},missed.slice(-3).map(m=>h('div',{style:'padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.9);color:#0F172A;font-size:.85rem;line-height:1.35'},h('div',null,m.p),h('b',{style:'color:#0D7A4D'},'✔ '+m.a)))):null,
     h('div',{class:'row',style:'justify-content:center;gap:10px;margin-top:14px'},
-     h('button',{type:'button',class:'go',onclick:()=>{missed=[];hearts=3;pts=0;combo=0;step=0;dCh=0;mangues=0;t0=Date.now();cur=zezePickQ();picked=null;fbTxt='';locked=false;dSaved=false;draw()}},'🔁 Recourir avec Zézé'),
+     h('button',{type:'button',class:'go',onclick:()=>{missed=[];hearts=3;pts=0;combo=0;step=0;dCh=0;mangues=0;t0=Date.now();dSeen=new Set();cur=dPick();picked=null;fbTxt='';locked=false;dSaved=false;dEnd=false;dAsk=false;ov._dGot=0;draw()}},'🔁 Recourir avec Zézé'),
      g2FinBtn())));
    return;
   }
@@ -5670,7 +5686,8 @@ function openZezeDash(){
    h('div',{class:'zg-hud'},
     h('span',{class:'pill bad'},'❤️'.repeat(hearts)+'🖤'.repeat(3-hearts)),
     h('span',{class:'pill warn'},`🥭 ${mangues} · ⚡ ×${mult}`),
-    h('span',{class:'pill good num'},`🏆 ${pts} pts`)),
+    h('span',{class:'pill good num'},`🏆 ${pts} pts`),
+    step>0?h('button',{type:'button',class:'cl',style:'min-height:44px;padding:6px 12px;font-size:.85rem',onclick:()=>{playSfx('tap');dFinish()}},'🏁 Finir la course'):null),
    scenery,
    h('div',{class:'zg-stage'},
     h('p',{style:'font-weight:900;font-size:1.08rem;line-height:1.4;margin:0 0 12px'},cur.p),
@@ -5683,11 +5700,11 @@ function openZezeDash(){
         combo++;mangues++;const gain=(isBoss?50:15)*mult;pts+=gain;fbOk=true;
         playSfx(isBoss?'win':'ok',combo);if(isBoss){burstConfetti(35);floatPop(`👑 BOSS VAINCU +${gain} !`)}else if(combo%3===0)floatPop(`⚡ TURBO ×${mult} !`);
         fbTxt=`Bravo ! +${gain} pts. ${cur.e}`;
-        tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1050);
+        tNext=setTimeout(()=>{tNext=null;cur=dPick();picked=null;locked=false;fbTxt='';draw()},1050);
        }else{
         hearts--;combo=0;fbOk=false;playSfx('bad');missed.push(cur);
         fbTxt=`Bonne réponse : ${cur.a}. ${cur.e}`;
-        tNext=setTimeout(()=>{cur=zezePickQ();picked=null;locked=false;fbTxt='';draw()},1950);
+        tNext=setTimeout(()=>{tNext=null;cur=dPick();picked=null;locked=false;fbTxt='';draw()},1950);
        }
        draw();
       }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
@@ -5801,16 +5818,21 @@ function openZezeBossArena(){
  markArcadePlay();playSfx('tap');
  const ov=gameOverlay('zezeBossOv',`🏆 Les 4 grands défis (${curClasse()})`,(['CE1','CE2'].includes(curClasse())?'Choisis un champion et réponds juste : chaque bonne réponse lui fait perdre des points de force. 3 bonnes réponses de suite = super coup ! Gagne les 4 médailles !':'Choisis un Boss et réponds juste : chaque bonne réponse lui enlève 15 PV, et 3 bonnes réponses de suite lancent un Coup Critique (−20 PV). Gagne les 4 médailles !')+' Combat gagné : +3 ⭐ par bonne réponse !');
  const body=ov.querySelector('.gbody');
+ /* v389-c50b B7 : en CE1 et CE2, des descriptions propres (« Défi des maths ») au lieu de « champion Mathématiques » */
+ const bCE=['CE1','CE2'].includes(curClasse());
  const BOSSES=[
-  {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:'Boss Mathématiques · Calculs, mesures & problèmes'},
-  {id:'fr',nom:'Maître Ortho-Sorcier',ico:'🦉',col:'#7C3AED',desc:'Boss Français · Accords, conjugaison & grammaire'},
-  {id:'hg',nom:'Gardien du Bandama',ico:'🐊',col:'#0D7A4D',desc:'Boss Histoire-Géo & EDHC · Côte d’Ivoire'},
-  {id:'sci',nom:'Docteur Savant',ico:'🧪',col:'#2563EB',desc:'Boss Sciences & Technologie · Corps, nature & énergie'}
+  {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:(bCE?'Défi des maths':'Boss Mathématiques')+' · Calculs, mesures & problèmes'},
+  {id:'fr',nom:'Maître Ortho-Sorcier',ico:'🦉',col:'#7C3AED',desc:(bCE?'Défi du français':'Boss Français')+' · Accords, conjugaison & grammaire'},
+  {id:'hg',nom:'Gardien du Bandama',ico:'🐊',col:'#0D7A4D',desc:(bCE?'Défi d’histoire-géo et d’EDHC':'Boss Histoire-Géo & EDHC')+' · Côte d’Ivoire'},
+  {id:'sci',nom:'Docteur Savant',ico:'🧪',col:'#2563EB',desc:(bCE?'Défi des sciences':'Boss Sciences & Technologie')+' · Corps, nature & énergie'}
  ];
  const loadMedals=()=>{try{const a=LS.get(kidKey('cap6:zezeBosses'));return Array.isArray(a)?a:[]}catch(e){return[]}};
  const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set(kidKey('cap6:zezeBosses'),a)}catch(e){}}};
  let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now(),breps=[];
  ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
+ /* v389-c50b B10 : pas deux fois la même question dans un combat */
+ let bSeen=new Set();const bPick=()=>{let q=null;for(let k=0;k<12;k++){q=zezePickQ(boss.id);if(!bSeen.has(q.p))break}bSeen.add(q.p);return q};
+ const bClr=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
  const hpBar=(lab,val,col)=>h('div',{style:'width:100%'},
   h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between;color:#F8FAFC;margin-bottom:4px'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
   h('div',{class:'zg-bar-wrap',style:'background:rgba(255,255,255,.18)'},
@@ -5827,7 +5849,7 @@ function openZezeBossArena(){
        h('div',{style:'font-size:1.05rem;font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`))),
      medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill warn'},'⚔️ Choisis')),
     h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px'},
-     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];cur=zezePickQ(b.id);picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
+     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{bClr();boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];bSeen=new Set();cur=bPick();picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
       h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
        h('span',{style:'font-size:2.4rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))'},b.ico),
        medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
@@ -5847,8 +5869,8 @@ function openZezeBossArena(){
     h('p',{style:'margin:4px 0'},g45BossScore(breps)),
     h('p',{class:'g2-stars',style:'font-weight:800;margin:6px 0 0'},g45BossMsg(win,breps)),
     h('div',{class:'row g2-row',style:'justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap'},
-     h('button',{type:'button',class:'go',onclick:()=>{boss=null;draw()}},'⚔️ Choisir un autre Boss'),
-     h('button',{type:'button',class:'cl',onclick:()=>{zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];cur=zezePickQ(boss.id);picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'),g2FinBtn())));
+     h('button',{type:'button',class:'go',onclick:()=>{bClr();boss=null;draw()}},'⚔️ Choisir un autre Boss'),
+     h('button',{type:'button',class:'cl',onclick:()=>{bClr();zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];bSeen=new Set();cur=bPick();picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'),g2FinBtn())));
    return;
   }
   body.replaceChildren(
@@ -5876,7 +5898,8 @@ function openZezeBossArena(){
         const dmg=streak>=2?20:15;streak++;bHp-=dmg;breps.push({ok:1,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});hitSide='b';fbOk=true;playSfx('ok',streak);
         floatPop(dmg===20?'🔥 COUP CRITIQUE −20 !':'⚡ ATTAQUE −15 !');
         fb=`Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
-        tNext=setTimeout(()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()},1100);
+        /* v389-c50b B2 : à la victoire, écran de fin tout de suite (pas de minuteur qui relance draw ni de boss nul) */
+        tNext=bHp<=0?null:setTimeout(()=>{tNext=null;if(!boss||bHp<=0||zHp<=0)return;cur=bPick();picked=null;hitSide='';locked=false;fb='';draw()},1100);
        }else{
         streak=0;zHp-=20;hitSide='z';fbOk=false;breps.push({ok:0,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});playSfx('bad');
         fb=`${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a}. ${cur.e}`;
@@ -5885,7 +5908,7 @@ function openZezeBossArena(){
        draw();
       }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
      })),
-    zgFb(fbOk,fb),(!fbOk&&fb&&locked&&zHp>0)?h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{cur=zezePickQ(boss.id);picked=null;hitSide='';locked=false;fb='';draw()}},'Continuer'):null));
+    zgFb(fbOk,fb),(!fbOk&&fb&&locked&&zHp>0)?h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{cur=bPick();picked=null;hitSide='';locked=false;fb='';draw()}},'Continuer'):null));
  };
  draw();
 }
@@ -6318,7 +6341,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   h('div',{style:'flex:1 1 170px;min-width:0;text-shadow:0 2px 6px rgba(0,0,0,.55)'},
    h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},dailyDone?'✅ BONUS DU JOUR FAIT':'🎁 BONUS DU JOUR'),
    h('div',{style:'font-size:1.1rem;font-weight:900;margin:2px 0'},'Le bonus de Zézé : 5 questions'),
-   h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':'En plus de ta séance, pour t’amuser.')),
+   h('div',{style:'font-size:.82rem;opacity:.94'},dailyDone?'Bravo ! Tu peux rejouer ou partager ton résultat.':(['CE1','CE2','CM1'].includes(curClasse())?'En plus de ta séance, pour t’amuser.':'Étape 3 de ton chemin du jour : 3 bonnes réponses sur 5.'))),
   h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(19,37,27,.72);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
  const featured=[
   coverCard('./worlds/savane.jpg','⚡ Défi Chrono 3 min',chrono3Best?`Ton record ${curClasse()} : ${chrono3Best} bonne${chrono3Best>1?'s':''} réponse${chrono3Best>1?'s':''}`:`Un max de questions de ${curClasse()} en 3 min (+5 s tous les 5 combos) !`,openDefiChrono3,'Nouveau'),
@@ -18800,12 +18823,15 @@ miniCepeCard=function(){const chrono=LS.get('cap6:cepeChrono')===1||LS.get('cap6
  const chk=h('input',{type:'checkbox',id:'cepeChronoChk',checked:chrono||null});
  const last=[lastCepeOf('CEPEX'),lastCepeOf('CEPEB_FULL')].filter(Boolean);const best=last.length?Math.max(...last.map(x=>x.best)):null;
  const lab=h('span',{class:'small muted'});const btn=h('button',{class:'btn orange',onclick:()=>{playSfx('tap');(chk.checked?startCepeBlancComplet:startCepeComplet)()}});
- const upd=()=>{btn.replaceChildren(ico('medal'),chk.checked?' CEPE complet chronométré (45 min)':' CEPE complet (toutes matières)');lab.textContent=chk.checked?'22 questions, 45 min, 1 seul essai si le mode copie d’examen est coché plus bas.':'21 questions de toutes les matières et un texte à lire, sans chrono.'};
+ const upd=()=>{btn.replaceChildren(ico('medal'),chk.checked?' CEPE complet chronométré (45 min)':' CEPE complet (toutes matières)');lab.textContent=chk.checked?'22 questions, 45 min.':'21 questions de toutes les matières et un texte à lire, sans chrono.';exLab.style.display=chk.checked?'flex':'none'};
+ /* v389-c50b B9 : la case « Mode copie d’examen réel » est juste ici (même réglage que dans « CEPE blanc chronométré ») */
+ const exChk=h('input',{type:'checkbox',id:'cepeExamChk',checked:cbExamMode()||null});exChk.onchange=()=>{LS.set('cap6:cbExam',exChk.checked?1:0);const o=document.getElementById('cbExamChk');if(o)o.checked=exChk.checked};
+ const exLab=h('label',{style:'display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:.9rem;cursor:pointer;min-height:44px'},exChk,h('span',null,'Mode copie d’examen réel : 1 seul essai par question, correction à la fin (vaut pour tous les examens)'));
  chk.onchange=()=>{LS.set('cap6:cepeChrono',chk.checked?1:0);upd()};upd();
  return h('section',{class:'card'},h('h3',null,'Mini-CEPE (notés sur 20)'),
   h('div',{class:'card soft',style:'padding:10px 12px;margin-bottom:10px'},
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},btn,best!=null?h('span',{class:'pill info num'},'Record '+nf(best)+'/20'):null),
-   h('label',{style:'display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.9rem;cursor:pointer;min-height:44px'},chk,h('span',null,'⏱️ Avec chrono (45 min, simulation rapide)')),lab),
+   h('label',{style:'display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.9rem;cursor:pointer;min-height:44px'},chk,h('span',null,'⏱️ Avec chrono (45 min, simulation rapide)')),lab,exLab),
   h('p',{class:'small muted',style:'margin:0 0 6px'},'Ou une seule matière, sans chrono :'),
   h('div',{class:'row'},h('button',{class:'btn ghost',onclick:startMiniCepe},'Maths'),h('button',{class:'btn ghost',onclick:startMiniCepeFr},'Français'),h('button',{class:'btn ghost',onclick:startMiniCepeEv},'Éveil'),h('button',{class:'btn ghost',onclick:startMiniCepeEdhc},'EDHC')))};
 
@@ -22253,7 +22279,7 @@ function g45BossMsg(win,reps){const got=+(reps&&reps._g)||0;if(win)return got>0?
 function g45BonusBest(){let b=0;try{b=+(LS.get(kidKey('cap6:bonusBest:'+today()))||0)||0}catch(e){}
  try{const d=today();(S.entr||[]).forEach(e=>{if(e&&e.date===d&&e.lecon==='DEFI_JOUR_ZEZE'&&+e.score>b)b=+e.score})}catch(e){}return b}
 function g45BonusNote(n){try{n=+n||0;let b=0;try{b=+(LS.get(kidKey('cap6:bonusBest:'+today()))||0)||0}catch(e){}if(n>b)LS.set(kidKey('cap6:bonusBest:'+today()),n)}catch(e){}}
-function g45BonusMsg(a){a=a||{};const got=+a.got||0;if(got>0)return v348StarsMsg(got);if(!(+a.score>0))return v348StarsMsg(0,1);
+function g45BonusMsg(a){a=a||{};const got=+a.got||0;if(got>0)return v348StarsMsg(got);/* v389-c50b B4 : à 0/5 aussi, la règle est « 3 bonnes réponses sur 5 » */
  if(+a.score>=3||a.c)return v348StarsMsg(0,0);return 'Pas d’étoile cette fois : il faut 3 bonnes réponses sur 5.'}
 function g45BonusStep(){try{if(['CE1','CE2','CM1'].includes(curClasse()))return null;if(bonusToday())return h('p',{style:'font-weight:800;margin:0 0 6px;color:var(--green)'},'✅ Étape 3 du chemin validée : bravo !');
  const n=Math.max(1,3-g45BonusBest());return h('p',{style:'font-weight:800;margin:0 0 6px'},`Encore ${n} bonne${n>1?'s':''} réponse${n>1?'s':''} pour valider l’étape 3 : touche « S’entraîner encore ».`)}catch(e){return null}}
