@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v382';
+const CACHE_NAME = 'cap6-offline-v383';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=382", "./boot.js?v=382"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=383", "./boot.js?v=383"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -500,6 +500,18 @@ async function migrateLegacyStaticCache(oldName) {
   }
 }
 
+async function keepVoix(oldName) {
+  const oldC = await caches.open(oldName);
+  const audC = await caches.open(STATIC_AUDIO_CACHE);
+  for (const r of await oldC.keys()) {
+    try {
+      if (!/\/audio\/voix\/[0-9a-f-]{8,24}\.mp3$/.test(new URL(r.url).pathname) || (await audC.match(r))) continue;
+      const res = await oldC.match(r);
+      if (res && res.ok) await audC.put(r, res).catch(() => {});
+    } catch (e) {}
+  }
+}
+
 async function pruneObsoleteStaticMedia() {
   for (const name of [STATIC_IMG_CACHE, STATIC_AUDIO_CACHE]) {
     const c = await caches.open(name);
@@ -519,6 +531,8 @@ self.addEventListener('activate', (event) => {
     if (appUrl && !(await mine.match(appUrl))) { await self.clients.claim(); return; }
     if (keys.includes('cap6-static-v15')) await migrateLegacyStaticCache('cap6-static-v15').catch(() => {});
     await pruneObsoleteStaticMedia().catch(() => {});
+    /* critique 47 C2 · les sons des dictées (audio/voix) d’un ancien cache des sons passent dans le nouveau avant qu’il soit supprimé */
+    for (const k of keys) if (/^cap6-audio-/.test(k) && k !== STATIC_AUDIO_CACHE) await keepVoix(k).catch(() => {});
     await Promise.all(
       keys.filter((k) => k !== CACHE_NAME && k !== STATIC_IMG_CACHE && k !== STATIC_AUDIO_CACHE && k !== VIDEO_CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k))
     );
@@ -533,7 +547,8 @@ self.addEventListener('message', (event) => {
   }
   if (event.data && event.data.type === 'GET_VERSION') {
     const port = event.ports && event.ports[0];
-    if (port) port.postMessage({ v: CACHE_NAME });
+    /* critique 47 C2 · la page lie le paquet des voix au nom du cache des sons */
+    if (port) port.postMessage({ v: CACHE_NAME, a: STATIC_AUDIO_CACHE });
     return;
   }
   if (event.data && event.data.type === 'CACHE_IMAGES') {
@@ -562,7 +577,9 @@ self.addEventListener('message', (event) => {
         for (const r of await (await caches.open(name)).keys()) { try { const u = new URL(r.url); have.add(u.pathname); if (u.search) have.add(u.pathname + u.search); } catch (e) {} }
       }
       const isIn = (u) => { try { const x = new URL(u, self.registration.scope); return have.has(x.search ? x.pathname + x.search : x.pathname); } catch (e) { return false; } };
-      const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML);
+      /* critique 47 C3 · la page peut joindre les sons des dictées (audio/voix) : « Marche sans Internet » seulement s’ils sont là */
+      const voix = (Array.isArray(event.data.voix) ? event.data.voix : []).filter((u) => typeof u === 'string' && /^\.\/audio\/voix\/[0-9a-f-]{8,24}\.mp3$/.test(u)).slice(0, 1000);
+      const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);
       const port = event.ports && event.ports[0];
       if (port) port.postMessage({ cached: list.filter(isIn).length, total: list.length });
     })());
