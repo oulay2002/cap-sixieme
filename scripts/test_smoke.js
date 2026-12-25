@@ -1601,4 +1601,34 @@ test("104. critique 49 zone C : code de transfert sans perte (compressé, résum
   assert(html.includes("const m6=k.match(" + re.toString() + ");if(m6&&m6[1]<cut)"), "clés datées purgées après 60 jours");
   assert(re.test("cap6:marche:2026-10-03@e1") && re.test("cap6:bonusBest:2026-10-03") && !re.test("cap6:marcheBest"), "motif des clés datées");
 });
+test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours composables, étoiles et record gardés (v391)", () => {
+  const a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a), c = js.indexOf("function openMarcheUnique(){"); assert(a > 0 && b > a && c > b, "bloc du Marché introuvable");
+  const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+  const M = new Function("nf", js.slice(a, b) + "return{MZ_CLIENTS,MZ_ART,mzNiveau,mzTirage,mzRetenue}")(nf);
+  for (const f of [...M.MZ_CLIENTS.map((x) => "client_" + x.im), ...Object.keys(M.MZ_ART), "comptoir"]) {
+    const p = path.join(ROOT, "images_marche", f + ".webp"); assert(fs.existsSync(p) && fs.statSync(p).size < 45000, "image absente ou trop lourde : " + f);
+    if (!f.startsWith("client_")) assert(sw.includes(`"./images_marche/${f}.webp"`), "image absente du mode hors ligne : " + f); /* les clients se gardent à la première partie : le pack est à 19 Mo */
+  }
+  let g = 7; const alea = () => (g = (g * 48271) % 2147483647) / 2147483647;
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (let sem = 1; sem <= 34; sem++) for (const o of [{}, { pro: true, rem: true }]) {
+    const N = M.mzNiveau(cl, sem, o);
+    for (let k = 0; k < 12; k++) {
+      const t = M.mzTirage(N, alea), vus = new Set();
+      for (let i = 0; i < 5; i++) {
+        const x = t(i), ou = `${cl} semaine ${sem} : ${x && x.cle}`; assert(x && x.k === N.suite[i], "achat manquant " + ou);
+        assert(x.but > 0 && x.pieces.reduce((s, v) => s + v, 0) === x.but && x.pieces.every((v) => N.caisse.includes(v)), "montant impossible à poser " + ou);
+        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle), "achat en double " + ou); vus.add(x.cle);
+        if (cl === "CE1") { assert(sem >= 5 || x.total <= 100, "CE1 : 100 F au plus avant la semaine 5 " + ou); assert(sem >= 12 || !x.don, "CE1 : la monnaie à rendre vient avec la soustraction " + ou); assert(sem >= 16 || !x.don || x.total % 100 === 0, "CE1 : pas de retenue avant la leçon " + ou); assert(x.L.every((l) => l.q === 1), "CE1 : pas de multiplication " + ou);
+          if (sem < 15 && x.L[1] && x.total !== 100) assert(!M.mzRetenue(x.L[0].prix, x.L[1].prix), "CE1 : addition sans retenue avant la semaine 15 " + ou); }
+        if (cl === "CE2") assert(!x.extra && (sem >= 10 || !x.don), "CE2 : ni remise ni proportion " + ou);
+        if (!o.rem) assert(!x.extra, "remise ou proportion avant la leçon " + ou);
+      }
+    }
+  }
+  const z = js.slice(c, js.indexOf("if(MARCHE_UNIQUE){", c));
+  assert(z.includes("lecon:'JEU_MARCHE'") && z.includes("kidKey('cap6:marche:'+today())") && z.includes("kidKey('cap6:fcfaBest')") && z.includes("if(servis>av)"), "mêmes clés qu'avant : rien n'est perdu");
+  assert(z.includes("{noApi:true}") && !/say\((?![^;]*noApi)/.test(z), "aucune nouvelle voix payante");
+  assert(z.includes("v353Zeze(p,true)") && z.includes("prefers-reduced-motion"), "Zézé en entier, mouvement réduit respecté");
+  assert(js.includes("if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;") && js.includes("function openMarcheZeze(){") && js.includes("openCalculFcfa=function(){"), "les deux anciens jeux restent, un seul réglage pour y revenir");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
