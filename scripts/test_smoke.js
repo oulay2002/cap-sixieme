@@ -1913,4 +1913,10 @@ test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne 
   for (let b = 0; b <= 8; b++) for (let n = b; n <= 8; n++) assert(aw(b, n, false) <= aw(b, 8, true), "awalé : arrêter à " + b + "/" + n + " rapporte plus que finir");
   assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
 });
+test("118. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v423)", () => {
+  const i = js.indexOf("/* ── v423-c55c ──"); assert(i > 0, "bloc c55c absent"); const B = js.slice(i, js.indexOf("try{ccApplyStored()}", i));
+  for (const x of ["d.tb=tb", "z?c49Pack(d):encodeUtf8B64(d)", "LS.set(TB_KEY(),cur)", "Math.max(+f.n||0,n)", "d.awv===1"]) assert(B.includes(x), "transfert des tables : " + x);
+  const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");
+  assert(js.includes("!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓'"), "accueil : bonus déjà fait");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

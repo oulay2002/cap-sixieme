@@ -20933,7 +20933,7 @@ function v349Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelec
   const nomE=i=>i===1?(ceP?cineNom():'5 bonnes réponses'):(ceP?mzNom(0,'le jeu du marché'):'le bonus de Zézé');
   const carte=(ic,ti,s)=>h('div',{class:'v349-suite ferme g1-ens'},h('span',{class:'v349-rond petit','aria-hidden':'true'},ico(ic,ic==='star')),h('span',{class:'v349-stx'},h('b',null,ti),h('span',null,s)),h('span',{class:'v349-fl','aria-hidden':'true'},ico('lock')));
   if(gros.dataset.c53e2)apres=carte('star','Ensuite : ta récompense !',P.steps[1]&&!P.steps[1].done?'Le bonus de Zézé compte aussi pour l’étape 3. Les 3 étapes font gagner 50 étoiles.':'Les 3 étapes font gagner 50 étoiles.');else
-  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?'Puis '+nomE(reste[1])+' et ta récompense.':'Puis ta récompense : 50 étoiles !')
+  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?(!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓':'Puis '+nomE(reste[1])+' et ta récompense.'):'Puis ta récompense : 50 étoiles !')/* critique 55 B55-06 · bonus réussi avant la séance */
    :carte('star','Ensuite : ta récompense !','Les 3 étapes font gagner 50 étoiles.')}
  row.className='v349-row';row.prepend(gros);
  /* 3. le chemin du jour en 3 étapes, qui s'ouvre pour voir le détail */
@@ -25963,6 +25963,19 @@ function openAwale(){
  @keyframes awBrille{from{opacity:.55}}@keyframes awMonte{from{opacity:0;margin-bottom:-26px}}
  `));
  body.replaceChildren(carte,scene,voile,fiche);place();menu();requestAnimationFrame(place)}
+/* ── v423-c55c ── critique 55 C2 · le code de transfert emporte aussi les calculs suivis (cap6:tables : grille Révisions → Tables et plantation) et la leçon de l'awalé déjà vue ; les versions d'avant ignorent tb et awv */
+const C55_TB=/^(?:[2-9]|10)x(?:[1-9]|10)$/;
+{const _ex55=exportTransferCode;exportTransferCode=function(){const code=_ex55.apply(this,arguments);try{if(typeof code!=='string'||code.slice(0,5)!=='CAP6-')return code;const z=code.charAt(5)==='Z',d=decodeUtf8B64(code.slice(5));if(!d||typeof d!=='object')return code;
+ const t=tbGet(),tb={};Object.keys(t).slice(0,120).forEach(k=>{const f=t[k];if(!C55_TB.test(k)||!f||typeof f!=='object')return;const n=Math.floor(g4Num(f.n,1e5)),st=Math.floor(g4Num(f.st,1e4));if(n>0)tb[k]=[n,Math.min(st,n)]});
+ let ch=0;if(Object.keys(tb).length){d.tb=tb;ch=1}try{if(LS.get(kidKey('cap6:awaleVu'))){d.awv=1;ch=1}}catch(e){}if(!ch)return code;
+ /* même forme que le code d'origine : compressé (CAP6-Z…) s'il l'était */
+ const c2='CAP6-'+(z?c49Pack(d):encodeUtf8B64(d));if(c2.length<=60000)return c2;
+ try{if(c49Info&&tb&&Object.keys(tb).length){c49Info={reduit:true,pertes:(c49Info.pertes||[]).concat('les calculs suivis des tables')}}}catch(e){}return code}catch(e){return code}}}
+{const _im55=importTransferCode;importTransferCode=async function(){const d=await _im55.apply(this,arguments);try{if(d&&typeof d==='object'){let ch=0;
+ if(d.tb&&typeof d.tb==='object'&&!Array.isArray(d.tb)){const cur=tbGet();Object.keys(d.tb).slice(0,120).forEach(k=>{const a=d.tb[k];if(!C55_TB.test(k)||!Array.isArray(a))return;const n=Math.floor(g4Num(a[0],1e5)),st=Math.min(n,Math.floor(g4Num(a[1],1e4)));if(!(n>0))return;
+  const f=cur[k]&&typeof cur[k]==='object'?cur[k]:{n:0,st:0};const nn=Math.max(+f.n||0,n),ns=Math.max(+f.st||0,st);if(nn!==(+f.n||0)||ns!==(+f.st||0)){cur[k]={n:nn,st:ns};ch=1}});if(ch)LS.set(TB_KEY(),cur)}
+ if(d.awv===1){try{if(!LS.get(kidKey('cap6:awaleVu')))LS.set(kidKey('cap6:awaleVu'),1)}catch(e){}}
+ if(ch)try{render()}catch(e){}}}catch(e){}return d}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
