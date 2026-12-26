@@ -1898,6 +1898,8 @@ test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, 
   assert(!/panier/i.test(J.replace("plus de paniers", "")), "il reste un panier dans l'awalé"); const q = js.indexOf("function awTas("), awTas = new Function(js.slice(q, js.indexOf("/* semer la case i", q)) + ";return awTas")();
   for (const [l, m] of [[4.4, 6.5], [5.2, 5], [9, 3], [5.6, 3.2]]) { const P = awTas(l, m, 0, 0); assert(P.length >= 22, "au moins 22 graines visibles : " + P.length); P.forEach(([x, y], n) => { assert(Math.abs(x) <= l / 2 && Math.abs(y) <= m / 2, "graine hors du tas"); P.slice(0, n).forEach(([a, b]) => assert(Math.hypot(x - a, y - b) > (n < 24 ? .42 : .3), "deux graines au même endroit")); }); }
   assert(!js.includes("openDuel2J") && js.match(/DUEL_2J:1/g).length === 2 && js.match(/JEU_AWALE:1/g).length === 2, "l'ancien duel est retiré, ses résultats restent comptés"); assert(js.includes("num('awaleBest:'+c)") && js.includes("|awaleBest|"), "le record voyage dans la sauvegarde");
+  /* v421 · Zézé n'est plus dans le côté d'un joueur : il a sa place, calculée pour la colonne laissée libre, et il réagit à chaque prise */
+  assert(js.includes("cotes[0].e,zeze,main)") && !js.includes("prepend(zeze)") && js.includes("const prend=(S0,j,cb)=>{reagit(j);"), "Zézé a sa propre place dans l'awalé et réagit quand des graines sont prises");
   for (const n of ["plateau", "graine", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_awale/${n}.webp`)) && sw.includes(`./images_awale/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
