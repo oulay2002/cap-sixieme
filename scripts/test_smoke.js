@@ -1782,4 +1782,19 @@ test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejo
   assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
   assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
 });
+test("c54c. critique 54 zone C : le train des mots compte comme un jeu, la carte diplôme se range sous le bouton principal", () => {
+  const i = js.indexOf("function g4EstJeu(e){"), k = js.indexOf("\n", i); assert(i > 0 && k > i, "g4EstJeu introuvable");
+  const G = new Function(js.slice(i, k) + ";return g4EstJeu")();
+  assert(G({ lecon: "TRAIN_MOTS" }), "une ancienne partie de train (sans game:1) est un jeu");
+  assert(G({ lecon: "TRAIN_MOTS", game: 1 }) && G({ lecon: "JEUX_LECT_PNAPAS", game: 1 }) && G({ lecon: "JEU_PAIRES" }), "train, bingo/chaîne des ateliers et paires sont des jeux");
+  assert(!G({ lecon: "CONJ_PRESENT" }) && !G({ lecon: "CEPEM" }), "un vrai entraînement n’est pas un jeu");
+  assert(js.includes("{date:today(),lecon:'TRAIN_MOTS',game:1,score:justes()"), "le train enregistre game:1 comme les autres jeux");
+  const a = js.indexOf("function c54Act(j,e,g){"), A = new Function(js.slice(a, js.indexOf("\n", a)) + ";return c54Act")();
+  assert(A(0, 0, 1) === "0 séance et 1 jeu" && A(1, 2, 3) === "1 séance, 2 entraînements et 3 jeux" && A(2, 1, 0) === "2 séances et 1 entraînement", "bilan parent : les jeux sont nommés à part");
+  assert(js.includes("const act7=c54Act(j7.length,") && js.includes("${c54Act(w7.length,"), "espace parent et bilan à envoyer utilisent le compte séparé");
+  assert(!/const act7=`\$\{j7\.length\} séance/.test(js), "l’ancien compte (jeux = entraînements) ne doit plus exister");
+  const d = js.split("w.querySelector('.card.hero .hero-cta')||w.querySelector('.card.hero')").length - 1;
+  assert(d === 2, "les deux rangements de la carte « Nouveau diplôme » repèrent le bouton principal par sa classe (" + d + ")");
+  assert(!js.includes("const go=[...w.querySelectorAll('button')].find(b=>/C’est parti|C'est parti/.test(b.textContent));"), "plus de recherche du bouton par l’ancien texte « C’est parti »");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
