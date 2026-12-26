@@ -14338,7 +14338,7 @@ function compactStorage(force){const t=today();let freed=0;try{if(!force&&localS
   if(force&&/^cap6:(entrainements|jours)(-.+)?$/.test(k)){let m=null;try{m=JSON.parse(localStorage.getItem(k))}catch(e){}if(!m||typeof m!=='object')continue;let ch=false;
    for(const id of Object.keys(m)){const x=m[id];if(x&&x.date&&x.date<cut&&Array.isArray(x.reponses)&&x.reponses.length){const nr=g4SlimReps(x.reponses);if(nr){x.reponses=nr;ch=true}}}
    if(ch){const before=(localStorage.getItem(k)||'').length;try{localStorage.setItem(k,JSON.stringify(m));freed+=before-JSON.stringify(m).length}catch(e){}}}
-  else{const md=k.match(/^cap6:draft:(\d{4}-\d{2}-\d{2})(@.*)?$/);if(md&&md[1]<t){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}const mm=k.match(/^cap6:(?:play|zezeDailyDone|jour|express|pbjour|pg):(?:[^:@]*:)?(\d{4}-\d{2}-\d{2})/);if(mm&&mm[1]<cut2){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}/* critique 49 C6 : traces d’un seul jour (bonus, film, marché, parcours) effacées après 60 jours */const m6=k.match(/^cap6:(?:bonusBest|cineJour|marche|parcours):(\d{4}-\d{2}-\d{2})(@.*)?$/);if(m6&&m6[1]<cut){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}}}}
+  else{const md=k.match(/^cap6:draft:(\d{4}-\d{2}-\d{2})(@.*)?$/);if(md&&md[1]<t){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}const mm=k.match(/^cap6:(?:play|zezeDailyDone|bonusCours|jour|express|pbjour|pg):(?:[^:@]*:)?(\d{4}-\d{2}-\d{2})/);if(mm&&mm[1]<cut2){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}continue}/* critique 49 C6 : traces d’un seul jour (bonus, film, marché, parcours) effacées après 60 jours */const m6=k.match(/^cap6:(?:bonusBest|cineJour|marche|parcours):(\d{4}-\d{2}-\d{2})(@.*)?$/);if(m6&&m6[1]<cut){try{freed+=(localStorage.getItem(k)||'').length;localStorage.removeItem(k)}catch(e){}}}}
  try{localStorage.setItem('cap6:compact',t)}catch(e){}return freed}
 let _storageWarnAt=0;
 function storageFull(){try{S.storageFull=true}catch(e){}const now=Date.now();if(now-_storageWarnAt<60000)return;_storageWarnAt=now;try{toast('⚠️ La mémoire de l’appareil est pleine : la progression n’a pas pu être enregistrée. Demande à un parent de faire une sauvegarde (espace Parent).')}catch(e){}try{render()}catch(e){}}
@@ -24664,7 +24664,7 @@ function openDefiJourZeze(){
  const ov=gameOverlay('defiJourZezeOv',`🎁 Le bonus de Zézé (${cl})`,'');
  const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
  const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter le bonus');bar.querySelector('b').className='sr-only';
- const doneKey=kidKey('cap6:zezeDailyDone:'+dayKey+':'+cl);
+ const doneKey=kidKey('cap6:zezeDailyDone:'+dayKey+':'+cl),coursKey=kidKey('cap6:bonusCours:'+dayKey+':'+cl);
  let streak=0,lastDay='',already=null;
  try{streak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);lastDay=localStorage.getItem(kidKey('cap6:zezeDailyLast'))||'';already=JSON.parse(localStorage.getItem(doneKey)||'null')}catch(e){}
  /* critique 45 · B3 : la série ne compte que les jours où le bonus est réussi (3 sur 5, premier essai ou « S’entraîner encore ») */
@@ -24685,10 +24685,13 @@ function openDefiJourZeze(){
  let qs=[],vus=new Set(),i=0,res=[],rate=[],phase='',t0=Date.now(),prac=false,q=null;
  const okN=()=>res.filter(Boolean).length;
  const zz=h('div',{class:'bp-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d&&phase!=='fin')zMin=setTimeout(()=>{if(zz.isConnected)zeze('calme')},d)};
- /* critique 52 · B1 : la première partie du jour compte dès la première réponse. Quittée en cours, elle est gardée telle quelle
-    (les questions pas faites comptent comme fausses) : on ne peut plus la rejouer avec les corrections déjà vues. */
+ /* v412 · le panier du jour se reprend le même jour : chaque réponse est gardée dès qu'elle est donnée, avec les questions.
+    L'enfant retrouve sa question suivante, jamais une question dont il a déjà vu la correction ; les étoiles sont comptées une fois, au panier fini. */
+ const coursLit=()=>{try{const c=JSON.parse(localStorage.getItem(coursKey)||'null');return c&&Array.isArray(c.qs)&&Array.isArray(c.res)&&c.res.length&&c.res.length<=c.qs.length&&c.qs.every(x=>x&&x.txt&&x.html&&Array.isArray(x.ch)&&x.ch.includes(x.a))?c:null}catch(e){return null}},
+  coursNote=()=>{if(already||prac)return;try{localStorage.setItem(coursKey,JSON.stringify({qs,res,ms:Date.now()-t0}))}catch(e){}},coursOte=()=>{try{localStorage.removeItem(coursKey)}catch(e){}};
  ov._stop=()=>{rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
-  if(phase!=='fin'&&res.length&&!already&&!prac){while(res.length<qs.length)res.push(false);const n=okN(),p=bpGarde();try{toast(`🎁 Bonus enregistré : ${n} sur 5${already.got>0?`, +${already.got} ⭐`:''}`)}catch(e){}p.then(()=>{try{render()}catch(e){}})}};
+  if(phase!=='fin'&&res.length&&!already&&!prac){if(res.length<qs.length){try{toast(`🎁 Panier gardé : tu peux le finir aujourd’hui, à partir de la question ${res.length+1}.`)}catch(e){}return}
+   const n=okN(),p=bpGarde();try{toast(`🎁 Bonus enregistré : ${n} sur 5${already.got>0?`, +${already.got} ⭐`:''}`)}catch(e){}p.then(()=>{try{render()}catch(e){}})}};
  /* la scène : le lieu, Zézé derrière la table, l'aliment à gagner et le panier ; elle ne se reconstruit pas entre deux questions */
  const pan=h('div',{class:'bp-pose'}),mise=h('div',{class:'bp-mise'}),but=h('p',{class:'bp-but'}),scene=h('div',{class:'bp-scene'},zz,h('div',{class:'bp-table','aria-hidden':'true'}),mise,pan,but),carte=h('div',{class:'bp-carte'}),bas=h('div',{class:'bp-bas'});scene.append(carte);body.replaceChildren(scene,bas);
  const garnit=n=>{pan.replaceChildren(bpPanier(n))};
@@ -24705,16 +24708,18 @@ function openDefiJourZeze(){
  const saute=n=>{const de=mise.querySelector('img');const a=de&&de.getBoundingClientRect();garnit(n);const e=pan.querySelectorAll('.bp-al')[n-1];mise.replaceChildren();if(calme()||!e||!e.animate||!a||!a.width)return;const b=e.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2,s=Math.min(1.4,a.height/b.height),H=Math.min(scene.clientHeight*.34,150);
   e.animate([{transform:`translate(${dx}px,${dy}px) scale(${s})`,easing:'cubic-bezier(.2,.7,.5,1)'},{transform:`translate(${dx*.42}px,${Math.min(0,dy)-H}px) scale(1.12) rotate(-12deg)`,offset:.5,easing:'cubic-bezier(.5,0,.8,.5)'},{transform:'none'}],{duration:760});
   const p=pan.firstChild;if(p&&p.animate)p.animate([{transform:'none'},{transform:'scale(1.05,.94)',offset:.35},{transform:'scale(.98,1.03)',offset:.7},{transform:'none'}],{duration:380,delay:720,easing:'ease-out'})};
- function bpRepond(k){if(phase!=='jeu')return;phase='lu';but.classList.remove('dit');rien();try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}const c=q.ch[k],ok=c===q.a;res.push(ok);
+ function bpRepond(k){if(phase!=='jeu')return;phase='lu';but.classList.remove('dit');rien();try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}const c=q.ch[k],ok=c===q.a;res.push(ok);coursNote();
   if(ok){const n=okN();playSfx('ok',n);saute(n);zeze('joie');plusTard(()=>burstConfetti(16),calme()?0:640);parle(n===3?'superSerie':n===5?'incroyable':n%2?gForm('genial','geniale','incroyable'):'waouh')}
   else{rate.push(q);playSfx('bad');zeze('courage');parle(rate.length%2?'pasgrave':'jecrois');if(!calme()){mise.classList.remove('non');void mise.offsetWidth;mise.classList.add('non')}}
   haut();const der=i+1>=qs.length,go=h('button',{type:'button',class:'go',onclick:()=>{if(phase!=='lu')return;playSfx('tap');i++;if(i>=qs.length)bpFinir();else pose()}},der?'Voir mon panier ›':'Suite ›');
   bas.replaceChildren(...q.ch.map((t,x)=>bande(t,x,t===q.a?'bon':x===k?'non':'pale')));
   carte.className='bp-carte aide';carte.replaceChildren(h('p',{class:'bp-rep'},ok?'Bravo ! ':'La bonne réponse : ',h('b',null,q.a)),q.e?h('p',{class:'bp-exp'},q.e):null,h('div',{class:'bp-act'},go));go.focus({preventScroll:true});
   const dit=(ok?'Bravo ! ':`La bonne réponse : ${q.a}. `)+q.e;live(dit);if(!ok)auto(dit,1300)}
- const partie=()=>{rien();i=0;res=[];rate=[];phase='';t0=Date.now();ov.classList.remove('bp-fini');const n=prac?dayKey+'-'+Math.random():dayKey+'-'+cl+'-zeze';qs=bpTirage(n,vus);if(!qs.length){bpFin(0,[],false);return}garnit(0);but.replaceChildren('Remplis le panier : ',h('span',{style:'white-space:nowrap'},'pique-nique'),` ${ici} !`);but.classList.remove('dit');void but.offsetWidth;but.classList.add('dit');pose()};
+ const partie=()=>{rien();i=0;res=[];rate=[];phase='';t0=Date.now();ov.classList.remove('bp-fini');const cours=already||prac?null:coursLit();
+  if(cours){qs=cours.qs;res=cours.res.map(Boolean);rate=qs.filter((x,k)=>k<res.length&&!res[k]);qs.forEach(x=>vus.add(x.txt));t0-=Math.max(0,+cours.ms||0);i=res.length;garnit(okN());if(i>=qs.length)return bpFinir();but.replaceChildren('Ton panier t’attendait : on reprend !');but.classList.remove('dit');void but.offsetWidth;but.classList.add('dit');return pose()}
+  const n=prac?dayKey+'-'+Math.random():dayKey+'-'+cl+'-zeze';qs=bpTirage(n,vus);if(!qs.length){bpFin(0,[],false);return}garnit(0);but.replaceChildren('Remplis le panier : ',h('span',{style:'white-space:nowrap'},'pique-nique'),` ${ici} !`);but.classList.remove('dit');void but.offsetWidth;but.classList.add('dit');pose()};
  /* la première partie du jour : score, étoiles (une fois par jour) et ligne du suivi */
- function bpGarde(){const n=okN(),dots=res.map(r=>r?'🟩':'🟥');if(n>=3)c45Advance();const gl=(typeof gameStarsLeft==='function')?gameStarsLeft():999;already={score:n,dots,got:n>=3?Math.max(0,Math.min(n*8,gl)):0,c:gl<=0?1:0};g45BonusNote(n);try{localStorage.setItem(doneKey,JSON.stringify(already))}catch(e){}
+ function bpGarde(){const n=okN(),dots=res.map(r=>r?'🟩':'🟥');if(n>=3)c45Advance();const gl=(typeof gameStarsLeft==='function')?gameStarsLeft():999;already={score:n,dots,got:n>=3?Math.max(0,Math.min(n*8,gl)):0,c:gl<=0?1:0};g45BonusNote(n);try{localStorage.setItem(doneKey,JSON.stringify(already))}catch(e){}coursOte();
   window.__gStarsShown=Date.now();return gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),99,already.got)}
  function bpFinir(){const n=okN();
   if(!already)bpGarde();
@@ -24729,8 +24734,8 @@ function openDefiJourZeze(){
    h('p',{class:'bp-st'},der?`Partie d’entraînement : ton score du jour reste ${sc}/5, sans étoile en plus.`:g45BonusMsg(already||{})),g45BonusStep(),!neuf&&already?h('p',null,'Un nouveau panier t’attend demain.'):null,sk>1?h('p',null,`🎁 ${sk} jours d’affilée`):null,
    err&&err.length?h('details',null,h('summary',null,`Revoir ${err.length>1?'mes '+err.length+' erreurs':'mon erreur'}`),...err.map(r=>h('p',{class:'bp-err'},r.txt,h('b',null,' '+r.a)))):null,
    h('div',{class:'bp-act'},re,g2FinBtn('Terminer')),h('button',{type:'button',class:'bp-copie',onclick:()=>copyShare(shareTxt,'Résultat copié ! Colle-le dans WhatsApp 🎉')},'📋 Copier mon résultat'));live(tit);if(neuf)re.focus({preventScroll:true})}
- /* ✕ avant la fin : on prévient, car le panier du jour se remplit en une seule fois */
- {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&res.length){const n=okN(),ok=await uiConfirm(nbspFr(!already&&!prac?`Quitter le bonus ?\nCe panier compte pour aujourd’hui : ${n} bonne${n>1?'s':''} réponse${n>1?'s':''} sur 5.${n>=3?' Tes étoiles sont gardées.':' Il en faut 3 pour gagner les étoiles.'}`:'Quitter le bonus ?\nTon panier n’est pas fini : il faudra le recommencer.'),'Quitter','Continuer à jouer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
+ /* ✕ avant la fin : on dit que le panier du jour est gardé */
+ {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&res.length&&(already||prac||res.length<qs.length)){const ok=await uiConfirm(nbspFr(!already&&!prac?`Quitter le bonus ?\nTon panier est gardé. Reviens aujourd’hui : tu reprendras à la question ${res.length+1}.`:'Quitter le bonus ?\nTon panier n’est pas fini : il faudra le recommencer.'),'Quitter','Continuer à jouer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
  ov.append(h('style',null,`
  #defiJourZezeOv{padding:0;overflow:hidden;background:#E9C893 var(--u) center bottom/cover}
  @media (min-width:561px){#defiJourZezeOv{--dw:max(56.3vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat}
