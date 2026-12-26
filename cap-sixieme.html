@@ -11518,7 +11518,7 @@ function planRevisionCard(){
  const doneCount=(dayDone.c?1:0)+(dayDone.l?1:0)+(dayDone.v?1:0);
  // Trouver la leçon prioritaire la plus faible ou adaptée à la classe
  const weakId=Object.keys(st.by).filter(k=>st.by[k].n>=1&&acc(st.by[k])<0.85&&LBY[k]).sort((a,b)=>acc(st.by[a])-acc(st.by[b]))[0];
- const fallbackL=cl==='CE1'?CE1_LESSONS[0]:cl==='CE2'?CE2_LESSONS[0]:cl==='CM1'?CM1_LESSONS[0]:MATHS[0];
+ /* v431-c56a A56-6 : sans leçon faible, la leçon de maths de la période (et non la 1re leçon de l’année) */let fallbackL=null;try{if(['CE1','CE2','CM1'].includes(cl)){const LM=classLessonsToDate(cl,td).filter(l=>l.m==='maths');fallbackL=LM[LM.length-1]||null}else fallbackL=plan(td).m||null}catch(e){fallbackL=null}if(!fallbackL)fallbackL=cl==='CE1'?CE1_LESSONS[0]:cl==='CE2'?CE2_LESSONS[0]:cl==='CM1'?CM1_LESSONS[0]:MATHS[0];
  const prioL=(weakId&&LBY[weakId])||fallbackL;
  const mark=(k)=>{
   const cur=planRevLoad();if(!cur.days)cur.days={};if(!cur.days[td])cur.days[td]={c:false,l:false,v:false};
@@ -11551,7 +11551,7 @@ function planRevisionCard(){
     h('span',{title:x.k,role:'img','aria-label':`${shortDate(x.k)} : ${x.n} mission${x.n>1?'s':''} sur 3`,style:`display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-size:.75rem;font-weight:800;border:${x.isTd?'2px solid var(--orange)':'1px solid var(--line)'};background:${x.n===3?'var(--good)':x.n>0?'var(--warn-soft)':'var(--surface-2)'};color:${x.n===3?'#fff':'var(--ink)'}`},x.lbl)))),
   h('div',{class:'list'},
    mkStep(dayDone.c,'⚡','Échauffement Calculine (3 min)','Bande numérique, calcul rapide et calcul mental.','▶ Lancer',()=>{mark('c');openCalculine()},'c'),
-   mkStep(dayDone.l,'🎯',`Leçon prioritaire : ${shortLesson(prioL.t)}`,weakId?'Détectée comme ta notion à renforcer en priorité.':'Leçon clé de ton niveau '+cl+'.','▶ Pratiquer',()=>{mark('l');startPractice(prioL.id)},'l'),
+   mkStep(dayDone.l,'🎯',(weakId?'Leçon prioritaire : ':'Leçon du moment : ')+shortLesson(prioL.t),weakId?'Détectée comme ta notion à renforcer en priorité.':'La leçon de maths que ta classe travaille en ce moment.','▶ Pratiquer',()=>{mark('l');startPractice(prioL.id)},'l'),
    mkStep(dayDone.v,'🎙️','Lecture au micro ou Dictée (5 min)','Choisis entre lecture fluide enregistrée ou dictée parlante.','▶ Dictée',()=>{mark('v');openDicteeParlante()},'v')));
 }
 
@@ -15377,7 +15377,7 @@ function cineCard(){
    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
     h('button',{type:'button',class:'btn ghost small',onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineEp=null;render();window.scrollTo(0,0)}},'← Tous les épisodes'),
     h('div',{class:'row',style:'gap:6px'},
-     ep.hasVideo?h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},ico('film'),'Dessin animé'):null,
+     ep.hasVideo?h('button',{type:'button',class:'btn small '+(mode==='video'?'orange':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='video';render()}},ico('film'),'Mode vidéo'):null,
      h('button',{type:'button',class:'btn small '+(mode==='capsule'?'':'ghost'),onclick:()=>{playSfx('tap');S.cineAuto=false;cineStopAudio();S.cineMode='capsule';render()}},ico('book'),'Mode Histoire'))),
    h('div',{class:'row',style:'align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
     h('span',{class:'subj m-'+ep.matiere},h('i'),ep.matiereLabel),
@@ -20750,7 +20750,7 @@ function v349Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelec
  if(fini&&!P.q.chest&&!/récompense/.test(nom)){/* A4 : les 3 étapes sont faites, la récompense devient le grand bouton */
   gros=v349Grand(h('button',{type:'button',onclick:async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;playSfx('tap');try{await claimDailyChest()}catch(err){}b.disabled=false}}),'star','Ouvrir ma récompense (+50\u00a0⭐)');
   cta.remove();if(prime){prime.remove();prime.dataset.g1='1'}
- }else{let lab=nom;if(nom==='Continuer ma journée'){const nx=G1P.next();if(nx==='cine')lab='Mon dessin animé';else if(nx==='jeu')lab=ceP?mzNom(1,'Le jeu du marché'):'Le bonus de Zézé'}
+ }else{let lab=nom;if(nom==='Continuer ma journée'){const nx=G1P.next();if(nx==='cine')lab=cineNom();/* v431-c56a A56-7 : un seul nom pour l’étape 2 */else if(nx==='jeu')lab=ceP?mzNom(1,'Le jeu du marché'):'Le bonus de Zézé'}
   /* v412-c53b B53-04 */let e2=null;if(!ceP&&!fini&&P.s1done&&P.steps[0]&&!P.steps[0].done&&!/récompense|progrès/.test(lab)){try{e2=g4Etape2(questsState(),true)}catch(err){e2=null}if(e2&&!e2.go)e2=null}
   if(e2){const l2=nbspFr(e2.lab);if(/bonus/.test(l2)&&lab==='Le bonus de Zézé')gros=v349Grand(cta,'play',l2);else{gros=v349Grand(h('button',{type:'button',onclick:()=>e2.go()}),'play',l2);cta.remove()}gros.dataset.c53e2='1'}
   else gros=v349Grand(cta,/progrès/.test(lab)?'trophy':/récompense/.test(lab)?'star':'play',lab)}
@@ -26036,6 +26036,78 @@ function openGbaka(){
  @media (prefers-reduced-motion:reduce){.gb-porte,.gb-t i{transition:none}.gb-pause i{animation:none}}
  `));
  body.replaceChildren(scene,pied,voile,fiche);place();menu();requestAnimationFrame(place)}
+/* ── v431-c56a ── critique 56 · zone enfant CE : rappels du 2e essai qui collent à la question, « 0 erreur » retiré, cahier d'erreurs expliqué, bandeau de Noël limité aux vacances, voix « pers. sing. » */
+/* A56-1 et A56-2 · un rappel tiré de la leçon doit vraiment parler de la question ; jamais deux trous, un mot outil caché ou la réponse écrite en clair */
+function c56aIndice(q,ht){
+ const nz=s=>stripHtml(String(s==null?'':s)).replace(/[\s\u00A0\u202F]+/g,' ').trim();
+ const STOP=new Set('quel quelle quels quelles lequel laquelle lesquels lesquelles comment pourquoi combien dans pour avec sont plus moins cette chaque faut fait peut leur leurs nous vous elle elles mais donc aussi tout tous toute toutes grand grande grands grandes petit petite petits petites groupe groupes nombre nombres appelle quoi cote ivoire ivoirien ivoirienne ivoiriens faire avoir etre entre sans sous comme encore toujours jamais bien tres autre autres celui celle ceux phrase complete choisis reponse bonne correct correcte exemple ville villes quand alors doit doivent peuvent chose choses avant apres souvent deux trois quatre cinq etait etaient'.split(' '));
+ const W=x=>v285Norm(x).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOP.has(w)&&!/^\d+$/.test(w));
+ const st=w=>w.replace(/(es|s|x|e)$/,'').slice(0,5);
+ const qp=nz(q&&q.p),ans=nz(q&&(q.at!=null?q.at:q.a)),qn=v285Norm(qp),an=v285Norm(ans).trim();
+ const qSt=new Set([...W(qp),...W(ans)].map(st));const lien=t=>{const L=new Map();W(String(t).replace(/…/g,' ')).forEach(w=>{const k=st(w);if(qSt.has(k)&&(!L.has(k)||L.get(k)<w.length))L.set(k,w.length)});return L};const commun=t=>lien(t).size;
+ const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const dans=(body,src)=>{if(!src)return null;const b=body.replace(/[.!?]\s*$/,'').trim();if(b.length<6)return null;try{return new RegExp(b.split('…').map(p=>reEsc(p.trim()).replace(/\s+/g,'\\s+')).join('\\s*(.{1,60}?)\\s*'),'iu').exec(src)}catch(e){return null}};
+ const L=LBY[q&&q.l];const cours=L&&Array.isArray(L.cours)?L.cours.map(nz).join(' ¶ '):'';const sur=[q&&q.e,q&&q.h].filter(Boolean).map(nz).join(' ¶ ');
+ const PFX=/^(Petit rappel|Souviens-toi)\s*:\s*/;
+ const verifie=t=>{if(!PFX.test(t))return t;const pre=t.match(PFX)[0];let body=t.slice(pre.length).trim();
+  if((body.replace(/«\s*…\s*»/g,'«»').match(/…/g)||[]).length>=2)return null;
+  body=body.replace(/…\.\s+(\p{Lu})/u,(m,c)=>'… ; '+c.toLowerCase()).replace(/…\.\s*$/,'…');
+  /* une partie qui ne parle pas de la question et porte le trou : on la retire */
+  if(/…/.test(body)){const P=body.replace(/[.!?]\s*$/,'').split(/,\s+et\s+|\s*;\s*/);if(P.length>1){const k=P.findIndex(p=>/…/.test(p));if(k>=0&&!commun(P[k])&&P.some((p,i)=>i!==k&&commun(p)>=2)){body=P.filter((p,i)=>i!==k).join(', ').trim();body=body.charAt(0).toUpperCase()+body.slice(1);if(!/[.!?»]$/.test(body))body+='.'}}}
+  /* le mot caché ne doit pas être un mot outil (« Les vertébrés … une colonne ») */
+  {const m=dans(body,sur)||dans(body,cours);if(m){const trous=[];let i=-1;while((i=body.indexOf('…',i+1))>=0)trous.push(i);
+   const OUT=/^(ont|est|a|as|ai|sont|de|du|des|la|le|les|un|une|et|en|au|aux|il|elle|ils|elles|on|ne|pas|se|sa|son|ses|y)$/;
+   for(let k=0;k<trous.length;k++){const avant=body.slice(0,trous[k]);if(/«\s*$/.test(avant))continue;const w=v285Norm(m[k+1]||'').trim();if(OUT.test(w))return null}}}
+  /* la réponse écrite en clair : « 6 cm = 60 mm », « 2 fois 12 heures », « 3 types » pour « trois » */
+  const fuite=b=>{const sp=x=>x.replace(/[\s\u00A0\u202F]+/g,' ');const qs=' '+sp(qp)+' ';
+   for(const m of sp(b).matchAll(/(\d[\d ]*(?:,\d+)?)\s?([a-zA-Zµ]{1,3})\s*=\s*(\d[\d ]*(?:,\d+)?)\s?([a-zA-Zµ]{1,3})\b/g)){if(qs.includes(' '+m[1].trim()+' '+m[2]+' ')&&qs.includes(' '+m[3].trim()+' '+m[4]))return true}
+   const nA=(sp(ans).match(/\d[\d ]*(?:,\d+)?/g)||[]).map(x=>+x.replace(/ /g,'').replace(',','.'));
+   for(const m of sp(b).matchAll(/(\d+)\s*(?:fois|×)\s*(\d+)/g))if(nA.includes(+m[1]*+m[2]))return true;
+   const NB={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,douze:12};const mot=an.replace(/^(en |au )/,'');
+   if(NB[mot]&&new RegExp('(^|[^\\d,])'+NB[mot]+'(?![\\d,])').test(b))return true;
+   const inv=Object.keys(NB).find(k=>String(NB[k])===an&&k!=='une');if(inv&&new RegExp('(^|[^a-z])'+inv+'(?![a-z])').test(v285Norm(b)))return true;
+   return false};
+  if(fuite(body)){const m=/^(.{8,}?)[,;]?\s+donc\b/.exec(body);if(m&&!fuite(m[1]))body=m[1].trim()+'.';else return null}
+  /* un rappel pris dans la leçon (et pas dans l'explication de la question) : au moins 2 mots importants en commun */
+  /* un trou montre que la phrase parle de la réponse ; sinon 2 mots en commun, ou 1 mot long et précis (« ovipares », « chefferie ») */
+  if(!dans(body,sur)&&dans(body,cours)&&!/…/.test(body)){const Lk=lien(body);if(Lk.size<2&&!(Lk.size===1&&[...Lk.values()][0]>=7))return null}
+  return pre+body};
+ const repli=()=>{try{const s=indiceSpecifique(q);if(s&&s!==ht){const t=verifie(s);if(t)return t}}catch(e){}
+  if(q&&q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length>=3){const el=((S.quiz&&S.quiz.elim)||[]).map(String);const good=String(q.a!=null?q.a:q.at);const left=q.ch.map(String).filter(c=>c!==good&&!el.includes(c));
+   if(left.length>=2){const pick=left.slice().sort((a,b)=>b.length-a.length)[0];return 'Un indice : ce n’est pas « '+nz(pick)+' ». Regarde bien les autres réponses.'}}
+  return q&&q.type==='qcm'?'Relis la question doucement, mot par mot. Cherche le mot important, puis compare les réponses qui restent.':'Relis la question mot à mot, puis refais le calcul sur ton ardoise.'};
+ if(!q||typeof ht!=='string')return ht;
+ /* rappels écrits pour les cas où l'ancien rappel donnait une fausse piste */
+ const ECRITS=[[/appartiennent les bete\b/,'Petit rappel : en Côte d’Ivoire, on range les peuples en 4 grands groupes : les Akan, les Krou, les Mandé et les Voltaïques. Les Bété vivent dans le Centre-Ouest, autour de Gagnoa.'],
+  [/krindjabo/,'Petit rappel : Krindjabo se trouve au Sud-Est, près d’Aboisso. C’est la capitale d’un royaume agni, dont le roi s’appelle l’Amon N’Douffou.'],
+  [/eau sucree.*sucre/,'Petit rappel : dans un mélange, le liquide qui dissout s’appelle le solvant ; ce qui se dissout dedans porte un autre nom.'],
+  [/distingue les mammiferes/,'Petit rappel : regarde ce qui couvre la peau de l’animal, et comment la maman nourrit ses petits.'],
+  [/ocean borde la cote d.ivoire/,'Petit rappel : au sud, la Côte d’Ivoire est bordée par un océan, avec de longues plages comme à Grand-Bassam ou à Sassandra.'],
+  [/point le plus haut de la cote d.ivoire/,'Petit rappel : le point le plus haut d’un pays est le sommet de sa plus haute montagne. En Côte d’Ivoire, il dépasse 1 700 m, à l’Ouest, à la frontière avec la Guinée et le Liberia.'],
+  [/benefice/,h=>/perte/i.test(h)?'Petit rappel : quand on revend plus cher qu’on a acheté, on fait un bénéfice : bénéfice = prix de vente − prix de revient.':null],
+  [/jour complet|journee \+ nuit/,h=>/\d+\s*fois\s*\d+/.test(h)?'Un jour complet, c’est la journée ET la nuit : la petite aiguille fait deux fois le tour de la montre.':null],
+  [/accord sujet-verbe/,h=>/participe/i.test(h)&&!/participe/.test(qn)?'Petit rappel : le verbe s’accorde avec son sujet. Cherche qui fait l’action, même s’il est placé après le verbe.':null],
+  [/le plus (grand|petit) nombre/,()=>Array.isArray(q.ch)&&q.ch.some(c=>/\d,\d/.test(String(c)))?'Petit rappel : compare d’abord les parties entières, puis les chiffres après la virgule, un par un : les dixièmes, puis les centièmes.':null]];
+ for(const [re,v] of ECRITS)if(re.test(qn)){const t=typeof v==='function'?v(ht):v;if(t)return t}
+ /* addition ou soustraction de nombres décimaux : on parle de la virgule */
+ if(q.type!=='qcm'&&/\d,\d+\s*[+−-]\s*\d|\d\s*[+−-]\s*\d+,\d/.test(qp)&&!/virgule/i.test(ht))return 'Aligne les virgules les unes sous les autres, puis calcule comme d’habitude, en commençant par la droite. N’oublie pas la virgule dans le résultat.';
+ /* « son / sont » : la règle dite clairement */
+ ht=ht.replace(/On ne peut pas dire « étaient »\./,'Ici, on ne peut pas mettre « étaient » à la place : ce n’est pas le verbe être.');
+ /* le conseil des prix sur une question de morale (« Tu trouves un billet… ») */
+ if(/^Écris l’opération : pour plusieurs objets/.test(ht)&&Array.isArray(q.ch)&&!q.ch.some(c=>/\d/.test(String(c))))return repli();
+ const t=verifie(ht);return t==null?repli():t}
+{const _hf56=hintFor;hintFor=function(q){const ht=_hf56.apply(this,arguments);try{return c56aIndice(q,ht)}catch(e){return ht}}}
+/* A56-3 · « La correction (0 erreur et 1 réponse trouvée au 2e essai) » : le « 0 erreur » ne s'affiche plus */
+{const _vr=viewResult;viewResult=function(){const w=_vr.apply(this,arguments);try{w&&w.querySelectorAll&&w.querySelectorAll('details summary span').forEach(s=>{if(/La correction \(0 erreur et /.test(s.textContent))s.textContent=s.textContent.replace('(0 erreur et ','(')})}catch(e){}return w}}
+/* A56-4 · Révisions : les deux compteurs disent ce qu'ils comptent, et « la » pour une seule question */
+{const _sc=srCard;srCard=function(){const w=_sc.apply(this,arguments);try{w&&w.querySelectorAll('p.small').forEach(p=>{const t=p.textContent,n=t.replace(/(\d+) questions? ratées? reviendr(?:ont|a) dans les prochains jours/,(m,k)=>`${k} question${+k>1?'s':''} reviendr${+k>1?'ont':'a'} dans les prochains jours, pour vérifier que tu t’en souviens`);if(n!==t)p.textContent=n})}catch(e){}return w}}
+{const _ec=erreursCard;erreursCard=function(){const w=_ec.apply(this,arguments);try{if(w){const n=errList().length,s=n>1?'s':'';const p=[...w.querySelectorAll('p.small')].find(x=>/dans ton cahier/.test(x.textContent));if(p)p.textContent=`${n} question${s} ratée${s} pas encore corrigée${s} ${n>1?'attendent':'attend'} dans ton cahier. Tu peux ${n>1?'les':'la'} retenter quand tu veux, sans attendre la date de révision.`}}catch(e){}return w}}
+/* A56-5 · le bandeau de Noël ne s'affiche que pendant les vacances de Noël (et les week-ends qui les touchent), plus les jours d'école */
+noelActif=function(t){const n=typeof t==='number'?t:Date.now();if(n>=NOEL_FIN)return false;try{const d=typeof t==='number'?new Date(t):pYmd(today());if(d.getMonth()!==11&&d.getMonth()!==0)return false;
+ const vac=x=>{try{return !!isVacDay(ymd(x))}catch(e){return false}};if(vac(d))return true;const w=d.getDay();if(w===0||w===6){const a=new Date(d),b=new Date(d);a.setDate(a.getDate()+(w===6?2:1));b.setDate(b.getDate()-(w===6?1:2));return vac(a)||vac(b)}return false}catch(e){return n<NOEL_FIN}};
+/* D56-08 · voix : « 3e pers. sing. » se dit « 3e personne du singulier », sans couper la phrase au point */
+function c56aVoix(t){return String(t==null?'':t).replace(/\bpers\.\s*sing(?:\.|ulier\b)/g,'personne du singulier').replace(/\bpers\.\s*plur(?:\.|iel\b)/g,'personne du pluriel').replace(/\bpers\.(?=\s)/g,'personne').replace(/\bsing\.(?=[\s)])/g,'singulier').replace(/\bplur\.(?=[\s)])/g,'pluriel').replace(/(personne du (?:singulier|pluriel))\s*:\s*(?=-\p{L})/gu,'$1, ')}/*c56a-fin-voix*/
+{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

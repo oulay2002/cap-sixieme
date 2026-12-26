@@ -2034,4 +2034,54 @@ test("123. Rédaction : « Consigne CEPE respectée » seulement si le genre est
   assert(!M.rdMemeTexte(mots, "") && !M.rdMemeTexte(undefined, avant) && M.rdMemeTexte([], ""), "texte effacé, ancienne case sans texte connu, texte vide");
   assert(js.includes("if(genreChk.ok)sPt++;"), "le calcul des points n'a pas changé");
 });
+test("124. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v431-c56a)", () => {
+  const k = js.indexOf("/* ── v431-c56a ──");
+  assert(k > 0 && k < js.indexOf("try{ccApplyStored()}catch(e){}"), "bloc c56a avant ccApplyStored");
+  /* rappels : on fait tourner c56aIndice avec une petite leçon de test */
+  const f = js.slice(js.indexOf("function c56aIndice("), js.indexOf("{const _hf56=hintFor;"));
+  const v285Norm = (x) => String(x == null ? "" : x).toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ");
+  const LBY = { HG: { cours: ["Au Nord, le royaume de Kong a été fondé par Sékou Ouattara. C’était un grand centre de commerce et de religion, qui a décliné en 1897 face à Samory Touré.", "Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent."] } };
+  const S = { quiz: { elim: ["les Akan"] } };
+  const ind = new Function("stripHtml", "v285Norm", "LBY", "S", "indiceSpecifique", f + ";return c56aIndice")((x) => String(x == null ? "" : x).replace(/<[^>]+>/g, ""), v285Norm, LBY, S, () => null);
+  const qcm = (p, a, ch, e) => ({ p, a, at: a, ch, e: e || "", l: "HG", type: "qcm" });
+  const bete = qcm("À quel grand groupe de peuples appartiennent les Bété ?", "au groupe krou", ["au groupe krou", "les Akan", "les Mandé", "les Voltaïques"]);
+  const kong = "Petit rappel : C’était un grand centre de commerce et de religion, qui a décliné en 1897 face à Samory Touré.";
+  assert(/Krou/.test(ind(bete, kong)) && !/Samory|1897/.test(ind(bete, kong)), "Bété : plus de fausse piste sur Kong");
+  const sanwi = qcm("De quel grand royaume du Sud-Est ivoirien la ville de Krindjabo est-elle la capitale ?", "Le royaume du Sanwi", ["Le royaume du Sanwi", "Le royaume de Kong", "Le royaume abron"]);
+  assert(!/Samory|1897|Sanwi/.test(ind(sanwi, kong)), "Sanwi : ni Kong ni la réponse");
+  const autre = qcm("Qui a vaincu le chef du village voisin ?", "un guerrier", ["un guerrier", "un marchand", "un pêcheur", "un chasseur"]);
+  assert(/^Un indice : ce n’est pas/.test(ind(autre, kong)), "un rappel sans lien avec la question est remplacé");
+  assert.strictEqual(ind(qcm("Quel animal est ovipare ?", "la poule", ["la poule", "la chèvre", "la vache"]), "Petit rappel : Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent."), "Petit rappel : Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent.", "un vrai lien (mot long et précis) garde le rappel");
+  const seg = qcm("Un segment mesure 6 cm et un autre 60 mm. Que peux-tu dire ?", "Ils ont la même longueur", ["Ils ont la même longueur", "Le premier est plus long", "Le second est plus long"], "1 cm = 10 mm, donc 6 cm = 60 mm.");
+  assert.strictEqual(ind(seg, "Souviens-toi : 1 cm = 10 mm, donc 6 cm = 60 mm."), "Souviens-toi : 1 cm = 10 mm.", "la réponse écrite en clair est retirée");
+  const jour = qcm("Combien d’heures dure un jour complet (journée + nuit) ?", "24 heures", ["24 heures", "12 heures", "48 heures"]);
+  assert(!/12 heures/.test(ind(jour, "Un jour complet, c’est la journée ET la nuit : la petite aiguille fait deux fois le tour de la montre, 2 fois 12 heures.")), "pas de « 2 fois 12 heures »");
+  const journal = qcm("Complète : « Maman lit le journal ___ que papa prépare le repas. »", "en même temps", ["en même temps", "avant", "après", "pendant"], "« En même temps que » veut dire que les deux actions se passent au même moment.");
+  assert(!/…/.test(ind(journal, "Souviens-toi : « … que » veut dire que les deux actions se passent au … moment.")), "deux trous : refusé");
+  const mam = qcm("Quel caractère distingue les mammifères des autres vertébrés ?", "Ils ont des poils et allaitent", ["Ils ont des poils et allaitent", "Ils ont des plumes", "Ils pondent des œufs"]);
+  assert(!/vertébrés …/.test(ind(mam, "Souviens-toi : Les vertébrés … une colonne vertébrale.")), "mot outil caché : refusé");
+  const dec = { p: "Calcule : 14,5 + 3,25 = ?", a: "17.75", at: "17,75", type: "num", l: "HG" };
+  assert(/virgules/.test(ind(dec, "Commence par les unités, puis les dizaines. N’oublie pas la retenue.")), "décimaux : aligner les virgules");
+  assert(/Le crayon est à lui : on écrit « … »\. Ici, on ne peut pas mettre « étaient »/.test(ind(qcm("Complète : « Yao a perdu ___ crayon. »", "son", ["son", "sont"], "Le crayon est à lui : on écrit « son ». On ne peut pas dire « étaient »."), "Souviens-toi : Le crayon est à lui : on écrit « … ». On ne peut pas dire « étaient ».")), "son/sont : la règle dite clairement");
+  assert(/^Souviens-toi : Quand le corps est trop chaud, on a de la … ; il faut/.test(ind(qcm("Moussa est malade. Son front est très chaud. Il a de la ___.", "fièvre", ["fièvre", "faim", "joie"], "Quand le corps est trop chaud, on a de la fièvre. Il faut le dire à un adulte."), "Souviens-toi : Quand le corps est trop chaud, on a de la …. Il faut le dire à un adulte.")), "plus de « …. »");
+  assert(js.includes("{const _hf56=hintFor;hintFor=function(q){const ht=_hf56.apply(this,arguments);try{return c56aIndice(q,ht)}catch(e){return ht}}}"), "branché sur hintFor (séances et quiz seulement)");
+  /* correction, cahier, Noël */
+  assert(js.includes("s.textContent.replace('(0 erreur et ','(')"), "plus de « 0 erreur »");
+  assert(js.includes("${n>1?'attendent':'attend'} dans ton cahier. Tu peux ${n>1?'les':'la'} retenter") && js.includes("pour vérifier que tu t’en souviens"), "cahier accordé, compteurs expliqués");
+  const nf = js.slice(js.indexOf("noelActif=function(t)"), js.indexOf("/* D56-08"));
+  const vacs = new Set(["2026-12-21", "2026-12-22", "2026-12-25", "2026-12-28", "2027-01-01"]);
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const noel = new Function("NOEL_FIN", "isVacDay", "ymd", "pYmd", "today", "let noelActif;" + nf + ";return noelActif")(Date.UTC(2027, 0, 11), (s) => vacs.has(s), ymd, (s) => new Date(s + "T12:00:00"), () => "2026-12-22");
+  const at = (s) => noel(new Date(s + "T09:00:00").getTime());
+  assert(!at("2026-12-15") && at("2026-12-19") && at("2026-12-22") && at("2027-01-02") && !at("2027-01-04") && !at("2027-01-08"), "Noël : vacances et week-ends voisins seulement");
+  /* leçon du moment, étape 2 */
+  assert(js.includes("(weakId?'Leçon prioritaire : ':'Leçon du moment : ')") && js.includes("const LM=classLessonsToDate(cl,td).filter(l=>l.m==='maths')"), "leçon du moment");
+  assert(js.includes("if(nx==='cine')lab=cineNom();") && !js.includes("lab='Mon dessin animé'"), "étape 2 : le nom de cineNom() partout");
+  /* voix */
+  const vx = new Function(js.slice(js.indexOf("function c56aVoix("), js.indexOf("/*c56a-fin-voix*/")) + ";return c56aVoix")();
+  assert.strictEqual(vx("Passé simple 1er groupe, 3e pers. pluriel : -èrent."), "Passé simple 1er groupe, 3e personne du pluriel, -èrent.");
+  assert.strictEqual(vx("Brou (3e pers. sing.) → joue"), "Brou (3e personne du singulier) → joue");
+  assert.strictEqual(vx("(3e pers. plur.) → jouent"), "(3e personne du pluriel) → jouent");
+  assert(js.includes("{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}"), "voix branchée");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
