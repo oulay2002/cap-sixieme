@@ -1782,6 +1782,53 @@ test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejo
   assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
   assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
 });
+test("c54b. critique 54 zone B : bonus fait avant la séance, pas de record à 0 au Marché (la rédaction hors sujet suit la règle de la v416)", () => {
+  const e = js.slice(js.indexOf("/* ── v414-c54b ── */"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  assert(e.length > 100 && e.includes("if(e3&&e3.done&&!(P.s1done&&e2&&e2.done)){e3.done=false") && e.includes("quand tu auras fait ta séance du jour"), "le bonus fait avant la séance ne coche pas l’étape 3");
+  assert(js.includes("if(!(k>0))return null;/* v414-c54b B54-05"), "Marché : pas de « Ton record : 0 client »");
+});
+test("c54d. critique 54 zone D : « sûr » et « dû » ne passent plus pour « sur » et « du », fin du train cohérente (étoiles, message, voix)", () => {
+  const cut = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
+  const src = cut("function dictSansAcc(", "\n") + cut("const DICTEE_AUDIO_BANK={", "\n};") + "};" + cut("/* critique 52 D6 : on ne dit jamais", "/* cinq phrases");
+  const M = new Function(src + ";return{DV_PH,DICTEE_AUDIO_BANK,dvCompare,dvIndice}")();
+  const B = M.DICTEE_AUDIO_BANK, ph = (cl, i) => Object.assign({ t: B[cl][i] }, M.DV_PH[cl][i]);
+  assert.strictEqual(B.CE1[0], "Le chat dort sur le tapis.", "la phrase enregistrée ne change pas");
+  assert.strictEqual(B.CM1[6], "Les grands fleuves coulent du nord vers le sud.", "la phrase enregistrée ne change pas");
+  /* D1 */
+  for (const [cl, i, faux] of [["CE1", 0, "Le chat dort sûr le tapis."], ["CM1", 6, "Les grands fleuves coulent dû nord vers le sud."], ["CM1", 7, "Elles se sont réveillées dès le lever dû jour."]]) {
+    assert.strictEqual(M.dvCompare(B[cl][i], B[cl][i]).fautes, 0, "phrase juste : " + B[cl][i]);
+    const C = M.dvCompare(B[cl][i], faux); assert.strictEqual(C.fautes, 1, "l’accent en trop est une faute : " + faux);
+    const x = C.mots.find((y) => !y.ok), t = M.dvIndice(x, ph(cl, i)); assert(t && !/« (sur|du) »/.test(t), "l’indice ne donne pas le mot : " + t); }
+  assert.strictEqual(M.dvCompare("Les fleurs fraîches parfument le jardin du village.", "Les fleurs fraiches parfument le jardin du village.").fautes, 0, "fraiches (1990) passe toujours");
+  /* D7 · les indices ne donnent plus le mot */
+  for (const [cl, i, w] of [["CE1", 5, "Les"], ["CE1", 7, "Mon"]]) { const r = M.DV_PH[cl][i].m[w]; assert(r && !new RegExp("« ?" + w.toLowerCase() + " ?»|\\b" + w.toLowerCase() + "\\b", "i").test(r.replace(/^[A-Z]\S*/, "")), "indice qui donne le mot : " + r); }
+  /* A54-4 · lettre finale oubliée : seule la partie de la règle qui parle de la fin */
+  { const i = B.CE2.findIndex((x) => /courent/.test(x)); assert(i >= 0, "phrase des chevaux introuvable"); const C = M.dvCompare(B.CE2[i], B.CE2[i].replace("courent", "couren")), t = M.dvIndice(C.mots.find((y) => !y.ok), ph("CE2", i)); assert(/fin du mot/.test(t) && /-.?ent/.test(t) && !/Un seul r/.test(t), "couren : " + t); }
+  /* D3, A54-1, B54-02 · étoiles et message du train */
+  const g = new Function(cut("function g43Factor(", "\n") + cut("function g43Stars(", "\n") + ";const gameStarsLeft=()=>60;return g43Stars")();
+  const tm = cut("function openGameTrain", "const partie=()=>"); assert(tm.includes("g43Stars(justes(),Math.max(NB,reps.length),4,30,0.04)"), "barème du train");
+  const st = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => g(b, 8, 4, 30, 0.04)); assert(st[1] > 0 && st[4] >= 16 && st[8] === 30, "barème : " + st.join(","));
+  for (let b = 1; b < 9; b++) assert(st[b] >= st[b - 1], "plus de trains réussis ne rapporte jamais moins");
+  assert(tm.includes("'Pas d’étoile cette fois : il faut au moins un train réussi du premier coup. Tu y es presque !'") && tm.includes("h('p',{class:'tm-st'},tmMsg(b,N,g))"), "message de fin propre au train");
+  assert(!tm.includes("v348StarsMsg(0))") && !js.includes("Pense à fraise") && !js.includes("À son amie,") && !js.includes("Aux parents,"), "ancien message ou phrase à corriger");
+  assert(tm.includes("e.tagName!=='DETAILS'&&!(e.classList&&e.classList.contains('tm-act'))") && tm.includes("' étoiles':' étoile'"), "texte lu de la fin du train");
+  assert(tm.includes("n++;errIci=0;"), "deux erreurs au même endroit avant de montrer le wagon");
+});
+test("c54c. critique 54 zone C : le train des mots compte comme un jeu, la carte diplôme se range sous le bouton principal", () => {
+  const i = js.indexOf("function g4EstJeu(e){"), k = js.indexOf("\n", i); assert(i > 0 && k > i, "g4EstJeu introuvable");
+  const G = new Function(js.slice(i, k) + ";return g4EstJeu")();
+  assert(G({ lecon: "TRAIN_MOTS" }), "une ancienne partie de train (sans game:1) est un jeu");
+  assert(G({ lecon: "TRAIN_MOTS", game: 1 }) && G({ lecon: "JEUX_LECT_PNAPAS", game: 1 }) && G({ lecon: "JEU_PAIRES" }), "train, bingo/chaîne des ateliers et paires sont des jeux");
+  assert(!G({ lecon: "CONJ_PRESENT" }) && !G({ lecon: "CEPEM" }), "un vrai entraînement n’est pas un jeu");
+  assert(js.includes("{date:today(),lecon:'TRAIN_MOTS',game:1,score:justes()"), "le train enregistre game:1 comme les autres jeux");
+  const a = js.indexOf("function c54Act(j,e,g){"), A = new Function(js.slice(a, js.indexOf("\n", a)) + ";return c54Act")();
+  assert(A(0, 0, 1) === "0 séance et 1 jeu" && A(1, 2, 3) === "1 séance, 2 entraînements et 3 jeux" && A(2, 1, 0) === "2 séances et 1 entraînement", "bilan parent : les jeux sont nommés à part");
+  assert(js.includes("const act7=c54Act(j7.length,") && js.includes("${c54Act(w7.length,"), "espace parent et bilan à envoyer utilisent le compte séparé");
+  assert(!/const act7=`\$\{j7\.length\} séance/.test(js), "l’ancien compte (jeux = entraînements) ne doit plus exister");
+  const d = js.split("w.querySelector('.card.hero .hero-cta')||w.querySelector('.card.hero')").length - 1;
+  assert(d === 2, "les deux rangements de la carte « Nouveau diplôme » repèrent le bouton principal par sa classe (" + d + ")");
+  assert(!js.includes("const go=[...w.querySelectorAll('button')].find(b=>/C’est parti|C'est parti/.test(b.textContent));"), "plus de recherche du bouton par l’ancien texte « C’est parti »");
+});
 test("110. Marché : le client servi n'emporte que les articles demandés, au bon nombre, et il en reste sur l'étal (v414)", () => {
   const i = js.indexOf("const MZ_ART={"), k = js.indexOf("const mzArg=v=>", i); assert(i > 0 && k > i, "étal introuvable");
   const M = new Function("h", js.slice(i, k) + ";return{MZ_ART,MZ_UN,MZ_VUS,mzStock,mzPrend}")((t, a, ...e) => ({ t, a, e, dataset: {}, style: {}, querySelectorAll() { return this.e; } }));
