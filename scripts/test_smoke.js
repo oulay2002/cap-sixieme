@@ -1900,6 +1900,8 @@ test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, 
   assert(!js.includes("openDuel2J") && js.match(/DUEL_2J:1/g).length === 2 && js.match(/JEU_AWALE:1/g).length === 2, "l'ancien duel est retiré, ses résultats restent comptés"); assert(js.includes("num('awaleBest:'+c)") && js.includes("|awaleBest|"), "le record voyage dans la sauvegarde");
   /* v421 · Zézé n'est plus dans le côté d'un joueur : il a sa place, calculée pour la colonne laissée libre, et il réagit à chaque prise */
   assert(js.includes("cotes[0].e,zeze,main)") && !js.includes("prepend(zeze)") && js.includes("const prend=(S0,j,cb)=>{reagit(j);"), "Zézé a sa propre place dans l'awalé et réagit quand des graines sont prises");
+  assert(js.includes("n’a plus de graines !") && js.includes("classList.toggle('non',non)") && js.includes("'Pas cette case !'"), "quand il faut nourrir l'autre, la règle est dite et une case refusée explique pourquoi");
+  assert(!/data-close\]'\);if\(b\)b\.focus\(\)\},40\)/.test(js) && js.includes("!ov.contains(document.activeElement))ov.focus("), "à l'ouverture d'un jeu, le clavier ne tombe pas sur Quitter");
   for (const n of ["plateau", "graine", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_awale/${n}.webp`)) && sw.includes(`./images_awale/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
