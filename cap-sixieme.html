@@ -25760,10 +25760,10 @@ function openDefiTables(){
 /* ===== v418 · « L'awalé » : remplace le Duel à deux (choisi par Jean Paul, 26/12 : « Oui, l'awalé d'abord ») =====
    Le vrai jeu de graines : 12 cases, 48 graines, on sème une par une vers la droite et on tourne ; la dernière graine qui fait 2 ou 3 chez l'autre les prend, avec les cases juste avant qui font 2 ou 3 aussi.
    Une bonne réponse donne le droit de semer. Une erreur : on voit pourquoi, on passe son tour, et la question revient deux tours plus tard, réponses mélangées.
-   Plus court que le vrai : la partie est déjà commencée (débuts vivants, les mêmes graines des deux côtés) et s'arrête après 8 tours chacun (6 à deux), au panier le plus plein. Gardé du vrai : on nourrit l'autre s'il n'a plus rien, et on ne prend jamais toutes ses graines.
+   Plus court que le vrai : la partie est déjà commencée (débuts choisis par simulation : au moins trois prises possibles dès le premier tour, les mêmes graines des deux côtés) et s'arrête après 8 tours chacun (6 à deux), au panier le plus plein. Gardé du vrai : on nourrit l'autre s'il n'a plus rien, et on ne prend jamais toutes ses graines.
    Zézé se trompe parfois et joue moins fort quand il mène : un enfant qui répond juste et regarde ses prises gagne souvent. Avec un grand, l'enfant part avec 5 graines.
    Les anciens résultats du Duel à deux (DUEL_2J) restent comptés dans les progrès. Le record est le panier le plus plein. */
-const AW_DEB=[[4,5,9,0,4,2],[8,5,2,1,0,8],[3,5,8,5,2,1],[6,3,9,0,4,2],[2,4,4,1,4,9],[1,2,7,2,3,9],[7,2,2,8,5,0]],AW_AVANCE=5;
+const AW_DEB=[[8,7,1,1,4,3],[1,5,8,7,2,1],[2,9,4,7,2,0],[2,8,7,1,2,4],[7,2,2,8,3,2],[7,1,1,4,3,8],[1,5,9,1,7,1]],AW_AVANCE=5;
 /* semer la case i du joueur j (0 : cases 0 à 5, 1 : cases 6 à 11) : cases visitées, prises, ce qui reste */
 function awSeme(P,i,j){P=P.slice();let n=P[i],k=i;const va=[];P[i]=0;while(n>0){k=(k+1)%12;if(k===i)continue;P[k]++;va.push(k);n--}
  const a=(1-j)*6,F=P.slice(),pris=[];let g=0;for(let m=k;m>=a&&m<a+6&&(F[m]===2||F[m]===3);m--){pris.push(m);g+=F[m];F[m]=0}
@@ -25771,8 +25771,8 @@ function awSeme(P,i,j){P=P.slice();let n=P[i],k=i;const va=[];P[i]=0;while(n>0){
  if(g&&F.slice(a,a+6).every(x=>!x))return{P,va,fin:k,pris:[],g:0,trop:true};return{P:F,va,fin:k,pris,g,trop:false}}
 /* les cases qu'on peut semer ; si l'autre n'a plus rien, il faut lui donner des graines */
 function awPeut(P,j){const L=[],a=(1-j)*6;for(let i=j*6;i<j*6+6;i++)if(P[i])L.push(i);return P.slice(a,a+6).every(x=>!x)?L.filter(i=>awSeme(P,i,j).va.some(k=>k>=a&&k<a+6)):L}
-/* le coup de Zézé : souvent au hasard, parfois la plus belle prise ; av = son avance en graines. Si l'enfant a semé deux fois sans rien prendre (sec), Zézé lui laisse une prise à trouver : pas de partie où il ne se passe rien. */
-function awZeze(P,L,av,f,sec){if(sec>1&&av>-8){const O=L.filter(i=>{const S=awSeme(P,i,1);return!S.g&&awPeut(S.P,0).some(k=>awSeme(S.P,k,0).g)});if(O.length)return O[Math.floor(f()*O.length)]}const p=av>=5?0:av>0?.1:av>-4?.25:.45;if(f()>=p)return L[Math.floor(f()*L.length)];const G=L.map(i=>awSeme(P,i,1).g),m=Math.max(...G),B=L.filter((_,x)=>G[x]===m);return B[Math.floor(f()*B.length)]}
+/* le coup de Zézé : souvent au hasard, parfois la plus belle prise ; av = son avance en graines. Si l'enfant vient de semer sans rien prendre (sec), Zézé lui laisse le plus de prises possible à trouver : pas de partie où il ne se passe rien. */
+function awZeze(P,L,av,f,sec){if(sec&&av>-8){let m=0,B=[];for(const i of L){const S=awSeme(P,i,1);if(S.g)continue;const K=awPeut(S.P,0),n=K.filter(k=>awSeme(S.P,k,0).g).length/(K.length||1);if(n>m+1e-9){m=n;B=[i]}else if(n&&n>m-1e-9)B.push(i)}if(B.length)return B[Math.floor(f()*B.length)]}const p=av>=5?0:av>0?.1:av>-4?.25:.45;if(f()>=p)return L[Math.floor(f()*L.length)];const G=L.map(i=>awSeme(P,i,1).g),m=Math.max(...G),B=L.filter((_,x)=>G[x]===m);return B[Math.floor(f()*B.length)]}
 function openAwale(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse(),f=Math.random,ov=gameOverlay('awaleView','🌰 L’awalé','');
@@ -25781,7 +25781,7 @@ function openAwale(){
  const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
  const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
  ['zeze_bras','zeze_danse','zeze_encourage'].forEach(v354Prete);
- let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[];ov.querySelectorAll('.aw-vol').forEach(e=>e.remove());const m=ov.querySelector('.aw-main');if(m)m.className='aw-main'};
  const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
  /* une graine qui tombe dans le bois */
  const toc=x=>{if(isMuted())return;try{const ac=getAudioCtx();if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(430+(x%6)*38,t);o.frequency.exponentialRampToValueAtTime(170,t+.07);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.11)}catch(e){}};
@@ -25816,8 +25816,7 @@ function openAwale(){
   main.style.transition='none';vaA(i);main.replaceChildren(...tasDe(n,0));main.className='aw-main la';void main.offsetWidth;main.style.transition=`transform ${Math.round(pas*.62)}ms ease-in-out`;maj(i,0);playSfx('tap');
   S0.va.forEach((k,x)=>plusTard(()=>{vaA(k);plusTard(()=>{P[k]++;maj(k,P[k],true);toc(x);if(x<n-1)main.replaceChildren(...tasDe(n-x-1,0));else main.className='aw-main'},pas*.66)},(C?60:420)+x*pas));
   plusTard(()=>{trous[S0.fin].classList.add('ici');if(!S0.pris.length){G=S0.P;return cb(S0)}prend(S0,j,()=>cb(S0))},(C?160:620)+n*pas)};
- const prend=(S0,j,cb)=>{const C=calme(),pas=C?200:620;S0.pris.forEach((k,x)=>plusTard(()=>{const b=trous[k],n=b.v,[x0,y0]=centre(b),[x1,y1]=centre(cotes[j].pan);b.classList.add('prise');playSfx('ok',3+x*2);plusTard(()=>{maj(k,0);for(let g=0;g<n;g++){const e=h('i',{class:'aw-vol'});e.style.left=x0+'px';e.style.top=y0+'px';scene.append(e);if(!C)try{e.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${(x1-x0)/2+(g-1)*12}px),calc(-50% + ${(y1-y0)/2-34}px)) scale(1.5)`,offset:.5},{transform:`translate(calc(-50% + ${x1-x0}px),calc(-50% + ${y1-y0-14}px))`}],{duration:520,delay:g*70,easing:'ease-in-out',fill:'both'})}catch(z){}plusTard(()=>e.remove(),C?20:540+g*70)}
-    plusTard(()=>{sc[j]+=n;montrePanier(j)},C?30:560)},C?80:330)},x*pas));plusTard(()=>{G=S0.P;montre();cb()},S0.pris.length*pas+(C?120:480))};
+ const prend=(S0,j,cb)=>{const C=calme(),pas=C?200:620;S0.pris.forEach((k,x)=>plusTard(()=>{const b=trous[k],n=b.v,[x0,y0]=centre(b),[x1,y1]=centre(cotes[j].pan);b.classList.add('prise');playSfx('ok',3+x*2);plusTard(()=>{maj(k,0);for(let g=0;g<n;g++){const e=h('i',{class:'aw-vol'});e.style.left=x0+'px';e.style.top=y0+'px';scene.append(e);if(!C)try{e.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${(x1-x0)/2+(g-1)*12}px),calc(-50% + ${(y1-y0)/2-34}px)) scale(1.5)`,offset:.5},{transform:`translate(calc(-50% + ${x1-x0}px),calc(-50% + ${y1-y0-14}px))`}],{duration:520,delay:g*70,easing:'ease-in-out',fill:'both'})}catch(z){}/* chaque graine compte au moment où elle tombe dans le panier */plusTard(()=>{e.remove();sc[j]++;montrePanier(j)},C?20:530+g*70)}},C?80:330)},x*pas));plusTard(()=>{G=S0.P;montre();cb()},S0.pris.length*pas+(C?120:480))};
  const montrePanier=j=>{const g=trous.map(b=>b.v),s=G;G=g;montre();G=s;if(!calme())try{cotes[j].pan.animate([{transform:'none'},{transform:'scale(1.14,.9)'},{transform:'scale(.95,1.07)'},{transform:'none'}],{duration:300})}catch(e){}};
  /* ---- choisir sa case : un premier appui montre où tombe la dernière graine, un second sème ---- */
  const choix=(j,titre,texte)=>{phase='choix';ligne();tourDe(j);const L=awPeut(G,j);trous.forEach((b,i)=>{b.disabled=!L.includes(i);b.classList.toggle('peut',L.includes(i))});parle(j?'z':'oui',titre||(mode==='zeze'||(mode==='grand'&&!j)?'À toi de semer !':mode==='grand'?'Au grand de semer !':nom(j)+', à toi de semer !'),texte||(aide++<3?`Vise une case d’en face avec 1 ou 2 graines.`:'Touche une de tes cases.'));if(aide<4)auto(dit,300);const b=trous[L[0]];if(b)b.focus({preventScroll:true})};

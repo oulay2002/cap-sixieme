@@ -1834,7 +1834,7 @@ test("114. Rédaction de l'épreuve : la correction de fin explique la note, aus
 test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, Zézé battable, questions des leçons vues, anciens résultats gardés (v418)", () => {
   const i = js.indexOf("const AW_DEB="), k = js.indexOf("function openAwale(){", i); assert(i > 0 && k > i, "awalé introuvable");
   const M = new Function(js.slice(i, k) + ";return{AW_DEB,awSeme,awPeut,awZeze}")(), som = P => P.reduce((a, b) => a + b, 0);
-  for (const D of M.AW_DEB) assert(D.length === 6 && som(D) === 24, "24 graines de chaque côté");
+  for (const D of M.AW_DEB) assert(D.length === 6 && som(D) === 24 && D.filter((_, x) => M.awSeme(D.concat(D), x, 0).g).length > 2, "24 graines de chaque côté, au moins trois prises dès le premier tour");
   let r = M.awSeme([1, 2, 0, 4, 3, 1, 3, 2, 1, 4, 0, 3], 4, 0); assert.deepStrictEqual([r.va, r.fin, r.pris, r.g], [[5, 6, 7], 7, [7], 3], "la dernière graine fait 3 chez l'autre : prise");
   r = M.awSeme([0, 0, 0, 0, 0, 3, 1, 1, 1, 4, 0, 0], 5, 0); assert.deepStrictEqual([r.pris, r.g], [[8, 7, 6], 6], "les cases qui se suivent avec 2 ou 3 sont prises aussi");
   r = M.awSeme([2, 0, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0], 5, 0); assert(r.g === 0 && r.trop && som(r.P) === 6, "on ne prend jamais toutes les graines de l'autre");
@@ -1844,8 +1844,8 @@ test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, 
   /* un enfant qui répond juste 3 fois sur 4 et vise une fois sur deux gagne au moins une partie sur deux ; au hasard, il gagne encore parfois */
   let g = 11; let vide = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647, joue = vise => { let v = 0; for (let n = 0; n < 1400; n++) { const D = M.AW_DEB[n % M.AW_DEB.length]; let sec = 0, pr = 0, P = D.concat(D); const s = [0, 0];
     for (let t = 0; t < 16; t++) { const j = t % 2, L = M.awPeut(P, j); if (!L.length) break; if (f() < .25) continue; let c; if (j) c = M.awZeze(P, L, s[1] - s[0], f, sec); else if (f() < vise) c = L.slice().sort((a, b) => M.awSeme(P, b, 0).g - M.awSeme(P, a, 0).g)[0]; else c = L[Math.floor(f() * L.length)]; const S = M.awSeme(P, c, j); P = S.P; s[j] += S.g; if (!j) { sec = S.g ? 0 : sec + 1; if (S.g) pr++; } assert.strictEqual(som(P) + s[0] + s[1], 48, "aucune graine perdue"); }
-    if (s[0] > s[1]) v++; if (vise === 1 && pr < 2) vide++; } return v / 1400; };
-  assert(joue(.5) > .5, "Zézé doit rester battable"); assert(joue(1) > .7 && vide / 1400 < .06, "peu de parties où l'enfant qui vise ne prend presque rien : " + vide); assert(joue(0) > .18, "même au hasard, l'enfant gagne parfois");
+    if (s[0] > s[1]) v++; if (vise === 1 ? pr < 2 : !s[0]) vide++; } return v / 1400; };
+  assert(joue(.5) > .5, "Zézé doit rester battable"); assert(joue(1) > .7 && vide / 1400 < .06, "peu de parties où l'enfant qui vise ne prend presque rien : " + vide); vide = 0; assert(joue(0) > .4 && vide / 1400 < .12, "même au hasard, l'enfant prend des graines presque à chaque partie : " + vide);
   const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["tire=zdTirage()", "lecon:'JEU_AWALE'", "prefers-reduced-motion", "'Comment on joue ?'", "Contre Zézé", "Avec un grand"]) assert(J.includes(x), "manque : " + x);
   assert(!js.includes("openDuel2J") && js.match(/DUEL_2J:1/g).length === 2 && js.match(/JEU_AWALE:1/g).length === 2, "l'ancien duel est retiré, ses résultats restent comptés"); assert(js.includes("num('awaleBest:'+c)") && js.includes("|awaleBest|"), "le record voyage dans la sauvegarde");
   for (const n of ["plateau", "graine", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_awale/${n}.webp`)) && sw.includes(`./images_awale/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
