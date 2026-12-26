@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v409';
+const CACHE_NAME = 'cap6-offline-v410';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=409", "./boot.js?v=409"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=410", "./boot.js?v=410"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -377,9 +377,11 @@ const HOME_IMG = [
   "./images_voyage/kong.webp",
   "./images_voyage/port.webp",
   "./images_voyage/couverture2.webp",
+  "./images_paires/pagne.webp",
+  "./images_paires/album.webp",
   "./images_conj/cour.webp",
   "./images_conj/ballon.webp",
-  "./images_conj/couverture.webp",
+  "./images_conj/but.webp",
   "./images_dictee/tableau.webp",
   "./images_dictee/mur.webp",
   "./images_dictee/mur_large.webp",
