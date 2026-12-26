@@ -12,7 +12,7 @@
 - **Toutes les matières du primaire** : Mathématiques, Français (orthographe, grammaire, conjugaison, vocabulaire, dictées audio, lecture, rédaction guidée), Sciences et Technologie, Histoire-Géographie et EDHC.
 - **Préparation au CEPE (CM2)** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés, mini-CEPE par matière notés sur 20 et plan de révision sur 7 jours.
 - **Ciné Zézé** : 18 épisodes animés mettant en scène Merveille et Zézé avec quiz intégré.
-- **Ateliers & jeux éducatifs** : calcul mental en FCFA, ardoise de brouillon tactile, croquis scientifiques interactifs, Défi Chrono, Marché d’Adjamé, Lecture Karaoké, Flashcards 3D et défis entre amis même hors-ligne.
+- **Ateliers & jeux éducatifs** : calcul mental en FCFA, ardoise de brouillon tactile, croquis scientifiques interactifs, Le gbaka, Marché d’Adjamé, Lecture Karaoké, Flashcards 3D et défis entre amis même hors-ligne.
 - **Espace Parent (code PIN)** : suivi sur 14 jours, profils multi-enfants sur un même appareil, bilan PDF imprimable, garde-fous temps d’écran et **sauvegarde cloud familiale facultative** via Supabase.
 - **Espace Enseignant** : devoirs partageables par lien, fiches imprimables et Mode classe projeté par équipes.
 

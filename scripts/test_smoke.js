@@ -138,7 +138,7 @@ test("9. Manifeste PWA, TWA & privacy.html", () => {
 });
 
 test("10. Fonctions UI v214–v223 présentes", () => {
-  for (const fn of ["uiConfirm", "scratchPadBox", "openParentPrintReport", "openDefiChrono3", "openFlashcards3D", "openDiplomeModal", "toggleTheme", "toggleComfort"]) {
+  for (const fn of ["uiConfirm", "scratchPadBox", "openParentPrintReport", "openGbaka", "openFlashcards3D", "openDiplomeModal", "toggleTheme", "toggleComfort"]) {
     assert(js.includes(`function ${fn}(`), `Fonction manquante : ${fn}`);
   }
 });
@@ -1623,7 +1623,7 @@ test("105. Mot Mystère : une question par mot, réponse unique, première lettr
     assert.strictEqual(x.no.length, 2); assert.strictEqual(new Set([x.w, ...x.no].map(nu)).size, 3, "choix en double : " + x.w);
     for (const n of x.no) assert(!nu(x.q + " " + x.hint).split(/[^A-Z]+/).includes(nu(n)), "mauvais choix cité dans la question ou l'indice : " + x.w + " / " + n);
   }
-  const g = js.slice(js.indexOf("function openMotMystereZeze(){"), js.indexOf("function openDefiChrono3(){"));
+  const g = js.slice(js.indexOf("function openMotMystereZeze(){"), js.indexOf("function gamesCard(){"));
   assert(g.includes("if(petit)poser(mot[0])") && g.includes("if(pos===0)poser(mot[0])") && g.includes("if(6-lives>=2)aide=true"), "règle des aides");
   assert(g.includes("choisir?null:h('div',{class:'mm-mot'}"), "cases cachées pendant le choix");
   assert(g.includes("20+(aide?0:lives*5)"), "20 points quand les trois mots ont servi");
@@ -1917,7 +1917,30 @@ test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne 
   assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
   assert(js.includes("etoiles=()=>g43Stars(justes(),Math.max(NB*5,reps.length),2,30,0.46)") && js.includes("P:P.slice(0,5).map("), "Jeu des paires : 5 paires par photo, hasard 46 %, abandon jamais mieux payé que la fin");
 });
-test("117. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins de faux rappels, messages jamais contradictoires, texte trop court expliqué (v425)", () => {
+test("117. Le gbaka remplace les quatre jeux de vitesse : billet jugeable seul, un sur trois juste, taper au hasard ne paie pas, anciens résultats gardés (v426)", () => {
+  const i = js.indexOf("const GB_HASARD="), k = js.indexOf("function openGbaka(){", i); assert(i > 0 && k > i, "gbaka introuvable");
+  const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), M = new Function(mele + ";" + js.slice(i, k) + ";return{GB_HASARD,GB_GENS,gbBon,gbBillet,gbPaquet}")();
+  let g = 7; const f = () => (g = (g * 16807) % 2147483647) / 2147483647, Q = (txt) => ({ txt, a: "a", ch: ["b", "a", "c"] });
+  for (const t of ["Quel est le plus grand nombre ?", "Trouve l’intrus : lion, chat, table", "Vrai ou faux : la Terre est ronde", "Quel nombre est le plus proche de 7 010 000 − 5 ?"]) assert(!M.gbBon(Q(t)), "question qu'on ne peut pas juger avec une seule réponse : " + t);
+  assert(M.gbBon(Q("Combien font 7 × 8 ?")) && !M.gbBon({ txt: "Quel est le pluriel de cheval ?", a: "a", ch: ["a", "b"] }), "trois réponses, une question ordinaire");
+  /* les façons de jouer sans lire : toujours « juste », toujours corriger au hasard, tout au hasard */
+  const joue = (monte) => { let ok = 0, n = 0; for (let p = 0; p < 4000; p++) for (const v of M.gbPaquet(f)) { const b = M.gbBillet(Q("q"), v, f); assert(b.vrai === (b.mis === "a"), "le billet dit ce qu'il vaut"); n++; if (f() < monte) ok += b.vrai ? 1 : 0; else { const L = b.q.ch.filter((c) => c !== b.mis); if (L[Math.floor(f() * 2)] === "a") ok++; } } return ok / n; };
+  const H = [1, 0, .5].map(joue); assert(H.every((x) => x < M.GB_HASARD + .015), "sans lire, au plus une réponse sur trois environ : " + H.map((x) => x.toFixed(2)));
+  const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(H.every((x) => F(Math.round(x * 100), 100, M.GB_HASARD) === 0), "sans lire, aucune étoile"); assert(F(7, 8, M.GB_HASARD) === 1, "7 sur 8 : toutes les étoiles");
+  for (let p = 0; p < 300; p++) { const L = M.gbPaquet(f, p % 2); assert(L.length === 8 && L.reduce((a, b) => a + b) === 3 && (!(p % 2) || (L[0] && !L[1]))); }
+  /* heure de pointe : 60 secondes, une erreur coûte 4 secondes ; celui qui tape au hasard fait monter moins de monde que celui qui lit */
+  const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)), pause = +(J.match(/suivant\(\)\},(\d+)\);return\}\n {2}const go=/) || [])[1]; assert(pause >= 3500, "la pause après une erreur");
+  const minute = (lit, p) => { let s = 0, n = 0; for (let r = 0; r < 3000; r++) { let t = 60; while (t > 0) { t -= .3 + lit; if (t <= 0) break; if (f() < p) { n++; t -= .95; } else t -= pause / 1000 + .3; } } return n / 3000; };
+  assert(minute(.35, H[2]) < minute(3.5, .85) * .75, "taper au hasard doit rapporter moins que lire");
+  for (const x of ["lecon:'JEU_GBAKA'", "game:1", "prefers-reduced-motion", "zdTirage()", "'C’est juste'", "'Je corrige'", "window.__gRead", "ouvrir(false)", "Heure de pointe"]) assert(J.includes(x), "manque : " + x);
+  assert(J.indexOf("ouvrir(false)") < J.indexOf("klaxon();const tw"), "la porte se ferme avant le départ");
+  assert(!/openGameCalcul|openBlitz60|openVraiFaux|openDefiChrono3|arcadePool/.test(js), "un lien va encore vers un jeu retiré");
+  { const def = new Set([...js.matchAll(/(?:function\*? ?|const |let |,)(open[A-Z]\w*)\s*(?:\(|=)/g)].map((x) => x[1])), app = new Set([...js.matchAll(/(?<![\w$.])(open[A-Z]\w*)\s*\(/g)].map((x) => x[1]));
+    const manque = [...app].filter((x) => !def.has(x)); assert(manque.length === 0, "écran appelé mais retiré du code : " + manque.join(", ")); for (const x of ["GEO_CI_SPOTS", "FLASH_DECK", "FLASH_BY_CLASSE"]) assert(js.includes("const " + x + "="), "données retirées par erreur : " + x); }
+  assert(js.match(/VRAI_FAUX:1,BLITZ_60:1/g).length === 2 && js.match(/JEU_GBAKA:1/g).length === 2, "les anciens résultats restent comptés"); assert(js.includes("num('chrono3Best:'+c)") && js.includes("num('gbakaBest:'+c)") && js.includes("|gbakaBest|gbakaPlein|gbakaDev|"), "les records voyagent dans la sauvegarde");
+  for (const n of ["rue", "caisse", "porte", "roue", "couverture", ...M.GB_GENS.map((x) => x[0])]) assert(fs.existsSync(path.join(ROOT, `images_gbaka/${n}.webp`)) && sw.includes(`./images_gbaka/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
+});
+test("118. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins de faux rappels, messages jamais contradictoires, texte trop court expliqué (v426)", () => {
   const i = js.indexOf("const G3_SUJ_MOTS="), k = js.indexOf("{const _g=g3RedacGrade", i), e = js.indexOf("function g3RenderRedacQ", k); assert(i > 0 && k > i && e > k, "correction introuvable");
   const M = new Function(js.slice(i, k) + ";return{g3Vus,g3HorsSujet,g3SurHorsSujet}")(), suj = (re) => [...js.matchAll(/red:\['[^']*','([^']*)'\]/g)].map((m) => m[1]).find((s) => re.test(s));
   const chol = suj(/choléra/), comm = suj(/communiqué/), rebo = suj(/reboisement/), maire = suj(/maire/), regl = suj(/règlement/), tab = suj(/tablette/), march = suj(/marché/), prem = suj(/premier jour/);
@@ -1944,7 +1967,7 @@ test("117. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins d
   assert(/trop court : 56 mots.*60 mots.*3\/10/.test(C.ret.a_ameliorer[0]) && /trop court/.test(C.res.exp) && !C.ret.consigne, "texte trop court : la raison de la note est dite");
   assert(f.includes("su.nmots!=null&&su.nmots<60?") && js.includes("texte:q.sujet||'',crit:[],nmots:wc}"), "l'encouragement parle des 60 mots, comptés comme le compteur de l'élève");
 });
-test("118. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v425)", () => {
+test("119. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v426)", () => {
   const i = js.indexOf("/* ── v423-c55c ──"); assert(i > 0, "bloc c55c absent"); const B = js.slice(i, js.indexOf("try{ccApplyStored()}", i));
   for (const x of ["d.tb=tb", "z?c49Pack(d):encodeUtf8B64(d)", "LS.set(TB_KEY(),cur)", "Math.max(+f.n||0,n)", "d.awv===1"]) assert(B.includes(x), "transfert des tables : " + x);
   const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");

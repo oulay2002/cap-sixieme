@@ -36,7 +36,7 @@ Cela lit directement [`twa-manifest.json`](./twa-manifest.json) et produit `app-
   > • **Ciné Zézé (Dessins animés 3D)** : Merveille & Zézé expliquent les leçons clés (fractions, cycle de l'eau, homophones, 4 opérations, civisme…) avec quiz intégré et lien direct vers l'entraînement de sa classe.  
   > • **Préparation CEPE complète** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés, plan de révision automatique sur 7 jours, rédaction guidée en 3 étapes et fiches mémo illustrées imprimables.  
   > • **Voix claire hors-ligne** : dictées, récitations, lectures CE/CM2, fiches mémo et mode Jeunes Lecteurs (CE1) + ardoise de brouillon tactile en Maths.  
-  > • **Jeux éducatifs** : Calcul mental en FCFA gradué par classe, Défi Chrono 3 min, Zézé Dash, Détective Zézé, Marché d’Adjamé, Lecture Karaoké…  
+  > • **Jeux éducatifs** : Calcul mental en FCFA gradué par classe, le gbaka (billets à vérifier), Zézé Dash, Détective Zézé, Marché d’Adjamé, Lecture Karaoké…  
   > • **Espace Parent protégé par PIN** : suivi 14 jours, Bilan du dimanche écoutable et partageable sur WhatsApp en 1 clic, bilan imprimable PDF, sauvegarde cloud familiale facultative, mode confort de lecture (dyslexie) et mode Jour/Nuit.
 - **URL de la politique de confidentialité (obligatoire)** :  
   `https://www.capsixieme.app/privacy.html`
