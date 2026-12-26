@@ -19855,7 +19855,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v421'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v422'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -25717,7 +25717,7 @@ function openDefiTables(){
  const suite=()=>{if(!rat&&k<NB-1){k++;return question()}
   if(file.length){const un=!rat;rat=true;k=file.shift();if(!un)return question();phase='pause';pose('bras',false);const go=h('button',{type:'button',class:'go',onclick:()=>{if(phase==='pause')question()}},'On y va');ov.classList.add('pl-pret');const n=file.length+1;tete('','',h('span',{class:'pl-mat'},'Encore un effort'),h('p',{class:'pl-ex'},n>1?`${n} champs à refaire, puis c’est fini.`:'Un champ à refaire, puis c’est fini.'),go);reps4.replaceChildren();go.focus({preventScroll:true});return}
   plFin()};
- const justes=()=>reps.filter(r=>r.ok).length,etoiles=()=>g43Stars(justes(),Math.max(1,reps.length),3,30);
+ const justes=()=>reps.filter(r=>r.ok).length,/* critique 55 · 4 choix (hasard 1/4) ; on compte toujours sur tous les champs : arrêter ne rapporte jamais plus que finir */etoiles=()=>g43Stars(justes(),Math.max(NB,reps.length,1),3,30,0.25);
  const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:justes(),total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(),ts:Date.now()})}catch(e){}return g};
  async function plFin(){phase='fin';rien();const b=justes(),N=reps.length,cle=kidKey('cap6:plantBest:'+cl),best=LS.get(cle)||0,g=await enregistre();if(b>best)LS.set(cle,b);if(!ov.isConnected)return;try{render()}catch(e){}pose('joie',true);if(b>=N*.6){playSfx('win');burstConfetti(b===N?90:50)}else playSfx('ok',2);ligne();const [ma,mb]=plMax(cl),d=tbGet(),fr=f=>!f||!f.st?0:f.st>1?3:2,cases=[];for(let a=2;a<=ma;a++)for(let b=2;b<=mb;b++)cases.push({a,b,v:fr(avant[a+'x'+b]),n:fr(d[a+'x'+b])});
   const re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Rejouer'),F=reps.filter(r=>!r.ok);ov.classList.remove('pl-pret');ov.classList.add('pl-fini');
@@ -25897,7 +25897,7 @@ function openAwale(){
   ouvre('menu',h('h2',null,'Avec qui joues-tu ?'),B('zeze','Contre Zézé',best?`Ton record : ${gr(best)}`:'8 questions, 8 fois semer','a'),B('deux','À deux','Un seul téléphone, chacun son tour','b'),B('grand','Avec un grand',`Tu pars avec ${AW_AVANCE} graines d’avance`,'c'),h('button',{type:'button',class:'aw-lien',onclick:()=>{playSfx('tap');lecon(menu)}},'Comment on joue ?'));const b=fiche.querySelector('.aw-mode');if(b)b.focus({preventScroll:true})};
  const partie=m=>{rien();mode=m;NT=m==='zeze'?8:6;ov.dataset.mode=m;const D=AW_DEB[Math.floor(f()*AW_DEB.length)];G=D.concat(D);sc=[m==='grand'?AW_AVANCE:0,0];cotes.forEach(c=>{c.vol=0});t=0;aide=0;sec=0;tire=zdTirage();file=[[],[]];pions=[[],[]];reps=[];rates=[];bons=[0,0];sauve=false;t0=Date.now();pose('bras',false);montre();place();joue()};
  /* ---- la fin ---- */
- const etoiles=()=>g43Stars(bons[0],Math.max(1,reps.length),3,24);
+ /* critique 55 · 3 choix (hasard 1/3) ; partie en cours comptée sur ses NT questions : arrêter ne rapporte jamais plus que finir */const etoiles=()=>g43Stars(bons[0],phase==='fin'?Math.max(1,reps.length):Math.max(NT,reps.length),3,24,1/3);
  const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-awale-'+Date.now().toString(36),{date:today(),lecon:'JEU_AWALE',score:bons[0],total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(),ts:Date.now()})}catch(e){}return g};
  async function awFin(vide){phase='fin';rien();eteint();tourDe(-1);ligne();const cle=kidKey('cap6:awaleBest:'+cl),best=LS.get(cle)||0,b=bons[0],N=reps.length,g=await enregistre(),rec=mode==='zeze'&&sc[0]>best;if(rec)LS.set(cle,sc[0]);if(!ov.isConnected)return;try{render()}catch(e){}
   const d=sc[0]-sc[1],gagne=d>0,fete=(mode==='zeze'?gagne:d!==0)||b>=N*.75;if(fete){playSfx('win');burstConfetti(gagne?90:50)}else playSfx('ok',2);pose(mode!=='zeze'||gagne||fete?'joie':'courage',true);
