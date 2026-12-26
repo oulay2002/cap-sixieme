@@ -48,6 +48,10 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
+/* critique 53 C7 · pages annexes lisibles hors ligne (gardées à l’installation et à chaque visite) ; les autres pages .html affichent SIDE_OFFLINE */
+const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
+const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
+const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
 const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=411", "./boot.js?v=411"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
@@ -547,6 +551,8 @@ self.addEventListener('install', (event) => {
     { const bootUrl = OPTIONAL_HTML.find((u) => u.includes('boot.js')); if (bootUrl) { try { const br = await fetch(new Request(bootUrl, { cache: 'default' })); if (br && br.ok) await cache.put(bootUrl, br); } catch (e) {} } }
     await cache.put('./index.html', pageRes.clone());
     await cache.put('./', pageRes);
+    /* critique 53 C7 : pages annexes, sans bloquer l’installation si l’une manque */
+    for (const u of SIDE_HTML) { try { const r = await fetch(new Request(u, { cache: 'reload' })); if (r && r.ok) await cache.put(new Request(new URL(u, self.location.href).href), r); } catch (e) {} }
     /* v215 : polices + voix Zézé (légers, ~440 Ko) dès l'installation ; le reste des médias est mis en cache à la demande ou via CACHE_IMAGES */
     await cacheStatic(IMAGE_ASSETS.filter((u) => u.includes('/fonts/') || u.includes('/audio/zeze/')).concat(HOME_IMG));
     await self.skipWaiting();
@@ -699,6 +705,16 @@ self.addEventListener('fetch', (event) => {
         return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div style="font:17px sans-serif;padding:28px;text-align:center"><h2>Hors ligne</h2><p>Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.</p></div>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
       event.waitUntil(netP.then(() => null));
+      /* critique 53 C7 · une autre page (confidentialité, avis, programmes…) n’est jamais remplacée par l’appli :
+         sa propre copie si elle est gardée (réseau d’abord), sinon un message « Hors ligne » simple. */
+      if (url.pathname.endsWith('.html') && !/\/index\.html$/.test(url.pathname)) {
+        const keep = SIDE_PAGES.test(url.pathname);
+        const own = await cache.match(new Request(url.origin + url.pathname));
+        const net = own ? await Promise.race([netP, new Promise((r) => setTimeout(() => r(null), 2500))]) : await netP;
+        if (net) { if (net.ok && keep) cache.put(new Request(url.origin + url.pathname), net.clone()).catch(() => {}); return net; }
+        if (own) return own;
+        return new Response(SIDE_OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      }
       const cachedNow = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./cap-sixieme.html'));
       if (cachedNow) {
         const net = await Promise.race([netP, new Promise((r) => setTimeout(() => r(null), 2500))]);
