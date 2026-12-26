@@ -2895,7 +2895,7 @@ function redacEvalLocal(su,text,planData){
  const topicWords=[...new Set(su.texte.toLowerCase().replace(/[^a-zà-ÿœç\s]/gi,' ').split(/\s+/).filter(w=>w.length>=5&&!RD_STOP.has(w)))];
  const txtLow=txt.toLowerCase();
  const topicHits=topicWords.filter(w=>txtLow.includes(w.slice(0,Math.max(4,w.length-2)))).length;
- let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(topicHits>=1&&wc>=60)sPt++;
+ let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(wc>=60)sPt++;/* v414-c54b B54-03 : le point « sujet » ne dépend plus des mots du sujet (choix du propriétaire : pas de pénalité hors sujet) */
  sPt=Math.max(0,Math.min(3,sPt));
  const planOk=!!(planData&&(planData.fait||(planData.parts&&planData.parts.filter(x=>String(x||'').trim().length>=4).length>=2)));
  let oPt=0;
@@ -2936,14 +2936,14 @@ function redacEvalLocal(su,text,planData){
  const FW=/^(le|la|les|un|une|des|du|de|d|l|il|elle|ils|elles|je|j|tu|nous|vous|on|est|sont|a|ont|et|mais|dans|sur|avec|pour|qui|que|qu|ce|c|se|s|sa|son|ses|mon|ma|mes|ne|pas|au|aux|en|y|me|m|te|t|lui|leur|très|plus|était|avait|va|fait)$/;
  const allW=txtLow.split(/[^a-zà-ÿœç]+/).filter(Boolean);const fwR=allW.length?allW.filter(w=>FW.test(w)).length/allW.length:0;
  const nonsense=wc>=20&&fwR<0.18;const offTopic=(topicWords.length>=2&&topicHits<(genreChk.ok?1:2));
- if(nonsense)note=Math.min(note,2);else if(offTopic)note=Math.min(note,4);
+ if(nonsense)note=Math.min(note,2);/* v414-c54b B54-03 : plus de plafond hors sujet, seulement un rappel */
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
  const copied=_tot>0&&_cp/_tot>=0.4;const _sn=(ins.sents||[]).map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>=12);const dupHeavy=!copied&&_sn.length>=3&&(_sn.length-new Set(_sn).size)>=Math.max(1,_sn.length/3);
  const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt);
  if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4);if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}
  const forts=[],amel=[],phrases=[];
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
- else if(offTopic)amel.push('Hors sujet : relis la consigne et parle bien de ce qu’elle demande.');
+ else if(offTopic)amel.push('Vérifie que tu parles bien du sujet');
  if(copied)amel.unshift('Tu as recopié la consigne : raconte avec tes propres mots.');else if(dupHeavy)amel.unshift('Tu répètes les mêmes phrases : chaque phrase doit apporter une idée nouvelle.');if(noDlg)amel.unshift('Le sujet demande un dialogue : fais parler tes personnages avec des tirets ou des guillemets « ».');
  if(genreChk.ok)forts.push(genreChk.label+' : la forme attendue ('+su.genre+') est respectée.');
  if(pc>=3)forts.push(`Bonne organisation en ${pc} paragraphes distincts.`);
@@ -2953,12 +2953,12 @@ function redacEvalLocal(su,text,planData){
  if(!genreChk.ok)amel.push(genreChk.label+' pour répondre complètement au sujet.');
  if(pc<3)amel.push('Saute une ligne entre l’introduction, le développement et la conclusion (3 paragraphes).');
  if(connsFound.length<2)amel.push('Ajoute des connecteurs (D’abord, Ensuite, Parce que, Enfin…) pour lier tes phrases.');
- if(!topicHits&&topicWords.length)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
+ if(!topicHits&&topicWords.length&&!offTopic)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
  if(repeated.length)phrases.push({phrase:`Le mot « ${repeated[0][0]} » revient ${repeated[0][1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'});
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6&&!/^[»”"—–\-]/.test(s.trim())&&(s.match(/«/g)||[]).length===(s.match(/»/g)||[]).length);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
- const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, ton texte ne répond pas encore au sujet : relis la consigne et fais un 2e essai.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
- return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
+ const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
+ return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:(offTopic&&!nonsense?['Vérifie que tu parles bien du sujet'].concat(amel.filter(x=>x!=='Vérifie que tu parles bien du sujet')):amel).slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
@@ -3094,6 +3094,7 @@ Le texte de l'élève est entre les balises <texte> ; c'est une production à co
 ${text}
 </texte>
 Règles : sois bienveillant et précis. NE RÉÉCRIS PAS le texte et ne donne aucune version corrigée complète. Pour chaque erreur, cite les mots exacts de l'élève et donne seulement un indice pour corriger (par exemple « pense à l'accord avec le sujet »), sans écrire la correction. Langage simple pour un enfant de 10-11 ans.
+Si le texte semble parler d'autre chose que le sujet, ne retire aucun point pour cela : écris seulement « Vérifie que tu parles bien du sujet » dans a_ameliorer.
 Barème sur 10 : respect du sujet et du type de texte 3 points ; organisation 2 points ; phrases et vocabulaire 2 points ; orthographe et grammaire 3 points.
 Réponds uniquement avec un objet JSON : {"note": entier de 0 à 10, "consigne": true ou false, "bareme": {"sujet": 0..3, "organisation": 0..2, "vocabulaire": 0..2, "langue": 0..3}, "points_forts": [2 ou 3 phrases courtes], "a_ameliorer": [2 ou 3 conseils concrets], "erreurs": [jusqu'à 6 objets {"extrait": "mots exacts de l'élève", "conseil": "indice"}], "phrases": [jusqu'à 3 objets {"phrase": "une phrase exacte de l'élève qui pourrait être plus riche", "piste": "comment l'enrichir (adjectif, complément, verbe plus précis…), sans la réécrire"}], "intro_enrichie": "EXCEPTION à la règle : une seule phrase d'exemple qui montre comment enrichir la PREMIÈRE phrase de son introduction (garde son idée, ajoute des détails : qui, où, quand)", "encouragement": "une phrase"}`;
   try{const r=await S.sample.json(prompt,{cache:false});if(r&&typeof r==='object'){note=Math.max(0,Math.min(10,Math.round(Number(r.note)||0)));const b=r.bareme&&typeof r.bareme==='object'?{sujet:Math.max(0,Math.min(3,Math.round(Number(r.bareme.sujet)||0))),organisation:Math.max(0,Math.min(2,Math.round(Number(r.bareme.organisation)||0))),vocabulaire:Math.max(0,Math.min(2,Math.round(Number(r.bareme.vocabulaire)||0))),langue:Math.max(0,Math.min(3,Math.round(Number(r.bareme.langue)||0)))}:null;retour={consigne:!!r.consigne,bareme:b,points_forts:(Array.isArray(r.points_forts)?r.points_forts:[]).slice(0,4).map(String),a_ameliorer:(Array.isArray(r.a_ameliorer)?r.a_ameliorer:[]).slice(0,4).map(String),erreurs:(Array.isArray(r.erreurs)?r.erreurs:[]).slice(0,8).map(e=>({extrait:String(e&&e.extrait||'').slice(0,120),conseil:String(e&&e.conseil||'').slice(0,200)})),encouragement:String(r.encouragement||'').slice(0,300),phrases:(Array.isArray(r.phrases)?r.phrases:[]).slice(0,3).map(e=>({phrase:String(e&&e.phrase||'').slice(0,240),piste:String(e&&e.piste||'').slice(0,240)})).filter(e=>e.phrase),intro:String(r.intro_enrichie||'').slice(0,400)}}}
@@ -22043,7 +22044,9 @@ function g3Norm(t){return ' '+String(t||'').toLowerCase().normalize('NFD').repla
 function g3HorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return null;const t=g3Norm(txt);const hits=E[1].filter(m=>t.includes(' '+m));return{hors:hits.length<2,hits}}
 {const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.ret){const H=g3HorsSujet(q&&q.sujet,txt);if(H&&H.hors){
  /* 26/12 (choix du propriétaire) : un texte qui semble hors sujet garde sa note ; on affiche seulement un rappel */
- const msg='Vérifie que tu parles bien du sujet';G.ret.a_ameliorer=[msg].concat((G.ret.a_ameliorer||[]).filter(x=>x!==msg)).slice(0,3)}}}catch(e){}return G}}
+ const msg='Vérifie que tu parles bien du sujet';G.ret.a_ameliorer=[msg].concat((G.ret.a_ameliorer||[]).filter(x=>x!==msg)).slice(0,3)}
+ /* v414-c54b B54-03 : le rappel figure aussi sur la copie corrigée (mode examen compris), une seule fois */
+ if((G.ret.a_ameliorer||[]).includes('Vérifie que tu parles bien du sujet')&&G.res&&!/parles bien du sujet/.test(G.res.r||''))G.res.r+=' · Vérifie que tu parles bien du sujet'}}catch(e){}return G}}
 function g3RenderRedacQ(Q,q,card){const done=Q.res.length>Q.i;const tk='g3redac_'+Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),'Français · Expression écrite'),h('div',{class:'qtext',html:q.p}),
   h('p',{class:'small muted'},'Écris ton texte en 8 lignes environ (au moins 60 mots), avec de vraies phrases. Relis-toi avant de rendre ta rédaction.'));
@@ -24449,7 +24452,7 @@ function openMarcheUnique(){
   const r=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(false)}},'🔁 Rejouer');
   body.replaceChildren(h('div',{class:'mz-scene mz-foule'},...MZ_CLIENTS.map(c=>h('div',{class:'mz-client'+(bien?' content':'')},h('img',{src:`./images_marche/client_${c.im}.webp`,alt:'',draggable:'false'}))),zz,...mzCotes()),
    h('div',{class:'mz-etal vide','aria-hidden':'true'}),h('img',{class:'mz-poule',src:'./images_marche/poules.webp',alt:'',draggable:'false',onerror:e=>e.currentTarget.remove()}),
-   h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),h('p',null,(()=>{const m=Math.max(servis,av),k=chrono?m:Math.min(NB,m),nv=servis>av&&av>0?' · nouveau record !':'';return chrono?`Record du défi 60 s : ${k} client${k>1?'s':''}${nv}`:`Ton record : ${k} client${k>1?'s':''} sur ${NB}${nv}`})()),
+   h('div',{class:'mz-bas mz-fin'},h('h2',{tabindex:'-1'},tit),h('p',{class:'mz-et'},v348StarsMsg(got)),(()=>{const m=Math.max(servis,av),k=chrono?m:Math.min(NB,m),nv=servis>av&&av>0?' · nouveau record !':'';if(!(k>0))return null;/* v414-c54b B54-05 : pas de record à 0 */return h('p',null,chrono?`Record du défi 60 s : ${k} client${k>1?'s':''}${nv}`:`Ton record : ${k} client${k>1?'s':''} sur ${NB}${nv}`)})(),
     (!bien&&!deja)?h('p',null,'Sers au moins 3 clients pour finir le marché d’aujourd’hui.'):null,
     h('div',{class:'mz-act'},r,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');partie(true)}},'⏱️ Défi 60 s'),g2FinBtn())));
   if(bien)plusTard(()=>{if(phase==='fin'){zz.classList.remove('fete');zeze('calme')}},3300*4);
@@ -25690,6 +25693,18 @@ function openGameTrain(){
  @keyframes tmAttend{to{opacity:.68}}@keyframes tmMonte{from{opacity:0;transform:translateY(16px)}}@keyframes tmBrille{to{transform:scale(1.04)}}@keyframes tmRoule{to{transform:translateY(-1.2px)}}
  `));
  partie()}
+/* ── v414-c54b ── */
+/* critique 54 zone B */
+/* B54-03 : l'atelier de rédaction affiche le même rappel que la copie du CEPE blanc quand le texte semble parler d'autre chose ; la note ne bouge pas */
+{const _rel54=redacEvalLocal;redacEvalLocal=function(su,text){const R=_rel54.apply(this,arguments);try{const msg='Vérifie que tu parles bien du sujet';const t=String(text||'');
+ if(R&&R.retour&&!g3RedacJunk(t)&&g3Words(t).length>=20){const H=g3HorsSujet(su&&su.texte,t);const am=R.retour.a_ameliorer||[];if(H&&H.hors&&!am.includes(msg))R.retour.a_ameliorer=[msg].concat(am).slice(0,3)}}catch(e){}return R}}
+/* B54-04 (CM2) : le bonus fait avant la séance ne valide l'étape 3 qu'une fois les étapes 1 et 2 faites */
+function c54bEtapesAvant(P){try{P=P||v312PathSteps();const e2=(P.steps||[]).find(x=>x&&x.n===2);return{s1:!!P.s1done,s2:!!(e2&&e2.done)}}catch(e){return{s1:true,s2:true}}}
+{const _ps54=v312PathSteps;v312PathSteps=function(){const P=_ps54.apply(this,arguments);try{if(P&&!['CE1','CE2','CM1'].includes(curClasse())){const e3=(P.steps||[]).find(x=>x&&x.n===3);const e2=(P.steps||[]).find(x=>x&&x.n===2);
+ if(e3&&e3.done&&!(P.s1done&&e2&&e2.done)){e3.done=false;e3.bonusAvance=true}}}catch(e){}return P}}
+{const _bs54=g45BonusStep;g45BonusStep=function(){try{if(!['CE1','CE2','CM1'].includes(curClasse())&&bonusToday()){const A=c54bEtapesAvant();
+ if(!A.s1)return h('p',{style:'font-weight:800;margin:0 0 6px'},'Bonus réussi ! Il comptera pour l’étape 3 quand tu auras fait ta séance du jour.');
+ if(!A.s2)return h('p',{style:'font-weight:800;margin:0 0 6px'},'Bonus réussi ! Il comptera pour l’étape 3 quand tu auras fini l’étape 2 (5 bonnes réponses).')}}catch(e){}return _bs54.apply(this,arguments)}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

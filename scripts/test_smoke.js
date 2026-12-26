@@ -1782,4 +1782,23 @@ test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejo
   assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
   assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
 });
+test("c54b. critique 54 zone B : rédaction hors sujet sans pénalité (rappel seul, partout), bonus avant la séance, pas de record à 0 au Marché", () => {
+  const a = js.indexOf("const RD_CONNECTORS=["), z = js.indexOf("function redacCard(){", a), c1 = js.indexOf("function rdHasConn("), c2 = js.indexOf("/* badges CEPE seulement en CM1 et CM2 */", c1);
+  assert(a > 0 && z > a && c1 > 0 && c2 > c1, "correcteur local de rédaction introuvable");
+  const R = new Function("const prenom=()=>'Awa';" + js.slice(a, z) + js.slice(c1, c2) + ";return{redacEvalLocal}")();
+  const hs = "Samedi dernier, je suis allée au marché de Yopougon avec ma mère. Nous sommes parties tôt le matin parce que le soleil était doux. Au marché, il y avait beaucoup de monde et de bruit. Les commerçantes vendaient des tomates, des oignons et du poisson fumé. Ma mère a acheté des ignames et un pagne pour ma petite sœur. Moi, j’ai porté le panier et j’ai aidé maman à compter la monnaie. Une vendeuse m’a offert une mangue bien mûre parce que j’étais polie. Nous sommes rentrées à la maison fatiguées mais contentes. Le soir, nous avons préparé un bon foutou sauce graine pour toute la famille. J’ai beaucoup aimé cette journée.";
+  const su = { id: "SF18", t: "", genre: "texte de recommandations", texte: "Rédige le règlement de ta classe : écris les règles que chaque élève doit respecter pour bien travailler ensemble. (8 lignes)", crit: [] };
+  const r = R.redacEvalLocal(su, hs, null), b = r.retour.bareme, somme = b.sujet + b.organisation + b.vocabulaire + b.langue;
+  assert(r.note === somme && r.note > 4, "un texte hors sujet garde la note de son barème (obtenu " + r.note + "/10 pour un barème de " + somme + ")");
+  const msg = "Vérifie que tu parles bien du sujet", am = r.retour.a_ameliorer;
+  assert(am.filter((x) => x === msg).length === 1, "le rappel s’affiche une seule fois");
+  assert(!am.some((x) => /^Hors sujet|Reprends davantage les mots/.test(x)) && !/ne répond pas encore au sujet/.test(r.retour.encouragement), "pas d’autre message redondant sur le hors-sujet");
+  assert(!js.includes("else if(offTopic)note=Math.min(note,4)") && !js.includes("if(topicHits>=1&&wc>=60)sPt++"), "plus de plafond ni de point retiré à cause du hors-sujet");
+  assert(js.includes("G.res.r+=' · Vérifie que tu parles bien du sujet'"), "le rappel figure sur la copie corrigée du CEPE blanc (mode examen)");
+  assert(js.includes("{const _rel54=redacEvalLocal;redacEvalLocal=function(su,text)") && js.includes("const H=g3HorsSujet(su&&su.texte,t)"), "l’atelier de rédaction montre le même rappel que le CEPE blanc");
+  assert(js.includes("ne retire aucun point pour cela"), "le coach en ligne ne retire pas de point pour le hors-sujet");
+  const e = js.slice(js.indexOf("/* ── v414-c54b ── */"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  assert(e.length > 100 && e.includes("if(e3&&e3.done&&!(P.s1done&&e2&&e2.done)){e3.done=false") && e.includes("quand tu auras fait ta séance du jour"), "le bonus fait avant la séance ne coche pas l’étape 3");
+  assert(js.includes("if(!(k>0))return null;/* v414-c54b B54-05"), "Marché : pas de « Ton record : 0 client »");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
