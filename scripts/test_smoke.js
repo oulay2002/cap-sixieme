@@ -1973,4 +1973,15 @@ test("119. Le code de transfert emporte les calculs suivis (tables, plantation) 
   const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");
   assert(js.includes("!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓'"), "accueil : bonus déjà fait");
 });
+test("120. Plantation et awalé : additions au CE1 avant la leçon, record juste, message qui ne dépasse pas, à deux chacun revoit ses erreurs (v427)", () => {
+  const i = js.indexOf("function plMax(cl){"), k = js.indexOf("function openDefiTables(){", i); let sem = 3, garde = false;
+  const M = new Function("c1Sem", "c1Vue", js.slice(i, k) + ";return{plPlus,plChoix}")(() => sem, (id, s) => garde || sem >= s), R = { f: () => 0.3, shuffle: (a) => a.slice() };
+  assert(M.plPlus("CE1") && !M.plPlus("CE2") && !M.plPlus("CM1"), "avant la semaine 6, seul le CE1 compte en additions");
+  const dit = () => [...M.plChoix(R, { a: 3, b: 4 }, "CE1").pq.values()].join(" "); assert(!/fois|×/.test(dit()) && /3 rangées de 4 plants/.test(dit()), "aucune multiplication dans les explications : " + dit());
+  garde = true; assert(!M.plPlus("CE1"), "leçon déjà ouverte : on multiplie"); garde = false; sem = 6; assert(!M.plPlus("CE1") && /3 fois 4/.test(dit()), "dès la semaine 6, on multiplie");
+  assert(js.includes("plus?Array(a).fill(b).join(' + '):`${a} × ${b}`") && js.includes("l:plus?(c1Vue('CE1_M3',5)?'CE1_M3':'CE1_M01'):"), "le calcul s'écrit en additions et compte dans une leçon ouverte");
+  assert(!js.includes("ton record : ${b} sur 10"), "au début du CE1 une partie n'a que 8 champs : la tuile ne dit pas « sur 10 »");
+  const a = js.slice(js.indexOf("function openAwale(){"), js.indexOf("function openGbaka(){")); assert(/\.aw-carte\{[^}]*;min-height:72px/.test(a) && !/\.aw-carte\{[^}]*[;{]height:/.test(a) && a.includes("ajuste();const W="), "la carte grandit avec son message");
+  assert(a.includes("(!j||mode==='deux')&&!q.bis)rates.push({q,j})") && a.includes("nom(r.j)+' · '"), "à deux, les erreurs des deux joueurs sont à revoir");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
