@@ -1769,7 +1769,7 @@ test("c53b. critique 53 zone B : sujets type notés au barème du CEPE, rédacti
   const suR = "Rédige le règlement de ta classe : écris les règles que chaque élève doit respecter pour bien travailler ensemble. (8 lignes)";
   assert(M.g3HorsSujet(suR, lettre).hors, "une lettre de vacances est hors sujet pour le règlement de la classe");
   assert(!M.g3HorsSujet(suR, regl).hors, "un vrai règlement n’est pas hors sujet");
-  assert(js.includes("const msg='Vérifie que tu parles bien du sujet'") && !js.includes("G.note=3;G.hs=1"), "hors sujet : un simple rappel, la note n’est pas plafonnée");
+  assert(js.includes("if(H&&H.hors)met('Vérifie que tu parles bien du sujet')") && !js.includes("G.note=3;G.hs=1"), "doute sur le sujet : un simple rappel, la note n’est pas plafonnée");
   assert(!M.g3HorsSujet("Tu es Kouamé. Réponds à la lettre de Yao : raconte-lui tes vacances à Abidjan et pose-lui des questions sur la ferme. (8 lignes)", lettre).hors, "la lettre à Yao traite son sujet");
   for (const t of ["⭐ ${cag}`", "Niv. ${st.lvl} · ⭐ ${cagnotte()}", "Il te restera ${cag-it.prix} étoile", "Durée réelle", "Moyenne : ${nf(moy)}/20"]) assert(!js.includes(t), "texte à corriger encore présent : " + t);
 });
@@ -1792,6 +1792,11 @@ test("110. Marché : le client servi n'emporte que les articles demandés, au bo
     if (M.MZ_UN[id]) assert(fs.existsSync(path.join(ROOT, `images_marche/${id}_un.webp`)), "découpe manquante : " + id); }
   assert(!js.includes("mzVendu") && !js.includes("Étal vide : tout est vendu"), "la pile entière ne part plus");
 });
+test("112. Rédaction : une copie qui ne reprend pas les mots de la consigne garde sa note, avec un simple rappel ; copie recopiée ou sans phrase : toujours plafonnée (v415)", () => {
+  const i = js.indexOf("function redacEvalLocal("), k = js.indexOf("function redacCard(", i), f = js.slice(i, k); assert(i > 0 && k > i, "correcteur introuvable");
+  assert(!/offTopic\)note=/.test(f), "la note ne doit plus baisser"); assert(f.includes("else if(offTopic)amel.push('Vérifie que tu parles bien du sujet')"), "le rappel est affiché");
+  assert(f.includes("if(nonsense)note=Math.min(note,2)") && f.includes("if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4)"), "liste de mots, consigne recopiée ou phrases répétées : plafonds gardés");
+});
 test("111. Défi Tables : la plantation de Zézé, seulement les tables vues, quatre réponses expliquées, récolte au doigt ou au bouton (v415)", () => {
   const i = js.indexOf("function plMax(cl){"), k = js.indexOf("function openDefiTables(){", i); assert(i > 0 && k > i, "plantation introuvable");
   let sem = 15; const mag = {}; const M = new Function("c1Sem", "c1Vue", "c2Garde", "tbGet", "tbLevel", "LS", "kidKey", js.slice(i, k) + ";return{plMax,plDiv,plTirage,plChoix}")(() => sem, (id, s) => sem >= s, () => [], () => ({}), f => 0, { get: x => mag[x], set: (x, v) => { mag[x] = v; } }, x => x);
@@ -1805,5 +1810,14 @@ test("111. Défi Tables : la plantation de Zézé, seulement les tables vues, qu
   for (const n of ["horizon", "terre", "vert", "mur", "feuilles", "ananas", "couverture", "brume", "volutes"]) assert(fs.existsSync(path.join(ROOT, `images_ananas/${n}.webp`)) && sw.includes(`./images_ananas/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
   assert(js.includes(".brume .pl-r *{visibility:hidden!important}") && js.includes("nuee=cl==='CM1'||cl==='CM2'?"), "CM1 et CM2 : le champ reste caché sous la brume avant la réponse");
   assert(js.includes("plantBest):(?:CE1|CE2|CM1|CM2)"), "le record voyage dans la sauvegarde"); assert(!js.includes("bestTables"), "l'ancien chrono est retiré");
+});
+test("113. Rédaction de l'épreuve : les 3 points du sujet ne partent que si le hors-sujet est sûr ; une copie pleine de fautes les garde (v416)", () => {
+  const i = js.indexOf("const G3_SUJ_MOTS="), k = js.indexOf("{const _g=g3RedacGrade", i); assert(i > 0 && k > i, "détection introuvable");
+  const M = new Function(js.slice(i, k) + ";return{g3SurHorsSujet}")(), S = "Rédige le règlement de ta classe : écris les règles que chaque élève doit respecter pour bien travailler ensemble. (8 lignes)";
+  const plage = "Pendant les vacances, je suis allé à la plage de Bassam avec mon oncle. D'abord, nous avons pris le car très tôt. La mer était belle et les vagues étaient hautes. J'ai joué dans le sable et ma cousine a ramassé des coquillages. À midi, nous avons mangé du poisson. Enfin, le soir, nous sommes rentrés fatigués mais contents.";
+  const faute = "lé réglemen de la clase on doi arivé a leur é di bonjour o metre il fo pa bavardé can le metre parl on lev le doi pour parlé il fo respecté les camarad on ne jet pa lé papié par ter celui ki fé du brui va o fon de la clase é il é puni on doi apran sé leson tou lé jour";
+  assert.strictEqual(M.g3SurHorsSujet(S, plage), true, "vacances à la place du règlement : hors sujet"); assert.strictEqual(M.g3SurHorsSujet(S, faute), false, "copie pleine de fautes, dans le sujet");
+  assert.strictEqual(M.g3SurHorsSujet("Sujet inconnu de la liste.", plage), false, "sujet inconnu : on ne retire rien"); assert.strictEqual(M.g3SurHorsSujet(S, "Je suis allé à la plage. La mer était belle."), false, "texte trop court : on ne retire rien");
+  assert(js.includes("A.bareme.sujet=0") && js.includes("A.bareme.organisation+A.bareme.vocabulaire+A.bareme.langue"), "seulement les points du sujet");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
