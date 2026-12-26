@@ -1984,4 +1984,18 @@ test("120. Plantation et awalé : additions au CE1 avant la leçon, record juste
   const a = js.slice(js.indexOf("function openAwale(){"), js.indexOf("function openGbaka(){")); assert(/\.aw-carte\{[^}]*;min-height:72px/.test(a) && !/\.aw-carte\{[^}]*[;{]height:/.test(a) && a.includes("ajuste();const W="), "la carte grandit avec son message");
   assert(a.includes("(!j||mode==='deux')&&!q.bis)rates.push({q,j})") && a.includes("nom(r.j)+' · '"), "à deux, les erreurs des deux joueurs sont à revoir");
 });
+test("121. Atelier de rédaction : tous les sujets s'ouvrent, avec leurs critères, leur plan et leurs mots, et « Accueil » en sort (v428)", () => {
+  const bloc = (deb) => { const i = js.indexOf(deb); assert(i > 0, deb + " absent"); return js.slice(i, js.indexOf("};", i) + 1); };
+  const lire = (deb) => new Function("return " + bloc(deb).slice(deb.indexOf("=") + 1))();
+  const crit = lire("const RD_CRIT={"), plan = lire("const PLAN_G={"), mots = lire("const BAM={");
+  const i = js.indexOf("const RD={F1:"), genres = new Set([...js.slice(i, js.indexOf("};", i)).matchAll(/F\d+:\['([^']+)'/g)].map((m) => m[1]).concat([...js.matchAll(/red:\['([^']*)','/g)].map((m) => m[1])));
+  assert(genres.size >= 16, "tous les genres lus : " + genres.size);
+  for (const g of genres) {
+    assert(crit[g] && crit[g].length === 4, "critères absents : " + g);
+    assert(plan[g] && plan[g].length === 4 && plan[g].every((x) => x.length === 2), "plan absent : " + g);
+    assert(mots[g] && mots[g].length >= 3, "boîte à mots absente : " + g);
+  }
+  assert(js.match(/\|\|RD_CRIT_AUTRE,libre/g).length === 2, "un genre inconnu ne bloque jamais l'appli");
+  const k = js.indexOf("function go(r){"); assert(/S\.todayTab='jour';S\.redacOpen=false;S\.redacId=null\}/.test(js.slice(k, k + 1500)), "« Accueil » ferme l'atelier");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
