@@ -4215,7 +4215,7 @@ function backupRestoreLs(ls){c48Abime=0;c53Reste=0;if(!ls||typeof ls!=='object'|
 const C48_REGLAGE=/^(?:config|voixZeze|sgVoix|voiceName|voixPaquet|voixRefus|theme|mute|compact|comfort|full|slim|espace|aff|ecranCfg|rappelCfg|hideInst|autoListen|cepeChrono|cbExam|gslow|mode|lieu|mpin|pin|imgDL|imgLater|cbSeq|annonce|noelFerme|gameCat|mStartDone|onb|draft|rg|redac|redchk|ecole|maitre|cineDuJour)(?=$|[:\-])/;
 const C48_MOINS=/^(?:jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|:)/;
 const C48_TYPES=[[/^config$/,'objet'],[/^(?:jours|entrainements|aides|messages|redactions)(?=$|-)/,'objet'],
- [/^(?:badgesWon|zezeBosses|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
+ [/^(?:badgesWon|zezeBosses|enqCarnet|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
  [/^(?:recit|tables|sous|div2|aserClasse|aserCampagnes|aff|ecranCfg|rappelCfg|redacGot|cepe7)$|^(?:zezeHugs|parentVoice|flash|jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|[:\-])/,'objet'],
  [/(?:Best|Sprint|Streak)(?=$|:)|^(?:defiTables|jeuCalcul)(?=$|:)|^feuilletonLu(?:CE)?(?=$|-)/,'nombre']];
 const c48Map=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -5460,7 +5460,7 @@ const VF_BANK=[
  ['La pyramide à base carrée possède 5 faces.',true,'1 base carrée + 4 faces triangulaires = 5 faces.'],
  ['Le Conseil constitutionnel vérifie que les lois respectent la Constitution.',true,'Il valide aussi les résultats de l’élection présidentielle.']
 ];
-/* ===== v86 : 3 Jeux Signature Zézé ultra-addictifs (CE1–CM2) : Zézé Dash, Détective Zézé & Arène des Boss ===== */
+/* ===== v86 : Zézé Dash et les 4 grands défis ===== */
 function zezePickQ(subjFilter){
  const cl=curClasse();
  let pool=[];
@@ -5586,106 +5586,6 @@ function openZezeDash(){
     zgFb(fbOk,fbTxt)));
  };
  draw();
-}
-
-function openDetectiveZeze(){
- markArcadePlay();playSfx('tap');
- const DT=['CE1','CE2'].includes(curClasse())?20:12;
- const ov=gameOverlay('detectiveZezeOv','🕵️‍♂️ Détective Zézé : Chasse aux Pièges !',`Inspecte chaque dossier en ${DT} secondes : tamponne 🚨 PIÈGE ! si l’affirmation est fausse, ou ✅ VRAI ! si elle est exacte.`);
- const body=ov.querySelector('.gbody');
- const CASES=[
-  ['Les fillettes étaient tout surprises.',false,'PIÈGE ! Devant un adjectif féminin pluriel commençant par une consonne, on écrit « toutes surprises ».'],
-  ['Un marchand a vendu 40 sacs de riz et il lui en reste 25. Il en avait donc 15 au départ.',false,'PIÈGE « vendu » ! Au départ il avait 40 + 25 = 65 sacs (et non 40 − 25).'],
-  ['La Côte d’Ivoire a obtenu son indépendance le 7 août 1960.',true,'VRAI ! Le 7 août 1960, proclamée par Félix Houphouët-Boigny.'],
-  ['Sur une montre, la petite aiguille indique les minutes.',false,'PIÈGE ! La PETITE aiguille indique les heures, la GRANDE aiguille indique les minutes.'],
-  ['52 − 18 = 46.',false,'PIÈGE de retenue ! 52 − 18 = 34 (on ne fait pas 8 − 2 dans la colonne des unités).'],
-  ['Le Bandama est le plus long fleuve entièrement ivoirien.',true,'VRAI ! Les 4 grands fleuves sont Cavally, Sassandra, Bandama et Comoé.'],
-  ['Devant les lettres m, b et p, on écrit presque toujours m au lieu de n (chambre, lampe).',true,'VRAI ! Sauf rares exceptions comme bonbon, bonbonne, embonpoint.'],
-  ['Pour construire le squelette d’un pavé droit, il faut 12 bâtonnets de même longueur.',false,'PIÈGE ! C’est le CUBE qui a 12 arêtes égales ; le pavé droit a 3 groupes de 4 bâtonnets.'],
-  ['Le verbe « aller » appartient au 1er groupe parce qu’il se termine par -er.',false,'PIÈGE classique ! « Aller » est un verbe irrégulier du 3e groupe.'],
-  ['1 litre d’eau pure pèse 1 kilogramme.',true,'VRAI ! 1 L d’eau pure = 1 kg = 1 000 g.'],
-  ['Aya a 15 billes, soit 5 billes de moins que Koffi. Koffi a donc 10 billes.',false,'PIÈGE « de moins que » ! Koffi en a 5 de PLUS : 15 + 5 = 20 billes.'],
-  ['En Côte d’Ivoire, le Parlement est composé de l’Assemblée nationale et du Sénat.',true,'VRAI ! Parlement bicaméral depuis la Constitution de 2016.'],
-  ['Un filtre à eau artisanal suffit à tuer tous les microbes : on peut boire l’eau aussitôt.',false,'PIÈGE ! Le filtre clarifie l’eau, mais il faut la faire bouillir, ou un adulte la traite à l’eau de Javel, pour tuer les microbes.'],
-  ['Deux droites parallèles ne se coupent jamais et gardent toujours le même écart.',true,'VRAI ! Contrairement aux droites perpendiculaires qui se coupent à angle droit.'],
-  ['Dans la chaîne « Herbe → criquet → oiseau », la flèche signifie « mange ».',false,'PIÈGE ! La flèche signifie toujours « est mangé par » : l’herbe est mangée par le criquet.'],
-  ['Un vaccin prévient la maladie avant qu’on tombe malade.',true,'VRAI ! Le vaccin est préventif, le médicament est curatif.'],
-  ['Le Mont Nimba (1 752 m) se situe au Sud-Est de la Côte d’Ivoire.',false,'PIÈGE ! Le Mont Nimba se trouve à l’OUEST (région du Tonkpi).'],
-  ['10 000 correspond à 100 centaines ou 10 milliers.',true,'VRAI ! 100 × 100 = 10 000 et 10 × 1 000 = 10 000.'],
-  ['Si un agent de circulation contredit le feu rouge, il faut obéir au feu rouge.',false,'PIÈGE ! Les signes de l’agent de circulation priment toujours sur les feux tricolores.'],
-  ['Le VIH/SIDA ne se transmet jamais par une poignée de main ni par un repas partagé.',true,'VRAI ! Il se transmet par le sang contaminé, les rapports non protégés et de la mère à l’enfant.']
- ];
- const deck=(['CE1','CE2'].includes(curClasse())&&typeof VF_CE!=='undefined'?VF_CE:CASES).slice().sort(()=>Math.random()-.5).slice(0,10);
- let idx=0,score=0,pts=0,combo=0,sec=DT,tm=null,tNext=null,best=0,locked=false,fb='',fbOk=true,closed=false,t0=Date.now();
- try{best=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0)}catch(e){}
- const stopT=()=>{if(tm){clearInterval(tm);tm=null}if(tNext){clearTimeout(tNext);tNext=null}};
- ov._stop=()=>{closed=true;stopT()};
- const startT=()=>{
-  stopT();if(closed)return;sec=DT;
-  tm=setInterval(()=>{
-   if(closed){stopT();return}
-   if(window.__gRead)return;sec--;
-   const el=document.getElementById('detSec'),bar=document.getElementById('detBar');
-   if(el)el.textContent=`⏱️ ${Math.max(0,sec)} s`;
-   if(bar){bar.style.width=`${Math.max(0,sec/DT*100)}%`;bar.style.background=sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}
-   if(sec<=0){stopT();answer(null)}
-  },1000);
- };
- const answer=(choice)=>{
-  if(locked||closed)return;locked=true;stopT();
-  const c=deck[idx];
-  const ok=(choice===c[1]);fbOk=ok;
-  if(ok){combo++;score++;const g=10*Math.min(4,1+Math.floor(combo/2));pts+=g;playSfx('ok',combo);floatPop(`🕵️ +${g} pts !`);fb=`Bien vu Détective ! +${g} pts — ${c[2]}`}
-  else{combo=0;playSfx('bad');fb=(choice===null?'Temps écoulé ! ':`Oups, c’était ${c[1]?'VRAI':'FAUX'} : `)+c[2]}
-  draw(true);
-  tNext=setTimeout(()=>{if(closed)return;idx++;locked=false;fb='';if(idx<deck.length){draw(false);startT()}else draw(false)},1950);
- };
- const draw=(showingFb)=>{
-  if(closed)return;
-  if(idx>=deck.length){
-   stopT();
-   if(pts>best){best=pts;try{localStorage.setItem(kidKey('cap6:detectiveZezeBest'),String(best))}catch(e){}}
-   const reps=Array.from({length:deck.length},(_,i)=>({ok:i<score?1:0}));
-   /* v384-c48a B3 : deux choix seulement (VRAI / PIÈGE) : étoiles à partir de 8 sur 10, avec le vrai hasard (0,5) ;
-      8/10 → 10 ⭐, 9/10 → 20 ⭐, 10/10 → 30 ⭐ (un 8/10 tiré au hasard ne vide plus la cagnotte du jour) */
-   if(ov._g43==null){const seuil=Math.ceil(deck.length*0.8);ov._g43=score>=seuil?Math.min(g43Stars(score,deck.length,5,30,0.5),(score-seuil+1)*10):0;window.__gStarsShown=Date.now();gameSave('DETECTIVE_ZEZE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),5,ov._g43)}
-   const rank=score>=9?'🏆 Légende Détective Zézé':score>=7?'🕵️‍♂️ Super Inspecteur':'🔍 Apprenti Détective';
-   const fete=score>=Math.ceil(deck.length*0.8);if(fete){playSfx('win');burstConfetti(50)}
-   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-    h('div',{style:'margin-bottom:8px'},zgZeze(82,fete?'happy':'')),
-    h('h3',{style:'margin:4px 0;font-size:1.3rem'},rank),
-    h('p',{style:'font-weight:900;font-size:1.12rem'},`${score} / ${deck.length} dossiers bien jugés · ${pts} pts`),
-    h('p',{class:'small muted'},`🏆 Meilleur score : ${best} pts`),
-    h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0 0'},(()=>{let left=1;try{left=gameStarsLeft()}catch(e){}return !ov._g43&&score>0&&left>0?`Pas d’étoile cette fois : il faut au moins ${Math.ceil(deck.length*0.8)} dossiers bien jugés sur ${deck.length}. Lis bien chaque phrase avant de tamponner !`:g43Msg(score,deck.length,ov._g43,0.5)})()),
-    h('div',{class:'row g2-row',style:'justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap'},
-     h('button',{type:'button',class:'go',onclick:()=>{stopT();ov.remove();openDetectiveZeze()}},'🔁 Nouvelle enquête'),
-     g2FinBtn())));
-   return;
-  }
-  const c=deck[idx];
-  body.replaceChildren(
-   h('div',{class:'zg-hud'},
-    h('span',{class:'pill info'},`📁 Dossier ${idx+1}/${deck.length}`),
-    h('span',{id:'detSec',class:'pill warn num'},`⏱️ ${sec} s`),
-    h('span',{class:'pill good num'},`${pts} pts · 🔥×${Math.min(4,1+Math.floor(combo/2))}`)),
-   h('div',{class:'zg-scene',style:"height:126px;background-image:url('./croquis/jeux/detective_zeze.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px"},
-    h('div',{style:'display:flex;align-items:center;gap:10px'},
-     zgZeze(54,''),
-     h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)'},
-      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.1em;opacity:.9'},'BUREAU D’ENQUÊTE · CONFIDENTIEL'),
-      h('div',{style:'font-size:1rem;font-weight:900'},`Dossier ${idx+1} sur ${deck.length}`))),
-    h('span',{style:'font-size:1.7rem;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))'},'🔍')),
-   h('div',{class:'zg-stage'},
-    h('div',{class:'zg-bar-wrap',style:'margin-bottom:12px'},
-     h('div',{id:'detBar',class:'zg-bar-fill',style:`width:${Math.max(0,sec/DT*100)}%;background:${sec<=4?'#DC2626':sec<=7?'#F59E0B':'#0D7A4D'}`})),
-    h('div',{class:'zg-dossier'},
-     h('div',{style:'font-size:1.12rem;font-weight:900;line-height:1.45'},'« ',c[0],' »')),
-    !showingFb?h('div',{class:'row',style:'gap:12px'},
-     h('button',{type:'button',class:'zg-stamp trap',onclick:()=>answer(false)},'🚨 PIÈGE !'),
-     h('button',{type:'button',class:'zg-stamp true',onclick:()=>answer(true)},'✅ VRAI !')):null,
-    zgFb(fbOk,fb)));
- };
- draw(false);startT();
 }
 
 function openZezeBossArena(){
@@ -6081,7 +5981,7 @@ function openMotMystereZeze(){
  draw();
 }
 
-function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,detBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{conjBest=+(localStorage.getItem(kidKey('cap6:conjButs'))||0);dashBest=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0);detBest=+(localStorage.getItem(kidKey('cap6:detectiveZezeBest'))||0);const bm=LS.get(kidKey('cap6:zezeBosses'));bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);dailyDone=!!localStorage.getItem(kidKey('cap6:zezeDailyDone:'+today()+':'+curClasse()))}catch(e){}
+function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,bossCnt=0,dailyStreak=0,dailyDone=false;try{conjBest=+(localStorage.getItem(kidKey('cap6:conjButs'))||0);dashBest=+(localStorage.getItem(kidKey('cap6:zezeDashBest'))||0);const bm=LS.get(kidKey('cap6:zezeBosses'));bossCnt=Array.isArray(bm)?bm.length:0;dailyStreak=+(localStorage.getItem(kidKey('cap6:zezeDailyStreak'))||0);dailyDone=!!localStorage.getItem(kidKey('cap6:zezeDailyDone:'+today()+':'+curClasse()))}catch(e){}
  const tile=(icoTxt,bg,title,sub,fn,badge)=>h('button',{type:'button',class:'arcade-card',onclick:()=>{markArcadePlay();fn()}},
   h('span',{class:'arcade-ico',style:`background:${bg}`},icoTxt),
   h('span',{style:'flex:1;min-width:0'},
@@ -6102,7 +6002,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,detBest
  const featured=[
   coverCard('./images_gbaka/couverture.webp','🚐 Le gbaka',(b=>b?`Heure de pointe · ton record : ${b} passager${b>1?'s':''}`:'Vérifie les billets, corrige-les et fais monter tout le monde.')(LS.get(kidKey('cap6:gbakaBest:'+curClasse()))||0),openGbaka,'Nouveau'),
   coverCard('./croquis/jeux/zeze_dash.jpg',DASH_COURSE?'🐘 Zézé Dash : la grande course':'🐘 Zézé Dash : Savane',dashLibelle(dashBest),()=>openZezeDash(),'Course'),
-  coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Vrai ou piège ? Juge chaque dossier.',openDetectiveZeze,'Enquête'),
+  coverCard('./images_enquete/couverture.webp','🔎 L’enquête du village',(b=>b?`Ton carnet : ${b} coupable${b>1?'s':''} sur 8`:'Trouve les indices et démasque le coupable.')((c=>Array.isArray(c)?c.length:0)(LS.get(kidKey('cap6:enqCarnet')))),openEnquete,'Nouveau'),
   coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
   (()=>{let u=true;try{u=MARCHE_UNIQUE}catch(e){}/* critique 51 C7 · la tuile porte le nom du jeu qu'elle ouvre */return u})()?coverCard('./croquis/jeux/marche_adjame.jpg','🧺 Le Marché de Zézé','Sers les clients de Zézé : paie avec des pièces et des billets, rends la monnaie.',openMarcheZeze,'La monnaie'):coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec des billets en FCFA.',openMarcheZeze,'La monnaie'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Cueille les lettres dans le manguier de Zézé.',openMotMystereZeze,'Mots'),
@@ -6119,7 +6019,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,detBest
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Le gbaka|Zézé Dash|Détective|grands défis/i],['calcul',/Marché|Défi Tables/i],['mots',/Mot mystère|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/Productions|Jeu des dates|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
+ const CAT_OF=[['action',/Le gbaka|Zézé Dash|L’enquête du village|grands défis/i],['calcul',/Marché|Défi Tables/i],['mots',/Mot mystère|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/Productions|Jeu des dates|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
@@ -18363,7 +18263,7 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 // F1 · jamais de « null » affiché : les enfants vides sont ignorés
 {for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){for(let i=0;i<a.length;i++){const x=a[i];if(x===null||x===undefined||x===false)return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}return o.apply(this,a)}}}}
 // F3 · étoiles des jeux plafonnées à 60 par jour
-{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
+{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
  const _sp=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&(GAME_L[doc.lecon]||doc.game)&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GAME_L[e.lecon]||e.game)&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left&&Date.now()-(window.__gStarsShown||0)>3000)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
 // F4 + F10 · alertes parent : demandes de récompense et réussite faible
 {const _pa=parentAlerts;parentAlerts=function(){const out=_pa.apply(this,arguments);const add=[];
@@ -18810,7 +18710,7 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
 
 /* v199 · restes de la critique 28 */
 /* étoiles de jeux encore disponibles aujourd'hui (même règle que le plafond) */
-function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
+function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
 /* questions ratées la veille : un repère 🔁 ; images : crédit replié */
 {const _vqR=viewQuiz;viewQuiz=function(){const w=_vqR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];
  if(q&&q.sr&&!w.querySelector('.q-sr')){const qt=w.querySelector('.qtext');if(qt)qt.before(h('p',{class:'q-sr small',style:'margin:0 0 4px;font-weight:700;color:var(--sky-ink,var(--ink))'},'🔁 ',gForm('Tu t’étais trompé','Tu t’étais trompée','Tu t’étais trompé·e'),' sur cette question : on la revoit.'))}
@@ -19137,8 +19037,7 @@ function gameQText(ov){try{const g=ov.querySelector('.gbody')||ov;let best=null,
 {const _goR=gameOverlay;gameOverlay=function(){const ov=_goR.apply(this,arguments);try{if(S.tts){let busy=false;const b=h('button',{type:'button',class:'btn ghost small','aria-label':'Lire la question à voix haute (le chrono s’arrête)',style:'min-height:44px'},'🔊 Lire');
   const read=async(t)=>{if(busy||!t)return;busy=true;window.__gRead=true;b.disabled=true;try{await Promise.race([say(t,0.85),new Promise(r=>setTimeout(r,20000))])}catch(e){}window.__gRead=false;b.disabled=false;busy=false};
   b.onclick=()=>{const t=gameQText(ov);if(!t){toast('Rien à lire pour le moment.');return}read(t)};
-  const g=ov.querySelector('.gbody');if(g&&g.parentNode)g.parentNode.insertBefore(h('div',{style:'display:flex;justify-content:flex-end;margin:4px 0'},b),g);
-  if(['CE1','CE2'].includes(curClasse())&&autoListenOn()&&ov.id==='detectiveZezeOv'&&g){let last='',tm=null;const mo=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!ov.isConnected){mo.disconnect();return}const t=gameQText(ov);if(t&&t!==last){last=t;read(t)}},350)});mo.observe(g,{childList:true,subtree:true,characterData:true});const _st=ov._stop;ov._stop=function(){try{mo.disconnect()}catch(e){}window.__gRead=false;return _st&&_st.apply(this,arguments)}}}}catch(e){}return ov}}
+  const g=ov.querySelector('.gbody');if(g&&g.parentNode)g.parentNode.insertBefore(h('div',{style:'display:flex;justify-content:flex-end;margin:4px 0'},b),g);}}catch(e){}return ov}}
 
 /* v205 · CE1 et CE2 : générateurs de maths (les questions changent à chaque fois) */
 {const mkq=(R,p,a,w,e)=>{const ch=[a,...w].map(String);if(new Set(ch).size<ch.length)return null;return{p:esc(p),type:'qcm',a:String(a),at:String(a),ch:R.shuffle(ch),e}};
@@ -19683,7 +19582,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v432'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v435'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21885,6 +21784,7 @@ function g4BuildCode(d,lim){
  try{o.cd=cineDoneList().filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,60)}catch(e){}
  try{o.col=colOwned().filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,80)}catch(e){}
  try{const b=LS.get(kidKey('cap6:zezeBosses'));if(Array.isArray(b))o.zb=b.filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,40)}catch(e){}
+ try{const b=LS.get(kidKey('cap6:enqCarnet'));if(Array.isArray(b))o.ec=b.filter(x=>typeof x==='string'&&G4_ID.test(x)).slice(0,8)}catch(e){}
  try{const r=rcProg(),rc={};Object.keys(r).slice(0,80).forEach(k=>{const v=Math.floor(+r[k]||0);if(G4_ID.test(k)&&v>0)rc[k]=Math.min(4,v)});if(Object.keys(rc).length)o.rc2=rc}catch(e){}
  try{const c=s=>String(s||'').slice(0,lim.jt);o.jn=journalList().filter(e=>e&&G4_DATE.test(String(e.date||''))).slice(0,lim.jn).map(e=>{const r={date:e.date,h:String(e.h||'').slice(0,8)};if(e.appris)r.appris=c(e.appris);if(e.diff)r.diff=c(e.diff);if(e.fier)r.fier=c(e.fier);if(e.rep)r.rep=c(e.rep);return r})}catch(e){}
  /* feuilleton déjà lu et records des jeux */
@@ -21927,6 +21827,7 @@ function g4Expand(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
   if(Array.isArray(d.col)){const a=ids(d.col,80);if(a.length)colSave(colOwned().concat(a))}
   if(d.rc2&&typeof d.rc2==='object'&&!Array.isArray(d.rc2)){const cur=rcProg();let ch=0;Object.keys(d.rc2).slice(0,80).forEach(k=>{const v=Math.min(4,Math.floor(g4Num(d.rc2[k],4)));if(G4_ID.test(k)&&v>(+cur[k]||0)){cur[k]=v;ch++}});if(ch)LS.set(RC_KEY(),cur)}
   if(Array.isArray(d.zb)){const k=kidKey('cap6:zezeBosses');let cur=[];try{const c=LS.get(k);if(Array.isArray(c))cur=c}catch(e){}const a=ids(d.zb,40);if(a.length)LS.set(k,[...new Set(cur.concat(a))])}
+  if(Array.isArray(d.ec)){const k=kidKey('cap6:enqCarnet');let cur=[];try{const c=LS.get(k);if(Array.isArray(c))cur=c}catch(e){}const a=ids(d.ec,8);if(a.length)LS.set(k,[...new Set(cur.concat(a))])}
   if(Array.isArray(d.jn)){const L=journalList();const have=new Set(L.map(x=>x&&x.date));const s=(v,n)=>String(v||'').replace(/[<>]/g,'').slice(0,n);
    const add=d.jn.slice(0,40).filter(x=>x&&typeof x==='object'&&G4_DATE.test(String(x.date||''))&&!have.has(x.date)).map(x=>{const r={date:x.date,h:s(x.h,8),appris:s(x.appris,300),diff:s(x.diff,300),fier:s(x.fier,300),ts:Date.parse(x.date)||0};if(x.rep)r.rep=s(x.rep,300);return r});
    if(add.length)await journalSave(L.concat(add).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,120))}
@@ -25944,7 +25845,7 @@ function openGbaka(){
   carte.className='gb-billet la'+(q.txt.length>75?' long':'')+(q.txt.length<26?' court':'');carte.replaceChildren(h('p',{class:'gb-qui'},h('b',null,p.g[1]),h('span',null,p.retour?'Encore une fois':q.l==='CMT'?'Calcul de tête':SUBJ[q.m]||'')),h('p',{class:'gb-q',html:/<svg/.test(q.html)?q.html:unites(q.html)}),h('div',{class:'gb-ecrit'},h('small',null,'Sa réponse'),mis),h('p',{class:'gb-aide'}));carte.scrollTop=0;cale();
   dit=`${q.txt} ${p.g[1]} a écrit : ${p.b.mis}. C’est juste, ou c’est faux ?`;live(dit);auto(dit,450)};
  /* le billet flotte au milieu du ciel, juste au-dessus du gbaka ; plus grand (une explication), il descend par-dessus */
- const cale=()=>{const H=scene.clientHeight||500,b=carte.offsetHeight,l=large?H-10:yv-V*.4818-4;carte.style.top=Math.round(Math.max(4,Math.min((l-b)*(large?.3:.55),H-b-8)))+'px'};
+ const cale=()=>{parole.classList.remove('serre');const H=scene.clientHeight||500,b=carte.offsetHeight,l=large?H-10:yv-V*.4818-4,/* pendant la leçon, la bulle de Zézé est au-dessus : le billet descend dessous, sans couvrir l'enseigne ; sur un petit écran la bulle perd son titre */dessous=()=>parole.offsetTop+parole.offsetHeight+6,dit2=!large&&parole.classList.contains('la');if(dit2&&dessous()>l-b)parole.classList.add('serre');const bulle=dit2?Math.min(dessous(),l-b):0;carte.style.top=Math.round(Math.max(4,bulle,Math.min((l-b)*(large?.3:.55),H-b-8)))+'px'};
  const unites=t=>nbspFr(t).replace(/-t-(ils?|elles?|on)\b/g,'\u2060-\u2060t\u2060-\u2060$1').replace(/(\d) (?=(?:h|min|s|km|m|dm|cm|mm|kg|g|L|cL|F|%)(?![a-zà-ÿ]))/g,'$1\u00A0');
  const conseil=t=>{const e=carte.querySelector('.gb-aide');if(e){e.textContent=t||'';cale()}if(!t)montreB()};
  /* le doigt montre où toucher ; un seul à la fois */
@@ -25990,7 +25891,7 @@ function openGbaka(){
  const lache=()=>{if(!gl)return;const g=gl;gl=null;van.classList.remove('vise');g.o.e.classList.remove('tire');if(g.o!==p||phase!=='lit')return;if(g.X>px+V*.36)monte();else poste(p,false)};scene.addEventListener('pointerup',lache);scene.addEventListener('pointercancel',lache);
  /* ---- la première fois : Zézé montre, l'enfant fait. Deux passagers, deux gestes ; rien n'est compté ---- */
  const demo=apres=>{net();mode='trajet';phase='demo';const ce=/CE/.test(cl),Q=ce?[['5 + 3 = ?','8',['8','9','7'],'8'],['6 + 2 = ?','8',['8','9','7'],'9']]:[['6 × 4 = ?','24',['24','28','20'],'24'],['7 × 5 = ?','35',['35','40','30'],'30']];let n=-1;
-  const dis=(t,...B)=>{parole.replaceChildren(h('b',null,'Zézé'),...t.split('|').map(x=>h('span',null,x)));parole.classList.add('la');dit=t.replace('|',' ').replace(/×/g,'fois').replace(/[«»]/g,'');live(dit);auto(dit,350);montreB(...B)},B=i=>pied.querySelectorAll('.gb-b')[i],egal=()=>p.b.q.txt.replace('?',p.b.q.a);
+  const dis=(t,...B)=>{parole.replaceChildren(h('b',null,'Zézé'),...t.split('|').map(x=>h('span',null,x)));parole.classList.add('la');cale();dit=t.replace('|',' ').replace(/×/g,'fois').replace(/[«»]/g,'');live(dit);auto(dit,350);montreB(...B)},B=i=>pied.querySelectorAll('.gb-b')[i],egal=()=>p.b.q.txt.replace('?',p.b.q.a);
   const vient=()=>{n++;phase='vient';parole.classList.remove('la');pose('bras',false);const x=Q[n];p=Object.assign(debout(GB_GENS[n]),{b:{q:{txt:x[0],html:esc(x[0]),a:x[1],ch:x[2],e:'',l:'CMT',m:'maths'},vrai:!n,mis:x[3]}});if(!calme())met(p,-V*.3,sol(),1);poste(p,false);plusTard(()=>{billet();phase='demo';if(!n){dis('Lis le billet.|Tantie Affoué a écrit 24.'.replace('24',x[3]),null);boutons(bouton('v seul','J’ai lu',()=>{playSfx('tap');juge()}));B(0).focus({preventScroll:true})}else juge()},calme()?60:540)};
   const juge=()=>{lire();n?dis('Petit Koffi a écrit '+p.b.mis+'.|Est-ce juste ?',B(0),B(1)):dis(`${egal()} : c’est juste !|Touche le bouton vert.`,B(0))};
   dm={va:k=>{const bon=phase==='corrige'?p.b.q.a:n?'x':'v';if(k===bon)return true;playSfx('bad');dis(phase==='corrige'?`Compte encore : ${egal()}.`:n?`${egal()}, pas ${p.b.mis}.|C’est faux : touche « Je corrige ».`:`Regarde : ${egal()}. C’est juste !|Touche le bouton vert.`,phase==='corrige'?[...pied.querySelectorAll('.gb-b')].find(b=>b.textContent===bon):B(n?1:0));return false},
@@ -26073,7 +25974,7 @@ function openGbaka(){
  /* l'exemple guidé et « ? » : la bulle de Zézé, le doigt qui montre, le bouton qui respire */
  #gbakaView .gb-aider{font-weight:900;font-size:1.35rem;line-height:1;color:#0B5E9E}:root[data-theme="dark"] #gbakaView .gb-aider{color:#9BD4FF}#gbakaView .gb-passer{font-weight:900}#gbakaView:not(.gb-demo) .gb-passer,.gb-demo .gb-aider{display:none!important}
  .gb-parole{position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 20px),460px);box-sizing:border-box;padding:9px 18px 11px;border-radius:20px;background:#fff;color:#13251B;text-align:center;box-shadow:0 0 0 3px #0B5E9E inset,0 6px 16px rgba(20,40,60,.35);visibility:hidden}.gb-parole.la{visibility:visible}.gb-parole b{display:block;font-weight:900;font-size:.95rem;line-height:1.2;color:#0B5E9E}.gb-parole span{display:block;font-weight:800;font-size:clamp(1.12rem,5vw,1.36rem);line-height:1.25;text-wrap:balance}
- .gb-large .gb-parole{left:calc(var(--bw,40%) + 24px + (100% - var(--bw,40%) - 34px)/2);max-width:calc(100% - var(--bw,40%) - 40px)}.gb-bas .gb-parole{top:3px;padding:4px 14px 6px;border-radius:14px}.gb-bas .gb-parole b{display:none}.gb-bas .gb-parole span{font-size:1.05rem;line-height:1.2}
+ .gb-large .gb-parole{left:calc(var(--bw,40%) + 24px + (100% - var(--bw,40%) - 34px)/2);max-width:calc(100% - var(--bw,40%) - 40px)}.gb-bas .gb-parole{top:3px;padding:4px 14px 6px;border-radius:14px}.gb-bas .gb-parole b,.gb-parole.serre b{display:none}.gb-bas .gb-parole span{font-size:1.05rem;line-height:1.2}
  .gb-doigt{position:absolute;z-index:12;margin:0 0 0 -.5em;font-size:46px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(20,20,30,.55))}#gbakaView .gb-la{outline:4px solid #FFD21F;outline-offset:2px}
  #gbakaView .gb-lien{min-height:46px;margin:8px 0 -6px;padding:4px 14px;border:0;background:none;color:inherit;font-weight:900;font-size:1.06rem;text-decoration:underline;text-underline-offset:4px}
  @media (prefers-reduced-motion:no-preference){.gb-doigt{animation:gbDoigt .9s ease-in-out infinite alternate}@keyframes gbDoigt{to{transform:translateY(-13px)}}}
@@ -26093,6 +25994,194 @@ function openGbaka(){
  @media (prefers-reduced-motion:reduce){.gb-zz,.gb-t i{transition:none}.gb-pause i{animation:none}}
  `));
  body.replaceChildren(scene,pied,voile,fiche);place();menu();requestAnimationFrame(place)}
+/* ===== v435 · « L'enquête du village » : remplace Détective Zézé (choisi par Jean Paul, 26/12 : « L'enquête ») =====
+   Détective demandait de tamponner vrai ou faux en 12 secondes, sur des phrases sans lien avec les leçons vues. Ici l'enfant enquête :
+   une bonne réponse fait parler un témoin, l'indice innocente des suspects, et c'est l'enfant qui retourne leurs cartes. Il en reste une : le coupable.
+   Les suspects sont des animaux du village, et l'histoire finit toujours bien. Une partie = 2 enquêtes de 4 indices, sans chrono.
+   Une erreur : la bonne réponse et le pourquoi, puis une autre question pour le même indice ; après deux erreurs, Zézé trouve l'indice et l'enquête continue.
+   Les phrases de l'ancien Détective sont gardées, chacune reliée à sa leçon : une par enquête, « Vrai ou piège ? ».
+   Le carnet garde le portrait de chaque coupable trouvé (8 à retrouver). Les anciens résultats (DETECTIVE_ZEZE) restent comptés dans les progrès. */
+const EQ_HASARD=.375;
+/* les phrases « vrai ou piège » de l'ancien Détective, chacune reliée à la leçon où l'enfant l'a apprise ; complétées en CE1 et en CE2 d'après les cours */
+const EQ_DITS={CE1:[
+ ['10 + 10 = 30.',0,'10 + 10 = 20.','CE1_M3'],['52 − 18 = 46.',0,'52 − 18 = 34 : on ne calcule pas 8 − 2 dans la colonne des unités.','CE1_M3'],['Dans 47, le chiffre des dizaines est 7.',0,'Dans 47, 4 est le chiffre des dizaines et 7 celui des unités.','CE1_M02'],['83, c’est 80 + 3.',1,'83 = 80 + 3 : 8 dizaines et 3 unités.','CE1_M02'],['35 est plus grand que 53.',0,'53 a 5 dizaines, 35 n’en a que 3 : 53 est plus grand.','CE1_M01'],['5 × 2 = 10.',1,'5 + 5 = 10.','CE1_M4'],
+ ['Aya a 15 billes, soit 5 de moins que Koffi. Koffi a donc 10 billes.',0,'« De moins que Koffi » : Koffi en a 5 de plus, 15 + 5 = 20 billes.','CE1_M6'],['Yao a 25 billes. Aya en a 10 de plus : elle en a 35.',1,'25 + 10 = 35.','CE1_M6'],
+ ['Un carré a 4 côtés de même longueur.',1,'Le carré a 4 côtés égaux et 4 angles droits.','CE1_M7'],['Un triangle a 4 sommets.',0,'Un triangle a 3 côtés et 3 sommets.','CE1_M7'],['Pour le squelette d’un pavé droit, il faut 12 bâtonnets de même longueur.',0,'C’est le cube qui a 12 arêtes égales. Le pavé droit a 3 groupes de 4 bâtonnets.','CE1_M7'],['Deux droites parallèles ne se croisent jamais.',1,'Comme les deux bords de la route du village.','CE1_M7'],
+ ['Une heure dure 60 minutes.',1,'1 heure = 60 minutes.','CE1_M8'],['1 mètre = 100 centimètres.',1,'1 m = 10 dm = 100 cm.','CE1_M8'],['Sur l’horloge, la petite aiguille montre les minutes.',0,'La petite aiguille montre les heures, la grande montre les minutes.','CE1_M8'],
+ ['Devant m, b ou p, on écrit m : une lampe, une chambre.',1,'On écrit m et pas n devant m, b ou p.','CE1_F2'],['« Chat » est un verbe.',0,'C’est un nom. Un verbe dit une action : courir, manger, chanter.','CE1_F4'],['Un nom propre commence par une majuscule.',1,'Comme Awa ou Yamoussoukro.','CE1_F4'],['« Nous chantons » est au présent.',1,'Nous chantons, aujourd’hui : c’est le présent.','CE1_F5'],['« Hier, j’ai mangé » est au futur.',0,'Hier, c’est le passé : le passé composé.','CE1_F5'],['Le contraire de « grand » est « petit ».',1,'Grand et petit sont des contraires.','CE1_F6'],
+ ['La chèvre mange de la viande.',0,'La chèvre mange des plantes : elle est herbivore.','CE1_S1'],['Une graine de mangue peut donner un manguier.',1,'La graine germe, le manguier grandit, fleurit et donne des fruits.','CE1_S1'],['L’eau potable est claire, sans odeur et sans microbes.',1,'On peut la boire sans tomber malade.','CE1_S2'],['Un filtre à eau suffit à tuer tous les microbes.',0,'Le filtre rend l’eau claire, mais il faut encore la faire bouillir.','CE1_S3'],['Les plantes ont besoin d’eau et de lumière pour grandir.',1,'Sans eau ni lumière, la plante se fane.','CE1_S4'],
+ ['Une semaine compte 7 jours.',1,'Lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche.','CE1_H1'],['Le soleil se lève à l’ouest.',0,'Il se lève à l’est et se couche à l’ouest.','CE1_G1'],['Tout enfant a droit à l’école.',1,'Il a droit à l’école, à la santé et à un acte de naissance.','CE1_E1'],['Il faut laver les fruits avant de les manger.',1,'Laver les fruits enlève la saleté et les microbes.','CE1_E2']],
+CE2:[
+ ['Juste après 99 999, il y a 100 000.',1,'100 000, c’est cent mille.','CE2_M1'],['17 mangues pour 5 enfants : il ne reste rien.',0,'5 × 3 = 15, et 17 − 15 = 2 : il reste 2 mangues.','CE2_M2'],['Kouamé a 60 mangues de moins que Koffi, qui en a 340. Kouamé en a 280.',1,'340 − 60 = 280.','CE2_M4'],['Un marchand a vendu 40 sacs de riz et il lui en reste 25. Au départ, il en avait 15.',0,'Au départ, il avait les sacs vendus et ceux qui restent : 40 + 25 = 65.','CE2_M4'],
+ ['Un triangle a 3 côtés et 4 sommets.',0,'Un triangle a 3 côtés et 3 sommets.','CE2_M5'],['Le carré a 4 axes de symétrie.',1,'Ses 2 médianes et ses 2 diagonales.','CE2_M5'],['1 kilomètre = 100 mètres.',0,'1 km = 1 000 m.','CE2_M6'],['Une heure dure 60 minutes.',1,'Et une minute dure 60 secondes.','CE2_M6'],
+ ['Devant m, b et p, on écrit presque toujours m : chambre, lampe.',1,'Il y a de rares exceptions, comme « bonbon ».','CE2_F1'],['Le pluriel de « un cheval » est « des chevals ».',0,'On écrit « des chevaux ».','CE2_F2'],['On écrit : « Koffi a manger ».',0,'On peut dire « vendu » : on écrit « a mangé », avec é.','CE2_F2'],['Une phrase commence par une majuscule et finit par un point.',1,'Majuscule au début, point à la fin.','CE2_F3'],['« Nous mangeons » est au présent.',1,'Aujourd’hui, nous mangeons.','CE2_F5'],['« Awa est allé » est bien écrit.',0,'Avec « être », on accorde : Awa est allée.','CE2_F5'],
+ ['Les feux de brousse protègent la nature.',0,'Ils abîment la nature. La protéger, c’est planter des arbres.','CE2_S1'],['La langue sert à goûter.',1,'Les yeux voient, le nez sent, la langue goûte.','CE2_S2'],['L’air que tu respires va dans l’estomac.',0,'L’air va dans les poumons. L’estomac reçoit la nourriture.','CE2_S2'],['Le moustique peut donner le paludisme.',1,'On dort sous une moustiquaire imprégnée.','CE2_S3'],['Un vaccin protège avant qu’on tombe malade.',1,'Le vaccin prévient la maladie, le médicament la soigne.','CE2_S3'],
+ ['Un siècle dure 1 000 ans.',0,'Un siècle dure 100 ans.','CE2_H1'],['La Côte d’Ivoire est indépendante depuis le 7 août 1960.',1,'Le 7 août 1960 est la date de l’indépendance.','CE2_H1'],['Le plan montre un lieu vu d’en haut.',1,'Comme ta classe ou la cour de l’école.','CE2_G1'],['Le cacao est une culture vivrière.',0,'Le cacao se vend à d’autres pays : c’est une culture d’exportation.','CE2_G2'],['Voter, c’est participer aux décisions.',1,'Par exemple pour élire le chef de classe.','CE2_E1'],['Si l’agent de circulation fait signe de s’arrêter, on peut passer quand même.',0,'On obéit toujours aux signes de l’agent.','CE2_E2'],['Le drapeau ivoirien est orange, blanc et vert.',1,'De gauche à droite : orange, blanc, vert.','CE2_F7']],
+CM1:[['La poule est un mammifère.',0,'C’est un oiseau : elle a des plumes et pond des œufs.','CM1_S1'],['Les poissons respirent avec des branchies.',1,'Les branchies prennent l’oxygène dissous dans l’eau.','CM1_S1'],['10 000 correspond à 100 centaines.',1,'100 × 100 = 10 000.','CM1_M1'],['« Aller » est un verbe du 1er groupe parce qu’il finit par -er.',0,'« Aller » est un verbe irrégulier du 3e groupe.','CM1_F3'],['Le mont Nimba se trouve au Sud-Est de la Côte d’Ivoire.',0,'Le mont Nimba (1 752 m) se trouve à l’Ouest.','CM1_G1'],['Le Bandama est un grand fleuve ivoirien.',1,'Avec le Cavally, le Sassandra et la Comoé.','CM1_G2']],
+CM2:[
+ ['Un marchand a vendu 40 sacs de riz et il lui en reste 25. Il en avait donc 15 au départ.',0,'Au départ, il avait 40 + 25 = 65 sacs, et non 40 − 25.','M3'],['Aya a 15 billes, soit 5 de moins que Koffi. Koffi a donc 10 billes.',0,'« De moins que Koffi » : Koffi en a 5 de plus, 15 + 5 = 20.','M3'],['Un nombre qui se termine par 5 est toujours divisible par 2.',0,'Un nombre divisible par 2 se termine par 0, 2, 4, 6 ou 8.','M2'],['Diviser par 1 000 déplace la virgule de 3 rangs vers la gauche.',1,'Exemple : 4 500 ÷ 1 000 = 4,5.','M2'],['La pyramide à base carrée possède 5 faces.',1,'1 base carrée et 4 faces triangulaires.','M8'],['Un hectare (1 ha) vaut 100 m².',0,'1 ha = 10 000 m². 100 m², c’est 1 are.','M12'],['Le périmètre d’un carré de 5 m de côté est 25 m.',0,'Périmètre = 5 × 4 = 20 m. 25 m², c’est son aire.','M13'],['L’aire d’un triangle se calcule avec : (base × hauteur) ÷ 2.',1,'On divise toujours par 2 pour le triangle.','M14'],['1 litre d’eau pure pèse 1 kilogramme.',1,'1 L d’eau pure = 1 kg = 1 000 g.','S12'],
+ ['Le verbe « aller » appartient au 1er groupe parce qu’il se termine par -er.',0,'« Aller » est un verbe irrégulier du 3e groupe.','F2'],['En poésie, une ligne d’un poème s’appelle un vers.',1,'Plusieurs vers regroupés forment une strophe.','F3'],['Dans « Les élèves sont arrivés », le participe passé s’accorde avec le sujet.',1,'Avec l’auxiliaire être, il s’accorde avec le sujet.','F10'],['Les fillettes étaient tout surprises.',0,'Devant un adjectif féminin commençant par une consonne : « toutes surprises ».','F14'],['Dans « Elle est tout étonnée », le mot « tout » reste invariable.',1,'Devant une voyelle ou un h muet, « tout » est invariable.','F14'],['Le pluriel de « un travail » est « des travaux ».',1,'Travail, corail et vitrail font leur pluriel en -aux.','F16'],['Le pluriel de « un hibou » est « des hibous ».',0,'Hibou fait partie des 7 noms en -ou qui prennent un x : des hiboux.','F17'],
+ ['Dans la chaîne « Herbe → criquet → oiseau », la flèche signifie « mange ».',0,'La flèche signifie « est mangé par » : l’herbe est mangée par le criquet.','S1'],['Les canines servent surtout à déchirer les aliments.',1,'Les incisives coupent, les canines déchirent, les molaires broient.','S4'],['Le foie fabrique la bile, qui aide à digérer les graisses.',1,'Le foie et le pancréas sont des glandes digestives.','S4'],['Les veines conduisent le sang du cœur vers les organes.',0,'Ce sont les artères. Les veines ramènent le sang au cœur.','S6'],['Le groupe sanguin O est appelé « donneur universel ».',1,'Le groupe O peut donner à tous ; AB peut recevoir de tous.','S6'],['Le paludisme est transmis par la piqûre du moustique anophèle femelle.',1,'On s’en protège avec une moustiquaire imprégnée.','S8'],['Le VIH ne se transmet jamais par une poignée de main ni par un repas partagé.',1,'Il se transmet surtout par le sang contaminé.','S8'],['Un vaccin prévient la maladie avant qu’on tombe malade.',1,'Le vaccin est préventif, le médicament est curatif.','S9'],['Stériliser le matériel avant une opération s’appelle l’asepsie.',1,'L’antisepsie, c’est désinfecter une plaie déjà ouverte.','S9'],['Le plastique et le bois sec sont des conducteurs électriques.',0,'Ce sont des isolants. Les métaux (cuivre, fer) sont conducteurs.','S10'],
+ ['La capitale politique de la Côte d’Ivoire est Abidjan.',0,'C’est Yamoussoukro. Abidjan est la capitale économique.','G2'],['La Côte d’Ivoire est le 1er producteur mondial de cacao et d’anacarde.',1,'Le cacao surtout au sud forestier, l’anacarde au nord.','G3'],['Le bois d’œuvre (iroko, acajou, samba) provient de la forêt dense du sud.',1,'La SODEFOR gère les forêts classées.','G5'],['Le barrage de Kossou se trouve sur la Comoé.',0,'Il se trouve sur le Bandama.','G6'],['Le travail forcé a été aboli en 1946 par la loi Houphouët-Boigny.',1,'La loi a été votée le 11 avril 1946.','H5'],['La Côte d’Ivoire a obtenu son indépendance le 7 août 1960.',1,'Elle a été proclamée par Félix Houphouët-Boigny.','H5'],
+ ['IGR signifie « Impôt général sur le revenu ».',1,'Depuis 2024, celui des salariés est compris dans l’impôt sur les salaires (ITS).','E1'],['Le Parlement ivoirien est composé de l’Assemblée nationale et du Sénat.',1,'Il a deux chambres depuis la Constitution de 2016.','E3'],['Le Conseil constitutionnel vérifie que les lois respectent la Constitution.',1,'Il valide aussi les résultats de l’élection présidentielle.','E3'],['L’hymne national de la Côte d’Ivoire s’appelle « L’Abidjanaise ».',1,'La devise du pays est « Union, Discipline, Travail ».','E3'],['De gauche à droite, le drapeau ivoirien est vert, blanc, orange.',0,'De gauche à droite : orange, blanc, vert.','E3'],['Si un agent de circulation contredit le feu rouge, il faut obéir au feu rouge.',0,'Les signes de l’agent passent toujours avant les feux.','E7'],['Un filtre à eau suffit à tuer tous les microbes : on peut boire l’eau aussitôt.',0,'Le filtre clarifie l’eau. Il faut encore la faire bouillir, ou un adulte la traite.','E9'],['Pour ne pas polluer l’eau, un puits doit être à au moins 15 mètres des latrines.',1,'15 mètres est la distance minimale de sécurité.','E9']]};
+/* les suspects ; ce qu'on voit sur leur image : c chapeau, f foulard, p poils, l plumes, o cornes, k carapace, e écailles */
+const EQ_BETES=[['chevre','La chèvre','Elle','cfpo'],['chien','Le chien','Il','fp'],['chat','Le chat','Il','cp'],['singe','Le singe','Il','p'],['coq','Le coq','Il','cfl'],['canard','Le canard','Il','fl'],['tortue','La tortue','Elle','cke'],['margouillat','Le margouillat','Il','e']];
+/* la taille de chacun à côté de Zézé (1 = lui) : l'éléphant reste toujours le plus grand ; les petits sont un peu grossis pour rester lisibles sur un téléphone */
+const EQ_TAILLES=[.72,.68,.57,.5,.48,.45,.42,.36];
+/* un indice : ce que le coupable a, ou n'a pas ; n = 1 : deux idées à la fois, au CM seulement ; le dernier mot sert d'étiquette */
+const EQ_INDICES=(()=>{const a=(c,t)=>t.includes(c);return[
+ ['porte un chapeau de paille',t=>a('c',t),0,'Chapeau'],['ne porte pas de chapeau',t=>!a('c',t),0,'Pas de chapeau'],['porte un foulard rouge',t=>a('f',t),0,'Foulard'],['ne porte pas de foulard',t=>!a('f',t),0,'Pas de foulard'],
+ ['a des poils',t=>a('p',t),0,'Des poils'],['n’a pas de poils',t=>!a('p',t),0,'Pas de poils'],['a des plumes',t=>a('l',t),0,'Des plumes'],['n’a pas de plumes',t=>!a('l',t),0,'Pas de plumes'],['n’a pas de cornes',t=>!a('o',t),0,'Pas de cornes'],['n’a pas de carapace',t=>!a('k',t),0,'Pas de carapace'],['a des écailles',t=>a('e',t),0,'Des écailles'],['n’a pas d’écailles',t=>!a('e',t),0,'Pas d’écailles'],
+ ['porte un chapeau ou un foulard, peut-être les deux',t=>a('c',t)||a('f',t),1,'Chapeau ou foulard'],['n’a ni plumes ni carapace',t=>!a('l',t)&&!a('k',t),1,'Ni plumes ni carapace'],['a des plumes ou une carapace',t=>a('l',t)||a('k',t),1,'Plumes ou carapace'],['porte un foulard, mais pas de chapeau',t=>a('f',t)&&!a('c',t),1,'Foulard sans chapeau'],['porte un chapeau, mais pas de foulard',t=>a('c',t)&&!a('f',t),1,'Chapeau sans foulard'],['n’a ni cornes ni carapace',t=>!a('o',t)&&!a('k',t),1,'Ni cornes ni carapace']]})();
+/* quatre indices vrais (au CE, deux « ne… pas » au plus quand c'est possible) : chacun innocente au moins un suspect, il en reste toujours deux avant le dernier, et un seul après ; le premier n'en retire pas plus de la moitié */
+function eqPiste(qui,cm,f){const T=EQ_BETES[qui][3],C=EQ_INDICES.filter(x=>x[1](T)&&(cm||!x[2]));
+ for(let t=0;t<4000;t++){const L=zdMele(C,f).slice(0,4);let R=EQ_BETES.map((_,i)=>i),ok=true;L.forEach((x,k)=>{const n=R.filter(i=>x[1](EQ_BETES[i][3]));if(n.length===R.length||(k===0&&n.length<4)||(k<3&&n.length<2))ok=false;R=n});
+  if(ok&&R.length===1&&(cm?L.filter(x=>x[2]).length>0&&L.filter(x=>x[2]).length<3:L.filter(x=>/^n[e’]/.test(x[0])).length<(t<600?3:4)))return L}return null}
+/* les affaires : le plaignant, ce qui a disparu, et la fin */
+const EQ_AFFAIRES=[['cuisiniere','Tantie Affoué','Qui a mangé les mangues de Tantie Affoué ?','Quelqu’un a mangé mes mangues !','images_marche/mangue_un',(n,i)=>`${i} avait faim. Maintenant, ${i.toLowerCase()} aide Tantie Affoué à en cueillir d’autres.`],
+ ['ecolier','Petit Koffi','Qui a caché le ballon de Petit Koffi ?','Mon ballon a disparu !','images_conj/ballon',(n,i)=>`${i} voulait jouer aussi. Maintenant, ${i.toLowerCase()} garde les buts !`],
+ ['maman','Maman Awa','Qui a goûté les gbofloto de Maman Awa ?','Il manque des gbofloto dans mon assiette !','images_marche/gbofloto',(n,i)=>`${i} les trouvait trop bons ! Demain, ${i.toLowerCase()} apportera le bois pour la cuisson.`],
+ ['papi','Papi Yao','Qui a emporté le livre de Papi Yao ?','Mon livre n’est plus là !','images_enquete/livre',(n,i)=>`${i} voulait voir les images. Ce soir, Papi Yao va lire l’histoire à tout le monde.`],
+ ['cuisiniere2','Tantie Adjoua','Qui a renversé le canari de Tantie Adjoua ?','Quelqu’un a renversé mon canari !','images_marche/canari',(n,i)=>`${i} avait très soif. Maintenant, ${i.toLowerCase()} aide Tantie Adjoua à porter l’eau.`]];
+/* une phrase vraie ou piège, tirée des leçons déjà vues ; vrai et faux tirés à égalité */
+function eqDit(vus,f){const cl=curClasse(),B=(cl==='CM1'?VF_CM1.concat(EQ_DITS.CM1):EQ_DITS[cl]||EQ_DITS.CM2),ids=new Map(zdLecons().map(l=>[l.id,l.m])),D=B.filter(x=>ids.has(x[3])&&!vus.has(x[0])),v=f()<.5,L=D.filter(x=>!!x[1]===v),P=L.length?L:D;if(!P.length)return null;const x=P[Math.floor(f()*P.length)];vus.add(x[0]);return{html:esc(x[0]),txt:x[0],a:x[1]?'Vrai':'Piège',ch:['Vrai','Piège'],e:x[2],l:x[3],m:ids.get(x[3]),dit:1}}
+function openEnquete(){
+ markArcadePlay();playSfx('tap');
+ const cl=curClasse(),cm=/CM|6/.test(cl),f=Math.random,ov=gameOverlay('enqueteView','🔎 L’enquête du village','');
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter l’enquête');bar.querySelector('b').className='sr-only';const sortir=quit.onclick;
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ ['zeze_bras','zeze_danse','zeze_encourage'].forEach(v354Prete);
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ const cleCarnet=kidKey('cap6:enqCarnet'),carnet=()=>{const c=LS.get(cleCarnet);return Array.isArray(c)?c.filter(x=>EQ_BETES.some(b=>b[0]===x)):[]};
+ /* état : manche 0 ou 1 ; qui = le coupable ; piste = ses 4 indices ; n = indices déjà donnés ; dehors = cartes retournées */
+ let phase='menu',manche=0,qui=0,affaire=null,ordre=[],piste=[],n=0,dehors=new Set(),q=null,essais=0,reps=[],bons=0,fausses=0,rates=[],revoir=[],vus=new Set(),tire=null,rangDit=0,t0=0,sauve=false,dit='',temoins=[],trouves=[];
+ const img=(s,c)=>h('img',{src:`./${s}.webp`,alt:'',class:c||'',draggable:'false'}),bete=(i,c)=>{const e=img('images_enquete/'+EQ_BETES[i][0],c);e.style.setProperty('--t',EQ_TAILLES[i]);return e};
+ const scene=h('div',{class:'eq-scene'}),gens=h('div',{class:'eq-gens'}),zp=h('div',{class:'eq-zz','aria-hidden':'true'}),bulle=h('div',{class:'eq-bulle'}),panneau=h('div',{class:'eq-panneau',tabindex:'-1'}),fiche=h('div',{class:'eq-fiche',tabindex:'-1'}),voile=h('div',{class:'eq-voile'});
+ scene.append(h('div',{class:'eq-cour'}),gens,zp,bulle);
+ const pose=(k,vif)=>zp.replaceChildren(v353Zeze(k,vif));
+ const voix=x=>{tais();try{const r=say(x,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+ const auto=(x,ms)=>{if(cl!=='CE1'&&cl!=='CE2')return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(ok)plusTard(()=>voix(x),ms)};
+ bar.append(h('button',{type:'button',class:'cl eq-aider','aria-label':'Comment jouer ?',title:'Comment jouer ?',onclick:()=>rappel()},'?'),h('button',{type:'button',class:'cl eq-lire','aria-label':'Écouter',onclick:()=>{playSfx('tap');voix(dit)}},'🔊'));
+ const ligne=()=>{let e=bar.querySelector('.eq-ligne');if(!e){e=h('div',{class:'eq-ligne',role:'img'});quit.after(e)}if(/menu|fin/.test(phase)){e.setAttribute('aria-label','L’enquête du village');e.replaceChildren(h('b',null,'L’enquête du village'));return}
+  const r=8-dehors.size;e.setAttribute('aria-label',`Enquête ${manche+1} sur 2, ${n} indice${n>1?'s':''} sur 4, ${r} suspect${r>1?'s':''}`);e.replaceChildren(h('span',{class:'eq-ind'},...[0,1,2,3].map(i=>h('i',{class:i<n?'ok':''},i<n?'✓':'?'))),h('b',{class:'eq-n'},`${r} suspect${r>1?'s':''}`))};
+ const parle=(t,qui2)=>{bulle.replaceChildren(qui2?h('b',null,qui2):'',h('span',null,t));bulle.classList.add('la')},chut=()=>bulle.classList.remove('la');
+ const unites=t=>nbspFr(t).replace(/-t-(ils?|elles?|on)\b/g,'\u2060-\u2060t\u2060-\u2060$1').replace(/(\d) (?=(?:h|min|s|km|m|dm|cm|mm|kg|g|L|cL|F|%)(?![a-zà-ÿ]))/g,'$1\u00A0');
+ const entre=(e,de,ms)=>{if(!calme())try{e.animate([{transform:de,opacity:0},{transform:'none',opacity:1}],{duration:ms||360,easing:'cubic-bezier(.2,.8,.3,1.1)'})}catch(z){}};
+ const montre=(c,...L)=>{panneau.className='eq-panneau '+c;panneau.replaceChildren(...L.filter(Boolean));panneau.scrollTop=0};
+ const NOMS={cuisiniere:'Tantie Affoué',ecolier:'Petit Koffi',papi:'Papi Yao',maman:'Maman Awa',ecolier2:'Petit Ismaël',maman2:'Maman Mariam',papi2:'Papi Kouamé',cuisiniere2:'Tantie Adjoua'};
+ const temoin=()=>temoins[n%temoins.length];
+ /* ---- la question du témoin ---- */
+ /* le guidage, comme à l'awalé et au gbaka : la première fois, un doigt montre la première carte à retourner ; « ? » redit la consigne du moment */
+ const cleG=kidKey('cap6:enqGuide');
+ const doigt=e=>{ov.querySelectorAll('.eq-doigt').forEach(x=>x.remove());ov.querySelectorAll('.eq-la').forEach(x=>x.classList.remove('eq-la'));if(!e)return;e.classList.add('eq-la');const o=body.getBoundingClientRect(),r=e.getBoundingClientRect(),d=h('span',{class:'eq-doigt','aria-hidden':'true'},'👆');d.style.left=r.left-o.left+r.width*(r.width>200?.9:.5)+'px';d.style.top=r.top-o.top+r.height*.5+'px';body.append(d)};
+ const rappel=()=>{playSfx('tap');if(phase==='question'){parle('Réponds juste : tu auras un indice.','Zézé');dit='Réponds juste : tu auras un indice.'}else if(phase==='tri'){const t='Regarde l’indice jaune. Retourne les cartes qui ne vont pas avec.';consigne(t);dit=t;const e=panneau.querySelector('.eq-etiq .neuf');if(e)e.classList.add('eq-la')}else if(phase==='accuse')doigt(panneau.querySelector('.coupable'));else{const b=ov.querySelector('.eq-ouvert .go,.eq-panneau .eq-go');if(b)doigt(b)}voix(dit)};
+ const poseQ=()=>{doigt();phase='question';chut();const t=temoin(),neuf=gens.dataset.t!==t;if(neuf){gens.dataset.t=t;gens.replaceChildren(img('images_gbaka/'+t));entre(gens,'translateX(-60%)',420)}
+  if(revoir.length&&essais===0&&n>0&&revoir[0].de<reps.length)q=Object.assign({},revoir.shift().q,{retour:1});else{q=null;if(n===rangDit&&essais===0)q=eqDit(vus,f);if(!q)q=tire()}
+  if(!q)return resultat();if(!q.dit)q.ch=zdMele(q.ch,f);pose('bras',false);ligne();
+  const intro=essais?'Encore un petit effort :':n===0?'J’ai vu quelque chose ! Réponds d’abord :':'Moi aussi, j’ai un indice. Réponds :';parle(intro,NOMS[t]);
+  const B=q.ch.map(c=>h('button',{type:'button','data-juste':c===q.a?'1':null,class:'eq-r'+(q.dit?c==='Vrai'?' vrai':' piege':''),onclick:e=>repond(c,e.currentTarget)},c));
+  montre('e-quest'+(q.txt.length>80?' e-long':''),h('p',{class:'eq-qui'},q.dit?'Vrai ou piège ?':q.retour?'Tu l’as déjà vue : essaie encore':SUBJ[q.m]||''),h('p',{class:'eq-q',html:/<svg/.test(q.html)?q.html:unites(q.html)}),h('div',{class:'eq-ch'+(q.dit?' deux':'')},...B));
+  dit=q.dit?`Vrai ou piège ? ${q.txt}`:`${q.txt} ${zgChoixDits(q.ch)}`;live(dit);auto(dit,neuf?600:250);panneau.focus({preventScroll:true})};
+ const repond=(c,b)=>{if(phase!=='question')return;tais();const ok=c===q.a;phase=ok?'juste':'erreur';reps.push({l:q.l,m:q.m,ok:ok?1:0,q:String(q.txt).slice(0,170),r:String(c),c:q.a});panneau.querySelectorAll('.eq-r').forEach(x=>{x.disabled=true;if(x.dataset.juste)x.classList.add('ok');else if(x===b)x.classList.add('ko');else x.classList.add('non')});
+  if(ok){bons++;playSfx('ok',2);pose('joie',true);live('Oui !');if(q.dit){panneau.append(h('p',{class:'eq-exp bon'},unites(q.e)));dit=q.e;auto(q.e,150);const go=h('button',{type:'button',class:'eq-go',onclick:()=>{if(phase!=='juste')return;tais();playSfx('tap');indice(false)}},'Écouter l’indice');panneau.append(go);go.focus({preventScroll:true});return}plusTard(()=>indice(false),calme()?350:850);return}
+  playSfx('bad');pose('courage',true);if(!q.retour){rates.push(q);revoir.push({q,de:reps.length+1})}essais++;const fini=essais>=2;panneau.classList.add('e-faux');
+  const ex=h('div',{class:'eq-exp'},h('p',null,h('b',null,'La bonne réponse : '+q.a+'. '),unites(q.e||'')));dit=`La bonne réponse : ${q.a}. ${q.e||''}`;live(dit);auto(dit,400);
+  const go=h('button',{type:'button',class:'eq-go',onclick:()=>{if(phase!=='erreur')return;tais();playSfx('tap');fini?indice(true):poseQ()}},fini?'Voir l’indice de Zézé':'Autre question');panneau.append(ex,go);parle(fini?'Zézé a trouvé l’indice. On continue !':'Ce n’est pas grave. Lis bien le pourquoi.');go.focus({preventScroll:true})};
+ /* ---- l'indice, puis les cartes à retourner ---- */
+ const exclus=()=>EQ_BETES.map((_,i)=>i).filter(i=>!dehors.has(i)&&!piste[n-1][1](EQ_BETES[i][3]));
+ const indice=aide=>{essais=0;n++;phase='tri';const x=piste[n-1];ligne();const t=`Le coupable ${x[0]}.`;parle(t,aide?'L’indice de Zézé':NOMS[temoins[(n-1)%temoins.length]]);entre(bulle,'scale(.7)',300);playSfx('tap');
+  grille();dit=`${t} Retourne les cartes de ceux qui ne peuvent pas être le coupable.`;panneau.focus({preventScroll:true});if(!LS.get(cleG)){const i=exclus()[0],b=EQ_BETES[i],c=`${b[1]} ne va pas avec l’indice. Touche sa carte.`;consigne(c);dit=`${t} ${c}`;doigt(panneau.querySelector(`[data-i="${i}"]`))}live(dit);auto(dit,200)};
+ const carte=i=>{const d=dehors.has(i),b=EQ_BETES[i],e=h('button',{type:'button',class:'eq-carte'+(d?' dos':''),'data-i':String(i),'aria-label':d?`${b[1]}, innocent`:b[1],disabled:d?'':null,onclick:()=>touche(i,e)},h('span',{class:'eq-face'},h('span',{class:'eq-ph'},bete(i)),h('b',null,b[1].replace(/^L[ae] /,'').replace(/^./,c=>c.toUpperCase()))),h('span',{class:'eq-verso','aria-hidden':'true'},h('i',null,b[2]==='Elle'?'Innocente':'Innocent')));return e};
+ const grille=()=>{const k=exclus().length;montre('e-tri',h('div',{class:'eq-etiq'},...piste.slice(0,n).map((x,i)=>h('span',{class:i===n-1?'neuf':''},x[3]))),h('div',{class:'eq-grille'},...EQ_BETES.map((_,i)=>carte(i))),
+   h('div',{class:'eq-bas'},h('p',{class:'eq-consigne'},n===1&&manche===0?'Retourne ceux qui ne peuvent pas être le coupable.':`Encore ${k} carte${k>1?'s':''} à retourner.`),h('button',{type:'button',class:'cl eq-aide',onclick:aider},'Aide')))};
+ const consigne=t=>{const e=panneau.querySelector('.eq-consigne');if(e)e.textContent=t};
+ const retourne=(i,e)=>{doigt();if(!LS.get(cleG))LS.set(cleG,1);dehors.add(i);e.classList.add('dos');e.disabled=true;e.setAttribute('aria-label',`${EQ_BETES[i][1]}, innocent`);playSfx('ok',1);ligne();const k=exclus().length;
+  if(k){consigne(`Bien ! Encore ${k} carte${k>1?'s':''} à retourner.`);return}phase='va';consigne(n<4?'Bien raisonné !':'Il ne reste qu’un suspect !');pose('joie',true);plusTard(()=>n<4?poseQ():accuse(),calme()?500:1000)};
+ const touche=(i,e)=>{if(phase==='accuse')return i===qui?revele():0;if(phase!=='tri'||dehors.has(i))return;tais();const b=EQ_BETES[i],x=piste[n-1];if(!x[1](b[3]))return retourne(i,e);
+  fausses++;playSfx('bad');if(!calme())try{e.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:260})}catch(z){}const t=`Garde ${b[1].toLowerCase()} : ${b[2].toLowerCase()} ${x[0]}.`;consigne(t);dit=t;live(t);auto(t,150)};
+ const aider=()=>{if(phase!=='tri')return;const i=exclus()[0];if(i==null)return;playSfx('tap');const b=EQ_BETES[i],e=panneau.querySelector(`[data-i="${i}"]`);fausses++;retourne(i,e);if(phase==='tri')consigne(`${b[1]} est innocent${b[2]==='Elle'?'e':''}. Regarde bien les autres.`)};
+ /* ---- le coupable ---- */
+ const accuse=()=>{phase='accuse';const b=EQ_BETES[qui],e=panneau.querySelector(`[data-i="${qui}"]`);e.classList.add('coupable');e.setAttribute('aria-label',`${b[1]} : c’est le coupable, toucher pour finir l’enquête`);const t='Touche la carte du coupable !';parle(t);consigne('Tous les autres sont innocents.');const a=panneau.querySelector('.eq-aide');if(a)a.remove();dit=t;live(t);auto(t,150);e.focus({preventScroll:true})};
+ const revele=()=>{if(phase!=='accuse')return;doigt();tais();phase='revele';const b=EQ_BETES[qui],c=carnet(),neuf=!c.includes(b[0]);if(neuf)LS.set(cleCarnet,[...c,b[0]]);trouves.push(qui);playSfx('win');burstConfetti(60);gens.replaceChildren(bete(qui,'bete'));gens.dataset.t='';entre(gens,'translateY(30%) scale(.6)',480);pose('joie',true);const t=affaire[5](b[1],b[2]);scene.classList.add('e-fin');parle('Pardon ! Je ne le ferai plus.',b[1]);
+  const go=h('button',{type:'button',class:'eq-go',onclick:()=>{if(phase!=='revele')return;tais();playSfx('tap');manche?resultat():(manche=1,debut())}},manche?'Voir mon résultat':'Enquête suivante');
+  montre('e-fini',h('h2',null,`${b[1]} !`),h('p',null,t),neuf?h('p',{class:'eq-neuf'},'Nouveau portrait dans ton carnet'):null,album(neuf?b[0]:''),go);dit=`C’était ${b[1].toLowerCase()} ! ${t}`;live(dit);auto(dit,500);go.focus({preventScroll:true})};
+ const album=neuf=>{const c=carnet();return h('div',{class:'eq-album',role:'img','aria-label':`Ton carnet : ${c.length} coupable${c.length>1?'s':''} retrouvé${c.length>1?'s':''} sur 8`},...EQ_BETES.map((b,i)=>h('span',{class:(c.includes(b[0])?'ok':'')+(b[0]===neuf?' neuf':'')},bete(i))))};
+ /* ---- menu, enquête, bilan ---- */
+ const ouvre=(c,...L)=>{fiche.className='eq-fiche '+c;fiche.replaceChildren(...L.filter(Boolean));ov.classList.add('eq-ouvert');fiche.scrollTop=0},ferme=()=>ov.classList.remove('eq-ouvert');
+ const debut=()=>{doigt();scene.style.removeProperty('--zmax');gens.style.visibility=zp.style.visibility='';phase='debut';scene.classList.remove('e-fin');n=0;essais=0;dehors=new Set();affaire=ordre[manche];const c=carnet(),L=EQ_BETES.map((_,i)=>i).filter(i=>!trouves.includes(i)),N=L.filter(i=>!c.includes(EQ_BETES[i][0])),P=N.length?N:L;qui=P[Math.floor(f()*P.length)];piste=eqPiste(qui,cm,f);
+  temoins=zdMele(Object.keys(NOMS).filter(x=>x!==affaire[0]),f).slice(0,4);rangDit=Math.floor(f()*4);ligne();gens.dataset.t=affaire[0];gens.replaceChildren(img('images_gbaka/'+affaire[0]));entre(gens,'translateX(-60%)',420);pose('bras',false);parle(affaire[3],affaire[1]);
+  const go=h('button',{type:'button',class:'eq-go',onclick:()=>{if(phase!=='debut')return;tais();playSfx('tap');poseQ()}},'J’interroge les témoins');montre('e-debut',h('p',{class:'eq-qui'},`Enquête ${manche+1} sur 2`),h('div',{class:'eq-aff'},img(affaire[4]),h('h2',null,nbspFr(affaire[2]))),h('div',{class:'eq-ligne8'},...EQ_BETES.map((_,i)=>bete(i))),h('p',null,'8 suspects. 4 témoins ont chacun un indice.'),go);dit=`${affaire[2]} 8 suspects. 4 témoins ont chacun un indice.`;live(dit);auto(dit,500);go.focus({preventScroll:true})};
+ const net=()=>{rien();doigt();scene.classList.remove('e-fin');tais();chut();ferme();manche=0;trouves=[];reps=[];bons=fausses=0;rates=[];revoir=[];vus=new Set();sauve=false;dehors=new Set();gens.replaceChildren();gens.dataset.t='';scene.style.removeProperty('--zmax');gens.style.visibility=zp.style.visibility=''};
+ const menu=()=>{net();phase='menu';ligne();pose('joie',true);montre('e-vide');const c=carnet().length,go=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Commencer l’enquête');
+  ouvre('menu',h('h2',null,'Aide Zézé à trouver le coupable'),h('p',null,'Réponds juste : un témoin te donne un indice. Puis retourne les cartes des innocents.'),h('p',{class:'eq-tc'},c?c===8?'Ton carnet est complet : 8 sur 8 !':`Ton carnet : ${c} sur 8`:'Ton carnet est vide : 8 coupables à retrouver'),album(''),go);dit='Aide Zézé à trouver le coupable. Réponds juste : un témoin te donne un indice. Puis retourne les cartes des innocents.';live(dit);go.focus({preventScroll:true})};
+ const partie=()=>{net();t0=Date.now();ordre=zdMele(EQ_AFFAIRES,f).slice(0,2);const L=zdTirage();tire=L;debut()};
+ const etoiles=()=>g43Stars(bons,Math.max(1,reps.length),3,24,EQ_HASARD);
+ const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-enquete-'+Date.now().toString(36),{date:today(),lecon:'JEU_ENQUETE',game:1,score:bons,total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(-40),ts:Date.now()})}catch(e){}return g};
+ async function resultat(){if(phase==='fin')return;rien();phase='fin';tais();ligne();const N=reps.length,bien=c45Fete(bons,N,EQ_HASARD),g=await enregistre();if(!ov.isConnected)return;try{render()}catch(e){}if(bien){playSfx('win');burstConfetti(80)}else playSfx('ok',2);pose(bien?'joie':'courage',true);
+  const c=carnet().length,ti=trouves.length>1?'Deux enquêtes résolues !':'Enquête terminée',re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Nouvelle enquête');
+  ouvre('bilan',h('h2',null,ti),h('p',null,`${bons} bonne${bons>1?'s':''} réponse${bons>1?'s':''} sur ${N}. ${fausses?`${fausses} fausse${fausses>1?'s':''} piste${fausses>1?'s':''}.`:'Aucune fausse piste !'}`),h('p',{class:'eq-st'},g>0||bons?g45Msg(bons,N,g,EQ_HASARD,false):v348StarsMsg(0)),h('p',{class:'eq-tc'},c===8?'Ton carnet est complet : 8 sur 8 !':`Ton carnet : ${c} sur 8`),album(''),
+   rates.length?h('details',null,h('summary',null,rates.length>1?`Revoir mes ${rates.length} erreurs`:'Revoir mon erreur'),...rates.map(r=>h('p',{class:'eq-err'},r.txt+' ',h('b',null,r.a)))):null,h('div',{class:'eq-act'},re,g2FinBtn('Terminer')));{/* petit écran : Zézé et le coupable tiennent entiers sous la fiche, ou s'effacent */const R=scene.getBoundingClientRect().bottom-fiche.getBoundingClientRect().bottom-16;scene.style.setProperty('--zmax',Math.max(0,R)+'px');gens.style.visibility=zp.style.visibility=R<110?'hidden':''}dit=`${ti} ${bons} bonnes réponses sur ${N}.`;live(dit);re.focus({preventScroll:true})}
+ ov._stop=()=>{rien();tais();if(phase!=='fin'&&reps.length&&!sauve){const g=etoiles(),k=reps.length;enregistre();try{toast(`🔎 Enquête enregistrée : ${k} réponse${k>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
+ quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&phase!=='menu'&&reps.length&&!sauve){const ok=await uiConfirm(nbspFr('Arrêter l’enquête ?\nTes bonnes réponses sont gardées.'),'Arrêter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
+ ov.append(h('style',null,`
+ #enqueteView{padding:0;overflow:hidden;background:#C98F55}
+ #enqueteView .in{position:relative;max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}
+ #enqueteView .bar{position:absolute;z-index:9;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));max-width:760px;margin:0 auto;box-sizing:border-box;padding:0;gap:7px;flex-wrap:nowrap;background:none;border:0;box-shadow:none}
+ #enqueteView .bar .cl,.eq-ligne{min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(50,30,10,.3)}
+ .eq-ligne{flex:1;display:flex;align-items:center;justify-content:center;gap:14px}.eq-ligne>b{font-family:var(--f-display);font-weight:900;font-size:1.16rem;white-space:nowrap}
+ .eq-ind{display:flex;gap:5px}.eq-ind i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:2.5px dashed #A9793F;font-style:normal;font-weight:900;font-size:.95rem;color:#8A5A1E}.eq-ind i.ok{border:0;background:#0B7A4B;color:#fff}:root[data-theme="dark"] .eq-ind i:not(.ok){color:#F0CE9C}
+ #enqueteView .gbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:0}
+ .eq-scene{position:relative;flex:1 1 0;min-height:150px;overflow:hidden;--h:100%;container-type:size}
+ .eq-cour{position:absolute;inset:0;background:url('./images_enquete/cour.webp') 50% 62%/cover}:root[data-theme="dark"] .eq-cour{filter:brightness(.62) saturate(.92)}
+ .eq-gens{position:absolute;left:3%;bottom:3%;height:min(62cqh,62cqw,300px);transform-origin:50% 100%;filter:drop-shadow(0 4px 4px rgba(50,30,10,.4))}.eq-gens img{height:100%;width:auto;display:block}/* le coupable et Zézé : côte à côte sur le même sol, le coupable à sa vraie taille et un peu devant */.e-fin{--zh:min(60cqh,70cqw,400px,var(--zmax,400px));--zd:max(2cqw,50cqw - var(--zh)*.66)}.e-fin .eq-zz{height:var(--zh);right:var(--zd);bottom:2%}.e-fin .eq-gens{z-index:2;height:auto;left:auto;right:calc(var(--zd) + var(--zh)*.79);bottom:2%}.eq-gens .bete{height:calc(var(--zh)*var(--t))}
+ .eq-zz{position:absolute;right:2%;bottom:1%;height:min(68cqh,64cqw,330px);aspect-ratio:350/400;filter:drop-shadow(0 4px 4px rgba(50,30,10,.4))}.eq-zz .v353{width:100%;height:auto;display:block}
+ .eq-aff{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:2px}.eq-aff img{flex:none;width:auto;height:auto;max-width:78px;max-height:66px}.eq-aff h2{text-align:left}
+ .eq-bulle{position:absolute;z-index:3;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 52px);transform-origin:20% 100%;translate:-50% 0;width:max-content;max-width:min(92cqw,520px);box-sizing:border-box;padding:7px 16px 9px;border-radius:18px;background:#FFFBF0;color:#2B1C0B;text-align:center;box-shadow:0 4px 12px rgba(50,30,10,.35);visibility:hidden}.eq-bulle.la{visibility:visible}
+ .eq-bulle b{display:block;font-weight:900;font-size:.92rem;color:#8A3A05;line-height:1.2}.eq-bulle span{display:block;font-weight:800;font-size:clamp(1.08rem,4.7vw,1.3rem);line-height:1.22;text-wrap:balance}
+ /* le panneau : la question, ou les cartes des suspects */
+ .eq-panneau{position:relative;z-index:4;flex:0 1 auto;max-height:66%;overflow:auto;box-sizing:border-box;padding:12px max(12px,calc(50% - 350px)) calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 -4px 16px rgba(50,30,10,.32);outline:0}.eq-panneau.e-vide{display:none}
+ .eq-panneau p,.eq-panneau h2{margin:0}.eq-panneau h2{font-size:clamp(1.3rem,6vw,1.7rem);line-height:1.15;text-align:center;text-wrap:balance}
+ .eq-qui{font-weight:900;font-size:.95rem;color:#9A4A06}:root[data-theme="dark"] .eq-qui{color:#FFC98A}
+ .eq-q{margin:2px 0 10px!important;font-weight:800;font-size:clamp(1.14rem,4.9vw,1.4rem);line-height:1.27;text-wrap:pretty}.e-long .eq-q{font-size:1.08rem}
+ .eq-ch{display:grid;gap:9px}.eq-ch.deux{grid-template-columns:1fr 1fr}
+ #enqueteView .eq-r{min-height:52px;margin:0;padding:6px 14px;border:0;border-radius:16px;background:#FFF3DC;color:#2B1C0B;box-shadow:0 0 0 2.5px #C98436 inset,0 4px 0 #C98436;font-weight:900;font-size:clamp(1.06rem,4.6vw,1.24rem);line-height:1.18;text-align:center;opacity:1;touch-action:manipulation}
+ #enqueteView .eq-r.vrai,#enqueteView .eq-r.piege{min-height:62px;color:#fff;font-size:1.3rem;background:#0B7A4B;box-shadow:0 4px 0 #075634}#enqueteView .eq-r.piege{background:#B84E08;box-shadow:0 4px 0 #7E3404}
+ #enqueteView .eq-r.ok{background:#DDF5E6;color:#064D2D;box-shadow:0 0 0 3.5px #0B7A4B inset}#enqueteView .eq-r.ko{background:#FBE3DF;color:#8E1F17;box-shadow:0 0 0 3px #B3392D inset;text-decoration:line-through 2px}#enqueteView .eq-r.non{background:var(--surface-2,#F3EEE3);color:var(--ink);box-shadow:none;opacity:.6}
+ .e-faux .eq-r.non{display:none}
+ .eq-exp{margin-top:10px!important;padding:9px 13px;border-radius:14px;background:#FFEFC9;color:#2B1C0B;font-weight:700;font-size:1.04rem;line-height:1.34}.eq-exp.bon{background:#DDF5E6;color:#0B3B25}
+ #enqueteView .eq-go{display:block;width:100%;max-width:440px;min-height:54px;margin:11px auto 3px;padding:6px 18px;border:0;border-radius:17px;background:#0B7A4B;color:#fff;box-shadow:0 4px 0 #075634;font-weight:900;font-size:1.16rem;touch-action:manipulation}
+ .eq-r:focus-visible,.eq-go:focus-visible,.eq-carte:focus-visible{outline:4px solid #FFD21F;outline-offset:2px}
+ .eq-etiq{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 6px;margin-bottom:8px}.eq-etiq span{padding:3px 11px;border-radius:999px;background:var(--surface-2,#F1E8D8);font-weight:800;font-size:.92rem;line-height:1.35}.eq-etiq .neuf{background:#FFD25E;color:#2B1C0B}
+ .eq-grille{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:600px;margin:0 auto;perspective:900px}
+ #enqueteView .eq-carte{position:relative;min-width:0;aspect-ratio:.68;margin:0;padding:0;border:0;background:none;box-shadow:none;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,.1,.3,1);opacity:1;touch-action:manipulation}#enqueteView .eq-carte.dos{transform:rotateY(180deg)}
+ .eq-face,.eq-verso{position:absolute;inset:0;border-radius:13px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 7px rgba(50,30,10,.35)}
+ .eq-face{display:flex;flex-direction:column;background:#FFFBF0;color:#2B1C0B;box-shadow:0 0 0 2.5px #C98436 inset,0 3px 7px rgba(50,30,10,.35)}.eq-ph{flex:1;min-height:0;margin:4px 4px 0;border-radius:10px 10px 4px 4px;background:linear-gradient(#CDE9F5 0 62%,#E3BE8C 62%);overflow:hidden;position:relative}.eq-ph img{position:absolute;left:50%;top:5%;height:128%;width:auto;max-width:none;transform:translateX(-50%);display:block}
+ .eq-face b{flex:none;padding:2px 1px 5px;font-weight:900;font-size:clamp(.78rem,3.35vw,1.02rem);letter-spacing:-.01em;line-height:1.2;text-align:center;white-space:nowrap}
+ .eq-verso{transform:rotateY(180deg);background:url('./images_paires/pagne.webp') 50%/cover;display:grid;place-items:center}.eq-verso i{padding:2px 6px;border-radius:8px;background:#FFFBF0;color:#0B6B43;font-style:normal;font-weight:900;font-size:clamp(.78rem,3.3vw,1rem);transform:rotate(-12deg);box-shadow:0 0 0 2.5px #0B7A4B inset}
+ #enqueteView .eq-carte.coupable{z-index:2;animation:eqVise 1s ease-in-out infinite}.coupable .eq-face{box-shadow:0 0 0 5px #F2A52B inset,0 6px 16px rgba(50,30,10,.5)}@keyframes eqVise{50%{transform:scale(1.09)}}
+ .eq-bas{display:flex;align-items:center;gap:10px;max-width:600px;margin:10px auto 0;min-height:48px}.eq-consigne{flex:1;font-weight:800;font-size:1.03rem;line-height:1.25;text-wrap:balance}#enqueteView .eq-aide{flex:none;min-height:46px;margin:0;font-weight:900}
+ .eq-panneau.e-debut,.eq-panneau.e-fini{text-align:center}.e-debut p:not(.eq-qui),.e-fini p{margin-top:6px;font-weight:700;font-size:1.06rem;line-height:1.35;text-wrap:balance}.eq-ligne8{display:flex;align-items:flex-end;justify-content:center;gap:2%;height:clamp(54px,11vh,92px);margin:10px auto 4px;max-width:560px}.eq-ligne8 img{flex:0 1 auto;min-width:0;max-width:12%;height:calc(48% + var(--t)*72%);object-fit:contain;object-position:50% 100%}
+ .eq-neuf{color:#9A4A06;font-weight:900!important}:root[data-theme="dark"] .eq-neuf{color:#FFC98A}
+ .eq-album{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:460px;margin:8px auto 4px}.eq-album span{aspect-ratio:.82;border-radius:9px;background:#EADFC9;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.eq-album img{max-width:92%;max-height:92%;object-fit:contain;filter:brightness(0);opacity:.2}.eq-album .ok{background:linear-gradient(#CDE9F5 0 62%,#E3BE8C 62%)}.eq-album .ok img{filter:none;opacity:1}.eq-album .neuf{box-shadow:0 0 0 3.5px #F2A52B}
+ #enqueteView .eq-aider{font-weight:900;font-size:1.35rem;line-height:1;color:#0B5E9E}:root[data-theme="dark"] #enqueteView .eq-aider{color:#9BD4FF}.eq-doigt{position:absolute;z-index:12;margin:0 0 0 -22px;font-size:46px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(30,15,5,.6))}#enqueteView .eq-la{outline:4px solid #FFD21F;outline-offset:2px;border-radius:14px}
+ @media (prefers-reduced-motion:no-preference){.eq-doigt{animation:eqDoigt .9s ease-in-out infinite alternate}@keyframes eqDoigt{to{transform:translateY(-13px)}}}
+ .eq-voile{position:absolute;inset:0;z-index:7;background:rgba(45,25,5,.22);opacity:0;pointer-events:none}.eq-ouvert .eq-voile{opacity:1;pointer-events:auto}.eq-ouvert .eq-panneau{display:none}.eq-ouvert .eq-bulle{visibility:hidden}
+ .eq-fiche{position:absolute;z-index:8;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 56px);transform:translateX(-50%);width:calc(100% - 20px);max-width:520px;max-height:calc(100% - 72px);overflow:auto;box-sizing:border-box;padding:16px;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 12px 30px rgba(50,30,10,.5);text-align:center;outline:0;visibility:hidden}.eq-ouvert .eq-fiche{visibility:visible}
+ .eq-fiche h2{margin:0 0 6px;font-size:clamp(1.4rem,6.4vw,1.8rem);line-height:1.13;text-wrap:balance}.eq-fiche p{margin:0 0 8px;font-weight:700;font-size:1.05rem;line-height:1.35;text-wrap:pretty}.eq-tc{margin-top:12px!important;margin-bottom:2px!important;font-weight:900!important}.eq-st{font-weight:900!important}
+ .eq-fiche .eq-album{grid-template-columns:repeat(4,1fr);max-width:330px}.eq-fiche.bilan .eq-album{grid-template-columns:repeat(8,1fr);max-width:460px}#enqueteView .eq-fiche .go{width:100%;max-width:none;min-height:54px;margin:12px 0 0;font-size:1.16rem}
+ .eq-fiche summary{cursor:pointer;font-weight:900;min-height:42px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.eq-fiche .eq-err{padding:7px 11px;margin-bottom:5px;border-radius:11px;background:rgba(232,128,15,.13);text-align:left}.eq-err b{color:#0B6B43}:root[data-theme="dark"] .eq-err b{color:#86EFAC}
+ .eq-act{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:4px}#enqueteView .eq-act .cl{width:100%;margin:12px 0 0!important;min-height:54px}
+ /* grand écran ou téléphone couché : la scène à gauche, le panneau à droite */
+ @media (min-width:760px) and (min-aspect-ratio:1/1),(min-aspect-ratio:13/10){#enqueteView:not(.eq-ouvert) .gbody{flex-direction:row}#enqueteView:not(.eq-ouvert) .eq-panneau{flex:0 0 min(54%,700px);max-height:none;padding:calc(max(8px,env(safe-area-inset-top)) + 62px) 22px 16px;border-radius:0;display:flex;flex-direction:column;justify-content:safe center}.eq-panneau>*{flex:none;width:100%;max-width:600px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}#enqueteView .eq-panneau .eq-go{max-width:440px}.eq-panneau.e-vide{display:none!important}.eq-gens{left:5%}}
+ @media (min-width:1000px) and (min-height:600px){.eq-q{font-size:1.65rem;margin-bottom:16px!important}.e-long .eq-q{font-size:1.36rem}.eq-qui{font-size:1.1rem}#enqueteView .eq-r{min-height:62px;font-size:1.34rem}.eq-exp{font-size:1.18rem}.eq-consigne{font-size:1.16rem}.eq-etiq span{font-size:1.05rem}.eq-bulle span{font-size:1.5rem}.eq-bulle b{font-size:1.05rem}}
+ @media (max-height:430px){#enqueteView:not(.eq-ouvert) .eq-panneau{padding-top:8px;padding-bottom:8px;flex-basis:58%}#enqueteView .bar{right:calc(58% + 6px);max-width:none}.eq-ligne{gap:8px;padding:4px 6px}.eq-ind i{width:22px;height:22px;font-size:.8rem}.eq-ligne>b{font-size:.98rem}.eq-grille{gap:6px;max-width:440px}#enqueteView .eq-carte{aspect-ratio:.9}.eq-etiq{margin-bottom:5px}.eq-bas{margin-top:5px;min-height:44px}#enqueteView .eq-r{min-height:46px}#enqueteView .eq-go{min-height:46px;margin-top:7px}.eq-q{font-size:1.1rem;margin-bottom:6px!important}.eq-exp{margin-top:7px!important;padding:6px 11px;font-size:.98rem}.eq-ouvert .bar{right:8px!important}.eq-bulle span{font-size:1rem}.eq-fiche .eq-album{grid-template-columns:repeat(8,1fr);max-width:460px}.eq-fiche{max-width:640px;padding:10px 16px}#enqueteView .eq-fiche .go,#enqueteView .eq-act .cl{min-height:46px;margin-top:6px!important}}
+ @media (max-width:430px){.eq-n{display:none}.eq-ind{gap:8px}}@media (max-height:430px) and (max-width:900px){.eq-n{display:none}}
+ @media (prefers-reduced-motion:reduce){#enqueteView .eq-carte{transition:none}#enqueteView .eq-carte.coupable{animation:none}}
+ `));
+ body.replaceChildren(scene,panneau,voile,fiche);menu()}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

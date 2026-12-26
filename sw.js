@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v432';
+const CACHE_NAME = 'cap6-offline-v435';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=432", "./boot.js?v=432"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=435", "./boot.js?v=435"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -122,7 +122,6 @@ const IMAGE_ASSETS = [
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
   "./croquis/jeux/boss_arena.jpg",
-  "./croquis/jeux/detective_zeze.jpg",
   "./croquis/jeux/marche_adjame.jpg",
   "./croquis/jeux/mot_mystere.jpg",
   "./croquis/jeux/zeze_dash.jpg",
@@ -400,6 +399,17 @@ const HOME_IMG = [
   "./images_awale/plateau.webp",
   "./images_awale/graine.webp",
   "./images_awale/couverture.webp",
+  "./images_enquete/cour.webp",
+  "./images_enquete/couverture.webp",
+  "./images_enquete/chevre.webp",
+  "./images_enquete/chien.webp",
+  "./images_enquete/chat.webp",
+  "./images_enquete/singe.webp",
+  "./images_enquete/coq.webp",
+  "./images_enquete/canard.webp",
+  "./images_enquete/tortue.webp",
+  "./images_enquete/margouillat.webp",
+  "./images_enquete/livre.webp",
   "./images_gbaka/rue.webp",
   "./images_gbaka/caisse.webp",
   "./images_gbaka/porte.webp",
