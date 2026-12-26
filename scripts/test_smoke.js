@@ -1855,6 +1855,8 @@ test("111. Défi Tables : la plantation de Zézé, seulement les tables vues, qu
       for (const v of c.ch) assert(v > 0 && (v === c.ans || c.pq.get(v)), "chaque erreur est expliquée : " + q.id + " " + v); } }
   const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["'Tout récolter'", "pointerdown", "pointermove", "prefers-reduced-motion", "cap6:plantBest:"]) assert(js.includes(x) && (J.includes(x) || x === "pointermove"), "manque : " + x);
   for (const n of ["horizon", "terre", "vert", "mur", "feuilles", "ananas", "couverture", "brume", "volutes"]) assert(fs.existsSync(path.join(ROOT, `images_ananas/${n}.webp`)) && sw.includes(`./images_ananas/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
+  assert(js.includes("body.replaceChildren(carte,scene,reps4,zeze)") && js.includes("const range2=") && js.includes("h('div',{class:'pl-coin'},panier)"), "Zézé, grand, se tient à côté de la carte ; le panier reste au champ");
+  assert(js.includes("if(tgt&&tgt.matches('[data-close]'))tgt=null;"), "pendant un jeu, le clavier ne retombe jamais sur Quitter");
   assert(js.includes(".brume .pl-r *{visibility:hidden!important}") && js.includes("nuee=cl==='CM1'||cl==='CM2'?"), "CM1 et CM2 : le champ reste caché sous la brume avant la réponse");
   assert(js.includes("plantBest):(?:CE1|CE2|CM1|CM2)"), "le record voyage dans la sauvegarde"); assert(!js.includes("bestTables"), "l'ancien chrono est retiré");
 });
@@ -1912,5 +1914,6 @@ test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne 
   assert(pl(5, 10, 10) > 0 && pl(3, 3, 10) <= pl(3, 10, 10) && pl(3, 3, 10) < pl(5, 10, 10), "plantation : 5 sur 10 rapporte, arrêter à 3 champs ne rapporte pas plus");
   for (let b = 0; b <= 8; b++) for (let n = b; n <= 8; n++) assert(aw(b, n, false) <= aw(b, 8, true), "awalé : arrêter à " + b + "/" + n + " rapporte plus que finir");
   assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
+  assert(js.includes("etoiles=()=>g43Stars(justes(),Math.max(NB*5,reps.length),2,30,0.46)") && js.includes("P:P.slice(0,5).map("), "Jeu des paires : 5 paires par photo, hasard 46 %, abandon jamais mieux payé que la fin");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
