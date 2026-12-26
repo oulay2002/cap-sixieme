@@ -1769,6 +1769,7 @@ test("c53b. critique 53 zone B : sujets type notés au barème du CEPE, rédacti
   const suR = "Rédige le règlement de ta classe : écris les règles que chaque élève doit respecter pour bien travailler ensemble. (8 lignes)";
   assert(M.g3HorsSujet(suR, lettre).hors, "une lettre de vacances est hors sujet pour le règlement de la classe");
   assert(!M.g3HorsSujet(suR, regl).hors, "un vrai règlement n’est pas hors sujet");
+  assert(js.includes("const msg='Vérifie que tu parles bien du sujet'") && !js.includes("G.note=3;G.hs=1"), "hors sujet : un simple rappel, la note n’est pas plafonnée");
   assert(!M.g3HorsSujet("Tu es Kouamé. Réponds à la lettre de Yao : raconte-lui tes vacances à Abidjan et pose-lui des questions sur la ferme. (8 lignes)", lettre).hors, "la lettre à Yao traite son sujet");
   for (const t of ["⭐ ${cag}`", "Niv. ${st.lvl} · ⭐ ${cagnotte()}", "Il te restera ${cag-it.prix} étoile", "Durée réelle", "Moyenne : ${nf(moy)}/20"]) assert(!js.includes(t), "texte à corriger encore présent : " + t);
 });

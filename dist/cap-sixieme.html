@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kXbLysH/2sm5U1SOSPKpebWybV95equVtqsui5Qn+xA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pLFo+Jo4oxRt5cdeVdDoAaliIYNvlul38pExgdSwFlY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22041,10 +22041,9 @@ const G3_SUJ_MOTS=[[/reglement de ta classe/,['regle','reglement','interdit','de
  [/tablette/,['tablette','ecran','jeu','jou','yeux','vue','sommeil','dorm','fatigu','devoir','lecon','temps','sante','consequence','telephone','internet','video','appareil']]];
 function g3Norm(t){return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9-]+/g,' ')+' '}
 function g3HorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return null;const t=g3Norm(txt);const hits=E[1].filter(m=>t.includes(' '+m));return{hors:hits.length<2,hits}}
-{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.note>3){const H=g3HorsSujet(q&&q.sujet,txt);if(H&&H.hors){G.note=3;G.hs=1;G.res.ok=0.3;G.res.r=`3/10 · ${G.wc} mots · hors sujet`;
- const msg='Relis le sujet\u202f: ton texte est bien écrit, mais il parle d’autre chose. Au CEPE, un texte hors sujet perd beaucoup de points.';
- if(G.ret){G.ret.consigne=false;G.ret.a_ameliorer=[msg].concat((G.ret.a_ameliorer||[]).filter(x=>!/hors sujet/i.test(x))).slice(0,3);G.ret.encouragement='Tu sais écrire de belles phrases. Relis bien la consigne, puis écris sur ce qu’elle demande\u202f: tu feras bien mieux.'}
- else G.ret={consigne:false,bareme:{sujet:0,organisation:0,vocabulaire:0,langue:0},points_forts:[],a_ameliorer:[msg],erreurs:[],phrases:[],encouragement:'Relis bien la consigne, puis écris sur ce qu’elle demande.',source:'local'}}}}catch(e){}return G}}
+{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.ret){const H=g3HorsSujet(q&&q.sujet,txt);if(H&&H.hors){
+ /* 26/12 (choix du propriétaire) : un texte qui semble hors sujet garde sa note ; on affiche seulement un rappel */
+ const msg='Vérifie que tu parles bien du sujet';G.ret.a_ameliorer=[msg].concat((G.ret.a_ameliorer||[]).filter(x=>x!==msg)).slice(0,3)}}}catch(e){}return G}}
 function g3RenderRedacQ(Q,q,card){const done=Q.res.length>Q.i;const tk='g3redac_'+Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),'Français · Expression écrite'),h('div',{class:'qtext',html:q.p}),
   h('p',{class:'small muted'},'Écris ton texte en 8 lignes environ (au moins 60 mots), avec de vraies phrases. Relis-toi avant de rendre ta rédaction.'));
