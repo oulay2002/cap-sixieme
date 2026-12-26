@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v413';
+const CACHE_NAME = 'cap6-offline-v414';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=413", "./boot.js?v=413"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=414", "./boot.js?v=414"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -356,6 +356,13 @@ const IMAGE_ASSETS = [
    IMAGE_ASSETS (« Garder les images », plafonné à 19 Mo par npm test #21) ne change pas. Les scènes matin2-4, recre
    et soir se gardent à la première visite (sinon la page reprend matin1). */
 const HOME_IMG = [
+  "./images_marche/jus_un.webp",
+  "./images_marche/livre_un.webp",
+  "./images_marche/manioc_un.webp",
+  "./images_marche/banane_un.webp",
+  "./images_marche/mangue_un.webp",
+  "./images_marche/bonbon_un.webp",
+  "./images_marche/gbofloto_un.webp",
   "./images_accueil/ateliers.webp",
   "./images_accueil/autres.webp",
   "./images_accueil/aventure.webp",

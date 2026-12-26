@@ -1782,4 +1782,14 @@ test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejo
   assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
   assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
 });
+test("110. Marché : le client servi n'emporte que les articles demandés, au bon nombre, et il en reste sur l'étal (v414)", () => {
+  const i = js.indexOf("const MZ_ART={"), k = js.indexOf("const mzArg=v=>", i); assert(i > 0 && k > i, "étal introuvable");
+  const M = new Function("h", js.slice(i, k) + ";return{MZ_ART,MZ_UN,MZ_VUS,mzStock,mzPrend}")((t, a, ...e) => ({ t, a, e, dataset: {}, style: {}, querySelectorAll() { return this.e; } }));
+  for (const id in M.MZ_ART) for (const lot of [0, 1]) for (let q = 1; q <= (lot ? 6 : 4); q++) {
+    if (lot && Math.min(...M.MZ_ART[id].x) > 500) continue; const st = M.mzStock({ id, q, a: M.MZ_ART[id] }, lot), T = M.mzPrend(st, id, q);
+    assert.strictEqual(T.length, q, `${id} : ${q} demandés, ${T.length} partis`); assert.strictEqual(new Set(T.map(([im, r]) => st.e.indexOf(im) + "/" + r)).size, q, "le même article part deux fois");
+    assert(!M.MZ_VUS[id] || st.e.length * M.MZ_VUS[id] > q, `${id} : l'étal est vide après ${q}`);
+    if (M.MZ_UN[id]) assert(fs.existsSync(path.join(ROOT, `images_marche/${id}_un.webp`)), "découpe manquante : " + id); }
+  assert(!js.includes("mzVendu") && !js.includes("Étal vide : tout est vendu"), "la pile entière ne part plus");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
