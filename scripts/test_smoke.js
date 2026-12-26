@@ -2048,7 +2048,7 @@ test("124. Consignes dans l'awalé et le gbaka : un enfant sait quoi toucher dè
   const Q = B.match(/Q=ce\?(\[\[.*?\]\]):(\[\[.*?\]\]);/); assert(Q, "les deux billets d'exemple"); for (const L of [Q[1], Q[2]].map((x) => new Function("return " + x)())) { assert(L.length === 2 && L[0][3] === L[0][1] && L[1][3] !== L[1][1], "un billet juste, puis un faux"); for (const [q, a, ch, mis] of L) { assert(String(new Function("return " + q.replace("×", "*").replace("= ?", ""))()) === a, "le calcul " + q); assert(new Set(ch).size === 3 && ch.includes(a) && ch.includes(mis), "les choix de " + q); } }
   assert(js.includes("d.awg=a") && js.includes("d.gbg=1") && js.includes("d.awg===1||d.awg===2"), "le guidage déjà vu voyage dans le code de transfert");
 });
-test("128. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v434)", () => {
+test("129. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v435)", () => {
   const i = js.indexOf("const EQ_HASARD="), k = js.indexOf("function openEnquete(){", i); assert(i > 0 && k > i, "enquête introuvable");
   const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), d = js.indexOf("function eqDit("), M = new Function(mele + ";" + js.slice(i, d) + ";return{EQ_HASARD,EQ_DITS,EQ_BETES,EQ_INDICES,EQ_AFFAIRES,eqPiste}")();
   let g = 11; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
