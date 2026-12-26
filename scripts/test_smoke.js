@@ -1733,4 +1733,13 @@ test("108. critique 52 zone D : tirs au but à une seule bonne réponse, pièges
   { const [C, ph] = meil("CM1", 2, "Le soleil brillait quand soudain l’orage éclatta."); assert(/lettre en trop/.test(M.dvIndice(C.mots.find((x) => !x.ok), ph)), "éclatta : l’indice parle de la lettre doublée"); }
   const sp = cut("function openGameConjSprint(){", "/* ===== v410 · Jeu des paires"); assert(sp.includes("if(csFerme())") && !js.includes("if(!out.pr)pose('pr'"), "pas de présent avant la leçon : le jeu attend");
 });
+test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejouer une question corrigée ni gagner deux fois (v412)", () => {
+  const i = js.indexOf("function openDefiJourZeze(){"), b = js.slice(i, js.indexOf("ov.append(h('style'", i)); assert(i > 0 && b.length > 5000, "bonus introuvable");
+  assert(/res\.push\(ok\);coursNote\(\);/.test(b), "la réponse est gardée dès qu’elle est donnée, avant la question suivante");
+  assert(b.includes("const cours=already||prac?null:coursLit();"), "un panier fini ne se reprend pas");
+  assert(b.includes("i=res.length;garnit(okN());if(i>=qs.length)return bpFinir();"), "on reprend après la dernière réponse donnée");
+  assert(/localStorage\.setItem\(doneKey,JSON\.stringify\(already\)\)\}catch\(e\)\{\}coursOte\(\);/.test(b), "le panier fini efface la partie en cours");
+  assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
+  assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
