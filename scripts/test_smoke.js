@@ -1127,6 +1127,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
     const t = fs.statSync(f).size; poids += t;
     assert(t < (/danse|encourage/.test(n) ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
     /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    if (/^zeze_/.test(n)) assert(new RegExp(`"\\./images_quiz/${n}\\.webp": \\d+`).test(sw), "image de Zézé corrigée, mais les téléphones gardent l'ancienne : " + n);
     if (/^zeze_[rb]/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   {
