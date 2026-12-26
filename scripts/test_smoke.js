@@ -1538,7 +1538,7 @@ test("102. critique 47 : lectures (divisions décimales, tableaux, case vide, m�
   assert(html.includes("const cpt={n:0},v=c47FusionLs(k,cur,nv,cpt);c48Abime+=cpt.n;") && html.includes("try{localStorage.setItem(k,JSON.stringify(v));n++}"), "backupRestoreLs fusionne");
   /* C2, C3 : paquet de voix lié au nom du cache des sons, vérifié, et compté dans « Marche sans Internet » */
   assert(html.includes("const sig=v382PaqSig()+'@'+(nom||'?');") && html.includes("await v382PaquetLa(nom)") && sw.includes("port.postMessage({ v: CACHE_NAME, a: STATIC_AUDIO_CACHE })") && sw.includes("await keepVoix(k)"), "paquet de voix après un changement du cache des sons");
-  assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = CORE_ASSETS.concat(IMAGE_ASSETS, OPTIONAL_HTML, voix);") && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
+  assert(html.includes("v382PaquetVoix(true)") && html.includes("force=force===true||LS.get('cap6:imgDL')==='yes';") && sw.includes("const list = [...new Set(CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix))];") /* critique 51 C1 : HOME_IMG compte aussi */ && html.includes("sw.postMessage({type:'CACHE_STATUS',voix:"), "voix gardées sur accord de l'adulte et comptées hors ligne");
   /* C5, C6 */
   const api = fs.readFileSync(path.join(ROOT, "api", "voix.js"), "utf8");
   assert(api.includes("const EN_COURS = new Map();") && api.includes("const deja = EN_COURS.get(key);") && (api.match(/await rendreIpTout\(\)/g) || []).length >= 4, "api/voix : une création par phrase et par instance, place IP rendue");
@@ -1607,11 +1607,33 @@ test("104. critique 49 zone C : code de transfert sans perte (compressé, résum
   assert(html.includes("const m6=k.match(" + re.toString() + ");if(m6&&m6[1]<cut)"), "clés datées purgées après 60 jours");
   assert(re.test("cap6:marche:2026-10-03@e1") && re.test("cap6:bonusBest:2026-10-03") && !re.test("cap6:marcheBest"), "motif des clés datées");
 });
+test("105. Mot Mystère : une question par mot, réponse unique, première lettre, trois mots au choix, lettres à cueillir (v401)", () => {
+  const a = js.indexOf("const MM_MOTS=["), b = js.indexOf("\n];\n", a); assert(a > 0 && b > a, "MM_MOTS introuvable");
+  const M = new Function(js.slice(a, b + 4) + "return MM_MOTS")();
+  const nu = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  assert.strictEqual(new Set(M.map((x) => nu(x.w))).size, M.length, "mot en double"); assert.strictEqual(new Set(M.map((x) => x.q)).size, M.length, "question en double");
+  for (const c of ["CE1", "CE2", "CM1", "CM2"]) assert(M.filter((x) => x.le[c]).length >= 15, "au moins 15 mots : " + c);
+  for (const x of M) for (const [c, id] of Object.entries(x.le)) assert(c === "CM2" ? /^[A-Z]+\d*$/.test(id) : id.startsWith(c + "_"), "leçon d'une autre classe : " + x.w + " " + id);
+  for (const x of M) {
+    assert(/^[A-ZÀ-Ý]{4,13}$/.test(x.w) && /^[A-Z]+$/.test(nu(x.w)), "lettres A à Z, accents compris : " + x.w);
+    assert(/\?/.test(x.q) && x.q.length <= 80, "question courte : " + x.w);
+    for (const t of [x.q, x.hint]) assert(!nu(t).includes(nu(x.w)), "le mot est soufflé : " + x.w);
+    assert(x.no.every((n) => n[0] === x.w[0]), "la première lettre donne la réponse : " + x.w);
+    assert.strictEqual(x.no.length, 2); assert.strictEqual(new Set([x.w, ...x.no].map(nu)).size, 3, "choix en double : " + x.w);
+    for (const n of x.no) assert(!nu(x.q + " " + x.hint).split(/[^A-Z]+/).includes(nu(n)), "mauvais choix cité dans la question ou l'indice : " + x.w + " / " + n);
+  }
+  const g = js.slice(js.indexOf("function openMotMystereZeze(){"), js.indexOf("function openDefiChrono3(){"));
+  assert(g.includes("if(petit)poser(mot[0])") && g.includes("if(pos===0)poser(mot[0])") && g.includes("if(6-lives>=2)aide=true"), "règle des aides");
+  assert(g.includes("choisir?null:h('div',{class:'mm-mot'}"), "cases cachées pendant le choix");
+  assert(g.includes("20+(aide?0:lives*5)"), "20 points quand les trois mots ont servi");
+  assert(g.includes("filter(x=>x.le[cl])") && g.includes("v353Zeze(pose,true)"), "mots des leçons de la classe, Zézé en entier");
+  assert(g.includes("prefers-reduced-motion:no-preference") && g.includes("if(calme()||!r0)return"), "mouvement réduit respecté");
+});
 test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours composables, étoiles et record gardés (v391)", () => {
   const a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a), c = js.indexOf("function openMarcheUnique(){"); assert(a > 0 && b > a && c > b, "bloc du Marché introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
   const M = new Function("nf", js.slice(a, b) + "return{MZ_CLIENTS,MZ_ART,mzNiveau,mzTirage,mzRetenue}")(nf);
-  for (const f of [...M.MZ_CLIENTS.map((x) => "client_" + x.im), ...Object.keys(M.MZ_ART), "comptoir"]) {
+  for (const f of [...M.MZ_CLIENTS.flatMap((x) => ["", ...(x.tient ? ["_tient", "_1000", "_2000", "_5000"] : [])].map((n) => "client_" + x.im + n)), ...Object.keys(M.MZ_ART), "comptoir"]) {
     const p = path.join(ROOT, "images_marche", f + ".webp"); assert(fs.existsSync(p) && fs.statSync(p).size < 45000, "image absente ou trop lourde : " + f);
     if (!f.startsWith("client_")) assert(sw.includes(`"./images_marche/${f}.webp"`), "image absente du mode hors ligne : " + f); /* les clients se gardent à la première partie : le pack est à 19 Mo */
   }
@@ -1619,11 +1641,12 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
   for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (let sem = 1; sem <= 34; sem++) for (const o of [{}, { pro: true, rem: true }]) {
     const N = M.mzNiveau(cl, sem, o);
     for (let k = 0; k < 12; k++) {
-      const t = M.mzTirage(N, alea), vus = new Set();
+      const t = M.mzTirage(N, alea), vus = new Set(), prix = {};
       for (let i = 0; i < 5; i++) {
         const x = t(i), ou = `${cl} semaine ${sem} : ${x && x.cle}`; assert(x && x.k === N.suite[i], "achat manquant " + ou);
         assert(x.but > 0 && x.pieces.reduce((s, v) => s + v, 0) === x.but && x.pieces.every((v) => N.caisse.includes(v)), "montant impossible à poser " + ou);
-        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle), "achat en double " + ou); vus.add(x.cle);
+        assert(x.total <= N.max && (!x.don || x.don - x.total === x.but), "montant " + ou); assert(!vus.has(x.cle) || (cl === "CE1" && sem < 3), "achat en double " + ou); vus.add(x.cle); /* CE1 semaines 1-2 : 5 achats d’un article sous 100 F, il n’y a que 4 articles : un achat revient, au même prix */
+        for (const l of x.L) { assert(!prix[l.id] || prix[l.id] === l.prix, "un article change de prix pendant la partie (critique 51 B4) " + ou); prix[l.id] = l.prix; }
         if (cl === "CE1") { assert(sem >= 5 || x.total <= 100, "CE1 : 100 F au plus avant la semaine 5 " + ou); assert(sem >= 12 || !x.don, "CE1 : la monnaie à rendre vient avec la soustraction " + ou); assert(sem >= 16 || !x.don || x.total % 100 === 0, "CE1 : pas de retenue avant la leçon " + ou); assert(x.L.every((l) => l.q === 1), "CE1 : pas de multiplication " + ou);
           if (sem < 15 && x.L[1] && x.total !== 100) assert(!M.mzRetenue(x.L[0].prix, x.L[1].prix), "CE1 : addition sans retenue avant la semaine 15 " + ou); }
         if (cl === "CE2") assert(!x.extra && (sem >= 10 || !x.don), "CE2 : ni remise ni proportion " + ou);
@@ -1636,5 +1659,32 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
   assert(z.includes("{noApi:true}") && !/say\((?![^;]*noApi)/.test(z), "aucune nouvelle voix payante");
   assert(z.includes("v353Zeze(p,true)") && z.includes("prefers-reduced-motion"), "Zézé en entier, mouvement réduit respecté");
   assert(js.includes("if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;") && js.includes("function openMarcheZeze(){") && js.includes("openCalculFcfa=function(){"), "les deux anciens jeux restent, un seul réglage pour y revenir");
+});
+test("107. critique 51 : chaque image citée par la page est gardée pour le hors ligne dans sw.js (chemins fixes et chemins composés)", () => {
+  const bloc = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable dans sw.js"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
+  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG")]);
+  /* gardés à la première visite, par choix (liste fermée : un nouveau fichier doit entrer dans sw.js ou ici, avec sa raison) */
+  const aLaVisite = [
+    /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
+    /^\.\/images_accueil\/(matin[234]|recre|soir)\.webp$/, /* scènes du moment de la journée : sinon la page reprend matin1 */
+    /^\.\/images_quiz\/(basilique|cathedrale|ecole|kong|lianes|nimba|pont|zeze_danse|zeze_encourage)\.webp$/ /* fonds des quiz : secours SVG, hors ligne seulement les lieux déjà vus (cap6:lieuxvus) */
+  ];
+  const excuse = (u) => aLaVisite.some((r) => r.test(u));
+  const IMG = /\.(?:webp|jpe?g|png|svg)$/i, manque = [];
+  for (const m of js.matchAll(/\.\/((?:images_[a-z0-9_]+|croquis)(?:\/[A-Za-z0-9_-]+)*\/[A-Za-z0-9_.-]+\.(?:webp|jpe?g|png|svg))(?![A-Za-z0-9_])/g)) {
+    const u = "./" + m[1];
+    assert(fs.existsSync(path.join(ROOT, m[1])), "image citée mais absente du projet : " + u);
+    if (!garde.has(u) && !excuse(u)) manque.push(u);
+  }
+  /* chemins composés : `./dossier/debut${…}` ou './dossier/debut'+… → tous les fichiers du dossier qui commencent ainsi */
+  let composes = 0;
+  for (const m of js.matchAll(/\.\/((?:images_[a-z0-9_]+|croquis)(?:\/[A-Za-z0-9_-]+)*)\/([A-Za-z0-9_-]*)(?=\$\{|'\s*\+|"\s*\+)/g)) {
+    const dir = path.join(ROOT, m[1]); assert(fs.existsSync(dir), "dossier d'images absent : " + m[1]); composes++;
+    for (const f of fs.readdirSync(dir)) if (f.startsWith(m[2]) && IMG.test(f)) { const u = `./${m[1]}/${f}`; if (!garde.has(u) && !excuse(u)) manque.push(u); }
+  }
+  assert(composes >= 6, "chemins composés introuvables (" + composes + ") : le contrôle ne voit plus les images des jeux");
+  for (const u of ["./images_voyage/carte.webp", "./images_voyage/masque.webp", "./images_marche/client_maman.webp", "./images_quiz/marche.webp"]) assert(garde.has(u), "image des jeux non gardée : " + u);
+  assert(sw.includes("CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix)"), "CACHE_STATUS doit compter HOME_IMG (« Marche sans Internet »)");
+  assert(!manque.length, "images citées par la page mais absentes de sw.js (IMAGE_ASSETS ou HOME_IMG) : " + [...new Set(manque)].join(", "));
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
