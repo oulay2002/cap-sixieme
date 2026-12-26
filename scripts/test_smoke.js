@@ -2011,4 +2011,27 @@ test("122. Rédaction : « vérifié par l'appli » et « forme attendue respect
   assert(js.includes("/^Genre adapté : la forme attendue/.test(x)"), "les anciennes corrections n'affichent plus la fausse ligne");
   for (const x of ["'Un titre et le nom de celui qui organise'", "'Des règles claires, une phrase pour chaque règle'", "'T’adresser à ton camarade et annoncer ce que tu vas lui expliquer'", "'Dire où, quand et avec qui (ou contre qui)'", "'Dire ce que tu as fait, et ce que tu as ressenti si le sujet le demande'"]) assert(js.includes(x), "critère corrigé : " + x);
 });
+test("123. Rédaction : « Consigne CEPE respectée » seulement si le genre est contrôlé ; information et explication « à vérifier » ; la case du genre suit le texte (v430)", () => {
+  const f = js.slice(js.indexOf("function redacGenreCheck("), js.indexOf("function redacInspect("));
+  const chk = new Function("rdInfoOk", f + ";return redacGenreCheck");
+  for (const g of ["texte d’information", "texte d’explication"]) { const r = chk(() => true)(g, "Je suis parti car il pleuvait."); assert(r.ok === true && r.nv === true && r.label === "À toi de vérifier : " + g, "quelques mots ne suffisent pas : " + g); }
+  const non = chk(() => false); assert(!non("texte d’information", "Bonjour").ok && !non("texte d’information", "Bonjour").nv && !non("texte d’explication", "Bonjour").ok, "les conseils et le point perdu restent");
+  /* l'étiquette de la correction, par texte et par genre */
+  const k = js.indexOf("const gk=r.source"), d = js.slice(k, js.indexOf("const title=", k));
+  const etiq = (genre, texte, retour) => new Function("v", "genre", "rdInfoOk", f + "const r=v.retour;" + d + ";return cq.join('|')")({ texte, retour: Object.assign({ consigne: true, source: "local" }, retour) }, genre, () => true);
+  const recit = "Hier, je suis arrivé en retard car il pleuvait.";
+  for (const g of ["règlement", "récit", "texte d’information", "texte d’explication"]) assert.strictEqual(etiq(g, recit), "info|À toi de vérifier : " + g);
+  assert.strictEqual(etiq("lettre administrative", recit), "bad|Consigne à compléter", "genre contrôlé et absent");
+  assert.strictEqual(etiq("récit avec dialogue", "« Viens ! » dit Awa."), "good|Consigne CEPE respectée", "genre contrôlé et présent");
+  assert.strictEqual(etiq("règlement", recit, { consigne: false }), "bad|Consigne à compléter");
+  assert.strictEqual(etiq("règlement", recit, { source: undefined }), "good|Consigne CEPE respectée", "la correction du coach garde son avis");
+  assert((js.match(/redacFeedback\([^()]*(?:\([^()]*\)[^()]*)*\)/g) || []).filter((x) => !/genre/.test(x)).length === 0, "chaque correction affichée connaît son genre");
+  /* la case du genre */
+  const M = new Function(js.slice(js.indexOf("function rdMots("), js.indexOf("function viewRedac(")) + ";return{rdMots,rdMemeTexte}")();
+  const avant = "Il faut arriver a l'heure chaque matin. Il faut ecouter le maitre et ranger ses cahiers dans la classe.", mots = M.rdMots(avant);
+  assert(M.rdMemeTexte(mots, avant.replace("a l'heure", "à l’heure").replace("ecouter", "écouter").replace("maitre", "maître") + " Il est interdit de crier."), "une petite correction garde la case");
+  assert(!M.rdMemeTexte(mots, "Samedi dernier, notre équipe a gagné le grand match contre Bouaflé devant tout le village."), "un autre texte la décoche");
+  assert(!M.rdMemeTexte(mots, "") && !M.rdMemeTexte(undefined, avant) && M.rdMemeTexte([], ""), "texte effacé, ancienne case sans texte connu, texte vide");
+  assert(js.includes("if(genreChk.ok)sPt++;"), "le calcul des points n'a pas changé");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

@@ -2875,8 +2875,8 @@ function redacGenreCheck(genre,raw){
  if(genre==='lettre personnelle'){const ok=/(cher|chère|bonjour|salut)/i.test(raw)&&/(bientôt|embrasse|bisous|nouvelles|vacances|ton |ta |amical)/i.test(raw);return{ok,label:ok?'Formules de lettre présentes':'Ajoute une formule d’appel et une formule de fin'}}
  if(genre==='lettre administrative'||genre==='demande d’emploi'){const ok=/(objet|monsieur|madame)/i.test(raw)&&/(veuillez|agréer|respect|salutations|honneur|sollicite)/i.test(raw);return{ok,label:ok?'En-tête et politesse présents':'Ajoute l’objet, « Monsieur » ou « Madame » et une formule de politesse'}}
  if(genre==='portrait d’une personne en action'){const ok=/(grand|grande|petit|petite|souriant|yeux|mains|pagne|visage|habile|beau|belle|doux|douce)/i.test(raw)&&/(aime|admire|prépare|lance|coupe|remue|travaille|regarde|bonheur|fier|fière)/i.test(raw);return{ok,label:ok?'Portrait et actions visibles':'Ajoute des adjectifs et des verbes d’action'}}
- if(genre==='texte d’information'){const ok=rdInfoOk(raw);return{ok,label:ok?'Informations précises':'Précise qui, quoi, où, quand'}}
- if(genre==='texte d’explication'){const ok=/(parce que|car|en effet|c’est pourquoi|c'est pourquoi|donc|ainsi|grâce à)/i.test(raw);return{ok,label:ok?'Mots pour expliquer présents':'Ajoute parce que, car ou en effet'}}
+ if(genre==='texte d’information'){/* v430 : deux indices ne prouvent pas le genre : le point reste (ok), mais on ne dit plus « vérifié » (nv) */const ok=rdInfoOk(raw);return{ok,nv:ok,label:ok?'À toi de vérifier : '+genre:'Précise qui, quoi, où, quand'}}
+ if(genre==='texte d’explication'){const ok=/(parce que|car|en effet|c’est pourquoi|c'est pourquoi|donc|ainsi|grâce à)/i.test(raw);return{ok,nv:ok,label:ok?'À toi de vérifier : '+genre:'Ajoute parce que, car ou en effet'}}
  if(genre==='texte de recommandations'){const ok=/(il faut|il ne faut pas|pensez à|évitez|n’oubliez pas|n'oubliez pas|conseil|doit|devez|respectez)/i.test(raw);return{ok,label:ok?'Conseils formulés':'Utilise « Il faut… » ou l’impératif'}}
  /* v429 : aucun contrôle pour ce genre : on ne dit plus « vérifié », l'élève relit lui-même ; ok reste vrai pour que la note ne change pas */
  return{ok:true,nv:true,label:'À toi de vérifier : '+genre};
@@ -2972,11 +2972,14 @@ function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());c
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
   h('p',{class:'small'},h('b',null,su.genre.charAt(0).toUpperCase()+su.genre.slice(1)+' : '),su.texte),h('p',{class:'small muted'},'Plan en 3 étapes, connecteurs, relecture guidée et correction immédiate sur le barème CEPE /10 (même hors ligne).'),
   h('div',null,h('button',{class:'btn orange',onclick:()=>{S.redacOpen=true;S.redacId=null;S.redacStep=last?3:1;render();window.scrollTo(0,0)}},ico('book'),last?'Voir ma correction / améliorer':'Ouvrir l’atelier guidé')))}
-function redacFeedback(v,n){const r=v.retour;const box=h('section',{class:'card'});
+function redacFeedback(v,n,genre){const r=v.retour;const box=h('section',{class:'card'});
  if(!r){box.append(h('p',null,'Ta rédaction est rendue. Ton parent la lira dans son espace.'));return box}
+ /* v430 : « Consigne CEPE respectée » seulement si l'appli a vraiment contrôlé le genre ; calculé ici, donc juste aussi pour les corrections déjà gardées. La note ne change pas. */
+ const gk=r.source==='local'&&genre&&v.texte?redacGenreCheck(genre,v.texte):null;
+ const cq=!r.consigne||(gk&&!gk.ok)?['bad','Consigne à compléter']:gk&&gk.nv?['info',gk.label]:['good','Consigne CEPE respectée'];
  const title=r.source==='local'?`Correction CEPE guidée (essai ${n})`:`Correction du coach (essai ${n})`;
  box.append(h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,title),h('span',{class:'pill '+(v.note>=7?'good':v.note>=5?'warn':'bad')+' num'},`${v.note}/10`)),
-  h('p',null,h('span',{class:'pill '+(r.consigne?'good':'bad')},r.consigne?'Consigne CEPE respectée':'Consigne à compléter')),r.source==='local'?h('p',{class:'small muted',style:'margin-top:4px'},'Note indicative : l’application ne vérifie pas toute l’orthographe. Fais relire ton texte par un adulte.'):null);
+  h('p',null,h('span',{class:'pill '+cq[0]},cq[1])),r.source==='local'?h('p',{class:'small muted',style:'margin-top:4px'},'Note indicative : l’application ne vérifie pas toute l’orthographe. Fais relire ton texte par un adulte.'):null);
  if(r.bareme){
   const items=[['Sujet & genre',r.bareme.sujet,3],['Plan & connecteurs',r.bareme.organisation,2],['Vocabulaire & phrases',r.bareme.vocabulaire,2],['Langue & ponctuation',r.bareme.langue,3]];
   box.append(h('div',{class:'rd-bar-grid'},items.map(([lab,pt,max])=>{
@@ -2985,7 +2988,7 @@ function redacFeedback(v,n){const r=v.retour;const box=h('section',{class:'card'
    return h('div',{class:'rd-bar'},h('div',{class:'row',style:'justify-content:space-between'},h('span',{class:'small'},lab),h('b',{class:'small num'},`${pt}/${max}`)),h('div',{class:'rd-bar-t'},h('i',{style:`width:${pct}%;background:${col}`})))
   })));
  }
- const pf=(r.points_forts||[]).filter(x=>!/^Genre adapté : la forme attendue/.test(x));
+ const pf=(r.points_forts||[]).filter(x=>!/^Genre adapté : la forme attendue/.test(x)&&!/^(Informations précises|Mots pour expliquer présents) : la forme attendue/.test(x));
  if(pf.length)box.append(h('div',null,h('b',null,'Ce qui est réussi'),h('ul',null,pf.map(x=>h('li',null,String(x))))));
  if(r.a_ameliorer&&r.a_ameliorer.length)box.append(h('div',null,h('b',null,'Pour gagner des points'),h('ul',null,r.a_ameliorer.map(x=>h('li',null,String(x))))));
  if(r.erreurs&&r.erreurs.length)box.append(h('div',null,h('b',null,'Vérifications à corriger toi-même'),h('div',{class:'list'},r.erreurs.slice(0,8).map(e=>h('div',{class:'li small'},h('span',{style:'color:var(--bad-ink);font-weight:700'},'« '+String(e.extrait||'')+' »'),h('span',null,String(e.conseil||'')))))));
@@ -3006,6 +3009,10 @@ function redacPlanCur(key){
 }
 function redacChkGet(k){try{return JSON.parse(localStorage.getItem(redacChkKey(k))||'{}')}catch(e){return{}}}
 function redacChkSet(k,v){try{localStorage.setItem(redacChkKey(k),JSON.stringify(v))}catch(e){}}
+/* v430 : la case « J'ai respecté le genre » vaut pour le texte relu : elle se décoche quand plus de la moitié des mots (4 lettres et plus, sans les accents) sont nouveaux, ou quand le texte est effacé */
+function rdMots(t){return[...new Set(String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-zœ]{4,}/g)||[])]}
+function rdMemeTexte(avant,texte){const A=new Set(avant||[]),B=rdMots(texte);return B.length?B.filter(w=>A.has(w)).length>=B.length/2:!A.size}
+function rdPillChk(auto,on){return auto?h('span',{class:'pill good'},'✓ Vérifié par l’appli'):on?h('span',{class:'pill info'},'✓ Vérifié par toi'):h('span',{class:'pill warn'},'À vérifier')}
 function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=redacKeyOf(su);const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  const curPlan=redacPlanCur(key);const step=Math.max(1,Math.min(3,S.redacStep||1));
  const wrap=h('div',{class:'wrap'});
@@ -3024,7 +3031,7 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
  const draft=LS.get(redacDraftKey(key));const textNow=draft!=null?draft:(last?last.texte:'');
  const stepDefs=[[1,'1. Plan (3 parties)',curPlan.fait||curPlan.parts.some(x=>x.trim())],[2,'2. Rédaction',textNow.trim().split(/\s+/).filter(Boolean).length>=60],[3,'3. Relecture & /10',!!last]];
  wrap.append(h('div',{class:'rd-steps'},stepDefs.map(([n,lbl,ok])=>h('button',{type:'button',class:'rd-step'+(step===n?' on':ok?' ok':''),onclick:()=>{playSfx('tap');S.redacStep=n;render()}},lbl))));
- if(last)wrap.append(redacFeedback(last,vers.length));
+ if(last)wrap.append(redacFeedback(last,vers.length,(doc&&doc.genre)||su.genre));
  if(step===1){
   const parts3=redacPlanTo3(su.genre);
   const saveP=()=>{curPlan.fait=curPlan.parts.filter(x=>x.trim()).length>=2;planSet(key,curPlan)};
@@ -3068,6 +3075,7 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
  }
  if(vers.length>=3&&!su.libre){wrap.append(h('div',{class:'card soft'},h('p',null,'Tu as utilisé tes 3 essais pour le sujet de la semaine. Bravo ! Tu peux t’entraîner sur un autre sujet CEPE dans le menu ci-dessus.')));return wrap}
  const chk=redacChkGet(key);const ins=redacInspect(su,ta.value);
+ const genreCaduc=()=>{if(!chk.genre||rdMemeTexte(chk.genreMots,ta.value))return false;chk.genre=false;delete chk.genreMots;redacChkSet(key,chk);return true};genreCaduc();
  const checks=[
   ['mots',`J’ai écrit au moins 60 mots (${ins.wc} mots)`,ins.wc>=60],
   ['paras',`Mon texte a 3 paragraphes : intro, développement, conclusion (${ins.pc})`,ins.pc>=3],
@@ -3078,9 +3086,10 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
  const err=h('p',{class:'small',style:'color:var(--bad-ink)'},S.redacErr||'');
  const chkList=h('div',{style:'display:flex;flex-direction:column;gap:6px;margin:8px 0'},checks.map(([cid,label,autoOk])=>{
   const on=chk[cid]!=null?!!chk[cid]:false;
-  const cb=h('input',{type:'checkbox','data-cid':cid,checked:on||null,onchange:()=>{chk[cid]=cb.checked;redacChkSet(key,chk);const y=window.scrollY;render();try{window.scrollTo(0,y);const n=document.querySelector(`input[data-cid="${cid}"]`);if(n)n.focus({preventScroll:true})}catch(e){}}});
-  return h('label',{class:'rd-chk'+(on?' done':'')},cb,h('span',{style:'flex:1'},label),autoOk?h('span',{class:'pill good'},'✓ Vérifié par l’appli'):on?h('span',{class:'pill info'},'✓ Vérifié par toi'):h('span',{class:'pill warn'},'À vérifier'));
+  const cb=h('input',{type:'checkbox','data-cid':cid,checked:on||null,onchange:()=>{chk[cid]=cb.checked;if(cid==='genre')chk.genreMots=cb.checked?rdMots(ta.value):undefined;redacChkSet(key,chk);const y=window.scrollY;render();try{window.scrollTo(0,y);const n=document.querySelector(`input[data-cid="${cid}"]`);if(n)n.focus({preventScroll:true})}catch(e){}}});
+  return h('label',{class:'rd-chk'+(on?' done':'')},cb,h('span',{style:'flex:1'},label),rdPillChk(autoOk,on));
  }));
+ ta.oninput=()=>{LS.set(redacDraftKey(key),ta.value);updLive();const c=chkList.querySelector('input[data-cid="genre"]');if(!c)return;if(genreCaduc()){c.checked=false;c.closest('label').classList.remove('done')}const g=redacInspect(su,ta.value).genreChk;c.closest('label').lastElementChild.replaceWith(rdPillChk(g.ok&&!g.nv,c.checked))};
  wrap.append(h('section',{class:'card'},
   h('h3',null,'Étape 3 · Relecture & Barème CEPE /10'),
   h('p',{class:'small muted'},'Coche chaque vérification avant d’envoyer. Barème : Sujet/genre 3 pts · Organisation 2 pts · Vocabulaire 2 pts · Langue/ponctuation 3 pts.'),
@@ -3122,7 +3131,7 @@ function parentRedacs(){const list=S.redacs.slice().sort((a,b)=>(b.ts||0)-(a.ts|
  if(!list.length){sec.append(h('p',{class:'muted'},'Aucune rédaction rendue pour l’instant. Une rédaction est proposée chaque semaine.'));return sec}
  list.forEach(r=>{const v=r.versions||[];const last=v[v.length-1]||{};const notes=v.map(x=>x.note!=null?x.note+'/10':'—').join(' → ');const lbl=String(r.semaine||'').startsWith('libre:')?`Entraînement CEPE du ${shortDate(r.date)}`:`Semaine du ${shortDate(r.semaine||r.date)}`;
   sec.append(h('details',{class:'li'},h('summary',{style:'cursor:pointer;list-style:none'},h('div',{class:'diff'},h('span',null,h('span',{class:'small muted'},`${lbl} · ${r.genre}`),h('br'),r.sujet),h('span',{class:'pill info num'},notes))),
-   h('p',{style:'white-space:pre-wrap;background:var(--surface-2);padding:12px;border-radius:10px;margin-top:8px'},last.texte||''),last.retour?redacFeedback(last,v.length):null))});return sec}
+   h('p',{style:'white-space:pre-wrap;background:var(--surface-2);padding:12px;border-radius:10px;margin-top:8px'},last.texte||''),last.retour?redacFeedback(last,v.length,r.genre):null))});return sec}
 
 
 G.DATES=(R,lesson)=>{const pool=DATES.filter(d=>!lesson||d[2]===lesson.id);const d=R.pick(pool.length?pool:DATES);return{p:`En quelle année ${d[1]} ?`,type:'num',a:d[0],at:String(d[0]),u:'',h:'Pense à la frise chronologique de la leçon : écris l’année en 4 chiffres.',e:`En ${d[0]}.`}};
@@ -19674,7 +19683,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v429'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v430'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21796,7 +21805,7 @@ function g3RenderRedacQ(Q,q,card){const done=Q.res.length>Q.i;const tk='g3redac_
  const show=()=>{const g=Q['g3redacG_'+Q.i]||{};const r=Q.res[Q.i]||{};const note=g.note!=null?g.note:Math.round((+r.ok||0)*10);
   if(Q.examMode){fb.replaceChildren(h('div',{class:'fb hint'},h('strong',null,'Rédaction rendue.'),h('p',null,'Ta note sera sur ta copie, à la fin de l’épreuve.')),next());return}
   const box=h('div',{class:'fb '+(note>=7?'good':note>=5?'hint':'bad')},h('strong',null,`Rédaction : ${note}/10`));
-  if(g.ret)try{box.append(redacFeedback({note,retour:g.ret},1))}catch(e){}
+  if(g.ret)try{box.append(redacFeedback({note,retour:g.ret,texte:Q[tk]},1,q.genre||'récit'))}catch(e){}
   fb.replaceChildren(box,next())};
  if(done){show();return}
  const btn=h('button',{class:'btn',onclick:async()=>{const txt=ta.value.trim();const n=g3Words(txt).length;
