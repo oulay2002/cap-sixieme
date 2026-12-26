@@ -320,6 +320,7 @@ const IMAGE_ASSETS = [
   "./images_marche/poisson.webp",
   "./images_quiz/zeze_repos.webp",
   "./images_quiz/zeze_bras.webp",
+  "./images_quiz/zeze_course.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
   "./images_cine/ep03_francais.jpg",
