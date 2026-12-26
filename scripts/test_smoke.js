@@ -2034,4 +2034,46 @@ test("123. Rédaction : « Consigne CEPE respectée » seulement si le genre est
   assert(!M.rdMemeTexte(mots, "") && !M.rdMemeTexte(undefined, avant) && M.rdMemeTexte([], ""), "texte effacé, ancienne case sans texte connu, texte vide");
   assert(js.includes("if(genreChk.ok)sPt++;"), "le calcul des points n'a pas changé");
 });
+test("126. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v431, critique 56 C2-C4)", () => {
+  const a = html.indexOf("/* ── v431-c56c ──"); assert(a > 0, "bloc v431-c56c");
+  const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
+  /* C4 : vouvoiement */
+  assert(js.includes("en attente de votre réponse)") && !js.includes("en attente de ta réponse"), "la carte Récompenses vouvoie le parent");
+  /* C2 côté enfant : date de l'accord, repli sur la date de la demande pour les anciennes données */
+  assert(js.includes("got.map(x=>`${x.nom} (${shortDate(x.le||x.date)})`)"), "« Déjà obtenues » affiche la date de l'accord");
+  /* C2 côté parent */
+  const p1 = blk.slice(blk.indexOf("{let c56cPend"), blk.indexOf("function c56cRestoreInfo"));
+  const toasts = [], renders = [];
+  const hh = (t, at, ...k) => ({ t, at: at || {}, k });
+  const D = { list: [], demandes: [{ id: "d1", nom: "Un ballon", cout: 400, date: "2027-01-08", statut: "demande" }, { id: "d2", nom: "Un livre", cout: 100, date: "2027-01-09", statut: "demande" }] };
+  const card = () => ({ dataset: {}, querySelector: () => null, prepend(p) { this.msg = p } });
+  const F = new Function("recoParentCard", "recoSave", "go", "recoDoc", "toast", "nf", "render", "h", "nbspFr", "document", "setTimeout",
+    p1 + ";return{recoParentCard,recoSave,go}")(card, async () => true, () => 1, () => D, (m) => toasts.push(m), (n) => String(n), () => renders.push(1), hh, (s) => s, { querySelector: () => null }, () => 0);
+  (async () => {
+    let c = F.recoParentCard(); assert(!c.dataset.keep && !c.msg, "rien de neuf avant l'action");
+    D.demandes[0].statut = "accordee"; D.demandes[0].le = "2027-01-11"; await F.recoSave(D);
+    assert(toasts.length === 1 && /^Récompense accordée : Un ballon\. Les 400 étoiles sont dépensées/.test(toasts[0]), "toast annoncé (aria-live) après Accorder");
+    c = F.recoParentCard(); assert(c.dataset.keep === "1" && c.msg && /good/.test(c.msg.at.class) && /Récompense accordée/.test(c.msg.k[0]), "la carte reste hors du repli avec la confirmation");
+    D.demandes[1].statut = "refusee"; await F.recoSave(D); assert(/^Demande refusée : Un livre\. Les 100 étoiles restent à dépenser\.$/.test(toasts[1]), "toast après Refuser");
+    D.list.push({ id: "r9", nom: "x", cout: 10 }); await F.recoSave(D); assert(toasts.length === 2, "un ajout ne répète pas le message");
+    F.go("aujourdhui"); c = F.recoParentCard(); assert(!c.dataset.keep && !c.msg, "au prochain affichage de l'espace parent, la carte retrouve sa place habituelle");
+    const F2 = new Function("recoParentCard", "recoSave", "go", "recoDoc", "toast", "nf", "render", "h", "nbspFr", "document", "setTimeout",
+      p1 + ";return{recoParentCard,recoSave}")(card, async () => false, () => 1, () => D, (m) => toasts.push(m), String, () => renders.push(1), hh, (s) => s, null, () => 0);
+    D.demandes.push({ id: "d3", nom: "Un jeu", cout: 50, statut: "demande" }); F2.recoParentCard(); D.demandes[2].statut = "accordee"; await F2.recoSave(D);
+    assert(/^Enregistrement impossible/.test(toasts[toasts.length - 1]) && !F2.recoParentCard().msg, "pas de fausse confirmation si l'enregistrement échoue");
+    /* C3 : l'aperçu compte tout ce que le fichier restaure */
+    const p2 = blk.slice(blk.indexOf("function c56cRestoreInfo"), blk.indexOf("function c56cRestoreView"));
+    const info = (obj, kid) => new Function("KID", p2 + ";return c56cRestoreInfo")(kid)(obj);
+    const N = "pre" + "nom", map = (n, p) => JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [p + i, { date: "2027-01-01" }])));
+    const obj = { date: "2027-01-11T18:00:00Z", jours: [{ id: "a" }], entrainements: [], cols: { jours: "cap6:jours-k1" },
+      ls: { "cap6:config": JSON.stringify({ profil: { [N]: "Awa", classe: "CE2" }, enfants: { list: [{ id: "k1", [N]: "Koffi", classe: "CM1" }] } }), "cap6:jours": map(51, "j"), "cap6:entrainements": map(160, "e") } };
+    const r = info(obj, "");
+    assert.deepStrictEqual(r.rows.map((x) => [x.nom, x.cl, x.j, x.e]), [["Awa", "CE2", 51, 160], ["Koffi", "CM1", 1, 0]], "les deux enfants, avec leurs séances et entraînements");
+    assert(r.shown === r.rows[0], "le profil principal sera affiché après la restauration");
+    assert(info(obj, "k1").shown.nom === "Koffi", "un téléphone qui affichait Koffi reste sur Koffi");
+    assert(info({ date: "x", jours: [] }, "") === null && info({ ls: { "cap6:config": "{" } }, "") === null, "ancien fichier sans données locales : ancien aperçu");
+    assert(blk.includes("seront ajoutés sur ce téléphone/.test(") && blk.includes("p.replaceWith(c56cRestoreView(obj,info))"), "l'aperçu remplace l'ancien message");
+    assert(blk.includes("le profil affiché sera ${lab(sh)}"), "l'aperçu dit quel enfant sera affiché");
+  })().catch((e) => { console.error("FAIL [126. partie asynchrone]: " + e.message); process.exit(1); });
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
