@@ -4283,10 +4283,10 @@ function shareWeeklyStatusPng(w){const subs=[`${w.seances} séance${w.seances>1?
  shareCardPng({title:`🏆 Tableau d’honneur · ${prenom()}`,big:`${w.xp} ⭐`,sub:subs.join(' · '),badgeText:w.acc!=null?`${w.acc} % de réussite cette semaine !`:'Bravo pour ta semaine !',footer:`Cap Sixième · Tableau d’honneur ${curClasse()} Côte d’Ivoire`,filename:`bilan-semaine-${w.mon}.png`,gold:w.acc!=null&&w.acc>=80,waText:wa})}
 function weekMon(ds){const d=pYmd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
 function weekStats(mon){const end=srAddDays(mon,6);const inW=ds=>ds&&ds>=mon&&ds<=end;
- const js=S.jours.filter(j=>j.fini&&inW(j.date)),es=S.entr.filter(e=>inW(e.date));const xp=js.reduce((a,j)=>a+(j.xp||0),0)+es.reduce((a,e)=>a+(e.xp||0),0);
+ const js=S.jours.filter(j=>j.fini&&inW(j.date)),es=S.entr.filter(e=>inW(e.date));/* c53a · le coffre-récompense et les jeux ne sont pas des entraînements libres (comme v299WeekStats) */const esL=es.filter(e=>e&&!/^COFFRE_/.test(e.lecon||'')&&!g4EstJeu(e)),nj=es.filter(e=>e&&!/^COFFRE_/.test(e.lecon||'')&&g4EstJeu(e)&&e.lecon!=='REVUE').length;const xp=js.reduce((a,j)=>a+(j.xp||0),0)+es.reduce((a,e)=>a+(e.xp||0),0);
  const ans=stats().ans.filter(r=>inW(r.date));const g={};ans.forEach(r=>{const k=SEC_OF(r.m);const c=g[k]=g[k]||{n:0,s:0};c.n++;c.s+=r.ok});
  const bs0=Object.entries(g).filter(([k,c])=>c.n>=5).sort((a,b)=>b[1].s/b[1].n-a[1].s/a[1].n);const best=bs0.length>=2&&bs0[0][1].s/bs0[0][1].n>=.5?bs0[0]:null;
- return{mon,end,seances:js.length,entr:es.length,xp,n:ans.length,ok:ans.filter(r=>r.ok===1).length,acc:ans.length?Math.round(ans.reduce((a,r)=>a+r.ok,0)/ans.length*100):null,best:best?{mat:best[0],acc:Math.round(best[1].s/best[1].n*100)}:null,defis:es.filter(e=>e.lecon==='DEFI'&&e.score>=1).length}}
+ return{mon,end,seances:js.length,entr:esL.length,jeux:nj,xp,n:ans.length,ok:ans.filter(r=>r.ok===1).length,acc:ans.length?Math.round(ans.reduce((a,r)=>a+r.ok,0)/ans.length*100):null,best:best?{mat:best[0],acc:Math.round(best[1].s/best[1].n*100)}:null,defis:es.filter(e=>e.lecon==='DEFI'&&e.score>=1).length}}
 function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(srAddDays(mon,-7));const W=weeksXp();
  const prev=[1,2,3,4].map(k=>W[srAddDays(mon,-7*k)]||0);const _pa=prev.filter(x=>x>0);const moy=_pa.length?Math.round(_pa.reduce((x,y)=>x+y,0)/_pa.length):0;const recAvant=Math.max(0,...Object.entries(W).filter(([k])=>k!==mon).map(([,v])=>v));
  const sec=h('section',{class:'card'},h('h3',null,'🏆 Mon tableau d’honneur'));
@@ -4296,7 +4296,7 @@ function honneurCard(){const mon=weekMon(today()),w=weekStats(mon),pw=weekStats(
  if(w.xp>recAvant&&recAvant>0)li.push(`🎉 Nouveau record personnel : ${w.xp} ⭐ cette semaine (ton ancien record : ${recAvant} ⭐) !`);
  else if(moy>0&&w.xp>moy)li.push(`📈 ${w.xp} ⭐ cette semaine : c’est ${w.xp-moy} ⭐ de plus que ta moyenne habituelle !`);
  else li.push(`⭐ ${w.xp} étoiles déjà gagnées cette semaine. Chaque séance compte !`);
- li.push(`📚 ${w.seances} séance${w.seances>1?'s':''} et ${w.entr} entraînement${w.entr>1?'s':''}`);
+ {const L=[`${w.seances} séance${w.seances>1?'s':''}`];if(w.entr)L.push(`${w.entr} entraînement${w.entr>1?'s':''}`);if(w.jeux)L.push(`${w.jeux} jeu${w.jeux>1?'x':''}`);li.push('📚 '+(L.length>1?L.slice(0,-1).join(', ')+' et '+L[L.length-1]:L[0]))}
  li.push(`✅ ${w.ok} bonne${w.ok>1?'s':''} réponse${w.ok>1?'s':''} du premier coup cette semaine`);
  if(w.best)li.push(`🏅 Ta matière la plus solide : ${w.best.mat} (${w.best.acc} %)`);
  if(w.defis)li.push(`🏆 ${w.defis} défi${w.defis>1?'s':''} du jour réussi${w.defis>1?'s':''}`);
@@ -4894,7 +4894,9 @@ function vzOuvre(){const cl=VZ_E[curClasse()]?curClasse():'CM2',cle=kidKey('cap6
    if(!bilan&&!garde){garde=true;window.__gStarsShown=Date.now();await gameSave('JEU_VILLES',R2,Math.round((Date.now()-t0)/1000),99,got);if(got>0)try{toast(`+${got} ⭐ gardée${got>1?'s':''}`)}catch(e){}}}
   if(fermer)fermer()}}
  accueil();requestAnimationFrame(taille);apres(taille,350);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(taille).catch(()=>0)}
-function vzCap2(p){const v=p[1]>8.4?'nord':p[1]<6.2?'sud':'',o=p[0]<-6.6?'ouest':p[0]>-4.2?'est':'';return v?'au '+v+(o?'-'+o:''):o?'à l’'+o:'au centre'}
+/* c53a · lieux dont la direction dite à l’écran ne sort pas du simple découpage (Gagnoa et Daloa au Centre-Ouest, Sassandra et Soubré au Sud-Ouest) */
+const VZ_DIR={gagnoa:'au centre-ouest',daloa:'au centre-ouest',sassandra:'au sud-ouest',soubre:'au sud-ouest'};
+function vzCap2(p){for(const k in VZ_DIR)if(VZ_P[k]===p)return VZ_DIR[k];const v=p[1]>8.4?'nord':p[1]<6.2?'sud':'',o=p[0]<-6.6?'ouest':p[0]>-4.2?'est':'';return v?'au '+v+(o?'-'+o:''):o?'à l’'+o:'au centre'}
 /* les ports de la leçon de CM2 « Les ports d’Abidjan et de San-Pédro sont les portes du commerce extérieur » : [gauche, haut, redressement], carte de 900 x 909, image large de 185 ; navire : image de jean paul (Gemini), détourée */
 const VZ_PORT={abidjan:[490,703,15],sanpedro:[300,745,1]};
 function vzStyle(){if(document.getElementById('voyage-css'))return;document.head.append(h('style',{id:'voyage-css'},VZ_CSS))}
@@ -15048,7 +15050,7 @@ function stats(jours=S.jours,entr=S.entr,aides=S.aides,msgs=S.messages){const fi
  let xp=0;fin.forEach(j=>xp+=j.xp||0);entr.forEach(e=>xp+=e.xp||0);aides.forEach(a=>xp+=a.resolu?15:5);(S.redacs||[]).forEach(r=>xp+=30+(c46RedacRetravail(r.versions)?10:0));
  let lvl=1;while(50*(lvl+1)*lvl<=xp)lvl++;
  return{cur,best,repos,proteges,done,sessions:fin.length,perfect:fin.filter(j=>j.score===j.total).length,by,ok,xp,lvl,lvlFrom:50*lvl*(lvl-1),lvlTo:50*(lvl+1)*lvl,
-  aides:aides.length,aidesResolues:aides.filter(a=>a.resolu).length,entr:entr.length,matinal:fin.some(j=>j.heure!=null&&j.heure>=5&&j.heure<8),msgs:msgs.length,ans,dictOK:ans.filter(r=>r.d&&r.ok===1).length,mentalOK:ans.filter(r=>r.mental&&r.ok===1).length,pbOK:ans.filter(r=>r.pb&&r.ok===1).length,geoOK:ans.filter(r=>r.geo&&r.ok===1).length,convOK:ans.filter(r=>r.l==='CONV'&&r.ok===1).length,numOK:ans.filter(r=>r.l==='NUM'&&r.ok===1).length,fdOK:ans.filter(r=>r.l==='FD'&&r.ok===1).length,ppOK:ans.filter(r=>r.l==='PP'&&r.ok===1).length,apOK:ans.filter(r=>r.l==='AP'&&r.ok===1).length,croqOK:ans.filter(r=>r.croq&&r.ok===1).length,conjOK:ans.filter(r=>r.l==='CONJ'&&r.ok===1).length,orthOK:ans.filter(r=>r.l==='ORTH'&&r.ok===1).length,gramOK:ans.filter(r=>r.l==='GRAM'&&r.ok===1).length,vocOK:ans.filter(r=>r.l==='VOC'&&r.ok===1).length,redacN:(S.redacs||[]).length,cepe16:entr.some(e=>e.lecon==='CEPEM'&&e.score/e.total>=.8),cepeF16:entr.some(e=>e.lecon==='CEPEF'&&e.score/e.total>=.8),cepeE16:entr.some(e=>e.lecon==='CEPEE'&&e.score/e.total>=.8),cepeC16:entr.some(e=>e.lecon==='CEPEC'&&e.score/e.total>=.8),cepeX14:entr.some(e=>c49Full(e)&&e.score/e.total>=.7),lectN:fin.concat(entr).reduce((s,j)=>s+(j.reponses||[]).filter(r=>r.lect).length,0)}}
+  aides:aides.length,aidesResolues:aides.filter(a=>a.resolu).length,entr:entr.filter(e=>e&&!/^COFFRE_/.test(e.lecon||'')&&!g4EstJeu(e)).length,matinal:fin.some(j=>j.heure!=null&&j.heure>=5&&j.heure<8),msgs:msgs.length,ans,dictOK:ans.filter(r=>r.d&&r.ok===1).length,mentalOK:ans.filter(r=>r.mental&&r.ok===1).length,pbOK:ans.filter(r=>r.pb&&r.ok===1).length,geoOK:ans.filter(r=>r.geo&&r.ok===1).length,convOK:ans.filter(r=>r.l==='CONV'&&r.ok===1).length,numOK:ans.filter(r=>r.l==='NUM'&&r.ok===1).length,fdOK:ans.filter(r=>r.l==='FD'&&r.ok===1).length,ppOK:ans.filter(r=>r.l==='PP'&&r.ok===1).length,apOK:ans.filter(r=>r.l==='AP'&&r.ok===1).length,croqOK:ans.filter(r=>r.croq&&r.ok===1).length,conjOK:ans.filter(r=>r.l==='CONJ'&&r.ok===1).length,orthOK:ans.filter(r=>r.l==='ORTH'&&r.ok===1).length,gramOK:ans.filter(r=>r.l==='GRAM'&&r.ok===1).length,vocOK:ans.filter(r=>r.l==='VOC'&&r.ok===1).length,redacN:(S.redacs||[]).length,cepe16:entr.some(e=>e.lecon==='CEPEM'&&e.score/e.total>=.8),cepeF16:entr.some(e=>e.lecon==='CEPEF'&&e.score/e.total>=.8),cepeE16:entr.some(e=>e.lecon==='CEPEE'&&e.score/e.total>=.8),cepeC16:entr.some(e=>e.lecon==='CEPEC'&&e.score/e.total>=.8),cepeX14:entr.some(e=>c49Full(e)&&e.score/e.total>=.7),lectN:fin.concat(entr).reduce((s,j)=>s+(j.reponses||[]).filter(r=>r.lect).length,0)}}
 const acc=b=>b&&b.n?b.s/b.n:null;
 const BADGES=[
  {id:'premier',nom:'Premier pas',desc:'Terminer ta première séance',ic:'star',t:s=>s.sessions>=1},
@@ -17602,7 +17604,7 @@ function v299WeekStats(ds){const mon=mondayOf(ds);const js=(S.jours||[]).filter(
 function v299WeekLine(ds){const w=v299WeekStats(ds);
  const lab=[w.ns?`${w.ns} séance${w.ns>1?'s':''}`:'',w.ne?`${w.ne} entraînement${w.ne>1?'s':''}`:''].filter(Boolean).join(', ');
  const _g4j=w.nj?`${w.nj} jeu${w.nj>1?'x':''}`:'';const txt=w.n?`Cette semaine : ${lab} · ${w.pct} % de réussite${_g4j?' · '+_g4j:''}`:_g4j?`Cette semaine : ${_g4j} · ta première séance t’attend !`:'Cette semaine : la première séance t’attend !';
- return h('button',{type:'button',class:'v299week','aria-label':txt+'. Voir mes progrès',onclick:()=>{playSfx('tap');go('progres')}},
+ return h('button',{type:'button',class:'v299week','aria-label':txt+(/[.!?…]$/.test(txt)?'':'.')+' Voir mes progrès',onclick:()=>{playSfx('tap');go('progres')}},
   h('span',{'aria-hidden':'true'},'📊'),h('span',{class:'v299wt'},txt),h('span',{class:'v299wa','aria-hidden':'true'},'›'))}
 /* v299 · habillage premium de l'accueil, ajouté en dernier pour passer après les autres styles */
 /* v303 · sur un décor photo (univers), le titre de page reste lisible : fond clair derrière le texte */
@@ -18990,13 +18992,17 @@ function progChartCE(){const weeks=progWeeks();const G=[['Mathématiques','Maths
  if(!weeks.length){sec.append(h('p',{class:'small muted'},'Tes barres apparaîtront après ta première séance.'));return sec}
  const cnt=(wk,g)=>{const c=wk&&wk.v[g];return c?c.n:0};const val=(wk,g)=>{const c=wk&&wk.v[g];return c&&c.n?Math.round(c.s/c.n*100):null};
  let cur=weeks[weeks.length-1],prev=weeks.length>1?weeks[weeks.length-2]:null,last=false;
- if(prev&&!G.some(([g])=>cnt(cur,g)>=5)&&G.some(([g])=>cnt(prev,g)>=5)){cur=prev;prev=weeks.length>2?weeks[weeks.length-3]:null;last=true;sec.querySelector('h3').textContent='Ma réussite la semaine dernière'}
+ if(prev&&!G.some(([g])=>cnt(cur,g)>=5)&&G.some(([g])=>cnt(prev,g)>=5)){cur=prev;prev=weeks.length>2?weeks[weeks.length-3]:null}
+ /* c53a · « cette semaine » seulement pour la semaine en cours ; la flèche ne compare que deux semaines qui se suivent (pas par-dessus les vacances) */
+ const mon0=mondayOf(today()),quand=cur.w===mon0?'cette semaine':cur.w===srAddDays(mon0,-7)?'la semaine dernière':'la semaine du '+shortDate(cur.w);last=cur.w!==mon0;
+ if(prev&&prev.w!==srAddDays(cur.w,-7))prev=null;
+ sec.querySelector('h3').textContent=cur.w===mon0?'Ma réussite cette semaine':cur.w===srAddDays(mon0,-7)?'Ma réussite la semaine dernière':'Ma dernière semaine de travail';
  const wait=[];
  const rows=G.map(([g,lab])=>{const n=cnt(cur,g);if(!n)return null;if(n<5){wait.push(lab+' : encore '+(5-n)+' question'+(5-n>1?'s':''));return null}const v=val(cur,g);const pv=cnt(prev,g)>=8&&n>=8?val(prev,g):null;const d=pv==null?null:v-pv;
   return h('div',{style:'margin:8px 0'},h('div',{class:'row',style:'justify-content:space-between;font-size:.95rem'},h('b',null,lab),h('span',{class:'num'},v+' %',d!=null&&Math.abs(d)>=5?h('span',{class:'small '+(d>0?'':'muted'),style:'margin-left:6px'},d>0?'↗ +'+d+' points':'↘ '+d+' points'):null)),
-   h('div',{class:'bar'+(v<60?' orange':''),role:'img','aria-label':lab+' : '+v+' % de réussite '+(last?'la semaine dernière':'cette semaine')},h('i',{style:'width:'+v+'%'})))}).filter(Boolean);
- if(!rows.length&&!wait.length){sec.append(h('p',{class:'small muted'},'Pas encore de réponses cette semaine.'));return sec}
- sec.append(h('p',{class:'small muted',style:'margin:0'},'Semaine du '+shortDate(cur.w)+(prev&&rows.length?' · la flèche compare avec la semaine d’avant':'')),...rows);
+   h('div',{class:'bar'+(v<60?' orange':''),role:'img','aria-label':lab+' : '+v+' % de réussite '+quand},h('i',{style:'width:'+v+'%'})))}).filter(Boolean);
+ if(last)wait.length=0;/* une semaine passée ne se complète plus */if(!rows.length&&!wait.length){if(last)sec.querySelector('h3').textContent='Ma réussite cette semaine';sec.append(h('p',{class:'small muted'},last?'Pas encore assez de réponses cette semaine : tes barres apparaîtront après ta prochaine séance.':'Pas encore de réponses cette semaine.'));return sec}
+ sec.append(h('p',{class:'small muted',style:'margin:0'},'Semaine du '+shortDate(cur.w)+(prev&&rows.length?' · la flèche compare avec la semaine d’avant':'')+(last?(weeks.some(x=>x.w===mon0)?' · cette semaine, pas encore assez de réponses':' · pas encore de réponses cette semaine'):'')),...rows);
  if(wait.length)sec.append(h('p',{class:'small muted',style:'margin:6px 0 0'},'Pour voir ta barre — '+wait.join(' · ')+'.'));return sec}
 {const _pcC=progChart;progChart=function(){try{if(['CE1','CE2'].includes(curClasse()))return progChartCE()}catch(e){}return _pcC.apply(this,arguments)}}
 /* Parent : sauvegarde (recommandée) et transfert regroupés sous un seul titre */
@@ -24369,7 +24375,7 @@ function openMarcheUnique(){
   essais++;playSfx('bad');zeze('courage');zCli.classList.remove('entre');
   /* achat par lot : Zézé aide en deux étapes (le prix d'un seul, puis le prix de tous), sans donner la réponse ; ensuite seulement on compte ensemble */
   const lot=ach.extra&&ach.extra.lot;
-  if(essais<(lot?3:2)&&!chrono){parle('pasgrave');const aide=lot?(essais<2?`D’abord, trouve le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')} : partage ${F(ach.extra.lotPrix)} en ${lot}.`:`Ensuite, paie ${ach.dire} : ${ach.L[0].q} fois le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')}.`):ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1);indice=`${F(s)}, ${s>ach.but?'c’est trop':'ce n’est pas assez'}. ${aide}`;caisse();apres=aide;const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);auto(indice,1100);return}
+  if(essais<(lot?3:2)&&!chrono){parle('pasgrave');const aide=lot?(essais<2?`D’abord, trouve le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')} : partage ${F(ach.extra.lotPrix)} en ${lot}.`:`Ensuite, paie ${ach.dire} : ${ach.L[0].q} fois le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')}.`):ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1);/* c53a · « c’est trop » : Zézé rend les pièces, l’enfant recommence ; « pas assez » : on garde le plateau et on dit d’ajouter */if(s>ach.but)plateau=[];indice=`${F(s)}, ${s>ach.but?'c’est trop\u202F: je te rends les pièces, recommence.':'ce n’est pas assez\u202F: ajoute encore '+(N.caisse.some(v=>v>=1000)?'de l’argent':'des pièces')+'.'} ${aide}`;caisse();apres=aide;const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);auto(indice,1100);return}
   phase='non';note(0,s);serie=0;parle('jecrois');haut();ensemble()}
  /* deuxième erreur : on compte ensemble, pièce par pièce ; pour la monnaie, on part du prix et on va jusqu'au billet donné */
  function ensemble(){const L=ach.don?ach.pieces.slice().reverse():ach.pieces.slice(),dep=ach.don?ach.total:0;zBulle.replaceChildren(h('b',null,'Zézé'),'On compte ensemble !');zBulle.classList.add('zeze');
