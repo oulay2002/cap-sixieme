@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v406';
+const CACHE_NAME = 'cap6-offline-v407';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=406", "./boot.js?v=406"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=407", "./boot.js?v=407"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -118,7 +118,6 @@ const IMAGE_ASSETS = [
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
   "./croquis/jeux/boss_arena.jpg",
-  "./croquis/jeux/defi_jour.jpg",
   "./croquis/jeux/detective_zeze.jpg",
   "./croquis/jeux/marche_adjame.jpg",
   "./croquis/jeux/mot_mystere.jpg",
@@ -313,6 +312,8 @@ const IMAGE_ASSETS = [
   "./images_marche/comptoir.webp",
   "./images_marche/portique.webp",
   "./images_marche/panier.webp",
+  "./images_marche/panier_vide.webp",
+  "./images_marche/papaye.webp",
   "./images_marche/canari.webp",
   "./images_marche/ligne_depart.webp",
   "./images_marche/ligne_arrivee.webp",
