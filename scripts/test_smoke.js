@@ -2048,9 +2048,9 @@ test("124. Consignes dans l'awalé et le gbaka : un enfant sait quoi toucher dè
   const Q = B.match(/Q=ce\?(\[\[.*?\]\]):(\[\[.*?\]\]);/); assert(Q, "les deux billets d'exemple"); for (const L of [Q[1], Q[2]].map((x) => new Function("return " + x)())) { assert(L.length === 2 && L[0][3] === L[0][1] && L[1][3] !== L[1][1], "un billet juste, puis un faux"); for (const [q, a, ch, mis] of L) { assert(String(new Function("return " + q.replace("×", "*").replace("= ?", ""))()) === a, "le calcul " + q); assert(new Set(ch).size === 3 && ch.includes(a) && ch.includes(mis), "les choix de " + q); } }
   assert(js.includes("d.awg=a") && js.includes("d.gbg=1") && js.includes("d.awg===1||d.awg===2"), "le guidage déjà vu voyage dans le code de transfert");
 });
-test("128. Rédaction CEPE (critique 56) : rappel du sujet sans faux mots, 0/10 expliqué, barres = note sans dialogue, un seul nombre de mots, aucune note changée (v435)", () => {
+test("128. Rédaction CEPE (critique 56) : rappel du sujet sans faux mots, 0/10 expliqué, barres = note sans dialogue, un seul nombre de mots, aucune note changée (v437)", () => {
   const a = js.indexOf("const G3_SUJ_MOTS"), z = js.indexOf("{const _g=g3RedacGrade");
-  const b0 = js.indexOf("/* ── v435-c56d ──"), b1 = js.indexOf("const G3_OUTILS", b0), b2 = js.indexOf("/* D56-03", b1);
+  const b0 = js.indexOf("/* ── v437-c56d ──"), b1 = js.indexOf("const G3_OUTILS", b0), b2 = js.indexOf("/* D56-03", b1);
   assert(a > 0 && z > a && b0 > 0 && b1 > b0 && b2 > b1, "blocs trouvés");
   const H = new Function(js.slice(a, z) + js.slice(b1, b2) + ";return{g3Vus,g3Doute,g3SurHorsSujet,g3MotStrict,g3Son}")();
   const marche = "Décris le marché de ton village ou de ton quartier un jour d’affluence : ce que tu vois, ce que tu entends, ce que tu sens. (8 lignes)";
@@ -2075,5 +2075,19 @@ test("128. Rédaction CEPE (critique 56) : rappel du sujet sans faux mots, 0/10 
   assert(blk.includes("L’application n’a pas trouvé assez de verbes") && blk.includes("G.res.exp=msg") && !/G\.note\s*=|note:\s*[1-9]/.test(blk.replace(/note:G\.note/g, "")), "D56-01 : le 0/10 est expliqué, sans changer la note");
   assert(blk.includes("if(G&&G.ret&&G.wc<60)") && blk.includes("filter(x=>x!=='Vérifie que tu parles bien du sujet')"), "D56-07 : texte court, pas de rappel du sujet");
   assert(blk.includes("Tu donnes déjà tes conseils à l’impératif") && !/r\.ok\s*=/.test(blk), "D56-03 : seul le conseil change");
+});
+test("129. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v435)", () => {
+  const i = js.indexOf("const EQ_HASARD="), k = js.indexOf("function openEnquete(){", i); assert(i > 0 && k > i, "enquête introuvable");
+  const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), d = js.indexOf("function eqDit("), M = new Function(mele + ";" + js.slice(i, d) + ";return{EQ_HASARD,EQ_DITS,EQ_BETES,EQ_INDICES,EQ_AFFAIRES,eqPiste}")();
+  let g = 11; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  assert(M.EQ_BETES.length === 8 && M.EQ_AFFAIRES.length >= 4, "huit suspects, plusieurs affaires");
+  for (const cm of [false, true]) for (let q = 0; q < 8; q++) for (let r = 0; r < 60; r++) { const P = M.eqPiste(q, cm, f); assert(P && P.length === 4, `pas de piste pour ${M.EQ_BETES[q][0]} (${cm ? "CM" : "CE"})`); let R = M.EQ_BETES.map((_, x) => x);
+    P.forEach((x, n) => { assert(x[1](M.EQ_BETES[q][3]), "un indice faux sur le coupable : " + x[0]); assert(cm || !x[2], "indice double au CE"); const S = R.filter((b) => x[1](M.EQ_BETES[b][3])); assert(S.length < R.length, "un indice qui n'innocente personne : " + x[0]); assert(n === 3 ? S.length === 1 && S[0] === q : S.length >= 2, "le coupable se trouve au 4e indice, pas avant"); R = S; }); }
+  /* les phrases : une leçon qui existe, une explication, autant de vraies que possible des deux côtés */
+  for (const c of ["CE1", "CE2", "CM1", "CM2"]) { const L = M.EQ_DITS[c]; assert(L && L.length, "phrases " + c); for (const x of L) { assert(x.length === 4 && (x[1] === 0 || x[1] === 1) && x[2], "phrase incomplète : " + x[0]); assert(js.includes(`id:'${x[3]}'`) || js.includes(`id:"${x[3]}"`), "leçon inconnue " + x[3]); } assert(L.some((x) => x[1]) && L.some((x) => !x[1]), c + " : des vraies et des pièges"); }
+  const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(37, 100, M.EQ_HASARD) === 0, "au hasard, aucune étoile"); assert(F(8, 8, M.EQ_HASARD) === 1, "tout juste : toutes les étoiles");
+  const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_ENQUETE'", "game:1", "zdTirage()", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "essais>=2", "x.dataset.juste"]) assert(J.includes(x), "manque : " + x); assert(!J.replace(/\/\*[\s\S]*?\*\//g, "").includes("en face"), "« en face » ne parle pas aux enfants");
+  assert(!/openDetectiveZeze|detectiveZezeOv/.test(js), "un lien va encore vers Détective Zézé"); assert(js.match(/JEU_ENQUETE:1/g).length === 2 && js.includes("DETECTIVE_ZEZE"), "les anciens résultats restent comptés"); assert(js.includes("o.ec=") && js.includes("d.ec") && js.includes("|enqCarnet|"), "le carnet voyage dans la sauvegarde");
+  for (const n of ["cour", "couverture", "livre", ...M.EQ_BETES.map((x) => x[0])]) assert(fs.existsSync(path.join(ROOT, `images_enquete/${n}.webp`)) && sw.includes(`./images_enquete/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
