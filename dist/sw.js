@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v403';
+const CACHE_NAME = 'cap6-offline-v411';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -48,7 +48,7 @@ const CORE_ASSETS = [
   "./icons/icon-maskable-512.png",
   "./thumb.png"
 ];
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=403", "./boot.js?v=403"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=411", "./boot.js?v=411"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -118,7 +118,6 @@ const IMAGE_ASSETS = [
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
   "./croquis/jeux/boss_arena.jpg",
-  "./croquis/jeux/defi_jour.jpg",
   "./croquis/jeux/detective_zeze.jpg",
   "./croquis/jeux/marche_adjame.jpg",
   "./croquis/jeux/mot_mystere.jpg",
@@ -311,6 +310,13 @@ const IMAGE_ASSETS = [
   "./images_marche/banane.webp",
   "./images_marche/bonbon.webp",
   "./images_marche/comptoir.webp",
+  "./images_marche/portique.webp",
+  "./images_marche/panier.webp",
+  "./images_marche/panier_vide.webp",
+  "./images_marche/papaye.webp",
+  "./images_marche/canari.webp",
+  "./images_marche/ligne_depart.webp",
+  "./images_marche/ligne_arrivee.webp",
   "./images_marche/jus.webp",
   "./images_marche/livre.webp",
   "./images_marche/mangue.webp",
@@ -320,6 +326,7 @@ const IMAGE_ASSETS = [
   "./images_marche/poisson.webp",
   "./images_quiz/zeze_repos.webp",
   "./images_quiz/zeze_bras.webp",
+  "./images_quiz/zeze_course.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
   "./images_cine/ep03_francais.jpg",
@@ -366,11 +373,19 @@ const HOME_IMG = [
   "./images_voyage/masque.webp",
   "./images_voyage/nuage1.webp",
   "./images_voyage/nuage2.webp",
-  "./images_voyage/couverture.webp",
   "./images_voyage/basilique.webp",
   "./images_voyage/kong.webp",
   "./images_voyage/port.webp",
   "./images_voyage/couverture2.webp",
+  "./images_paires/pagne.webp",
+  "./images_paires/album.webp",
+  "./images_conj/cour.webp",
+  "./images_conj/ballon.webp",
+  "./images_conj/but.webp",
+  "./images_dictee/tableau.webp",
+  "./images_dictee/mur.webp",
+  "./images_dictee/mur_large.webp",
+  "./images_dictee/bons_points.webp",
   "./images_marche/fond.webp",
   "./images_marche/bananier_plantain.webp",
   "./images_marche/jarres.webp",
@@ -395,7 +410,15 @@ const HOME_IMG = [
   "./images_marche/client_papi_2000.webp",
   "./images_marche/client_papi_5000.webp",
   "./images_marche/client_papi_tient.webp",
-  "./images_quiz/marche.webp"
+  "./images_quiz/marche.webp",
+  /* critique 52 C1 · décors de Zézé Dash (la course), du panier du bonus et du Jeu des paires : gardés dès l'installation (environ 0,8 Mo). */
+  "./images_quiz/ecole.webp",
+  "./images_quiz/cathedrale.webp",
+  "./images_quiz/basilique.webp",
+  "./images_quiz/kong.webp",
+  "./images_quiz/nimba.webp",
+  "./images_quiz/pont.webp",
+  "./images_quiz/lianes.webp"
 ];
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
