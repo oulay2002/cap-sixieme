@@ -1667,7 +1667,8 @@ test("107. critique 51 : chaque image citée par la page est gardée pour le hor
   const aLaVisite = [
     /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
     /^\.\/images_accueil\/(matin[234]|recre|soir)\.webp$/, /* scènes du moment de la journée : sinon la page reprend matin1 */
-    /^\.\/images_quiz\/(basilique|cathedrale|ecole|kong|lianes|nimba|pont|zeze_danse|zeze_encourage)\.webp$/ /* fonds des quiz : secours SVG, hors ligne seulement les lieux déjà vus (cap6:lieuxvus) */
+    /^\.\/images_quiz\/(zeze_danse|zeze_encourage)\.webp$/ /* films de Zézé dans le quiz : secours = une vue fixe gardée (zeze_repos, zeze_bras) */
+    /* critique 52 C1 : les lieux (ecole, kong, nimba…) ne sont plus excusés : Zézé Dash, le panier du bonus et le Jeu des paires s'en servent comme décor */
   ];
   const excuse = (u) => aLaVisite.some((r) => r.test(u));
   const IMG = /\.(?:webp|jpe?g|png|svg)$/i, manque = [];
@@ -1682,6 +1683,17 @@ test("107. critique 51 : chaque image citée par la page est gardée pour le hor
     const dir = path.join(ROOT, m[1]); assert(fs.existsSync(dir), "dossier d'images absent : " + m[1]); composes++;
     for (const f of fs.readdirSync(dir)) if (f.startsWith(m[2]) && IMG.test(f)) { const u = `./${m[1]}/${f}`; if (!garde.has(u) && !excuse(u)) manque.push(u); }
   }
+  /* critique 52 C1 · chemins sans « ./ » ni extension, complétés plus loin (ZD_LIEUX im:'images_quiz/ecole', BP_LIEUX…) */
+  let nus = 0;
+  for (const m of js.matchAll(/['"`]((?:images_[a-z0-9_]+|croquis)\/[A-Za-z0-9_-]+)['"`]/g)) {
+    if (m[1].endsWith("_")) continue; /* début de nom (images_sci/s_ + numéro) : ce n'est pas un fichier */
+    const ext = [".webp", ".jpg", ".png", ".svg"].find((e) => fs.existsSync(path.join(ROOT, m[1] + e)));
+    assert(ext, "image citée mais absente du projet : " + m[1]); nus++;
+    const u = "./" + m[1] + ext; if (!garde.has(u) && !excuse(u)) manque.push(u);
+  }
+  assert(nus >= 10, "chemins sans extension introuvables (" + nus + ") : le contrôle ne voit plus les décors des jeux");
+  for (const k of ["ZD_LIEUX", "BP_LIEUX"]) { const l = js.match(new RegExp("const " + k + "=\\[[^\\n]*\\];")); assert(l, k + " introuvable"); for (const x of l[0].matchAll(/im:'([^']+)'/g)) assert(garde.has("./" + x[1] + ".webp"), k + " : décor non gardé hors ligne : " + x[1]); }
+  { const a = js.indexOf("const JP_LIEUX=["), l = js.slice(a, js.indexOf("];", a)); assert(a > 0, "JP_LIEUX introuvable"); for (const x of l.matchAll(/{id:'([a-z_]+)'/g)) assert(garde.has("./images_quiz/" + x[1] + ".webp"), "Jeu des paires : décor non gardé hors ligne : " + x[1]); }
   assert(composes >= 6, "chemins composés introuvables (" + composes + ") : le contrôle ne voit plus les images des jeux");
   for (const u of ["./images_voyage/carte.webp", "./images_voyage/masque.webp", "./images_marche/client_maman.webp", "./images_quiz/marche.webp"]) assert(garde.has(u), "image des jeux non gardée : " + u);
   assert(sw.includes("CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix)"), "CACHE_STATUS doit compter HOME_IMG (« Marche sans Internet »)");

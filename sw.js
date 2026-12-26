@@ -410,7 +410,15 @@ const HOME_IMG = [
   "./images_marche/client_papi_2000.webp",
   "./images_marche/client_papi_5000.webp",
   "./images_marche/client_papi_tient.webp",
-  "./images_quiz/marche.webp"
+  "./images_quiz/marche.webp",
+  /* critique 52 C1 · décors de Zézé Dash (la course), du panier du bonus et du Jeu des paires : gardés dès l'installation (environ 0,8 Mo). */
+  "./images_quiz/ecole.webp",
+  "./images_quiz/cathedrale.webp",
+  "./images_quiz/basilique.webp",
+  "./images_quiz/kong.webp",
+  "./images_quiz/nimba.webp",
+  "./images_quiz/pont.webp",
+  "./images_quiz/lianes.webp"
 ];
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
