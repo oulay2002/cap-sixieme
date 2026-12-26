@@ -2168,6 +2168,34 @@ test("127. Espace parent : « Accorder » et « Refuser » une récompense donne
     assert(blk.includes("le profil affiché sera ${lab(sh)}"), "l'aperçu dit quel enfant sera affiché");
   })().catch((e) => { console.error("FAIL [127. partie asynchrone]: " + e.message); process.exit(1); });
 });
+test("128. Rédaction CEPE (critique 56) : rappel du sujet sans faux mots, 0/10 expliqué, barres = note sans dialogue, un seul nombre de mots, aucune note changée (v437)", () => {
+  const a = js.indexOf("const G3_SUJ_MOTS"), z = js.indexOf("{const _g=g3RedacGrade");
+  const b0 = js.indexOf("/* ── v437-c56d ──"), b1 = js.indexOf("const G3_OUTILS", b0), b2 = js.indexOf("/* D56-03", b1);
+  assert(a > 0 && z > a && b0 > 0 && b1 > b0 && b2 > b1, "blocs trouvés");
+  const H = new Function(js.slice(a, z) + js.slice(b1, b2) + ";return{g3Vus,g3Doute,g3SurHorsSujet,g3MotStrict,g3Son}")();
+  const marche = "Décris le marché de ton village ou de ton quartier un jour d’affluence : ce que tu vois, ce que tu entends, ce que tu sens. (8 lignes)";
+  const comm = "Rédige un communiqué pour informer les élèves de ton école d’une journée de propreté : qui l’organise, quand, où, et ce que chacun doit apporter.";
+  const eau = "Le mois dernier, l’eau a manqué dans notre quartier pendant trois jours. Le premier matin, quand maman a ouvert le robinet, rien n’est sorti. Elle m’a dit : « Prends les bidons, nous allons à la pompe du marché. » Avec mon grand frère, nous avons marché longtemps sous le soleil. Il y avait une longue file de femmes et d’enfants avec des seaux. Mon frère m’a demandé : « Tu es fatiguée ? » J’ai répondu : « Un peu, mais il faut de l’eau pour cuisiner. » À la maison, nous avons gardé l’eau dans une grande jarre fermée. Nous avons appris à ne pas gaspiller une seule goutte.";
+  const chien = "Mon chien s'appelle Rex. Il a le poil marron et une longue queue qui bouge tout le temps. Chaque matin, il m'accompagne jusqu'au bout de la rue quand je pars à l'école. Le soir, il m'attend devant le portail et il saute sur moi. Un jour, il a disparu pendant deux jours. J'ai pleuré et je l'ai cherché partout dans le quartier. Enfin, un voisin l'a retrouvé près du marigot. Depuis, je fais attention à bien fermer le portail. Rex est mon meilleur ami.";
+  const bon = "Le samedi, le marché de mon village est plein de monde. Sous les hangars, les femmes vendent des tomates, du piment, des ignames et du poisson fumé. Les couleurs des pagnes brillent au soleil. J'entends les commerçantes qui appellent les clients et les motos qui klaxonnent. Une dame crie : « Venez, c'est pas cher ! » Ça sent l'attiéké, le poisson grillé et les mangues mûres. Les gens se bousculent entre les étals. Le soir, tout le monde rentre fatigué mais content.";
+  assert(H.g3Doute(H.g3Vus(marche, eau)) && H.g3Vus(marche, eau).tous.length >= 4, "la coupure d'eau sur le marché : rappel (l'ancien compte la laissait passer)");
+  assert(H.g3Doute(H.g3Vus(comm, chien)), "le chien sur le communiqué : rappel (« partout » n'est pas « parent », « quand » vient de la consigne)");
+  assert(!H.g3Doute(H.g3Vus(marche, bon)), "une vraie description du marché : pas de rappel");
+  assert(!H.g3SurHorsSujet(marche, eau), "le retrait des 3 points ne change pas");
+  const T = (t) => { const brut = " " + t + " ", mots = t.split(" "); return [[...new Set(mots.map(H.g3Son))], { brut, mots }]; };
+  for (const [m, t, v] of [["cour", "il courait dans le couloir", false], ["cour", "la cour est propre", true], ["jou", "une belle journee", false], ["jou", "ils jouent", true], ["parent", "il cherche partout", false], ["quand", "quand", true]]) assert.strictEqual(H.g3MotStrict(m, ...T(t)), v, m + " / " + t);
+  assert(/G3_OUTILS=\/\^\(quand\|court\|pourquoi\|jusqu\|comment/.test(js), "mots-outils de la consigne");
+  /* aucune note ne change : seuls les messages et les barres affichées */
+  assert(js.includes("if(genreChk.ok)sPt++;") && js.includes("if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}const sBar=noDlg&&sPt+oPt+vPt+lPt<note?Math.min(sPt0,note-oPt-vPt-lPt):sPt;"), "D56-05 : la note est calculée comme avant, la barre du sujet suit la note");
+  assert(js.includes("bareme:{sujet:sBar,") && js.includes("consigne:sPt>=2&&wc60"), "la consigne garde le point retiré");
+  assert(js.includes("if(!genreChk.ok&&!noDlg)amel.push("), "D56-05 : un seul conseil sur le dialogue");
+  assert(js.includes("Texte riche de ${su.nmots!=null?su.nmots:wc} mots") && js.includes("if(wc>=85)forts.push("), "D56-06 : le nombre du compteur, même seuil");
+  assert(js.includes("e.avis?h('span',null,String(e.phrase))") && js.includes("phrases.push({avis:1,"), "D56-07 : avis sans guillemets ni italique");
+  const blk = js.slice(b0, js.indexOf("try{ccApplyStored()}catch(e){}", b0));
+  assert(blk.includes("L’application n’a pas trouvé assez de verbes") && blk.includes("G.res.exp=msg") && !/G\.note\s*=|note:\s*[1-9]/.test(blk.replace(/note:G\.note/g, "")), "D56-01 : le 0/10 est expliqué, sans changer la note");
+  assert(blk.includes("if(G&&G.ret&&G.wc<60)") && blk.includes("filter(x=>x!=='Vérifie que tu parles bien du sujet')"), "D56-07 : texte court, pas de rappel du sujet");
+  assert(blk.includes("Tu donnes déjà tes conseils à l’impératif") && !/r\.ok\s*=/.test(blk), "D56-03 : seul le conseil change");
+});
 test("129. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v435)", () => {
   const i = js.indexOf("const EQ_HASARD="), k = js.indexOf("function openEnquete(){", i); assert(i > 0 && k > i, "enquête introuvable");
   const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), d = js.indexOf("function eqDit("), M = new Function(mele + ";" + js.slice(i, d) + ";return{EQ_HASARD,EQ_DITS,EQ_BETES,EQ_INDICES,EQ_AFFAIRES,eqPiste}")();
