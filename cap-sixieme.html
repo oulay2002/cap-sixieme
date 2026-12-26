@@ -4506,69 +4506,7 @@ const PAIRES_BANK={
 function bestPaires(cl){try{return JSON.parse(localStorage.getItem(kidKey('cap6:jeuPaires:'+cl))||'null')}catch(e){return null}}
 /* le jeu : openGamePaires, v410, plus bas */
 
-/* ===== Défi Tables de multiplication (60 s, multi-classes CE1 → 6e) ===== */
-function bestTables(cl){try{return Number(localStorage.getItem(kidKey('cap6:defiTables:'+cl))||0)||0}catch(e){return 0}}
-function openDefiTables(){
- const cl=curClasse(),R=newRng();
- const maxT=cl==='CE1'?5:cl==='CE2'?9:12;const early=cl==='CE1'&&!(()=>{try{return c1Vue('CE1_M4',18)}catch(e){return true}})();
- const allowDiv=(cl==='CM1'||cl==='CM2'||cl==='6e');
- const TT=['CE1','CE2'].includes(cl)?90:60;
- const ov=gameOverlay('tablesView',`✖️ Défi Tables — ${cl}`,early?`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 et de 5 ; les autres viendront avec la leçon de multiplication) !`:`${TT} secondes pour enchaîner un maximum de bonnes réponses (tables de 2 à ${maxT}${allowDiv?' + divisions exactes':''}) !`);
- const body=ov.querySelector('.gbody');
- let left=TT,pts=0,okN=0,tot=0,combo=0,done=false,cur=null,tm=null;const reps=[];
- const stop=()=>{if(tm){clearInterval(tm);tm=null}};ov._stop=()=>{done=true;stop()};
- const mkQ=()=>{
-  const a=early?R.pick([2,5]):R.int(2,maxT),b=R.int(2,10),prod=a*b;
-  const isDiv=allowDiv&&R.f()<.25;
-  const qTxt=isDiv?`${prod} ÷ ${a} = ?`:`${a} × ${b} = ?`;
-  const ans=isDiv?b:prod;
-  const set=new Set([ans]);
-  const cands=isDiv?[b+1,b-1,b+2,Math.max(1,b-2),a]:[prod+a,Math.max(2,prod-a),prod+1,Math.max(2,prod-1),prod+b,prod+2];
-  for(const c of R.shuffle(cands)){if(set.size>=4)break;if(c>0&&c!==ans)set.add(c)}
-  while(set.size<4)set.add(ans+R.int(1,9));
-  return{q:qTxt,a:ans,ch:R.shuffle([...set])};
- };
- body.innerHTML=`<style>#tablesView .hud{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}#tablesView .qbox{text-align:center;font-family:var(--f-display);font-size:2.2rem;font-weight:900;padding:18px 12px;border-radius:16px;background:linear-gradient(135deg,#0D7A4D,#14965F);color:#fff;box-shadow:0 6px 16px rgba(13,122,77,.25);margin-bottom:12px}#tablesView .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tablesView .ans{font-size:1.45rem;font-weight:900;padding:16px 10px;border-radius:14px;border:2px solid var(--line,#ddd);background:var(--surface-2,#FFFDF7);color:var(--ink,#111);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.09)}#tablesView .ans.ok{background:#DCFCE7;border-color:#0D7A4D;color:#065F46}#tablesView .ans.ko{background:#FEE2E2;border-color:#DC2626;color:#991B1B}</style>
- <div class="hud"><span class="pill info num" id="tbTime">⏱️ ${TT} s</span><span class="pill good num" id="tbPts">⭐ 0 pts</span><span class="pill warn num" id="tbCombo">🔥 ×1</span></div>
- <div class="qbox" id="tbQ">…</div>
- <div class="grid4" id="tbCh"></div>
- <div id="tbEnd" style="margin-top:10px"></div>`;
- const show=()=>{
-  if(done)return;cur=mkQ();
-  const qEl=body.querySelector('#tbQ'),cEl=body.querySelector('#tbCh');
-  if(qEl)qEl.textContent=cur.q;
-  if(cEl)cEl.innerHTML=cur.ch.map(v=>`<button type="button" class="ans" data-v="${esc(v)}">${esc(v)}</button>`).join('');
- };
- const finish=async()=>{
-  if(done)return;done=true;stop();
-  /* critique 45 · B6 : record et fête seulement à 60 % de réponses justes ou plus */
-  const tbGood=c45Fete(okN,tot),best=bestTables(cl),rec=tbGood&&pts>best;
-  if(rec)try{localStorage.setItem(kidKey('cap6:defiTables:'+cl),String(pts))}catch(e){}
-  if(tbGood&&(rec||okN>=12)){playSfx('win');burstConfetti(60)}
-  const cEl=body.querySelector('#tbCh');if(cEl)cEl.innerHTML='';
-  const endEl=body.querySelector('#tbEnd');
-  const tbQ0=body.querySelector('#tbQ');if(tbQ0)tbQ0.remove();
-  const tbGot=g2Stars(okN,tot,2,40);window.__gStarsShown=Date.now();
-  if(endEl)endEl.replaceChildren(g2Fin({title:rec?'🏆 Nouveau record !':tbGood?'🎉 Temps écoulé !':'⏱️ Temps écoulé',score:`${pts} pts`,lines:[`${okN} bonne${okN>1?'s':''} réponse${okN>1?'s':''} sur ${tot}.${!rec&&best?` Ton record (${cl}) : ${best} pts.`:''}`,g45Learn(okN,tot)],got:tbGot,msg:g2Msg(okN,tot,tbGot),again:openDefiTables,againLabel:`🔁 Rejouer (${TT} s)`}));
-  try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:okN,total:Math.max(1,tot),duree:60,xp:tbGot,reponses:reps.slice(-20),ts:Date.now()})}catch(e){}
- };
- body.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.again!=null){openDefiTables();return}
-  if(done||b.dataset.v==null)return;
-  const v=Number(b.dataset.v),ok=(v===cur.a);tot++;
-  reps.push({l:cl==='CE1'?'CE1_M4':cl==='CE2'?'CE2_M3':'M2',m:'maths',ok:ok?1:0,q:cur.q,r:String(v),c:String(cur.a)});
-  if(ok){okN++;combo++;const mult=combo>=8?3:combo>=4?2:1;pts+=10*mult;b.classList.add('ok');playSfx('ok',combo);
-   const pEl=body.querySelector('#tbPts'),cbEl=body.querySelector('#tbCombo');
-   if(pEl)pEl.textContent=`⭐ ${pts} pts`;if(cbEl)cbEl.textContent=`🔥 ×${mult}`;
-   setTimeout(show,140)}
-  else{combo=0;b.classList.add('ko');playSfx('bad');
-   const cbEl=body.querySelector('#tbCombo');if(cbEl)cbEl.textContent='🔥 ×1';
-   setTimeout(show,320)}
- });
- tm=setInterval(()=>{if(window.__gRead)return;left--;const tEl=body.querySelector('#tbTime');if(tEl)tEl.textContent=`⏱️ ${Math.max(0,left)} s`;if(left<=0)finish()},1000);
- show();
-}
+/* le jeu : openDefiTables, « La plantation de Zézé », v415, plus bas */
 
 /* ===== Dictée audio interactive multi-classes (synthèse vocale FR) ===== */
 const DICTEE_AUDIO_BANK={
@@ -6438,7 +6376,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./images_conj/but.webp','⚽ Tirs au but',conjBest?`Conjugaison · ton record : ${conjBest} but${conjBest>1?'s':''} sur 10`:csFerme()?csFermeTxt():'Trouve la bonne forme du verbe et marque contre Zézé.',openGameConjSprint,'Conjugaison'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_paires/album.webp','🔗 Jeu des paires : la photo cachée','Relie les cartes et découvre quatre lieux du pays.',openGamePaires,'Leçons'),
-  coverCard('./images_maths/m_pieces.jpg','✖️ Défi Tables',bestTables(curClasse())?`Ton record : ${bestTables(curClasse())} points`:(['CE1','CE2'].includes(curClasse())?'Révise tes tables de multiplication en 90 secondes.':'Révise tes tables de multiplication en 1 minute.'),openDefiTables,'Tables'),
+  coverCard('./images_ananas/couverture.webp','🍍 Défi Tables : la plantation',(b=>b?`La plantation de Zézé · ton record : ${b} sur 10`:/CM/.test(curClasse())?'Calcule de tête, la brume se lève, et fais la récolte.':'Compte les rangées d’ananas et fais la récolte.')(LS.get(kidKey('cap6:plantBest:'+curClasse()))||0),openDefiTables,'Tables'),
   coverCard('./images_cine/ep12_fr_accords.jpg','🎙️ Dictée de Zézé : au tableau !','Écoute Zézé, écris à la craie, gagne des bons points.',openDicteeAudio,'Audio'),
   coverCard('./images_voyage/couverture2.webp','🗺️ Le grand voyage de Zézé',({CE1:'Suis les points cardinaux sur la carte vivante.',CE2:'Va chez les peuples de Côte d’Ivoire et gagne des tampons.',CM1:'Royaumes, montagnes, barrages : gagne des tampons.'})[curClasse()]||'Villes, ports et capitales : gagne des tampons.',openGameVilles,'Carte vivante'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul',(['CE1','CE2'].includes(curClasse())?'Calcul mental chronométré (90 s)':'Calcul mental chronométré (60 s)'),openGameCalcul,'Calcul'),
@@ -22143,7 +22081,7 @@ function g4BuildCode(d,lim){
  try{const fl=['','CE'].map(c=>Math.floor(g4Num(LS.get('cap6:feuilletonLu'+c+(KID?'-'+KID:'')),100)));if(fl[0]||fl[1])o.fl=fl}catch(e){}
  try{const gb={};G4_BEST.forEach(k=>{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v});
   /* critique 50 C2 · aussi la série du Défi du jour et les records rangés par classe (Défi Tables, Défi Chrono 3 min, Course de calcul) ; les versions d'avant ignorent ces clés */
-  const num=k=>{try{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v}catch(e){}};num('zezeDailyStreak');num('jeuCalcul');['CE1','CE2','CM1','CM2'].forEach(c=>{num('defiTables:'+c);num('chrono3Best:'+c);num('trainBest:'+c)});
+  const num=k=>{try{const v=localStorage.getItem(kidKey('cap6:'+k));if(v&&/^\d{1,7}$/.test(v)&&+v>0)gb[k]=+v}catch(e){}};num('zezeDailyStreak');num('jeuCalcul');['CE1','CE2','CM1','CM2'].forEach(c=>{num('defiTables:'+c);num('chrono3Best:'+c);num('trainBest:'+c);num('plantBest:'+c)});
   if(gb.zezeDailyStreak)try{const l=localStorage.getItem(kidKey('cap6:zezeDailyLast'))||'';if(G4_DATE.test(l))o.zdl=l}catch(e){}
   if(Object.keys(gb).length)o.gb=gb}catch(e){}
  /* records en temps et en erreurs (le plus petit gagne) : Jeu des dates, des villes, de la carte, des paires */
@@ -22185,7 +22123,7 @@ function g4Expand(d){try{if(!d||typeof d!=='object'||d.v!==1||d.x!==2)return d;
   if(Array.isArray(d.fl))['','CE'].forEach((c,i)=>{const k='cap6:feuilletonLu'+c+(KID?'-'+KID:'');const v=Math.floor(g4Num(d.fl[i],100));if(v>(+LS.get(k)||0))LS.set(k,v)});
   if(d.gb&&typeof d.gb==='object'){G4_BEST.forEach(k=>{const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
    /* critique 50 C2 · records par classe : on garde le meilleur des deux téléphones */
-   Object.keys(d.gb).slice(0,40).forEach(k=>{if(!/^(?:jeuCalcul|(?:defiTables|chrono3Best|trainBest):(?:CE1|CE2|CM1|CM2))$/.test(k))return;const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
+   Object.keys(d.gb).slice(0,40).forEach(k=>{if(!/^(?:jeuCalcul|(?:defiTables|chrono3Best|trainBest|plantBest):(?:CE1|CE2|CM1|CM2))$/.test(k))return;const v=Math.floor(g4Num(d.gb[k],1e5));const kk=kidKey('cap6:'+k);if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v))}catch(e){}});
    /* série du Défi du jour : la plus longue des deux, avec son dernier jour */
    {const v=Math.floor(g4Num(d.gb.zezeDailyStreak,1e4)),kk=kidKey('cap6:zezeDailyStreak');if(v>0&&v>(+localStorage.getItem(kk)||0))try{localStorage.setItem(kk,String(v));if(G4_DATE.test(String(d.zdl||'')))localStorage.setItem(kidKey('cap6:zezeDailyLast'),d.zdl)}catch(e){}}}
   if(d.gs&&typeof d.gs==='object')Object.keys(d.gs).slice(0,20).forEach(k=>{if(!/^(?:jeuDates|jeuVilles|jeuGeoCI|jeuPaires:(?:CE1|CE2|CM1|CM2))$/.test(k))return;const a=d.gs[k];if(!Array.isArray(a))return;const nv={secs:Math.floor(g4Num(a[0],1e5)),errs:Math.floor(g4Num(a[1],1e3))};if(!nv.secs)return;const kk=kidKey('cap6:'+k);let cur=null;try{cur=JSON.parse(localStorage.getItem(kk)||'null')}catch(e){}
@@ -25703,6 +25641,158 @@ function openGameTrain(){
  @media (max-height:640px){.tm-carte{height:92px;padding:4px 11px}.tm-co{font-size:.92rem}.tm-ex{font-size:1rem}.tm-ti{font-size:1.05rem}#trainView .gbody{gap:7px;padding-top:7px}}
  @media (prefers-reduced-motion:no-preference){.tm-w.vide{animation:tmAttend 1.1s ease-in-out infinite alternate}.tm-b{animation:tmMonte .35s calc(var(--i)*70ms) ease-out both}.tm-b.brille{animation:tmBrille .7s ease-in-out infinite alternate}.tm-train.va .tm-loco,.tm-train.va .tm-plat,.tm-train.va .tm-w{animation:tmRoule .28s ease-in-out infinite alternate}.tm-train.va .tm-w:nth-child(even){animation-delay:-.14s}}
  @keyframes tmAttend{to{opacity:.68}}@keyframes tmMonte{from{opacity:0;transform:translateY(16px)}}@keyframes tmBrille{to{transform:scale(1.04)}}@keyframes tmRoule{to{transform:translateY(-1.2px)}}
+ `));
+ partie()}
+/* ===== v415 · Défi Tables : « La plantation de Zézé » (choisi par Jean Paul, 26/12) =====
+   Un calcul est un champ d'ananas : 4 × 6, ce sont toujours 4 rangées de 6 plants. L'enfant peut les compter. Juste : les fruits mûrissent et il les récolte lui-même, en passant le doigt sur les rangées. Faux : on dit d'où vient l'erreur, puis Zézé compte
+   les rangées (6, 12, 18, ?) et laisse la dernière à l'enfant. Un calcul raté revient à la fin.
+   En CM1 et CM2, la brume du matin couvre le champ jusqu'à la réponse : on calcule de tête, puis on voit (son choix, 26/12). Les plants cachés ne sont pas dessinés, on ne devine rien au travers. Pas de chrono. À la fin, toute sa plantation : un calcul réussi donne un fruit vert, deux fois de suite un fruit mûr. La grille des tables de l'Atelier se colorie aussi ici, et choisit les calculs à revoir.
+   Le record compte les calculs réussis du premier coup ; l'ancien record en points (cap6:defiTables) reste gardé, il n'est plus montré. */
+/* les calculs déjà vus : CE1, tables de 2 à 5 (petits quadrillages en semaine 8, jusqu'à × 10 en semaine 18) ; CE2, 2 à 9 dès la semaine 6 ; CM1 et CM2, 2 à 10. 11 et 12 ne sont dans aucune leçon. */
+function plMax(cl){const w=c1Sem();return cl==='CE1'?(c1Vue('CE1_M4',18)?[5,10]:w>=8?[5,7]:[3,5]):cl==='CE2'?(w>=6||c2Garde().includes('CE2_M2')?[9,10]:[5,10]):[10,10]}
+/* les divisions exactes : au CE2 en semaine 19, au CM1 et au CM2 */
+function plDiv(cl){return cl==='CE1'?0:cl==='CE2'?(c1Sem()>=19?2:0):3}
+function plTirage(R,cl,NB){const [ma,mb]=plMax(cl),d=tbGet(),vus=LS.get(kidKey('cap6:plantVus'))||[],P=[];for(let a=2;a<=ma;a++)for(let b=2;b<=mb;b++)P.push({a,b,id:a+'x'+b});
+ /* d'abord ce qui n'est pas encore maîtrisé et qu'on n'a pas joué récemment ; au plus deux calculs faciles et trois fois la même table */
+ const n=x=>tbLevel(d[x.id]),L=R.shuffle(P).sort((x,y)=>(n(x)===3)-(n(y)===3)||vus.indexOf(x.id)-vus.indexOf(y.id)),out=[],fac=x=>x.a===2||x.b===2||x.a===10||x.b===10,T={};let f=0;
+ for(let t=0;t<3&&out.length<NB;t++)for(const x of L){if(out.length>=NB)break;if(out.includes(x)||(t<1&&ma>5&&fac(x)&&f>1)||(t<2&&(T[x.a]||0)>2)||(t<1&&x.a!==x.b&&out.some(y=>y.a===x.b&&y.b===x.a)))continue;out.push(x);f+=fac(x);T[x.a]=(T[x.a]||0)+1}
+ LS.set(kidKey('cap6:plantVus'),vus.filter(i=>!out.some(q=>q.id===i)).concat(out.map(q=>q.id)).slice(-Math.min(60,P.length>>1)));
+ out.sort((x,y)=>x.a*x.b-y.a*y.b);const D=R.shuffle(out.slice(2)).slice(0,plDiv(cl));return out.map(x=>({...x,div:D.includes(x)}))}
+/* quatre réponses : la bonne et trois erreurs d'enfant, chacune avec sa raison */
+function plChoix(R,q,cl){const {a,b}=q,t=a*b,ans=q.div?b:t,V=new Map(),met=(v,r)=>{if(v>0&&v!==ans&&!V.has(v)&&V.size<3)V.set(v,r)},s=n=>n>1?'s':'';
+ if(q.div){const r=v=>v<b?`${a} rangées de ${v}, cela fait ${a*v}. Il reste des plants à placer.`:`${a} rangées de ${v}, cela fait ${a*v}. C’est trop : tu as ${t} plants.`;R.shuffle([b-1,b+1]).concat(R.shuffle([b+2,b-2,a])).concat([b+3]).forEach(v=>{if(v>1)met(v,r(v))})}
+ else{const ra=n=>[n*b,n<a?`${n*b}, c’est ${n} rangée${s(n)} de ${b}. Tu as oublié une rangée.`:`${n*b}, c’est ${n} rangées de ${b}. Tu as compté une rangée de trop.`],co=n=>[a*n,`${a*n}, c’est ${a} rangées de ${n}. Ici, chaque rangée a ${b} plants.`],x=R.f()<.5?1:-1,y=R.f()<.5?1:-1;
+  met(...ra(a-x));met(...co(b-y));if((cl==='CE1'||cl==='CE2')&&a+b!==t&&R.f()<.5)met(a+b,`${a} + ${b} = ${a+b}. Ici, on compte ${a} fois ${b}.`);met(...(R.f()<.5?ra(a+x):co(b+y)));met(...ra(a+x));met(...co(b+y));[10,-10,1,-1].forEach(z=>met(t+z,'Compte les rangées avec Zézé.'))}
+ return{ans,ch:R.shuffle([ans,...V.keys()]),pq:V}}
+function openDefiTables(){
+ markArcadePlay();playSfx('tap');
+ const cl=curClasse(),R=newRng(),NB0=10,ov=gameOverlay('plantView','🍍 Défi Tables : la plantation de Zézé','');
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter la plantation');bar.querySelector('b').className='sr-only';const sortir=quit.onclick;
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ ['zeze_bras','zeze_danse','zeze_encourage'].forEach(v354Prete);['vert','mur','feuilles','ananas'].concat(cl==='CM1'||cl==='CM2'?['brume','volutes']:[]).forEach(n=>{const i=new Image();i.src=`./images_ananas/${n}.webp`});
+ let avant={},T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ /* état : phase = jeu, compte, pret, cueille, fin ; etat[i] = '' à faire, 1 premier coup, 0 raté, 2 rattrapé */
+ let Q=[],NB=0,q=null,k=0,file=[],rat=false,phase='',reps=[],etat=[],err=0,recolte=0,t0=0,sauve=false,dit='';
+ const carte=h('div',{class:'pl-carte',tabindex:'-1'}),scene=h('div',{class:'pl-scene',role:'img'}),champ=h('div',{class:'pl-champ'}),zeze=h('span',{class:'pl-z'}),fruits=h('span',{class:'pl-tas'}),nb=h('b',{class:'pl-nb'}),panier=h('div',{class:'pl-panier'},fruits,h('img',{src:'./images_marche/panier_vide.webp',alt:''}),nb),reps4=h('div',{class:'pl-rep'});
+ const nuee=cl==='CM1'||cl==='CM2'?h('div',{class:'pl-brume','aria-hidden':'true'},h('i'),h('i'),h('b',null,'Calcule de tête !')):null;
+ scene.append(h('div',{class:'pl-loin'}),h('div',{class:'pl-terre'}),h('div',{class:'pl-coin'},zeze,panier),champ,...(nuee?[nuee]:[]));
+ /* la brume se lève : rend le temps à attendre avant la suite */
+ const couvre=()=>{if(nuee){nuee.classList.remove('part');scene.classList.add('brume')}},leve=()=>{if(!nuee||!scene.classList.contains('brume'))return 0;scene.classList.remove('brume');scene.setAttribute('aria-label',q.div?`${q.a} rangées à planter`:`Un champ d’ananas : ${q.a} rangées de ${q.b} plants`);if(calme())return 0;nuee.classList.add('part');plusTard(()=>nuee.classList.remove('part'),950);return 550};ov.prepend(h('div',{class:'pl-flou'}));
+ const pose=(p,vif)=>zeze.replaceChildren(v353Zeze(p,vif));
+ const montre=()=>{nb.textContent=nf(recolte);const n=recolte?Math.min(6,1+Math.floor(recolte/22)):0;if(fruits.children.length!==n)fruits.replaceChildren(...Array.from({length:n},(_,i)=>h('i',{style:`--i:${i}`})))};
+ /* le champ : a rangées de b plants, assez grands pour être comptés un par un, même 9 × 8 sur un petit téléphone */
+ const taille=()=>{const W=scene.clientWidth||320,H=scene.clientHeight||330,fin=phase==='fin',hz=Math.round(fin?Math.min(190,Math.max(64,H*.27)):Math.min(230,Math.max(84,H*.29)));scene.style.setProperty('--hz',hz+'px');if(!q)return;
+  /* les rangées du fond sont un peu plus petites : le champ s'éloigne, et tout reste facile à compter */
+  const L=Math.min(W,780),tg=31,haut=q.div&&!fin?24:4,Fw=L-2*tg,Fh=H-hz-haut-8,ech=i=>q.a<3?1:.82+.18*i/(q.a-1);let S1=0;const cum=[];for(let i=0;i<q.a;i++){cum.push(S1);S1+=ech(i)}const Sg=cum[q.a-1];
+  const rh=Math.min(Fh/(Sg+1.5),104);let pw=Math.min(Fw/q.b*.97,rh*1.02);const cw=Math.min(Fw/q.b,pw*1.4),ph=pw*220/151,pas=Math.min(rh,ph*1.02),tot=Sg*pas+ph,y0=hz+haut+Math.max(0,(Fh-tot)*.42),bord=(W+q.b*cw)/2+Math.min(24,tg/2);
+  champ.querySelectorAll('.pl-r').forEach((r,i)=>{const e=ech(i),w=q.b*cw*e;r.style.cssText=`left:${((W-w)/2).toFixed(1)}px;top:${(y0+cum[i]*pas+ph*(1-e)*.5).toFixed(1)}px;width:${w.toFixed(1)}px;--cw:${(cw*e).toFixed(2)}px;--pw:${(pw*e).toFixed(2)}px;--ph:${(ph*e).toFixed(2)}px;--r:${i}`});
+  champ.querySelectorAll('.pl-t').forEach((t,j)=>{const i=t.r!=null?t.r:j;if(t.col){const c=cw*ech(0);t.style.cssText=`left:${((W-q.b*c)/2+(i+.5)*c).toFixed(1)}px;top:${(y0-11).toFixed(1)}px;font-size:${Math.min(17,Math.max(12.5,cw*.46)).toFixed(1)}px`}
+   else t.style.cssText=`left:${(t.g?W-bord:bord).toFixed(1)}px;top:${(y0+cum[i]*pas+ph*.52).toFixed(1)}px;font-size:${Math.min(W>500?20:17,Math.max(13,pas*.62)).toFixed(1)}px`})};
+ const surTaille=()=>{if(!ov.isConnected){window.removeEventListener('resize',surTaille);return}taille()};window.addEventListener('resize',surTaille);
+ const range=(c,vides)=>{champ.className='pl-champ '+(c||'');champ.replaceChildren(...Array.from({length:q.a},()=>h('div',{class:'pl-r'+(vides?' vide':'')},...Array.from({length:q.b},(_,j)=>h('i',{style:`--j:${j}`})))));scene.setAttribute('aria-label',scene.classList.contains('brume')?'Le champ est sous la brume. Calcule de tête.':q.div?`${q.a} rangées à planter`:`Un champ d’ananas : ${q.a} rangées de ${q.b} plants`);taille()};
+ const ligne=()=>{let e=bar.querySelector('.pl-ligne');if(!e){e=h('div',{class:'pl-ligne',role:'img'});quit.after(e)}const f=etat.filter(x=>x!=='').length;e.setAttribute('aria-label',`${Math.min(f+(rat?0:1),NB)} champ${f>0?'s':''} sur ${NB}`);e.replaceChildren(...etat.map((x,i)=>h('i',{class:(x===''?'':x===0?'rate':'ok')+(phase!=='fin'&&i===k?' la':'')})))};
+ const bLire=h('button',{type:'button',class:'cl pl-lire','aria-label':'Écouter',onclick:()=>{tais();playSfx('tap');try{const r=say(dit,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}}},'🔊');bar.append(bLire);
+ const tete=(c,lu,...L)=>{L=L.filter(Boolean);carte.className='pl-carte '+c;carte.replaceChildren(...L);dit=lu||L.filter(e=>e.tagName!=='BUTTON').map(e=>e.textContent.trim().replace(/([^.!?…])$/,'$1.')).join(' ');live(dit)};
+ /* CE1 et CE2 : la question et l'explication d'une erreur sont lues toutes seules, comme dans les autres jeux */
+ const auto=(t,ms)=>{if(cl!=='CE1'&&cl!=='CE2')return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(!ok)return;plusTard(()=>{tais();try{const r=say(t,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}},ms)};
+ const calc=()=>q.div?`${q.a*q.b} ÷ ${q.a}`:`${q.a} × ${q.b}`;
+ const question=()=>{q=Q[k];err=0;phase='jeu';Object.assign(q,plChoix(R,q,cl));ov.classList.remove('pl-pret');pose('bras',false);ligne();couvre();
+  const lu=q.div?`${q.a*q.b} plants en ${q.a} rangées. Combien de plants dans chaque rangée ?`:`${q.a} rangées de ${q.b} plants. Combien de plants en tout ?`;
+  tete('',lu,h('span',{class:'pl-mat'},rat?`On refait ce champ · encore ${file.length+1}`:`Champ ${k+1} sur ${NB}`),h('p',{class:'pl-ti'},calc()+' = ?'),h('p',{class:'pl-co'},q.div?`${q.a*q.b} plants en ${q.a} rangées. Combien par rangée ?`:`${q.a} rangées de ${q.b} plants`));auto(lu,600);
+  range('pousse',q.div);reps4.className='pl-rep';reps4.replaceChildren(...q.ch.map((v,i)=>{const b=h('button',{type:'button',class:'pl-c',style:`--i:${i}`,onclick:()=>touche(b)},String(v));b.v=v;return b}))};
+ /* Zézé compte : une rangée après l'autre (ou, pour une division, un plant dans chaque rangée), et l'enfant trouve la fin */
+ const compte=(tout,cb,av=0)=>{champ.querySelectorAll('.pl-t').forEach(e=>e.remove());const n=q.div?q.b:q.a,p=q.div?q.a:q.b,E=[...champ.querySelectorAll('.pl-r')],E2=[];for(let i=0;i<n;i++){const e=h('b',{class:'pl-t'+(q.div?' col':'')},i<n-1||tout?String((i+1)*p):'?');e.col=!!q.div;E2.push(e);champ.append(e)}if(q.div)E.forEach(r=>{r.classList.remove('vide');r.classList.add('seme')});champ.classList.remove('pousse');taille();
+  const pas=calme()?0:Math.min(520,3600/n);E2.forEach((e,i)=>plusTard(()=>{e.classList.add('vu');E.forEach((r,j)=>{if(q.div){const x=r.children[i];if(i<n-1||tout)x.classList.add('la')}else r.classList.toggle('la',j===i)});if(i<n-1||tout)playSfx('ok',Math.min(8,i+1))},av+300+i*pas));plusTard(()=>{E.forEach(r=>r.classList.remove('la'));if(cb)cb()},av+420+n*pas)};
+ const touche=b=>{if((phase!=='jeu'&&phase!=='compte')||b.disabled)return;/* l'enfant qui a déjà trouvé n'attend pas la fin du compte */if(phase==='compte'){rien();phase='jeu'}tais();playSfx('tap');
+  if(b.v===q.ans){reps4.querySelectorAll('.brille').forEach(e=>e.classList.remove('brille'));b.classList.add('ok');return juste()}
+  err++;b.disabled=true;b.classList.add('ko');playSfx('bad');pose('courage',true);const der=err>1,pq=q.pq.get(b.v);
+  tete('aide','',h('span',{class:'pl-mat'},der?'Regarde le champ':'Pas tout à fait !'),h('p',{class:'pl-ex'},der?(q.div?`${q.a} rangées de ${q.b}, cela fait ${q.a*q.b}.`:`${q.a} rangées de ${q.b}, cela fait ${q.a*q.b} plants.`):pq),h('p',{class:'pl-co'},der?`Touche ${q.ans}.`:q.div?'Zézé plante. Continue de compter.':`Compte avec Zézé, de ${q.b} en ${q.b}.`));auto(dit,500);
+  phase='compte';const lv=leve();compte(der,()=>{phase='jeu';if(der){const c=[...reps4.children].find(e=>e.v===q.ans);if(c)c.classList.add('brille')}},lv)};
+ /* les fruits mûrissent, une rangée après l'autre */
+ const juste=()=>{phase='pret';const un=!err;if(rat)etat[k]=un?2:0;else{etat[k]=un?1:0;reps.push({l:cl==='CE1'?'CE1_M4':cl==='CE2'?'CE2_M2':cl==='CM1'?(q.div?'CM1_M10':'CM1_M9'):'M2',m:'maths',ok:un?1:0,q:calc()+' = ?',r:un?String(q.ans):'erreur au jeu',c:String(q.ans)});if(!un)file.push(k)}
+  if(!q.div){const d=tbGet(),f=d[q.a+'x'+q.b]||{n:0,st:0};f.n=(f.n||0)+1;f.st=un?(f.st||0)+1:0;d[q.a+'x'+q.b]=f;LS.set(TB_KEY(),d)}
+  ligne();ov.classList.add('pl-pret');[...reps4.children].forEach(e=>{e.disabled=true});champ.querySelectorAll('.pl-t').forEach(e=>e.remove());champ.classList.remove('pousse');const E=[...champ.querySelectorAll('.pl-r')];E.forEach(r=>{r.classList.remove('vide','seme','la');[...r.children].forEach(x=>x.classList.remove('la'))});scene.setAttribute('aria-label',`${q.a} rangées de ${q.b} ananas mûrs`);
+  const lv=leve(),p=calme()?0:Math.min(130,900/E.length);E.forEach((r,i)=>plusTard(()=>r.classList.add('mur'),lv+120+i*p));playSfx('ok',un?4:1);pose('joie',true);
+  pris=0;E.forEach(r=>{r.pris=false});champ.classList.add('glisse');if(!vuGeste)plusTard(()=>{if(phase==='pret'&&!pris)scene.append(h('span',{class:'pl-doigt','aria-hidden':'true'},'👆'))},900);
+  const go=h('button',{type:'button',class:'go',onclick:()=>{if(phase==='pret')cueille()}},'Tout récolter');tete('oui',`${calc().replace('×','fois').replace('÷','divisé par')}, ${q.ans}. ${vuGeste?'':'Passe ton doigt sur les rangées pour récolter.'}`,h('span',{class:'pl-mat'},un?(rat?'Cette fois, oui !':'Bravo !'):'Juste ! À revoir.'),h('p',{class:'pl-ti'},`${calc()} = ${q.ans}`),h('p',{class:'pl-co'},'Glisse ton doigt !'),go);if(!vuGeste)auto('Bravo ! Passe ton doigt sur les rangées pour récolter.',500);go.focus({preventScroll:true})};
+ /* la récolte : l'enfant passe le doigt (ou la souris) sur les rangées ; chaque rangée part dans le panier et le compte avance de b en b. Le bouton fait la même chose d'un coup, au clavier aussi. */
+ let pris=0,vuGeste=false,bas=false,yv=0;
+ const vole=(r,x0)=>{if(calme())return;const s=scene.getBoundingClientRect(),g=panier.getBoundingClientRect(),c=r.getBoundingClientRect(),w=c.width/q.b,x=g.left+g.width/2-s.left,y=g.top+g.height*.3-s.top,J=x0==null?0:Math.max(0,Math.min(q.b-1,Math.floor((x0-c.left)/w)));
+  for(let j=0;j<q.b;j++){const f=h('i',{class:'pl-vol'}),l=c.left-s.left+(j+.5)*w,t=c.top-s.top+c.height*.4,d=Math.abs(j-J)*32;f.style.left=l+'px';f.style.top=t+'px';scene.append(f);try{f.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${(x-l)/2}px),calc(-50% + ${Math.min(0,y-t)-46}px)) scale(1.15) rotate(${j%2?-40:40}deg)`,offset:.55},{transform:`translate(calc(-50% + ${x-l}px),calc(-50% + ${y-t}px)) scale(.55)`}],{duration:520,delay:d,easing:'ease-in-out',fill:'both'})}catch(e){}plusTard(()=>f.remove(),530+d)}};
+ const prend=(r,x0)=>{const E=[...champ.querySelectorAll('.pl-r')],n=++pris;r.classList.remove('mur');r.classList.add('vide2');recolte+=q.b;playSfx('ok',Math.min(8,n));const d=scene.querySelector('.pl-doigt');if(d)d.remove();const t=h('b',{class:'pl-t vu'},String(n*q.b));t.r=E.indexOf(r);champ.append(t);taille();vole(r,x0);montre();
+  try{if(!calme())panier.animate([{transform:'none'},{transform:'scale(1.12,.9)'},{transform:'scale(.95,1.07)'},{transform:'none'}],{duration:300,delay:380})}catch(e){}
+  if(n===E.length){phase='cueille';tais();champ.classList.remove('glisse');ov.classList.remove('pl-pret');const b=carte.querySelector('.go');if(b)b.remove();carte.focus({preventScroll:true});plusTard(suite,calme()?700:1150)}};
+ const passe=(L,x0,p)=>{L.forEach((r,i)=>{r.pris=true;if(i)plusTard(()=>prend(r,x0),i*p);else prend(r,x0)})};
+ const cueille=()=>{const E=[...champ.querySelectorAll('.pl-r')].filter(r=>!r.pris);E.forEach(r=>r.classList.add('mur'));passe(E,null,calme()?0:Math.min(260,1500/q.a))};
+ const doigt=e=>{if(phase!=='pret')return;const y=e.clientY,E=[...champ.querySelectorAll('.pl-r')],m=E.map(r=>{const c=r.getBoundingClientRect();return c.top+c.height*.45}),pas=E.length>1?(m[E.length-1]-m[0])/(E.length-1)/2+1:40,a=Math.min(yv,y)-pas,b=Math.max(yv,y)+pas;yv=y;const L=E.filter((r,i)=>!r.pris&&r.classList.contains('mur')&&m[i]>=a&&m[i]<=b);if(L.length){vuGeste=true;passe(L,e.clientX,70)}};
+ scene.addEventListener('pointerdown',e=>{if(phase==='fin')return montreCalcul(e);if(phase!=='pret')return;bas=true;yv=e.clientY;try{scene.setPointerCapture(e.pointerId)}catch(x){}doigt(e)});scene.addEventListener('pointermove',e=>{if(bas)doigt(e)});['pointerup','pointercancel'].forEach(n=>scene.addEventListener(n,()=>{bas=false}));
+ const suite=()=>{if(!rat&&k<NB-1){k++;return question()}
+  if(file.length){const un=!rat;rat=true;k=file.shift();if(!un)return question();phase='pause';pose('bras',false);const go=h('button',{type:'button',class:'go',onclick:()=>{if(phase==='pause')question()}},'On y va');ov.classList.add('pl-pret');const n=file.length+1;tete('','',h('span',{class:'pl-mat'},'Encore un effort'),h('p',{class:'pl-ex'},n>1?`${n} champs à refaire, puis c’est fini.`:'Un champ à refaire, puis c’est fini.'),go);reps4.replaceChildren();go.focus({preventScroll:true});return}
+  plFin()};
+ const justes=()=>reps.filter(r=>r.ok).length,etoiles=()=>g43Stars(justes(),Math.max(1,reps.length),3,30);
+ const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-tables-'+Date.now().toString(36),{date:today(),lecon:'DEFI_TABLES',score:justes(),total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(),ts:Date.now()})}catch(e){}return g};
+ async function plFin(){phase='fin';rien();const b=justes(),N=reps.length,cle=kidKey('cap6:plantBest:'+cl),best=LS.get(cle)||0,g=await enregistre();if(b>best)LS.set(cle,b);if(!ov.isConnected)return;try{render()}catch(e){}pose('joie',true);if(b>=N*.6){playSfx('win');burstConfetti(b===N?90:50)}else playSfx('ok',2);ligne();const [ma,mb]=plMax(cl),d=tbGet(),fr=f=>!f||!f.st?0:f.st>1?3:2,cases=[];for(let a=2;a<=ma;a++)for(let b=2;b<=mb;b++)cases.push({a,b,v:fr(avant[a+'x'+b]),n:fr(d[a+'x'+b])});
+  const re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Rejouer'),F=reps.filter(r=>!r.ok);ov.classList.remove('pl-pret');ov.classList.add('pl-fini');
+  tete('bilan','',h('span',{class:'pl-mat'},`Ta récolte : ${nf(recolte)} ananas`),h('h2',null,`${b} sur ${N} du premier coup${b===N?' !':''}`),h('p',{class:'pl-st'},g>0||b?g45Msg(b,N,g,0,false):v348StarsMsg(0)),best&&b>best?h('p',null,'Nouveau record !'):null,h('p',{class:'pl-mur'},((f,m,N)=>`${f} plant${f>1?'s':''} sur ${N} ${f>1?'ont':'a'} un fruit${m?`, dont ${m} mûr${m>1?'s':''}`:''}. `+(f<N?'Rejoue pour faire pousser les autres.':m<N?'Réussis un calcul deux fois de suite et il mûrit.':'Toute ta plantation est mûre !'))(cases.filter(c=>c.n>1).length,cases.filter(c=>c.n===3).length,cases.length)),
+   F.length?h('details',null,h('summary',null,F.length>1?`Revoir mes ${F.length} calculs`:'Revoir mon calcul'),h('p',{class:'pl-err'},F.map(r=>r.q.replace('?',r.c)).join(' · '))):null,h('div',{class:'pl-act'},re,g2FinBtn('Terminer')));
+  reps4.replaceChildren();requestAnimationFrame(()=>{q={a:ma-1,b:mb-1};range('fete');const I=[...champ.querySelectorAll('i')],cls=n=>n===3?'m':n===2?'v':'f';I.forEach((e,i)=>{e.c=cases[i];e.className=cls(cases[i].v)});champ.querySelectorAll('.pl-r').forEach((r,i)=>{const t=h('b',{class:'pl-t vu tab'},'×'+(i+2));t.r=i;t.g=true;champ.append(t)});taille();scene.setAttribute('aria-label',`Ta plantation : ${cases.filter(c=>c.n===3).length} calculs mûrs, ${cases.filter(c=>c.n===2).length} en train de pousser`);
+   /* ce que la partie a changé pousse ou mûrit sous ses yeux */
+   I.filter(e=>cls(e.c.v)!==cls(e.c.n)).forEach((e,i)=>plusTard(()=>{e.className=cls(e.c.n)+' neuf';if(e.c.n>e.c.v)playSfx('ok',Math.min(8,i+1))},(calme()?0:900)+i*(calme()?0:170)))});re.focus({preventScroll:true})}
+ /* à la fin, toucher un plant montre son calcul */
+ function montreCalcul(ev){const e=ev.target.closest&&ev.target.closest('.pl-r i');champ.querySelectorAll('.pl-bulle').forEach(x=>x.remove());if(!e||!e.c)return;playSfx('tap');const s=scene.getBoundingClientRect(),c=e.getBoundingClientRect(),b=h('b',{class:'pl-bulle'},`${e.c.a} × ${e.c.b} = ${e.c.a*e.c.b}`);b.style.left=Math.max(56,Math.min(s.width-56,c.left+c.width/2-s.left))+'px';b.style.top=(c.top-s.top)+'px';champ.append(b);plusTard(()=>b.remove(),2200)}
+ const partie=()=>{rien();Q=plTirage(R,cl,NB0);NB=Q.length;k=0;file=[];rat=false;reps=[];etat=Q.map(()=>'');recolte=0;avant=tbGet();sauve=false;t0=Date.now();ov.classList.remove('pl-fini','pl-pret');body.replaceChildren(carte,scene,reps4);montre();question();carte.focus({preventScroll:true})};
+ ov._stop=()=>{rien();tais();window.removeEventListener('resize',surTaille);if(phase!=='fin'&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`🍍 Partie enregistrée : ${reps.length} champ${reps.length>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
+ quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&reps.length){const ok=await uiConfirm(nbspFr('Quitter la plantation ?\nTes calculs réussis sont gardés.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
+ ov.append(h('style',null,`
+ #plantView{padding:0;overflow:hidden;background:#8A5230}
+ .pl-flou{position:absolute;inset:0;background:linear-gradient(#BFE0F0,#CFE0B0 26%,#A9683C 52%,#7E4627)}:root[data-theme="dark"] .pl-flou{background:linear-gradient(#2E4B5C,#3F4F34 26%,#573220 52%,#3A2014)}
+ #plantView .in{position:relative;z-index:1;max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
+ #plantView .bar{position:relative;z-index:6;width:calc(100% - 16px);max-width:760px;margin:0 auto;box-sizing:border-box;padding:0;gap:7px;flex-wrap:nowrap;background:none;border:0;box-shadow:none}
+ #plantView .bar .cl,.pl-ligne{min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(40,25,10,.3)}
+ .pl-ligne{flex:1;display:flex;align-items:center;gap:4px;padding:4px 12px}.pl-ligne i{flex:1;height:12px;box-sizing:border-box;border-radius:6px;background:#D8CBB2}.pl-ligne i.ok{background:#0B7A4B}.pl-ligne i.rate{background:#E8740C}.pl-ligne i.la{outline:2.5px solid var(--ink,#13251B);outline-offset:1.5px}:root[data-theme="dark"] .pl-ligne i{background:#4A5A50}:root[data-theme="dark"] .pl-ligne i.ok{background:#34C77B}:root[data-theme="dark"] .pl-ligne i.rate{background:#FF9A3D}
+ #plantView .gbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px;box-sizing:border-box}
+ .pl-carte{position:relative;z-index:5;flex:none;width:calc(100% - 16px);max-width:760px;height:104px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:6px 14px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 5px 18px rgba(40,25,10,.3);text-align:center;outline:0}
+ .pl-carte p{margin:0;text-wrap:balance}.pl-mat{display:block;font-size:.92rem;line-height:1.2;font-weight:900;color:#A8480A}:root[data-theme="dark"] .pl-mat{color:#FDBA74}.pl-carte.aide .pl-mat{color:#B3261E}:root[data-theme="dark"] .pl-carte.aide .pl-mat{color:#FFB4AB}.pl-carte.oui .pl-mat{color:#0B6B43}:root[data-theme="dark"] .pl-carte.oui .pl-mat{color:#86EFAC}
+ .pl-ti{font-family:var(--f-display);font-weight:900;font-size:clamp(1.7rem,8vw,2.2rem);line-height:1.12;white-space:nowrap}.pl-co{font-weight:700;font-size:1rem;line-height:1.25}.pl-ex{font-weight:700;font-size:1.06rem;line-height:1.28;margin-top:1px!important}
+ .pl-pret .pl-carte{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-content:center;align-items:center;text-align:left}.pl-pret .pl-carte>:not(.go){grid-column:1}.pl-pret .pl-carte .pl-co{text-wrap:wrap}.pl-pret .pl-carte .go{grid-column:2;grid-row:1/4;margin:0;width:auto;min-height:60px;max-width:104px;padding:6px 10px;font-size:1rem;line-height:1.15}.pl-pret .pl-carte.oui .go{background:var(--surface,#fff);color:#0B6B43;border:2.5px solid #0B7A4B;box-shadow:none}:root[data-theme="dark"] .pl-pret .pl-carte.oui .go{color:#86EFAC;border-color:#34C77B}.pl-pret .pl-carte.oui .pl-co{font-size:1.12rem;font-weight:900}
+ /* la plantation : l'horizon, la terre, Zézé et son panier au bord du champ */
+ .pl-scene{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;flex:1;min-height:200px;width:100%;overflow:hidden;background:#A5673C;box-shadow:0 3px 12px rgba(40,20,5,.35);--hz:92px;container-type:size}
+ .pl-loin{position:absolute;left:0;right:0;top:0;height:calc(var(--hz) + 2px);background:url('./images_ananas/horizon.webp') 50% 100%/auto 100% repeat-x}
+ .pl-terre{position:absolute;left:0;right:0;top:var(--hz);bottom:0;background:url('./images_ananas/terre.webp') 50% 0/auto 100% repeat-x}
+ .pl-coin{position:absolute;left:0;right:0;top:0;height:calc(var(--hz) + 6px);display:flex;justify-content:center;align-items:flex-end;gap:6px;pointer-events:none}
+ .pl-z{height:84%;aspect-ratio:.875}.pl-z .v353{display:block;margin:0;width:100%;height:100%}
+ .pl-panier{position:relative;height:52%;aspect-ratio:398/297;margin-bottom:1px}.pl-panier img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(40,20,5,.45))}
+ .pl-tas i{position:absolute;bottom:70%;left:calc(5% + var(--i)*13%);width:25%;aspect-ratio:79/130;background:url('./images_ananas/ananas.webp') 0 0/100% 100%;transform:rotate(calc((var(--i) - 2.5)*7deg));transform-origin:50% 100%}
+ .pl-nb{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);min-width:1.6em;padding:0 .4em;border-radius:9px;background:#FFFDF6;color:#13251B;box-shadow:0 1px 4px rgba(40,20,5,.5);font-size:clamp(.95rem,calc(var(--hz)*.16),1.6rem);line-height:1.4;text-align:center}
+ .pl-champ{position:absolute;inset:0;z-index:2}
+ .pl-r{position:absolute;display:flex;height:var(--ph)}
+ .pl-r::before{content:'';position:absolute;left:-14px;right:-14px;bottom:-5%;height:36%;background:linear-gradient(rgba(84,36,14,0),rgba(84,36,14,.62) 55%,rgba(60,24,8,.7) 72%,rgba(60,24,8,0));-webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);z-index:0}
+ .pl-r i{position:relative;z-index:1;flex:none;width:var(--cw);height:var(--ph);background:url('./images_ananas/vert.webp') 50% 100%/var(--pw) var(--ph) no-repeat}
+ .glisse{touch-action:none;cursor:grab}.pl-pret .pl-scene{touch-action:none}.fete .pl-r i{cursor:pointer}.fete .pl-r i.m{background-image:url('./images_ananas/mur.webp')}.fete .pl-r i.f{background-image:url('./images_ananas/feuilles.webp')}
+ .pl-doigt{position:absolute;z-index:6;left:58%;top:calc(var(--hz) + 6%);font-size:46px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(30,14,4,.6))}
+ .pl-bulle{position:absolute;z-index:6;transform:translate(-50%,-88%);padding:4px 11px;border-radius:11px;background:#FFFDF6;color:#13251B;font-family:var(--f-display);font-weight:900;font-size:1.2rem;white-space:nowrap;box-shadow:0 3px 9px rgba(40,20,5,.6)}
+ .pl-r.mur i{background-image:url('./images_ananas/mur.webp')}.pl-r.vide2 i{background-image:url('./images_ananas/feuilles.webp')}.pl-r.vide i{visibility:hidden}.pl-r.seme i:not(.la){visibility:hidden}
+ .pl-r.la{z-index:1;filter:brightness(1.22) drop-shadow(0 0 4px #FFE27A)}
+ .pl-t{position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:1.5em;padding:0 .3em;box-sizing:border-box;border-radius:7px;background:#FFFDF6;color:#13251B;font-weight:900;line-height:1.35;text-align:center;box-shadow:0 1px 4px rgba(40,20,5,.55);opacity:0}.pl-t.vu{opacity:1}.pl-t.col{padding:0 .12em;min-width:0}.pl-t.tab{min-width:0;padding:0 .28em;background:rgba(60,28,10,.72);color:#fff;box-shadow:none}
+ .pl-vol{position:absolute;z-index:5;width:24px;height:39px;background:url('./images_ananas/ananas.webp') 0 0/100% 100%;pointer-events:none}
+ /* CM1, CM2 : la brume du matin */
+ .pl-brume{position:absolute;z-index:3;left:0;right:0;top:calc(var(--hz) - 40px);bottom:0;pointer-events:none;visibility:hidden;overflow:hidden;-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.55) 30px,#000 58px);mask:linear-gradient(transparent,rgba(0,0,0,.55) 30px,#000 58px)}
+ .pl-brume b{position:absolute;left:0;right:0;top:calc(50% + 20px);transform:translateY(-50%);text-align:center;font-family:var(--f-display);font-weight:900;font-size:clamp(1.5rem,7.4vw,2.2rem);line-height:1.15;color:#7A4A2C;text-shadow:0 0 14px #FFF9EC,0 0 5px #FFF9EC}
+ .brume .pl-brume,.pl-brume.part{visibility:visible}.brume .pl-r,.brume .pl-t{visibility:hidden!important}.brume .pl-r *{visibility:hidden!important}
+ .pl-brume i{position:absolute;top:0;bottom:0;left:-25%;width:150%;background:#FBEBD9 url('./images_ananas/brume.webp') 50% 50%/cover}.pl-brume i+i{background:url('./images_ananas/volutes.webp') 50% 50%/900px 100% repeat-x}
+ /* les réponses, peintes sur des planches */
+ .pl-rep{position:relative;z-index:5;flex:none;width:calc(100% - 16px);max-width:600px;height:64px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ #plantView .pl-c{min-width:0;min-height:0;height:64px;padding:0;border:2.5px solid #E8C795;border-radius:14px;background:#5A3420 url('./images_marche/comptoir.webp') 50% 50%/cover;color:#fff;font-family:var(--f-display);font-weight:900;font-size:clamp(1.55rem,7.4vw,1.95rem);line-height:1;text-shadow:0 2px 3px rgba(0,0,0,.75);box-shadow:0 4px 8px rgba(30,14,4,.5);touch-action:manipulation}
+ #plantView .pl-c:disabled{opacity:1}#plantView .pl-c.ko{background:#8E1B14;border-color:#FFB4AB;text-decoration:line-through;opacity:.82}#plantView .pl-c.ok{background:#0B7A4B;border-color:#fff}.pl-pret .pl-c:not(.ok),#plantView .pl-c:disabled:not(.ok):not(.ko){opacity:.45!important}.pl-c:focus-visible{outline:4px solid #fff;outline-offset:1px}.pl-c.brille{box-shadow:0 0 0 4px #FFD21F,0 0 18px 5px rgba(255,210,31,.9)!important}
+ .pl-fini .pl-rep{display:none}.pl-fini .pl-scene{min-height:200px}
+ .pl-carte.bilan{height:auto;padding:10px 14px 12px}.pl-carte.bilan h2{margin:0 0 2px;font-size:clamp(1.25rem,5.6vw,1.7rem);line-height:1.2;text-wrap:balance}.pl-carte.bilan p{font-weight:700;font-size:1rem;line-height:1.3}.pl-carte.bilan .pl-st{font-weight:900}.pl-carte.bilan .pl-mur{font-size:.95rem;margin-top:3px}.pl-carte.bilan details{max-height:30vh;overflow:auto}.pl-carte.bilan summary{cursor:pointer;font-weight:900;min-height:40px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.pl-carte.bilan .pl-err{padding:6px 10px;border-radius:10px;background:rgba(232,128,15,.12)}
+ .pl-act{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px}#plantView .pl-act .go{flex:1;max-width:280px;min-height:48px;margin:0;font-size:1.1rem}#plantView .pl-act .cl{margin:0!important;min-height:48px;background:var(--surface,#fff)}
+ @media (max-height:640px){.pl-carte{height:92px;padding:4px 11px}.pl-co{font-size:.95rem}.pl-ex{font-size:1rem}.pl-ti{font-size:1.7rem}#plantView .gbody{gap:7px;padding-top:7px}.pl-rep,#plantView .pl-c{height:56px}}
+ @media (prefers-reduced-motion:no-preference){.pousse .pl-r:not(.vide) i{animation:plPousse .42s calc(var(--r)*110ms + var(--j)*22ms) cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%}.pl-r.mur i{animation:plMur .38s calc(var(--j)*25ms) ease-out both;transform-origin:50% 100%}.pl-r.seme i.la{animation:plPousse .35s ease-out both;transform-origin:50% 100%}.pl-t{transition:opacity .2s}.pl-c{animation:plMonte .35s calc(var(--i)*60ms) ease-out both}.pl-c.brille{animation:plBrille .7s ease-in-out infinite alternate}}
+ .pl-doigt{animation:plDoigt 1.7s ease-in-out infinite}.fete i.neuf{animation:plNeuf .6s ease-out both;transform-origin:50% 100%;z-index:2}.pl-brume i{animation:plNappe 16s ease-in-out infinite alternate}.pl-brume i+i{animation:plVolutes 26s linear infinite}.pl-brume.part i{animation:plLeve .9s ease-in both}.pl-brume.part i+i{animation:plLeve2 .9s ease-in both}.pl-brume.part b{animation:plLeve3 .3s ease-in both}@keyframes plLeve3{to{opacity:0}}@keyframes plNappe{from{transform:translateX(-7%)}to{transform:translateX(7%) scale(1.06)}}@keyframes plVolutes{from{background-position-x:0}to{background-position-x:900px}}@keyframes plLeve{to{opacity:0;transform:translate(-22%,-14%) scale(1.25)}}@keyframes plLeve2{to{opacity:0;transform:translate(26%,-20%) scale(1.35)}}@keyframes plDoigt{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{transform:translateY(calc((100cqh - var(--hz)) * .72));opacity:1}100%{transform:translateY(calc((100cqh - var(--hz)) * .72));opacity:0}}@keyframes plNeuf{0%{transform:scale(.4);filter:brightness(2)}55%{transform:scale(1.5);filter:brightness(1.5) drop-shadow(0 0 6px #FFE27A)}100%{transform:none}} @keyframes plPousse{from{transform:scale(.05)}}@keyframes plMur{40%{transform:scale(1.13)}}@keyframes plMonte{from{opacity:0;transform:translateY(16px)}}@keyframes plBrille{to{transform:scale(1.04)}}
  `));
  partie()}
 try{ccApplyStored()}catch(e){}
