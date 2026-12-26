@@ -2948,7 +2948,7 @@ function redacEvalLocal(su,text,planData){
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
  const copied=_tot>0&&_cp/_tot>=0.4;const _sn=(ins.sents||[]).map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>=12);const dupHeavy=!copied&&_sn.length>=3&&(_sn.length-new Set(_sn).size)>=Math.max(1,_sn.length/3);
  const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt);
- if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4);if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}
+ /* v434-c56d D56-05 : sans dialogue, la note est plafonnée à 7 ; la barre du sujet suit la note (la somme des barres égale la note), la note ne change pas */const sPt0=sPt;if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4);if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}const sBar=noDlg&&sPt+oPt+vPt+lPt<note?Math.min(sPt0,note-oPt-vPt-lPt):sPt;
  const forts=[],amel=[],phrases=[];
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
  else if(offTopic)amel.push('Vérifie que tu parles bien du sujet');
@@ -2956,17 +2956,17 @@ function redacEvalLocal(su,text,planData){
  if(genreChk.ok&&!offTopic)forts.push(...(genreChk.nv?[]:[genreChk.label+' : la forme attendue ('+su.genre+') est respectée.']));
  if(pc>=3)forts.push(`Bonne organisation en ${pc} paragraphes distincts.`);
  if(connsFound.length>=2)forts.push(`Tu utilises bien des connecteurs (${connsFound.slice(0,3).join(', ')}).`);
- if(wc>=85)forts.push(`Texte riche de ${wc} mots.`);
+ if(wc>=85)forts.push(`Texte riche de ${su.nmots!=null?su.nmots:wc} mots.`);/* v434-c56d D56-06 : le même nombre que le compteur de l'élève */
  if(!forts.length)forts.push('Tu as écrit un premier texte complet : c’est une bonne base pour progresser !');
- if(!genreChk.ok)amel.push(genreChk.label+' pour répondre complètement au sujet.');
+ if(!genreChk.ok&&!noDlg)amel.push(genreChk.label+' pour répondre complètement au sujet.');/* v434-c56d D56-05 : le conseil du dialogue n'est donné qu'une fois */
  if(pc<3)amel.push('Saute une ligne entre l’introduction, le développement et la conclusion (3 paragraphes).');
  if(connsFound.length<2)amel.push('Ajoute des connecteurs (D’abord, Ensuite, Parce que, Enfin…) pour lier tes phrases.');
  if(!offTopic&&!(V?V.tous.length:topicHits)&&topicWords.length)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
- if(repeated.length)phrases.push({phrase:`Le mot « ${repeated[0][0]} » revient ${repeated[0][1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'});
+ /* v434-c56d D56-07 : un mot du sujet (« mains ») n'est jamais donné comme mot à remplacer ; l'avis s'affiche sans guillemets */{const _sn=' '+su.texte.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]+/g,' ')+' ';const rep1=repeated.find(([w])=>{const k=w.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return !_sn.includes(' '+k.replace(/s$/,''))});if(rep1)phrases.push({avis:1,phrase:`Le mot « ${rep1[0]} » revient ${rep1[1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'})}
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6&&!/^[»”"—–\-]/.test(s.trim())&&(s.match(/«/g)||[]).length===(s.match(/»/g)||[]).length);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
  const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:su.nmots!=null&&su.nmots<60?`${prenom()}, ton texte est trop court (${su.nmots} mot${su.nmots>1?'s':''}). Écris au moins 60 mots, environ 8 lignes, puis fais un 2e essai.`:offTopic?`${prenom()}, relis la consigne et vérifie que tu parles bien du sujet.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
- return{note,retour:{consigne:sPt>=2&&wc60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
+ return{note,retour:{consigne:sPt>=2&&wc60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sBar,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
@@ -2992,7 +2992,7 @@ function redacFeedback(v,n,genre){const r=v.retour;const box=h('section',{class:
  if(pf.length)box.append(h('div',null,h('b',null,'Ce qui est réussi'),h('ul',null,pf.map(x=>h('li',null,String(x))))));
  if(r.a_ameliorer&&r.a_ameliorer.length)box.append(h('div',null,h('b',null,'Pour gagner des points'),h('ul',null,r.a_ameliorer.map(x=>h('li',null,String(x))))));
  if(r.erreurs&&r.erreurs.length)box.append(h('div',null,h('b',null,'Vérifications à corriger toi-même'),h('div',{class:'list'},r.erreurs.slice(0,8).map(e=>h('div',{class:'li small'},h('span',{style:'color:var(--bad-ink);font-weight:700'},'« '+String(e.extrait||'')+' »'),h('span',null,String(e.conseil||'')))))));
- if(r.phrases&&r.phrases.length)box.append(h('div',null,h('b',null,'Des phrases à enrichir'),h('div',{class:'list'},r.phrases.map(e=>h('div',{class:'li small'},h('span',{style:'font-style:italic'},'« '+String(e.phrase)+' »'),h('span',null,'→ '+String(e.piste)))))));
+ if(r.phrases&&r.phrases.length)box.append(h('div',null,h('b',null,'Des phrases à enrichir'),h('div',{class:'list'},r.phrases.map(e=>h('div',{class:'li small'},e.avis?h('span',null,String(e.phrase)):h('span',{style:'font-style:italic'},'« '+String(e.phrase)+' »'),h('span',null,'→ '+String(e.piste)))))));
  if(r.intro)box.append(h('div',{class:'fb hint',style:'margin-top:8px'},h('b',null,'Exemple d’introduction enrichie'),h('p',{style:'font-style:italic'},String(r.intro)),h('p',{class:'small muted'},'C’est un exemple pour t’inspirer : écris ta propre version avec tes mots.')));
  if(r.encouragement)box.append(h('p',{class:'note',style:'padding:10px 14px'},String(r.encouragement)));return box}
 function redacPlanTo3(genre){
@@ -19683,7 +19683,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v431'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v434'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -26092,6 +26092,35 @@ function openGbaka(){
  @media (prefers-reduced-motion:reduce){.gb-porte,.gb-t i{transition:none}.gb-pause i{animation:none}}
  `));
  body.replaceChildren(scene,pied,voile,fiche);place();menu();requestAnimationFrame(place)}
+/* ── v434-c56d ── critique 56 : correction des rédactions (CEPE blanc, exploitation de texte). Le barème est validé : aucune note ne change, seuls les messages, les conseils et le rappel « sujet » sont corrigés ── */
+/* D56-04, B56-06 : pour le simple rappel « Vérifie que tu parles bien du sujet » (qui ne retire aucun point), un mot du sujet n'est vu que s'il est vraiment écrit : le mot lui-même ou sa famille (« cour » n'est pas dans « courant », « jou » pas dans « journée », « parent » n'est pas « partout ») ; les mots-outils de la consigne (quand, comment, court…) ne comptent pas ; avec 4 mots du sujet seulement, il en faut au moins 2 « forts » différents (la pompe du « marché » ne suffit pas pour décrire le marché). Le retrait des 3 points (g3SurHorsSujet) ne change pas. */
+const G3_OUTILS=/^(quand|court|pourquoi|jusqu|comment|laquelle|lequel|chacun|chacune|train|aller|garder|demande|demander|ajoute|important|travailler|raconter|reponds|pose-lui|questions|explique-lui|temps|monde|grace|deroulee|deroulement|absent|decrire|aspect|habite|nouveau|nouvelle|premier|ensemble|utilisation|exageree|participe|respecter)$/;
+const G3_NOMS4=new Set(['cour','jeu','eau','vue','prix','seau','soif','main','fete','etal','sac','jus','mer','cri','lieu','date','taille','voix','nuit','ecran']);
+const G3_FIN=/^(s|x|e|es|er|ers|ez|ent|ons|ai|ais|ait|aient|ee|ees|ant|ante|age|ages|eur|eurs|euse|ure|it|is|ir|i|ie|ies|a|as|erent|ation|ations|ement|ements|ment|ier|iere|ien|ienne|ette|ettes|le|les|lle|lles|t|te|tes)?$/;
+function g3Un(a,b){/* même mot à une lettre près, pour les mots longs mal écrits (« reglemen », « clase ») */if(a[0]!==b[0]||Math.abs(a.length-b.length)>1||a.length<6)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;let j=0;while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;return Math.max(a.length,b.length)-i-j<=1}
+function g3MotStrict(m,W,T){m=m.trim();if(!m)return false;if(m.includes(' '))return T.brut.includes(' '+m+' ')||T.brut.includes(' '+m+'s ');
+ const fam=w=>{if(!w.startsWith(m))return false;const r=w.slice(m.length);return G3_NOMS4.has(m)?/^(s|x|e|es)?$/.test(r):G3_FIN.test(r)};
+ if(T.mots.some(w=>fam(w)||(/^[ld][aeiouyh]/.test(w)&&fam(w.slice(1)))))return true;
+ const k=g3Son(m);if(!k)return false;if(k.length<3)return W.some(w=>w==='l'+k||w==='d'+k);if(k.length<5)return false;
+ const ok=w=>w===k||w===k+'s'||w===k+'z'||g3Un(k,w);
+ if(W.some(w=>ok(w)||(/^[ld][aeiouAIOU]/.test(w)&&ok(w.slice(1)))))return true;
+ if(!T.Ps)T.Ps=T.mots.slice(0,-1).map((w,i)=>g3Son(w+T.mots[i+1]));return T.Ps.some(ok)}
+function g3VusStrict(V){const W=[...new Set(V.mots.map(g3Son))].filter(Boolean),T={brut:V.brut,mots:V.mots},keep=m=>!G3_OUTILS.test(m.trim());
+ return{tous:V.miens.filter(m=>keep(m)&&g3MotStrict(m,W,T)),forts:[...new Set(V.E[1].filter(m=>keep(m)&&g3MotStrict(m,W,T)))]}}
+g3Doute=function(V){try{const X=g3VusStrict(V);return X.tous.length<4||X.forts.length<2&&X.tous.length<5}catch(e){return V.tous.length<4}};
+/* D56-03 : quand le genre n'a pas son point, le conseil dit ce que l'appli cherche vraiment (le point perdu ne change pas) */
+{const _gc=redacGenreCheck;redacGenreCheck=function(genre,raw){const r=_gc.apply(this,arguments);try{if(r&&!r.ok){const t=String(raw||'');
+ if(genre==='texte de recommandations'){const imp=(t.match(/(?:^|[.!?;:\n,])\s*(?:(?:d[’']abord|ensuite|puis|après|enfin)\s*,?\s*)?[a-zàâçéèêëîïôûù]{3,}[es](?:-(?:les|la|le|toi))?\s+(?:tes|les|le|la|ton|ta|bien|un|une|du|des|de|avec|toujours)\b/gi)||[]).length+(/n[’']oublie pas|ne (?:\S+ ){0,2}pas/i.test(t)?1:0);
+  if(imp>=2)r.label='Tu donnes déjà tes conseils à l’impératif. Ajoute aussi une phrase avec « Il faut… », « N’oubliez pas… » ou « Évitez… »'}
+ if(genre==='portrait d’une personne en action'){const adj=/(grand|grande|petit|petite|souriant|yeux|mains|pagne|visage|habile|beau|belle|doux|douce)/i.test(t);
+  r.label=adj?'Montre aussi la personne en action, avec des verbes comme « il prépare », « elle travaille », « il regarde »':'Ajoute des mots pour décrire la personne : grand, petit, souriant, son visage, ses yeux…'}}}catch(e){}return r}}
+/* D56-01, D56-07 : dans le CEPE blanc, un 0/10 est toujours expliqué (la note reste 0) ; un texte court n'a que le message « trop court », sans rappel du sujet */
+{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{
+ if(G&&!G.ret&&G.wc>=10){const why=g3RedacJunk(txt);if(why){const phr=(String(txt).match(/[.!?…](\s|$)/g)||[]).length;
+  const msg=/manque des verbes/.test(why)&&phr>=3?'L’application n’a pas trouvé assez de verbes qu’elle connaît dans ton texte : elle l’a noté 0/10. Vérifie que chaque phrase a un verbe (il crie, elle vend, nous marchons…). Si c’est bien le cas, fais relire ta rédaction par un adulte : il te dira ta vraie note.':why;
+  G.ret={consigne:false,bareme:{sujet:0,organisation:0,vocabulaire:0,langue:0},points_forts:[],a_ameliorer:[msg],erreurs:[],phrases:[],encouragement:'Ta rédaction a 0/10 pour la raison ci-dessus. Relis-la, puis réessaie.',source:'local'};G.res.exp=msg}}
+ if(G&&G.ret&&G.wc<60){const A=G.ret,am=(A.a_ameliorer||[]);if(am.includes('Vérifie que tu parles bien du sujet')){A.a_ameliorer=am.filter(x=>x!=='Vérifie que tu parles bien du sujet');if(/^Relis la consigne et vérifie/.test(A.encouragement||''))A.encouragement='Ton texte est trop court : écris au moins 60 mots, environ 8 lignes.';const R=A.a_ameliorer.filter(Boolean);G.res.exp=R.length?R.slice(0,2).map(x=>/[.!?…]$/.test(x)?x:x+'.').join(' '):G.res.exp}}
+}catch(e){}return G}}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
