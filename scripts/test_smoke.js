@@ -2048,6 +2048,126 @@ test("124. Consignes dans l'awalé et le gbaka : un enfant sait quoi toucher dè
   const Q = B.match(/Q=ce\?(\[\[.*?\]\]):(\[\[.*?\]\]);/); assert(Q, "les deux billets d'exemple"); for (const L of [Q[1], Q[2]].map((x) => new Function("return " + x)())) { assert(L.length === 2 && L[0][3] === L[0][1] && L[1][3] !== L[1][1], "un billet juste, puis un faux"); for (const [q, a, ch, mis] of L) { assert(String(new Function("return " + q.replace("×", "*").replace("= ?", ""))()) === a, "le calcul " + q); assert(new Set(ch).size === 3 && ch.includes(a) && ch.includes(mis), "les choix de " + q); } }
   assert(js.includes("d.awg=a") && js.includes("d.gbg=1") && js.includes("d.awg===1||d.awg===2"), "le guidage déjà vu voyage dans le code de transfert");
 });
+test("125. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v436-c56a)", () => {
+  const k = js.indexOf("/* ── v436-c56a ──");
+  assert(k > 0 && k < js.indexOf("try{ccApplyStored()}catch(e){}"), "bloc c56a avant ccApplyStored");
+  /* rappels : on fait tourner c56aIndice avec une petite leçon de test */
+  const f = js.slice(js.indexOf("function c56aIndice("), js.indexOf("{const _hf56=hintFor;"));
+  const v285Norm = (x) => String(x == null ? "" : x).toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ");
+  const LBY = { HG: { cours: ["Au Nord, le royaume de Kong a été fondé par Sékou Ouattara. C’était un grand centre de commerce et de religion, qui a décliné en 1897 face à Samory Touré.", "Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent."] } };
+  const S = { quiz: { elim: ["les Akan"] } };
+  const ind = new Function("stripHtml", "v285Norm", "LBY", "S", "indiceSpecifique", f + ";return c56aIndice")((x) => String(x == null ? "" : x).replace(/<[^>]+>/g, ""), v285Norm, LBY, S, () => null);
+  const qcm = (p, a, ch, e) => ({ p, a, at: a, ch, e: e || "", l: "HG", type: "qcm" });
+  const bete = qcm("À quel grand groupe de peuples appartiennent les Bété ?", "au groupe krou", ["au groupe krou", "les Akan", "les Mandé", "les Voltaïques"]);
+  const kong = "Petit rappel : C’était un grand centre de commerce et de religion, qui a décliné en 1897 face à Samory Touré.";
+  assert(/Krou/.test(ind(bete, kong)) && !/Samory|1897/.test(ind(bete, kong)), "Bété : plus de fausse piste sur Kong");
+  const sanwi = qcm("De quel grand royaume du Sud-Est ivoirien la ville de Krindjabo est-elle la capitale ?", "Le royaume du Sanwi", ["Le royaume du Sanwi", "Le royaume de Kong", "Le royaume abron"]);
+  assert(!/Samory|1897|Sanwi/.test(ind(sanwi, kong)), "Sanwi : ni Kong ni la réponse");
+  const autre = qcm("Qui a vaincu le chef du village voisin ?", "un guerrier", ["un guerrier", "un marchand", "un pêcheur", "un chasseur"]);
+  assert(/^Un indice : ce n’est pas/.test(ind(autre, kong)), "un rappel sans lien avec la question est remplacé");
+  assert.strictEqual(ind(qcm("Quel animal est ovipare ?", "la poule", ["la poule", "la chèvre", "la vache"]), "Petit rappel : Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent."), "Petit rappel : Les ovipares pondent des œufs : chez les oiseaux, les œufs sont couvés puis éclosent.", "un vrai lien (mot long et précis) garde le rappel");
+  const seg = qcm("Un segment mesure 6 cm et un autre 60 mm. Que peux-tu dire ?", "Ils ont la même longueur", ["Ils ont la même longueur", "Le premier est plus long", "Le second est plus long"], "1 cm = 10 mm, donc 6 cm = 60 mm.");
+  assert.strictEqual(ind(seg, "Souviens-toi : 1 cm = 10 mm, donc 6 cm = 60 mm."), "Souviens-toi : 1 cm = 10 mm.", "la réponse écrite en clair est retirée");
+  const jour = qcm("Combien d’heures dure un jour complet (journée + nuit) ?", "24 heures", ["24 heures", "12 heures", "48 heures"]);
+  assert(!/12 heures/.test(ind(jour, "Un jour complet, c’est la journée ET la nuit : la petite aiguille fait deux fois le tour de la montre, 2 fois 12 heures.")), "pas de « 2 fois 12 heures »");
+  const journal = qcm("Complète : « Maman lit le journal ___ que papa prépare le repas. »", "en même temps", ["en même temps", "avant", "après", "pendant"], "« En même temps que » veut dire que les deux actions se passent au même moment.");
+  assert(!/…/.test(ind(journal, "Souviens-toi : « … que » veut dire que les deux actions se passent au … moment.")), "deux trous : refusé");
+  const mam = qcm("Quel caractère distingue les mammifères des autres vertébrés ?", "Ils ont des poils et allaitent", ["Ils ont des poils et allaitent", "Ils ont des plumes", "Ils pondent des œufs"]);
+  assert(!/vertébrés …/.test(ind(mam, "Souviens-toi : Les vertébrés … une colonne vertébrale.")), "mot outil caché : refusé");
+  const dec = { p: "Calcule : 14,5 + 3,25 = ?", a: "17.75", at: "17,75", type: "num", l: "HG" };
+  assert(/virgules/.test(ind(dec, "Commence par les unités, puis les dizaines. N’oublie pas la retenue.")), "décimaux : aligner les virgules");
+  assert(/Le crayon est à lui : on écrit « … »\. Ici, on ne peut pas mettre « étaient »/.test(ind(qcm("Complète : « Yao a perdu ___ crayon. »", "son", ["son", "sont"], "Le crayon est à lui : on écrit « son ». On ne peut pas dire « étaient »."), "Souviens-toi : Le crayon est à lui : on écrit « … ». On ne peut pas dire « étaient ».")), "son/sont : la règle dite clairement");
+  assert(/^Souviens-toi : Quand le corps est trop chaud, on a de la … ; il faut/.test(ind(qcm("Moussa est malade. Son front est très chaud. Il a de la ___.", "fièvre", ["fièvre", "faim", "joie"], "Quand le corps est trop chaud, on a de la fièvre. Il faut le dire à un adulte."), "Souviens-toi : Quand le corps est trop chaud, on a de la …. Il faut le dire à un adulte.")), "plus de « …. »");
+  assert(js.includes("{const _hf56=hintFor;hintFor=function(q){const ht=_hf56.apply(this,arguments);try{return c56aIndice(q,ht)}catch(e){return ht}}}"), "branché sur hintFor (séances et quiz seulement)");
+  /* correction, cahier, Noël */
+  assert(js.includes("s.textContent.replace('(0 erreur et ','(')"), "plus de « 0 erreur »");
+  assert(js.includes("${n>1?'attendent':'attend'} dans ton cahier. Tu peux ${n>1?'les':'la'} retenter") && js.includes("pour vérifier que tu t’en souviens"), "cahier accordé, compteurs expliqués");
+  const nf = js.slice(js.indexOf("noelActif=function(t)"), js.indexOf("/* D56-08"));
+  const vacs = new Set(["2026-12-21", "2026-12-22", "2026-12-25", "2026-12-28", "2027-01-01"]);
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const noel = new Function("NOEL_FIN", "isVacDay", "ymd", "pYmd", "today", "let noelActif;" + nf + ";return noelActif")(Date.UTC(2027, 0, 11), (s) => vacs.has(s), ymd, (s) => new Date(s + "T12:00:00"), () => "2026-12-22");
+  const at = (s) => noel(new Date(s + "T09:00:00").getTime());
+  assert(!at("2026-12-15") && at("2026-12-19") && at("2026-12-22") && at("2027-01-02") && !at("2027-01-04") && !at("2027-01-08"), "Noël : vacances et week-ends voisins seulement");
+  /* leçon du moment, étape 2 */
+  assert(js.includes("(weakId?'Leçon prioritaire : ':'Leçon du moment : ')") && js.includes("const LM=classLessonsToDate(cl,td).filter(l=>l.m==='maths')"), "leçon du moment");
+  assert(js.includes("if(nx==='cine')lab=cineNom();") && !js.includes("lab='Mon dessin animé'"), "étape 2 : le nom de cineNom() partout");
+  /* voix */
+  const vx = new Function(js.slice(js.indexOf("function c56aVoix("), js.indexOf("/*c56a-fin-voix*/")) + ";return c56aVoix")();
+  assert.strictEqual(vx("Passé simple 1er groupe, 3e pers. pluriel : -èrent."), "Passé simple 1er groupe, 3e personne du pluriel, -èrent.");
+  assert.strictEqual(vx("Brou (3e pers. sing.) → joue"), "Brou (3e personne du singulier) → joue");
+  assert.strictEqual(vx("(3e pers. plur.) → jouent"), "(3e personne du pluriel) → jouent");
+  assert(js.includes("{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}"), "voix branchée");
+});
+test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v436-c56b)", () => {
+  const G = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + js.slice(js.indexOf("function g43Stars("), js.indexOf("\n", js.indexOf("function g43Stars("))) + ";return g43Stars")();
+  /* Tirs au but : partie arrêtée comptée sur ses 10 tirs = la même partie finie avec tous les tirs restants manqués */
+  assert(js.includes("const csSur=()=>Math.max(1,(Q&&Q.length)||CS_NB,reps.length),etoiles=()=>bons+rattr>0?g43Stars(bons,csSur(),3,30,1/3):0;"), "Tirs au but : dénominateur complet");
+  for (let j = 1; j <= 10; j++) for (let k = 0; k <= j; k++) for (let m = 0; m <= 10 - j; m++) assert(G(k, Math.max(10, j), 3, 30, 1 / 3) <= G(k + m, 10, 3, 30, 1 / 3), `tirs ${k}/${j}`);
+  assert.strictEqual(G(5, 10, 3, 30, 1 / 3), 9, "5 buts puis ✕ = 5 buts sur 10 (+9)");
+  assert.strictEqual(G(3, 10, 3, 30, 1 / 3), 0, "3 buts puis ✕ = 0, comme 3 sur 10");
+  /* Dash : chaque mangue manquante compte pour 3 essais sans aucune juste */
+  assert(js.includes("const zdSur=()=>Math.max(1,reps.length+Math.max(0,ZD_NB-bons)*3),etoiles=()=>bons>=5?g43Stars(bons,zdSur(),2,20,1/3):0;"), "Dash : dénominateur juste");
+  const dash = (k, n) => (k >= 5 ? G(k, Math.max(1, n + Math.max(0, 10 - k) * 3), 2, 20, 1 / 3) : 0);
+  for (let k = 0; k < 10; k++) for (let e = 0; e <= 12; e++) { const stop = dash(k, k + e); for (const per of [1, 2, 3, 4]) assert(stop <= dash(10, k + e + (10 - k) * per), `course ${k}+${e} err, puis ${per} essais par mangue`); }
+  assert.strictEqual(dash(5, 5), 0, "5 bonnes puis ✕ : pas plus que la course finie (FFFJ ×5 = +2)");
+  assert.strictEqual(dash(10, 25), 2, "la course finie à 10/25 rapporte toujours 2");
+  assert(js.includes("Une course finie rapporte plus d’étoiles.") && js.includes("Va jusqu’au bout des ${csSur()} tirs"), "messages d’une partie arrêtée");
+  /* B56-02 : le bonus du jour sort du plafond, les autres jeux gardent le leur */
+  assert(js.includes("doc.lecon!=='DEFI_JOUR_ZEZE'&&(GAME_L[doc.lecon]||doc.game)") && js.includes("already={score:n,dots,got:n>=3?n*8:0,c:0};"), "bonus hors plafond");
+  assert(/function gameStarsLeft\(\)\{try\{const GL=\{DUEL_2J:1/.test(js) && !/function gameStarsLeft[^\n]*DEFI_JOUR_ZEZE/.test(js), "plafond des autres jeux inchangé");
+  /* B56-03 */
+  assert(!js.includes("pour valider l’étape 3 : touche « S’entraîner encore ».`") && js.includes("Il faut 3 bonnes réponses sur 5 dans un même panier pour valider l’étape 3"), "plus de « Encore 1 bonne réponse »");
+  assert(js.includes("bonusAFinir=true;dailyDone=false") && js.includes("'🎁 BONUS À FINIR'"), "tuile : FAIT seulement si l’étape est validée");
+  assert(js.includes("!neuf&&already&&(bonusToday()||['CE1','CE2','CM1'].includes(cl))?h('p',null,'Un nouveau panier t’attend demain.')"), "pas de « demain » si on peut encore valider");
+  /* B56-04, B56-05, C1 */
+  const b = js.slice(js.indexOf("/* ── v436-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  assert(b.length > 500 && !/prenom/.test(b), "bloc de fin");
+  assert(b.includes("^cap6:saison:([a-z]+):(\\d{4})(-.+)?$") && b.includes("Badge de saison gagné : ") && b.includes("Mes badges de saison"), "badges de saison visibles");
+  assert(b.includes("e.lecon==='CEPEE'") && b.includes("finally{cepeReadiness=_cr}"), "coach : mini-CEPE Éveil compté en entier");
+  assert(js.includes("if(S.booting||S.loaded.size<COLS.length)node=h('div',{class:'skeleton'}") && b.includes("startDaily=function(){if(!c56bPret())") && b.includes("launchQuiz=function(){if(!c56bPret())"), "démarrage : rien avant le vrai profil");
+});
+test("127. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v436, critique 56 C2-C4)", () => {
+  const a = html.indexOf("/* ── v436-c56c ──"); assert(a > 0, "bloc v436-c56c");
+  const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
+  /* C4 : vouvoiement */
+  assert(js.includes("en attente de votre réponse)") && !js.includes("en attente de ta réponse"), "la carte Récompenses vouvoie le parent");
+  /* C2 côté enfant : date de l'accord, repli sur la date de la demande pour les anciennes données */
+  assert(js.includes("got.map(x=>`${x.nom} (${shortDate(x.le||x.date)})`)"), "« Déjà obtenues » affiche la date de l'accord");
+  /* C2 côté parent */
+  const p1 = blk.slice(blk.indexOf("{let c56cPend"), blk.indexOf("function c56cRestoreInfo"));
+  const toasts = [], renders = [];
+  const hh = (t, at, ...k) => ({ t, at: at || {}, k });
+  const D = { list: [], demandes: [{ id: "d1", nom: "Un ballon", cout: 400, date: "2027-01-08", statut: "demande" }, { id: "d2", nom: "Un livre", cout: 100, date: "2027-01-09", statut: "demande" }] };
+  const card = () => ({ dataset: {}, querySelector: () => null, prepend(p) { this.msg = p } });
+  const F = new Function("recoParentCard", "recoSave", "go", "recoDoc", "toast", "nf", "render", "h", "nbspFr", "document", "setTimeout",
+    p1 + ";return{recoParentCard,recoSave,go}")(card, async () => true, () => 1, () => D, (m) => toasts.push(m), (n) => String(n), () => renders.push(1), hh, (s) => s, { querySelector: () => null }, () => 0);
+  (async () => {
+    let c = F.recoParentCard(); assert(!c.dataset.keep && !c.msg, "rien de neuf avant l'action");
+    D.demandes[0].statut = "accordee"; D.demandes[0].le = "2027-01-11"; await F.recoSave(D);
+    assert(toasts.length === 1 && /^Récompense accordée : Un ballon\. Les 400 étoiles sont dépensées/.test(toasts[0]), "toast annoncé (aria-live) après Accorder");
+    c = F.recoParentCard(); assert(c.dataset.keep === "1" && c.msg && /good/.test(c.msg.at.class) && /Récompense accordée/.test(c.msg.k[0]), "la carte reste hors du repli avec la confirmation");
+    D.demandes[1].statut = "refusee"; await F.recoSave(D); assert(/^Demande refusée : Un livre\. Les 100 étoiles restent à dépenser\.$/.test(toasts[1]), "toast après Refuser");
+    D.list.push({ id: "r9", nom: "x", cout: 10 }); await F.recoSave(D); assert(toasts.length === 2, "un ajout ne répète pas le message");
+    F.go("aujourdhui"); c = F.recoParentCard(); assert(!c.dataset.keep && !c.msg, "au prochain affichage de l'espace parent, la carte retrouve sa place habituelle");
+    const F2 = new Function("recoParentCard", "recoSave", "go", "recoDoc", "toast", "nf", "render", "h", "nbspFr", "document", "setTimeout",
+      p1 + ";return{recoParentCard,recoSave}")(card, async () => false, () => 1, () => D, (m) => toasts.push(m), String, () => renders.push(1), hh, (s) => s, null, () => 0);
+    D.demandes.push({ id: "d3", nom: "Un jeu", cout: 50, statut: "demande" }); F2.recoParentCard(); D.demandes[2].statut = "accordee"; await F2.recoSave(D);
+    assert(/^Enregistrement impossible/.test(toasts[toasts.length - 1]) && !F2.recoParentCard().msg, "pas de fausse confirmation si l'enregistrement échoue");
+    /* C3 : l'aperçu compte tout ce que le fichier restaure */
+    const p2 = blk.slice(blk.indexOf("function c56cRestoreInfo"), blk.indexOf("function c56cRestoreView"));
+    const info = (obj, kid) => new Function("KID", p2 + ";return c56cRestoreInfo")(kid)(obj);
+    const N = "pre" + "nom", map = (n, p) => JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [p + i, { date: "2027-01-01" }])));
+    const obj = { date: "2027-01-11T18:00:00Z", jours: [{ id: "a" }], entrainements: [], cols: { jours: "cap6:jours-k1" },
+      ls: { "cap6:config": JSON.stringify({ profil: { [N]: "Awa", classe: "CE2" }, enfants: { list: [{ id: "k1", [N]: "Koffi", classe: "CM1" }] } }), "cap6:jours": map(51, "j"), "cap6:entrainements": map(160, "e") } };
+    const r = info(obj, "");
+    assert.deepStrictEqual(r.rows.map((x) => [x.nom, x.cl, x.j, x.e]), [["Awa", "CE2", 51, 160], ["Koffi", "CM1", 1, 0]], "les deux enfants, avec leurs séances et entraînements");
+    assert(r.shown === r.rows[0], "le profil principal sera affiché après la restauration");
+    assert(info(obj, "k1").shown.nom === "Koffi", "un téléphone qui affichait Koffi reste sur Koffi");
+    assert(info({ date: "x", jours: [] }, "") === null && info({ ls: { "cap6:config": "{" } }, "") === null, "ancien fichier sans données locales : ancien aperçu");
+    assert(blk.includes("seront ajoutés sur ce téléphone/.test(") && blk.includes("p.replaceWith(c56cRestoreView(obj,info))"), "l'aperçu remplace l'ancien message");
+    assert(blk.includes("le profil affiché sera ${lab(sh)}"), "l'aperçu dit quel enfant sera affiché");
+  })().catch((e) => { console.error("FAIL [127. partie asynchrone]: " + e.message); process.exit(1); });
+});
 test("129. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v435)", () => {
   const i = js.indexOf("const EQ_HASARD="), k = js.indexOf("function openEnquete(){", i); assert(i > 0 && k > i, "enquête introuvable");
   const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), d = js.indexOf("function eqDit("), M = new Function(mele + ";" + js.slice(i, d) + ";return{EQ_HASARD,EQ_DITS,EQ_BETES,EQ_INDICES,EQ_AFFAIRES,eqPiste}")();
