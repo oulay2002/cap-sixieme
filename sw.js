@@ -492,7 +492,9 @@ const IMG_REV = {
   "./images_quiz/zeze_repos.webp": 424,
   "./images_quiz/zeze_danse.webp": 424,
   "./images_quiz/zeze_encourage.webp": 424,
-  "./images_quiz/zeze_course.webp": 424
+  "./images_quiz/zeze_course.webp": 424,
+  /* v432 · l’apprenti à la portière, plus au volant */
+  "./images_gbaka/couverture.webp": 432
 };
 const IMG_REV_KEY = './__cap6_img_rev';
 const revPath = (u) => { try { return new URL(u, self.location.href).pathname; } catch (e) { return ''; } };

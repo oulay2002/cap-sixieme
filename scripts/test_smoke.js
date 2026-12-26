@@ -1932,8 +1932,10 @@ test("117. Le gbaka remplace les quatre jeux de vitesse : billet jugeable seul, 
   const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)), pause = +(J.match(/suivant\(\)\},(\d+)\);return\}\n {2}const go=/) || [])[1]; assert(pause >= 3500, "la pause après une erreur");
   const minute = (lit, p) => { let s = 0, n = 0; for (let r = 0; r < 3000; r++) { let t = 60; while (t > 0) { t -= .3 + lit; if (t <= 0) break; if (f() < p) { n++; t -= .95; } else t -= pause / 1000 + .3; } } return n / 3000; };
   assert(minute(.35, H[2]) < minute(3.5, .85) * .75, "taper au hasard doit rapporter moins que lire");
-  for (const x of ["lecon:'JEU_GBAKA'", "game:1", "prefers-reduced-motion", "zdTirage()", "'C’est juste'", "'Je corrige'", "window.__gRead", "ouvrir(false)", "Heure de pointe"]) assert(J.includes(x), "manque : " + x);
-  assert(J.indexOf("ouvrir(false)") < J.indexOf("klaxon();const tw"), "la porte se ferme avant le départ");
+  for (const x of ["lecon:'JEU_GBAKA'", "game:1", "prefers-reduced-motion", "zdTirage()", "'C’est juste'", "'Je corrige'", "window.__gRead", "Heure de pointe"]) assert(J.includes(x), "manque : " + x);
+  /* v432 : l'apprenti n'est jamais devant, la portière ne se ferme jamais */
+  assert(!/gb-van\.ferme|toggle\('ferme'/.test(js) && !/au volant pendant la route/.test(js), "la portière du gbaka reste ouverte");
+  assert(/portier\.append\(h\('i',\{class:'gb-barre'\}\),zz\)/.test(J) && /vitres\[2\]\.append\(img\('papi','gb-chauffeur'\)\)/.test(J), "Zézé se tient à la portière, quelqu'un d'autre conduit"); assert((J.match(/SIEGE=(\[\[.*?\]\])/) || [])[1].split("],[").length === 4, "quatre places assises, aucune dans l'ouverture");
   assert(!/openGameCalcul|openBlitz60|openVraiFaux|openDefiChrono3|arcadePool/.test(js), "un lien va encore vers un jeu retiré");
   { const def = new Set([...js.matchAll(/(?:function\*? ?|const |let |,)(open[A-Z]\w*)\s*(?:\(|=)/g)].map((x) => x[1])), app = new Set([...js.matchAll(/(?<![\w$.])(open[A-Z]\w*)\s*\(/g)].map((x) => x[1]));
     const manque = [...app].filter((x) => !def.has(x)); assert(manque.length === 0, "écran appelé mais retiré du code : " + manque.join(", ")); for (const x of ["GEO_CI_SPOTS", "FLASH_DECK", "FLASH_BY_CLASSE"]) assert(js.includes("const " + x + "="), "données retirées par erreur : " + x); }
