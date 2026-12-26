@@ -1707,17 +1707,24 @@ test("108. critique 52 zone D : tirs au but à une seule bonne réponse, pièges
   const tous = (L) => Object.fromEntries(L.map((t) => [t, V.filter((v) => M.cjForms(v, t, t === "ipv" ? 1 : 2) && (t !== "ipv" || !/^(?:être|avoir|pouvoir|vouloir|savoir)$/.test(v)))]));
   const reg = (v) => !M.CJ_IRR[v];
   const cas = [["CM2", tous(["pr", "fut", "imp", "pc", "cond", "ps", "pqp", "sub", "ipv"])], ["CM1", Object.assign(tous(["pr", "fut", "imp", "pc", "cond", "ipv"]), { ps: V.filter(reg) })], ["CE1", { pr: V.slice(0, 13), fut: V.slice(0, 13), pc: V.slice(0, 13) }]];
-  let n = 0, nIpv = 0;
+  let n = 0, nIpv = 0, nRiv = 0;
   for (const [cl, O] of cas) for (let g = 0; g < 300; g++) { const Q = M.csTirage(R, O, 10, cl); assert.strictEqual(Q.length, 10, "partie incomplète " + cl);
     for (const q of Q) { n++; if (q.t === "ipv") nIpv++;
       const fem = /(?:^|, )(?:Awa|elle|maman|elles|les filles) $/.test(q.av);
       const ok = new Set(q.t === "ipv" ? (q.p === 1 ? [1, 3, 4] : [3, 4]).map((x) => M.cjForms(q.v, "ipv", x)[0]) : q.p === 2 || q.p === 5 ? M.cjForms(q.v, q.t, q.p, fem) : [...M.cjForms(q.v, q.t, q.p, true), ...M.cjForms(q.v, q.t, q.p, false)]);
       assert.strictEqual(q.ch.filter((c) => ok.has(nu(c))).length, 1, "deux bonnes réponses (ou aucune) : " + q.txt + " [" + q.ch.join(" / ") + "]");
+      assert.strictEqual(new Set(q.ch).size, 3, "trois choix distincts : " + q.txt);
+      /* critique 53 D1 · un autre temps que le mot de temps n'exclut pas serait juste lui aussi */
+      { const cue = q.av.split(", ")[0]; assert(!/^(?:Avant|Aujourd’hui|Maintenant|Avec plus de temps|Avec un peu d’aide)$/.test(cue), "mot de temps qui ne départage rien : " + q.txt);
+        for (const c of q.ch) { if (c === q.a) continue; const w = nu(c);
+          for (const u of ["pr", "fut", "imp", "pc", "ps", "cond", "pqp"]) { if (u === q.t) continue; const F = [...(M.cjForms(q.v, u, q.p, true) || []), ...(M.cjForms(q.v, u, q.p, false) || [])]; if (!F.includes(w)) continue;
+            const P = ["imp", "pc", "ps", "pqp"], rival = (P.includes(q.t) && P.includes(u)) || (P.includes(q.t) && /^(?:ps|pqp)$/.test(q.t)) || (q.t === "fut" && /^(?:pr|cond)$/.test(u)) || (q.t === "cond" && /^(?:imp|pqp)$/.test(u)) || (q.t === "pr" && (cue !== "En ce moment" || u === "cond"));
+            assert(!rival, "deux réponses justes : " + q.txt + " [" + q.ch.join(" / ") + "] (" + c + " = " + u + ")"); nRiv++; } } }
       for (const [c, pq] of Object.entries(q.pq)) { const m = pq.match(/^« (.+?) », c’est (?:le |l’)(.+?)\. /); if (m) assert(O[TN[m[2]]] && O[TN[m[2]]].includes(q.v), "temps pas encore vu pour ce verbe : " + c + " (" + q.mat + ")");
         if (/^j’/.test(c) && / va avec /.test(pq)) assert.fail("« j’ » devant la forme d’un autre sujet : " + c); }
       if (q.t === "sub" && (q.v === "être" || q.v === "avoir")) assert(/que (?:je sois|j’aie), que tu/.test(q.regle), "subjonctif d’être et d’avoir : les six formes");
     } }
-  assert(n >= 9000 && nIpv > 300, "pas assez de tirs essayés");
+  assert(n >= 9000 && nIpv > 300 && nRiv > 500, "pas assez de tirs essayés");
   for (const [v, u, t] of [[4800, "F", "Aya vend 4 lampes à 1 200 F l’une. Quel est le prix de vente total ?"], [1120000, "F", "Oncle Yao place 1 000 000 F au taux de 4 % par an pendant 3 ans."], [6800, "F", "Koffi a 6 500 F. Il a 300 F de moins que Yao."], [8, "", "Un chiffre est caché par « ? » : 545 3?4 + 505 705 = 1 051 089. Quel est ce chiffre ?"], [9500, "dL", "Convertis : 9,5 hL = ? dL"], [16926142, "", "Pose et effectue : 9 979 182 + 6 946 960"]])
     for (let k = 0; k < 40; k++) { const W = M.zdLeurres(v, u, t, R.f); assert.strictEqual(new Set([v, ...W]).size, 3, "deux mauvaises réponses : " + t);
       if (u === "F") assert(W.every((w) => w % 5 === 0), "francs : pas de pièce de 1 F");
@@ -1731,6 +1738,21 @@ test("108. critique 52 zone D : tirs au but à une seule bonne réponse, pièges
   assert.strictEqual(meil("CE2", 5, "Kofi a terminé son devoir de français.")[0].fautes, 0, "Kofi : l’autre écriture du prénom");
   { const [C, ph] = meil("CE1", 6, "Maman prépare du riz o marché."); assert(C.fautes === 1 && !C.trop.length, "« o » est mis en face de « au »"); assert(!/à le marché » se dit/.test(M.dvIndice(C.mots.find((x) => !x.ok), ph)), "indice de « au »"); }
   { const [C, ph] = meil("CM1", 2, "Le soleil brillait quand soudain l’orage éclatta."); assert(/lettre en trop/.test(M.dvIndice(C.mots.find((x) => !x.ok), ph)), "éclatta : l’indice parle de la lettre doublée"); }
+  /* critique 53 D3 · la bonne réponse chiffrée n'est plus « le nombre du milieu » */
+  { const rang = [0, 0, 0]; for (let k = 0; k < 3000; k++) { const v = [7, 48, 250, 1350, 4800, 36000, 125][k % 7] * (1 + (k % 5)), W = M.zdLeurres(v, k % 2 ? "F" : "", "Combien ?", R.f); assert.strictEqual(new Set([v, ...W]).size, 3, "trois choix"); rang[[v, ...W].sort((a, b) => a - b).indexOf(v)]++; }
+    rang.forEach((x) => assert(x > 800 && x < 1200, "place de la bonne réponse : " + rang.join(" / "))); }
+  /* critique 53 D2, D4 et zones A/B · dictée : plus de « Nous finirons » accepté, une vraie règle pour chaque mot, la lettre oubliée à la fin est dite */
+  assert.strictEqual(M.DICTEE_AUDIO_BANK.CM1[4], "Nous finirions cet exercice avant la récréation.", "la phrase enregistrée ne change pas");
+  assert(meil("CM1", 4, "Nous finirons cet exercice avant la récréation.")[0].fautes >= 1, "« Nous finirons » ne s’entend pas comme « Nous finirions »");
+  for (const [cl, i, t] of [["CM1", 2, "Le soleille brillait quand soudain l’orage éclata."], ["CM1", 1, "Aya et Mariam sont arrivées tôt ce matain."], ["CM2", 3, "Les mangues que mamant a achetées sont très sucrées."], ["CE1", 6, "Maman prépare dé riz au marché."], ["CE1", 1, "Awa mange unee belle mangue."], ["CE2", 6, "Il faut protéger lé arbres de la forêt."]]) {
+    const [C, ph] = meil(cl, i, t), x = C.mots.find((y) => !y.ok), ind = M.dvIndice(x, ph); assert(!/Réécoute ce mot : il a/.test(ind) && !ind.includes("« " + x.m + " »"), "une règle sans la réponse : " + t + " → " + ind); }
+  for (const [cl, i, t] of [["CE1", 7, "Mon ami joue au ballo rouge."], ["CM2", 7, "Chaqu citoyen participe à la paix par son travail honnête."]]) { const [C, ph] = meil(cl, i, t); assert(/Il manque une lettre à la fin/.test(M.dvIndice(C.mots.find((y) => !y.ok), ph)), "lettre oubliée à la fin : " + t); }
+  { const [C, ph] = meil("CM2", 1, "Les élève préparent sérieusement leur examen du CEPE."); assert(/plusieurs : il manque une lettre à la fin/.test(M.dvIndice(C.mots.find((y) => !y.ok), ph)), "élève/élèves : le s du pluriel"); }
+  for (const cl in M.DV_PH) M.DV_PH[cl].forEach((p, i) => { for (const w of M.DICTEE_AUDIO_BANK[cl][i].replace(/[.,]/g, "").split(" ")) assert(p.m[w] || /^(?:le|la|les)$/i.test(w), "mot sans règle : " + w + " (" + cl + " " + (i + 1) + ")"); });
+  assert(js.includes("titre=n>Math.max(2,nMots()/2)?'Beaucoup de mots à revoir'") && js.includes("'Il manque le point à la fin de la phrase.'") && js.includes("${n0?`, ${n0} à revoir`:''}"), "dictée : compteur, annonce du point, bilan « à revoir »");
+  /* critique 53 D5 et D6 · le trou se dit « blanc » ; un seul point après « … » ; TVA 18 % */
+  assert(js.includes("mt==='maths'?' … ':' … blanc … '") && js.includes("critique 53 D5 : « … la carotte. » ne reçoit pas un second point"), "voix : le trou et le point final");
+  assert(js.includes("const rate=18;") && !js.includes("R.pick([9,18])"), "factures : TVA 18 %");
   const sp = cut("function openGameConjSprint(){", "/* ===== v410 · Jeu des paires"); assert(sp.includes("if(csFerme())") && !js.includes("if(!out.pr)pose('pr'"), "pas de présent avant la leçon : le jeu attend");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
