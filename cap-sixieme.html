@@ -2936,14 +2936,15 @@ function redacEvalLocal(su,text,planData){
  const FW=/^(le|la|les|un|une|des|du|de|d|l|il|elle|ils|elles|je|j|tu|nous|vous|on|est|sont|a|ont|et|mais|dans|sur|avec|pour|qui|que|qu|ce|c|se|s|sa|son|ses|mon|ma|mes|ne|pas|au|aux|en|y|me|m|te|t|lui|leur|très|plus|était|avait|va|fait)$/;
  const allW=txtLow.split(/[^a-zà-ÿœç]+/).filter(Boolean);const fwR=allW.length?allW.filter(w=>FW.test(w)).length/allW.length:0;
  const nonsense=wc>=20&&fwR<0.18;const offTopic=(topicWords.length>=2&&topicHits<(genreChk.ok?1:2));
- if(nonsense)note=Math.min(note,2);else if(offTopic)note=Math.min(note,4);
+ /* 26/12 (choix du propriétaire) : une copie qui ne reprend presque aucun mot de la consigne garde sa note ; on affiche seulement un rappel */
+ if(nonsense)note=Math.min(note,2);
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
  const copied=_tot>0&&_cp/_tot>=0.4;const _sn=(ins.sents||[]).map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>=12);const dupHeavy=!copied&&_sn.length>=3&&(_sn.length-new Set(_sn).size)>=Math.max(1,_sn.length/3);
  const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt);
  if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4);if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}
  const forts=[],amel=[],phrases=[];
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
- else if(offTopic)amel.push('Hors sujet : relis la consigne et parle bien de ce qu’elle demande.');
+ else if(offTopic)amel.push('Vérifie que tu parles bien du sujet');
  if(copied)amel.unshift('Tu as recopié la consigne : raconte avec tes propres mots.');else if(dupHeavy)amel.unshift('Tu répètes les mêmes phrases : chaque phrase doit apporter une idée nouvelle.');if(noDlg)amel.unshift('Le sujet demande un dialogue : fais parler tes personnages avec des tirets ou des guillemets « ».');
  if(genreChk.ok)forts.push(genreChk.label+' : la forme attendue ('+su.genre+') est respectée.');
  if(pc>=3)forts.push(`Bonne organisation en ${pc} paragraphes distincts.`);
@@ -2957,7 +2958,7 @@ function redacEvalLocal(su,text,planData){
  if(repeated.length)phrases.push({phrase:`Le mot « ${repeated[0][0]} » revient ${repeated[0][1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'});
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6&&!/^[»”"—–\-]/.test(s.trim())&&(s.match(/«/g)||[]).length===(s.match(/»/g)||[]).length);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
- const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, ton texte ne répond pas encore au sujet : relis la consigne et fais un 2e essai.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
+ const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, relis la consigne et vérifie que tu parles bien du sujet.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
  return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
@@ -19993,7 +19994,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v414'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v415'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}

@@ -1792,4 +1792,9 @@ test("110. Marché : le client servi n'emporte que les articles demandés, au bo
     if (M.MZ_UN[id]) assert(fs.existsSync(path.join(ROOT, `images_marche/${id}_un.webp`)), "découpe manquante : " + id); }
   assert(!js.includes("mzVendu") && !js.includes("Étal vide : tout est vendu"), "la pile entière ne part plus");
 });
+test("112. Rédaction : une copie qui ne reprend pas les mots de la consigne garde sa note, avec un simple rappel ; copie recopiée ou sans phrase : toujours plafonnée (v415)", () => {
+  const i = js.indexOf("function redacEvalLocal("), k = js.indexOf("function redacCard(", i), f = js.slice(i, k); assert(i > 0 && k > i, "correcteur introuvable");
+  assert(!/offTopic\)note=/.test(f), "la note ne doit plus baisser"); assert(f.includes("else if(offTopic)amel.push('Vérifie que tu parles bien du sujet')"), "le rappel est affiché");
+  assert(f.includes("if(nonsense)note=Math.min(note,2)") && f.includes("if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4)"), "liste de mots, consigne recopiée ou phrases répétées : plafonds gardés");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
