@@ -25771,8 +25771,8 @@ function awSeme(P,i,j){P=P.slice();let n=P[i],k=i;const va=[];P[i]=0;while(n>0){
  if(g&&F.slice(a,a+6).every(x=>!x))return{P,va,fin:k,pris:[],g:0,trop:true};return{P:F,va,fin:k,pris,g,trop:false}}
 /* les cases qu'on peut semer ; si l'autre n'a plus rien, il faut lui donner des graines */
 function awPeut(P,j){const L=[],a=(1-j)*6;for(let i=j*6;i<j*6+6;i++)if(P[i])L.push(i);return P.slice(a,a+6).every(x=>!x)?L.filter(i=>awSeme(P,i,j).va.some(k=>k>=a&&k<a+6)):L}
-/* le coup de Zézé : souvent au hasard, parfois la plus belle prise ; av = son avance en graines */
-function awZeze(P,L,av,f){const p=av>=5?0:av>0?.1:av>-4?.25:.45;if(f()>=p)return L[Math.floor(f()*L.length)];const G=L.map(i=>awSeme(P,i,1).g),m=Math.max(...G),B=L.filter((_,x)=>G[x]===m);return B[Math.floor(f()*B.length)]}
+/* le coup de Zézé : souvent au hasard, parfois la plus belle prise ; av = son avance en graines. Si l'enfant a semé deux fois sans rien prendre (sec), Zézé lui laisse une prise à trouver : pas de partie où il ne se passe rien. */
+function awZeze(P,L,av,f,sec){if(sec>1&&av>-8){const O=L.filter(i=>{const S=awSeme(P,i,1);return!S.g&&awPeut(S.P,0).some(k=>awSeme(S.P,k,0).g)});if(O.length)return O[Math.floor(f()*O.length)]}const p=av>=5?0:av>0?.1:av>-4?.25:.45;if(f()>=p)return L[Math.floor(f()*L.length)];const G=L.map(i=>awSeme(P,i,1).g),m=Math.max(...G),B=L.filter((_,x)=>G[x]===m);return B[Math.floor(f()*B.length)]}
 function openAwale(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse(),f=Math.random,ov=gameOverlay('awaleView','🌰 L’awalé','');
@@ -25786,7 +25786,7 @@ function openAwale(){
  /* une graine qui tombe dans le bois */
  const toc=x=>{if(isMuted())return;try{const ac=getAudioCtx();if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(430+(x%6)*38,t);o.frequency.exponentialRampToValueAtTime(170,t+.07);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.11)}catch(e){}};
  /* état : G = graines des 12 cases, sc = paniers, t = tour (pair : l'enfant ou Vert), mode = zeze, deux, grand */
- let G=AW_DEB[0].concat(AW_DEB[0]),sc=[0,0],t=0,NT=8,mode='zeze',phase='menu',sel=-1,q=null,tire=null,file=[[],[]],pions=[[],[]],reps=[],bons=[0,0],rates=[],t0=0,sauve=false,dit='',aide=0,horiz=false;
+ let G=AW_DEB[0].concat(AW_DEB[0]),sc=[0,0],t=0,NT=8,mode='zeze',phase='menu',sel=-1,q=null,tire=null,file=[[],[]],pions=[[],[]],reps=[],bons=[0,0],rates=[],t0=0,sauve=false,dit='',aide=0,sec=0,horiz=false;
  const nom=j=>j?(mode==='zeze'?'Zézé':mode==='grand'?'Le grand':'Orange'):(mode==='deux'?'Vert':'Toi');
  const gr=n=>`${n} graine${n>1?'s':''}`;
  const carte=h('div',{class:'aw-carte',tabindex:'-1'}),mots=h('div',{class:'aw-mots'}),scene=h('div',{class:'aw-scene'}),pl=h('div',{class:'aw-pl'}),pagne=h('div',{class:'aw-pagne'}),main=h('div',{class:'aw-main','aria-hidden':'true'}),voile=h('div',{class:'aw-voile'}),fiche=h('div',{class:'aw-fiche',tabindex:'-1'}),zeze=h('span',{class:'aw-z'});
@@ -25812,7 +25812,7 @@ function openAwale(){
  const ouvre=(c,...L)=>{fiche.className='aw-fiche '+c;fiche.replaceChildren(...L.filter(Boolean));ov.classList.add('aw-ouvert');fiche.scrollTop=0},ferme=()=>{ov.classList.remove('aw-ouvert')};
  const eteint=()=>{sel=-1;trous.forEach(b=>{b.classList.remove('peut','sel','ici','prise','route');b.disabled=true})};
  /* ---- semer : la main ramasse les graines et en laisse une dans chaque case ---- */
- const seme=(i,j,cb)=>{const S0=awSeme(G,i,j),P=G.slice(),n=P[i],C=calme(),pas=C?70:Math.max(200,Math.min(340,2700/n));eteint();P[i]=0;const vaA=k=>{const[x,y]=centre(trous[k]);main.style.transform=`translate(${x}px,${y-(horiz?26:0)}px)`};
+ const seme=(i,j,cb)=>{const S0=awSeme(G,i,j),P=G.slice(),n=P[i],C=calme(),pas=C?70:Math.max(200,Math.min(340,2700/n));eteint();P[i]=0;const vaA=k=>{const[x,y]=centre(trous[k]);main.style.transform=`translate(${x}px,${y-(pl.offsetWidth>pl.offsetHeight?pl.offsetWidth:pl.offsetHeight)*.05}px)`};
   main.style.transition='none';vaA(i);main.replaceChildren(...tasDe(n,0));main.className='aw-main la';void main.offsetWidth;main.style.transition=`transform ${Math.round(pas*.62)}ms ease-in-out`;maj(i,0);playSfx('tap');
   S0.va.forEach((k,x)=>plusTard(()=>{vaA(k);plusTard(()=>{P[k]++;maj(k,P[k],true);toc(x);if(x<n-1)main.replaceChildren(...tasDe(n-x-1,0));else main.className='aw-main'},pas*.66)},(C?60:420)+x*pas));
   plusTard(()=>{trous[S0.fin].classList.add('ici');if(!S0.pris.length){G=S0.P;return cb(S0)}prend(S0,j,()=>cb(S0))},(C?160:620)+n*pas)};
@@ -25833,7 +25833,7 @@ function openAwale(){
  const joue=()=>{const j=t%2;eteint();ferme();if(t>=NT*2||sc[0]>24||sc[1]>24)return awFin();if(!awPeut(G,j).length)return awFin('vide');ligne();tourDe(j);if(mode==='zeze'&&j)return tourZeze();question(j)};
  const suivant=()=>{t++;joue()};
  const tourZeze=()=>{phase='zeze';pose('bras',false);parle('z','À Zézé','Il cherche sa réponse…');carte.focus({preventScroll:true});plusTard(()=>{if(f()<.25){pose('courage',true);parle('z','Zézé s’est trompé !','Il passe son tour. À toi !');plusTard(suivant,calme()?1200:1700);return}
-   const i=awZeze(G,awPeut(G,1),sc[1]-sc[0],f);trous[i].classList.add('sel');parle('z','Zézé a trouvé.',`Il sème ${gr(G[i])}.`);plusTard(()=>seme(i,1,S0=>{const[a,b]=bilanCoup(S0,1);if(S0.g)pose('joie',true);parle('z',a,b);plusTard(suivant,calme()?1300:1900)}),800)},calme()?500:1100)};
+   const i=awZeze(G,awPeut(G,1),sc[1]-sc[0],f,sec);trous[i].classList.add('sel');parle('z','Zézé a trouvé.',`Il sème ${gr(G[i])}.`);plusTard(()=>seme(i,1,S0=>{const[a,b]=bilanCoup(S0,1);if(S0.g)pose('joie',true);parle('z',a,b);plusTard(suivant,calme()?1300:1900)}),800)},calme()?500:1100)};
  const pioche=j=>{const F=file[j],x=F.findIndex(e=>e.t<=t);if(x>=0){const e=F.splice(x,1)[0];return Object.assign({},e.q,{ch:zdMele(e.q.ch,f),bis:true})}return tire()||(F.length?F.shift().q:null)};
  const question=j=>{phase='question';q=pioche(j);if(!q)return awFin('vide');ligne();if(mode==='zeze')pose('bras',false);const a=mode==='zeze'||(mode==='grand'&&!j)?'Réponds juste pour semer.':mode==='grand'?'Au grand de répondre.':`${nom(j)}, réponds juste pour semer.`;parle('',a,'');
   const lu=q.txt+' '+zgChoixDits(q.ch),B=q.ch.map((c,i)=>{const b=h('button',{type:'button',class:'aw-r',onclick:()=>repond(b,j)},h('i',null,ZG_LETS[i]),h('span',null,c));b.v=c;return b});
@@ -25842,7 +25842,7 @@ function openAwale(){
   if(ok){playSfx('ok',2);if(mode==='zeze')pose('joie',true);plusTard(()=>{ferme();choix(j)},calme()?500:850);return}
   b.classList.add('ko');playSfx('bad');if(mode==='zeze')pose('courage',true);file[j].push({q,t:t+4});if(!j&&!q.bis)rates.push(q);
   const encore=(t>>1)+2<NT,go=h('button',{type:'button',class:'go',onclick:()=>{if(phase==='erreur'){tais();playSfx('tap');suivant()}}},'Continuer');fiche.classList.add('rate');fiche.append(h('div',{class:'aw-exp'},h('p',null,q.e||`La bonne réponse : ${q.a}.`),h('p',{class:'aw-pas'},encore?'Tu passes ce tour. La question reviendra.':'Tu passes ce tour.')),go);dit=`La bonne réponse : ${q.a}. ${q.e||''}`;live(dit);auto(dit,500);go.focus({preventScroll:true});try{go.scrollIntoView({block:'nearest'})}catch(e){}};
- suiteSemer=i=>{const j=i<6?0:1;seme(i,j,S0=>{if(phase==='lecon')return;const[a,b]=bilanCoup(S0,j);if(mode==='zeze'&&S0.g)pose('joie',true);if(S0.g>=5)burstConfetti(30);parle(S0.g?(j?'z':'oui'):'',a,b);plusTard(suivant,calme()?1400:S0.g?2000:2200)})};
+ suiteSemer=i=>{const j=i<6?0:1;seme(i,j,S0=>{if(phase==='lecon')return;const[a,b]=bilanCoup(S0,j);if(!j)sec=S0.g?0:sec+1;if(mode==='zeze'&&S0.g)pose('joie',true);if(S0.g>=5)burstConfetti(30);parle(S0.g?(j?'z':'oui'):'',a,b);plusTard(suivant,calme()?1400:S0.g?2000:2200)})};
  /* ---- la première fois : on apprend en jouant ---- */
  const LECON=[[1,2,0,4,3,1,3,2,1,4,0,3],[0,2,0,4,2,0,1,4,0,3,0,2]];
  const lecon=apres=>{rien();ferme();phase='lecon';mode='zeze';sc=[0,0];ligne();montre();place();pose('bras',true);tourDe(0);let pas=0;const bout=(x,fn)=>h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');fn()}},x),passer=bar.querySelector('.aw-passer')||h('button',{type:'button',class:'cl aw-passer'},'Passer');passer.onclick=()=>{playSfx('tap');finL()};bLire.before(passer);
@@ -25855,7 +25855,7 @@ function openAwale(){
  const menu=()=>{rien();tais();phase='menu';mode='zeze';sc=[0,0];G=AW_DEB[1].concat(AW_DEB[1]);eteint();ligne();montre();place();pose('joie',true);tourDe(-1);parle('','Sème, vise, remplis ton panier !','');const best=LS.get(kidKey('cap6:awaleBest:'+cl))||0,vu=LS.get(kidKey('cap6:awaleVu')),va=m=>{playSfx('tap');const go=()=>partie(m);vu||LS.get(kidKey('cap6:awaleVu'))?go():lecon(go)};
   const B=(m,x,y,c)=>h('button',{type:'button',class:'aw-mode '+c,onclick:()=>va(m)},h('b',null,x),h('span',null,y));
   ouvre('menu',h('h2',null,'Avec qui joues-tu ?'),B('zeze','Contre Zézé',best?`Ton plus beau panier : ${gr(best)}`:'8 questions, 8 fois semer','a'),B('deux','À deux','Un seul téléphone, chacun son tour','b'),B('grand','Avec un grand',`Tu pars avec ${AW_AVANCE} graines d’avance`,'c'),h('button',{type:'button',class:'aw-lien',onclick:()=>{playSfx('tap');lecon(menu)}},'Comment on joue ?'));const b=fiche.querySelector('.aw-mode');if(b)b.focus({preventScroll:true})};
- const partie=m=>{rien();mode=m;NT=m==='zeze'?8:6;ov.dataset.mode=m;const D=AW_DEB[Math.floor(f()*AW_DEB.length)];G=D.concat(D);sc=[m==='grand'?AW_AVANCE:0,0];t=0;aide=0;tire=zdTirage();file=[[],[]];pions=[[],[]];reps=[];rates=[];bons=[0,0];sauve=false;t0=Date.now();(m==='zeze'?cotes[1].e:cotes[0].e).prepend(zeze);pose('bras',false);montre();place();joue()};
+ const partie=m=>{rien();mode=m;NT=m==='zeze'?8:6;ov.dataset.mode=m;const D=AW_DEB[Math.floor(f()*AW_DEB.length)];G=D.concat(D);sc=[m==='grand'?AW_AVANCE:0,0];t=0;aide=0;sec=0;tire=zdTirage();file=[[],[]];pions=[[],[]];reps=[];rates=[];bons=[0,0];sauve=false;t0=Date.now();(m==='zeze'?cotes[1].e:cotes[0].e).prepend(zeze);pose('bras',false);montre();place();joue()};
  /* ---- la fin ---- */
  const etoiles=()=>g43Stars(bons[0],Math.max(1,reps.length),3,24);
  const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-awale-'+Date.now().toString(36),{date:today(),lecon:'AWALE',score:bons[0],total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(),ts:Date.now()})}catch(e){}return g};
@@ -25890,7 +25890,7 @@ function openAwale(){
  .aw-t::before{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none}
  .aw-t.peut::before{box-shadow:0 0 0 4px #FFD21F,0 0 16px 5px rgba(255,210,31,.75)}.aw-t.route::before{box-shadow:0 0 0 2.5px rgba(255,255,255,.85)}.aw-t.sel::before{box-shadow:0 0 0 5px #fff,0 0 18px 6px rgba(255,255,255,.8)!important}.aw-t.ici::before{box-shadow:0 0 0 5px #22C1F1,0 0 18px 6px rgba(34,193,241,.85)!important}.aw-t.prise::before{box-shadow:0 0 0 5px #35D07F,0 0 22px 9px rgba(53,208,127,.95)!important}
  .aw-t:focus-visible{outline:3px dashed #fff;outline-offset:6px}
- .aw-main{position:absolute;left:0;top:0;z-index:6;width:0;height:0;pointer-events:none;visibility:hidden}.aw-main.la{visibility:visible}.aw-main i{width:calc(var(--L)*.052)!important;filter:drop-shadow(0 11px 5px rgba(20,6,0,.7)) brightness(1.08);transform:translate(-50%,-50%)}
+ .aw-main{position:absolute;left:0;top:0;z-index:6;width:0;height:0;pointer-events:none;visibility:hidden}.aw-main.la{visibility:visible}.aw-main i{width:calc(var(--L)*.055)!important;filter:drop-shadow(0 16px 5px rgba(20,6,0,.75)) brightness(1.1);transform:translate(-50%,-50%)}
  .aw-main{--k:calc(var(--L)*.1)}.aw-main.la{width:calc(var(--L)*.1);height:calc(var(--L)*.1);margin:calc(var(--L)*-.05) 0 0 calc(var(--L)*-.05)}
  .aw-vol{position:absolute;z-index:7;width:calc(var(--L)*.05);aspect-ratio:1;transform:translate(-50%,-50%);background:url('./images_awale/graine.webp') 0 0/100% 100%;pointer-events:none}
  .aw-cote{position:absolute;z-index:3;width:78px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}.aw-cote.a{right:calc((100% - var(--bx))/4 - 42px);bottom:9px}.aw-cote.b{left:calc((100% - var(--bx))/4 - 42px);top:9px}
