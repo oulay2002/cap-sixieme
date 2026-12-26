@@ -395,6 +395,8 @@ const HOME_IMG = [
   "./images_ananas/feuilles.webp",
   "./images_ananas/ananas.webp",
   "./images_ananas/couverture.webp",
+  "./images_ananas/brume.webp",
+  "./images_ananas/volutes.webp",
   "./images_train/locomotive.webp",
   "./images_train/wagon.webp",
   "./images_train/plateau.webp",
