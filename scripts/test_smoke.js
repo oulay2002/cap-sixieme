@@ -1755,4 +1755,21 @@ test("108. critique 52 zone D : tirs au but à une seule bonne réponse, pièges
   assert(js.includes("const rate=18;") && !js.includes("R.pick([9,18])"), "factures : TVA 18 %");
   const sp = cut("function openGameConjSprint(){", "/* ===== v410 · Jeu des paires"); assert(sp.includes("if(csFerme())") && !js.includes("if(!out.pr)pose('pr'"), "pas de présent avant la leçon : le jeu attend");
 });
+test("c53b. critique 53 zone B : sujets type notés au barème du CEPE, rédaction hors sujet repérée, étoiles au même format", () => {
+  assert(js.includes("function isCepeQuiz(Q){return !!(Q&&!Q.preview&&/^(CEPE|ANNALE_|SUJET)/.test(Q.lecon||''))}"), "les sujets type (SUJET*) doivent être pondérés comme au CEPE");
+  assert(js.includes("function g3W(d,x){const cw=/^(CEPE|ANNALE_|SUJET)/"), "le détail des points doit suivre le même barème");
+  const W = (q, cw) => q.pts != null ? q.pts : cw ? (q.type === "mental" ? 2 : q.type === "probleme" ? 5 : 1) : 1;
+  const qs = [{ type: "mental" }].concat(Array(8).fill({ type: "num" }), [{ type: "probleme" }, { type: "probleme" }]);
+  const tot = qs.reduce((a, q) => a + W(q, true), 0), sansPb = qs.filter((q) => q.type !== "probleme").reduce((a, q) => a + W(q, true), 0);
+  assert(Math.round(sansPb / tot * 40) / 2 <= 12, "un sujet de maths sans les problèmes ne doit pas dépasser 12/20");
+  const i = js.indexOf("const G3_SUJ_MOTS="), k = js.indexOf("{const _g=g3RedacGrade;", i); assert(i > 0 && k > i, "contrôle du hors-sujet introuvable");
+  const M = new Function(js.slice(i, k) + ";return{g3HorsSujet}")();
+  const lettre = "Cher Yao, merci pour ta lettre. Mes vacances à Abidjan étaient très belles. Nous sommes allés à la plage et nous avons mangé du poisson braisé. Ton ami Kouamé.";
+  const regl = "Article 1 : chaque élève doit arriver à l’heure. Article 2 : il faut lever le doigt pour parler. Article 3 : il est interdit de se battre. Nous devons respecter le maître.";
+  const suR = "Rédige le règlement de ta classe : écris les règles que chaque élève doit respecter pour bien travailler ensemble. (8 lignes)";
+  assert(M.g3HorsSujet(suR, lettre).hors, "une lettre de vacances est hors sujet pour le règlement de la classe");
+  assert(!M.g3HorsSujet(suR, regl).hors, "un vrai règlement n’est pas hors sujet");
+  assert(!M.g3HorsSujet("Tu es Kouamé. Réponds à la lettre de Yao : raconte-lui tes vacances à Abidjan et pose-lui des questions sur la ferme. (8 lignes)", lettre).hors, "la lettre à Yao traite son sujet");
+  for (const t of ["⭐ ${cag}`", "Niv. ${st.lvl} · ⭐ ${cagnotte()}", "Il te restera ${cag-it.prix} étoile", "Durée réelle", "Moyenne : ${nf(moy)}/20"]) assert(!js.includes(t), "texte à corriger encore présent : " + t);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
