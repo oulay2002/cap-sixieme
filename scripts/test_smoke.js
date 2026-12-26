@@ -1127,6 +1127,7 @@ test("80. v354 : Zézé réagit au quiz sans rien cacher, sans tristesse, avec l
     const t = fs.statSync(f).size; poids += t;
     assert(t < (/danse|encourage/.test(n) ? 340 : 130) * 1024, "image du quiz trop lourde : " + n);
     /* Zézé est dans le lot hors ligne ; sa danse et les lieux sont gardés dès le premier quiz en ligne (lot limité à 19 Mo) */
+    if (/^zeze_/.test(n)) assert(new RegExp(`"\\./images_quiz/${n}\\.webp": \\d+`).test(sw), "image de Zézé corrigée, mais les téléphones gardent l'ancienne : " + n);
     if (/^zeze_[rb]/.test(n)) assert(sw.includes(`"./images_quiz/${n}.webp"`), "image de Zézé absente du mode hors ligne : " + n);
   }
   {
@@ -1916,7 +1917,7 @@ test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne 
   assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
   assert(js.includes("etoiles=()=>g43Stars(justes(),Math.max(NB*5,reps.length),2,30,0.46)") && js.includes("P:P.slice(0,5).map("), "Jeu des paires : 5 paires par photo, hasard 46 %, abandon jamais mieux payé que la fin");
 });
-test("117. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins de faux rappels, messages jamais contradictoires, texte trop court expliqué (v424)", () => {
+test("117. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins de faux rappels, messages jamais contradictoires, texte trop court expliqué (v425)", () => {
   const i = js.indexOf("const G3_SUJ_MOTS="), k = js.indexOf("{const _g=g3RedacGrade", i), e = js.indexOf("function g3RenderRedacQ", k); assert(i > 0 && k > i && e > k, "correction introuvable");
   const M = new Function(js.slice(i, k) + ";return{g3Vus,g3HorsSujet,g3SurHorsSujet}")(), suj = (re) => [...js.matchAll(/red:\['[^']*','([^']*)'\]/g)].map((m) => m[1]).find((s) => re.test(s));
   const chol = suj(/choléra/), comm = suj(/communiqué/), rebo = suj(/reboisement/), maire = suj(/maire/), regl = suj(/règlement/), tab = suj(/tablette/), march = suj(/marché/), prem = suj(/premier jour/);
@@ -1943,7 +1944,7 @@ test("117. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins d
   assert(/trop court : 56 mots.*60 mots.*3\/10/.test(C.ret.a_ameliorer[0]) && /trop court/.test(C.res.exp) && !C.ret.consigne, "texte trop court : la raison de la note est dite");
   assert(f.includes("su.nmots!=null&&su.nmots<60?") && js.includes("texte:q.sujet||'',crit:[],nmots:wc}"), "l'encouragement parle des 60 mots, comptés comme le compteur de l'élève");
 });
-test("118. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v424)", () => {
+test("118. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v425)", () => {
   const i = js.indexOf("/* ── v423-c55c ──"); assert(i > 0, "bloc c55c absent"); const B = js.slice(i, js.indexOf("try{ccApplyStored()}", i));
   for (const x of ["d.tb=tb", "z?c49Pack(d):encodeUtf8B64(d)", "LS.set(TB_KEY(),cur)", "Math.max(+f.n||0,n)", "d.awv===1"]) assert(B.includes(x), "transfert des tables : " + x);
   const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");
