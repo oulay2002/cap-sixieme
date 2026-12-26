@@ -1867,4 +1867,15 @@ test("113. Rédaction de l'épreuve : les 3 points du sujet ne partent que si le
   assert.strictEqual(M.g3SurHorsSujet("Sujet inconnu de la liste.", plage), false, "sujet inconnu : on ne retire rien"); assert.strictEqual(M.g3SurHorsSujet(S, "Je suis allé à la plage. La mer était belle."), false, "texte trop court : on ne retire rien");
   assert(js.includes("A.bareme.sujet=0") && js.includes("A.bareme.organisation+A.bareme.vocabulaire+A.bareme.langue"), "seulement les points du sujet");
 });
+test("114. Rédaction de l'épreuve : la correction de fin explique la note, aussi en mode copie d'examen (v417)", () => {
+  const i = js.indexOf("{const _g=g3RedacGrade"), k = js.indexOf("function g3RenderRedacQ", i); assert(i > 0 && k > i, "correction introuvable");
+  const note = (sur, hors) => { const ret = { bareme: { sujet: 3, organisation: 2, vocabulaire: 2, langue: 1 }, a_ameliorer: ["Fais des phrases plus courtes."] };
+    return new Function("sur", "hors", "ret", "let g3RedacGrade=()=>({wc:60,note:8,ret,res:{ok:.8,r:'8/10 · 60 mots'}});const g3SurHorsSujet=()=>sur,g3HorsSujet=()=>({hors});" + js.slice(i, k) + ";return g3RedacGrade({sujet:'x'},'y')")(sur, hors, ret); };
+  const A = note(true, true), B = note(false, true), C = note(false, false);
+  assert.strictEqual(A.note, 5); assert(/tu perds les 3 points du sujet/.test(A.res.exp), "hors sujet sûr : la correction dit pourquoi");
+  assert.strictEqual(B.note, 8); assert(/Vérifie que tu parles bien du sujet/.test(B.res.exp), "doute : simple rappel"); assert.strictEqual(C.res.exp, "Fais des phrases plus courtes.");
+  assert(js.includes("x.exp?h('span',{class:'small muted'},x.exp)"), "la correction affiche l'explication");
+  const e = js.match(/function essai2\(x\)\{[^\n]*/)[0], E2 = new Function(e + ";return essai2")();
+  assert.strictEqual(E2({ ok: 0.5, redac: 1 }), false, "une rédaction à 5/10 n'est pas une réponse trouvée au 2e essai"); assert.strictEqual(E2({ ok: 0.5 }), true);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
