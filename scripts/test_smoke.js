@@ -1772,4 +1772,13 @@ test("c53b. critique 53 zone B : sujets type notés au barème du CEPE, rédacti
   assert(!M.g3HorsSujet("Tu es Kouamé. Réponds à la lettre de Yao : raconte-lui tes vacances à Abidjan et pose-lui des questions sur la ferme. (8 lignes)", lettre).hors, "la lettre à Yao traite son sujet");
   for (const t of ["⭐ ${cag}`", "Niv. ${st.lvl} · ⭐ ${cagnotte()}", "Il te restera ${cag-it.prix} étoile", "Durée réelle", "Moyenne : ${nf(moy)}/20"]) assert(!js.includes(t), "texte à corriger encore présent : " + t);
 });
+test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejouer une question corrigée ni gagner deux fois (v412)", () => {
+  const i = js.indexOf("function openDefiJourZeze(){"), b = js.slice(i, js.indexOf("ov.append(h('style'", i)); assert(i > 0 && b.length > 5000, "bonus introuvable");
+  assert(/res\.push\(ok\);coursNote\(\);/.test(b), "la réponse est gardée dès qu’elle est donnée, avant la question suivante");
+  assert(b.includes("const cours=already||prac?null:coursLit();"), "un panier fini ne se reprend pas");
+  assert(b.includes("i=res.length;garnit(okN());if(i>=qs.length)return bpFinir();"), "on reprend après la dernière réponse donnée");
+  assert(/localStorage\.setItem\(doneKey,JSON\.stringify\(already\)\)\}catch\(e\)\{\}coursOte\(\);/.test(b), "le panier fini efface la partie en cours");
+  assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
+  assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
