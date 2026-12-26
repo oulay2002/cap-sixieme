@@ -2890,7 +2890,9 @@ function redacEvalLocal(su,text,planData){
  const topicWords=[...new Set(su.texte.toLowerCase().replace(/[^a-zà-ÿœç\s]/gi,' ').split(/\s+/).filter(w=>w.length>=5&&!RD_STOP.has(w)))];
  const txtLow=txt.toLowerCase();
  const topicHits=topicWords.filter(w=>txtLow.includes(w.slice(0,Math.max(4,w.length-2)))).length;
- let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(topicHits>=1&&wc>=60)sPt++;
+ /* v423-c55 D2 : pour les sujets du CEPE, le doute « hors sujet » regarde tout le vocabulaire du sujet (g3Vus). Un doute ne retire aucun point : le 3e point du sujet vient de la longueur (60 mots, comptés comme le compteur de l'élève). */
+ let V=null;try{V=g3Vus(su.texte,txt)}catch(e){}const wc60=(su.nmots!=null?su.nmots:wc)>=60;
+ let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(wc60)sPt++;
  sPt=Math.max(0,Math.min(3,sPt));
  const planOk=!!(planData&&(planData.fait||(planData.parts&&planData.parts.filter(x=>String(x||'').trim().length>=4).length>=2)));
  let oPt=0;
@@ -2930,7 +2932,7 @@ function redacEvalLocal(su,text,planData){
  let note=Math.max(0,Math.min(10,sPt+oPt+vPt+lPt));if(nErr>=10)note=Math.min(note,6);else if(nErr>=6)note=Math.min(note,8);
  const FW=/^(le|la|les|un|une|des|du|de|d|l|il|elle|ils|elles|je|j|tu|nous|vous|on|est|sont|a|ont|et|mais|dans|sur|avec|pour|qui|que|qu|ce|c|se|s|sa|son|ses|mon|ma|mes|ne|pas|au|aux|en|y|me|m|te|t|lui|leur|très|plus|était|avait|va|fait)$/;
  const allW=txtLow.split(/[^a-zà-ÿœç]+/).filter(Boolean);const fwR=allW.length?allW.filter(w=>FW.test(w)).length/allW.length:0;
- const nonsense=wc>=20&&fwR<0.18;const offTopic=(topicWords.length>=2&&topicHits<(genreChk.ok?1:2));
+ const nonsense=wc>=20&&fwR<0.18;const offTopic=V?g3Doute(V):(topicWords.length>=2&&topicHits<(genreChk.ok?1:2));
  /* 26/12 (choix du propriétaire) : une copie qui ne reprend presque aucun mot de la consigne garde sa note ; on affiche seulement un rappel */
  if(nonsense)note=Math.min(note,2);
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
@@ -2941,7 +2943,7 @@ function redacEvalLocal(su,text,planData){
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
  else if(offTopic)amel.push('Vérifie que tu parles bien du sujet');
  if(copied)amel.unshift('Tu as recopié la consigne : raconte avec tes propres mots.');else if(dupHeavy)amel.unshift('Tu répètes les mêmes phrases : chaque phrase doit apporter une idée nouvelle.');if(noDlg)amel.unshift('Le sujet demande un dialogue : fais parler tes personnages avec des tirets ou des guillemets « ».');
- if(genreChk.ok)forts.push(genreChk.label+' : la forme attendue ('+su.genre+') est respectée.');
+ if(genreChk.ok&&!offTopic)forts.push(genreChk.label+' : la forme attendue ('+su.genre+') est respectée.');
  if(pc>=3)forts.push(`Bonne organisation en ${pc} paragraphes distincts.`);
  if(connsFound.length>=2)forts.push(`Tu utilises bien des connecteurs (${connsFound.slice(0,3).join(', ')}).`);
  if(wc>=85)forts.push(`Texte riche de ${wc} mots.`);
@@ -2949,12 +2951,12 @@ function redacEvalLocal(su,text,planData){
  if(!genreChk.ok)amel.push(genreChk.label+' pour répondre complètement au sujet.');
  if(pc<3)amel.push('Saute une ligne entre l’introduction, le développement et la conclusion (3 paragraphes).');
  if(connsFound.length<2)amel.push('Ajoute des connecteurs (D’abord, Ensuite, Parce que, Enfin…) pour lier tes phrases.');
- if(!topicHits&&topicWords.length)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
+ if(!offTopic&&!(V?V.tous.length:topicHits)&&topicWords.length)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
  if(repeated.length)phrases.push({phrase:`Le mot « ${repeated[0][0]} » revient ${repeated[0][1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'});
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6&&!/^[»”"—–\-]/.test(s.trim())&&(s.match(/«/g)||[]).length===(s.match(/»/g)||[]).length);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
- const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, relis la consigne et vérifie que tu parles bien du sujet.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
- return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
+ const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:su.nmots!=null&&su.nmots<60?`${prenom()}, ton texte est trop court (${su.nmots} mot${su.nmots>1?'s':''}). Écris au moins 60 mots, environ 8 lignes, puis fais un 2e essai.`:offTopic?`${prenom()}, relis la consigne et vérifie que tu parles bien du sujet.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
+ return{note,retour:{consigne:sPt>=2&&wc60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
@@ -19645,7 +19647,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v425'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v426'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20723,7 +20725,7 @@ function v349Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelec
   const nomE=i=>i===1?(ceP?cineNom():'5 bonnes réponses'):(ceP?mzNom(0,'le jeu du marché'):'le bonus de Zézé');
   const carte=(ic,ti,s)=>h('div',{class:'v349-suite ferme g1-ens'},h('span',{class:'v349-rond petit','aria-hidden':'true'},ico(ic,ic==='star')),h('span',{class:'v349-stx'},h('b',null,ti),h('span',null,s)),h('span',{class:'v349-fl','aria-hidden':'true'},ico('lock')));
   if(gros.dataset.c53e2)apres=carte('star','Ensuite : ta récompense !',P.steps[1]&&!P.steps[1].done?'Le bonus de Zézé compte aussi pour l’étape 3. Les 3 étapes font gagner 50 étoiles.':'Les 3 étapes font gagner 50 étoiles.');else
-  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?'Puis '+nomE(reste[1])+' et ta récompense.':'Puis ta récompense : 50 étoiles !')
+  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?(!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓':'Puis '+nomE(reste[1])+' et ta récompense.'):'Puis ta récompense : 50 étoiles !')/* critique 55 B55-06 · bonus réussi avant la séance */
    :carte('star','Ensuite : ta récompense !','Les 3 étapes font gagner 50 étoiles.')}
  row.className='v349-row';row.prepend(gros);
  /* 3. le chemin du jour en 3 étapes, qui s'ouvre pour voir le détail */
@@ -21666,7 +21668,7 @@ function g3AddRedacQ(qs,A){try{if(!A||!A.red)return;const n=qs.filter(q=>q.type!
  const rd=qs.find(q=>q.type==='lecture');if(rd&&rd.nq!=null)rd.nq++;
  qs.push({p:`<b>${SF_PART.III}</b> · Sujet : « ${esc(A.red[1])} »`,type:'redac',sid:A.id,title:A.t,genre:A.red[0],sujet:A.red[1],pts:Math.max(2,Math.round(n/4)),l:'REDAC',m:'fr',at:'',e:''})}catch(e){}}
 function g3RedacGrade(q,txt){const wc=g3Words(txt).length;let note=0,ret=null;
- if(wc&&!g3RedacJunk(txt)){try{const loc=redacEvalLocal({id:q.sid,t:q.title||'',genre:q.genre||'récit',texte:q.sujet||'',crit:[]},txt,null);note=+loc.note||0;ret=loc.retour}catch(e){note=0}}
+ if(wc&&!g3RedacJunk(txt)){try{const loc=redacEvalLocal({id:q.sid,t:q.title||'',genre:q.genre||'récit',texte:q.sujet||'',crit:[],nmots:wc},txt,null);note=+loc.note||0;ret=loc.retour}catch(e){note=0}}
  if(wc<60)note=Math.min(note,Math.floor(wc/15));note=Math.max(0,Math.min(10,Math.round(note)));
  return{res:{l:'REDAC',m:'fr',ok:note/10,pts:q.pts,redac:1,q:('Expression écrite : '+(q.sujet||'')).slice(0,170),r:wc?`${note}/10 · ${wc} mot${wc>1?'s':''}`:'feuille vide',c:'Un texte d’environ 8 lignes sur le sujet, fait de vraies phrases'},ret,note,wc}}
 /* v412-c53b B53-02 : un texte bien écrit qui parle d'autre chose est repéré, sans pénaliser un texte qui traite le sujet */
@@ -21692,7 +21694,9 @@ const G3_SUJ_MOTS=[[/reglement de ta classe/,['regle','reglement','interdit','de
  [/journal de ton ecole/,['competition','fete','match','ecole','eleve','equipe','gagn','organis','journee','date','lieu','article','kermesse','ceremon','vainqueur','prix']],
  [/tablette/,['tablette','ecran','jeu','jou','yeux','vue','sommeil','dorm','fatigu','devoir','lecon','temps','sante','consequence','telephone','internet','video','appareil']]];
 function g3Norm(t){return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9-]+/g,' ')+' '}
-function g3HorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return null;const t=g3Norm(txt);const hits=E[1].filter(m=>t.includes(' '+m));return{hors:hits.length<2,hits}}
+/* v423-c55 D2 : le doute « hors sujet » regarde tout le vocabulaire du sujet (mots forts, mots proches, mots de la consigne) et les mots de la même famille, plus seulement la liste courte */
+function g3HorsSujet(sujet,txt){const V=g3Vus(sujet,txt);if(!V)return null;return{hors:g3Doute(V),hits:V.tous}}
+function g3Doute(V){/* moins de 4 mots du sujet (un texte juste en a au moins 5) */return V.tous.length<4}
 /* 26/12 · retrait des 3 points du sujet : seulement si le hors-sujet est sûr. Les mots sont comparés au son (« réglemen », « clase », « lo »), une lettre près ; il faut zéro mot du sujet, ou presque aucun et plusieurs mots d'un autre thème. Dans le doute, on ne retire rien. */
 const G3_SUJ_PLUS=[[/reglement de ta classe/,'place assis debout main cahier crayon table courir cour maitre maitresse eleve parole permission heure frapper insulter voler crier manger jouer lecon travail propre saluer bonjour'],
  [/communique/,'samedi vendredi mercredi matin heure eleve ecole gant pelle houe daba seau directeur directrice parent classe propre travail participer ensemble cour laver herbe'],
@@ -21718,21 +21722,39 @@ const G3_SUJ_PLUS=[[/reglement de ta classe/,'place assis debout main cahier cra
 /* thèmes qui ne sont dans aucun sujet : ils aident à reconnaître une copie qui parle d'autre chose */
 const G3_AILLEURS=['plage mer vague sable coquillage nager nage baign bassam assinie crabe maillot hotel vacance ocean soleil','foutou sauce graine cuire marmite mortier pilon piler piment huile oignon recette riz attieke gombo aubergine cuisin casserole cube delicieu','chien chat chiot niche aboi aboyer patte queue poil croquette caress mouton lapin elevage','peche pecheur filet pirogue hamecon poisson lagune silure carpe pagaie appat riviere','fusee espace lune planete etoile cosmonaute astronaute extraterrestre rever reveil casque voler','voyage gare bagage route chauffeur billet arrivee valise avion train descend','bebe naissance biberon berceau berce couche nourrisson naitre clinique','dessin heros film television episode personnage dragon pouvoir mechant','anniversaire bougie gateau cadeau invite bonbon souffl','foret chasse chasseur lion elephant panthere singe serpent hippopotame antilope guide parc animaux','velo guidon pedale pedaler roue frein pneu selle casquette sonnette descente','lievre hyene conte tortue roi ruse village brousse','orage tonnerre eclair fantome peur nuit bruit ombre tremble','fabrique fil fer bois voiture jouet boite roue marteau clou','ballon football match equipe gardien penalty maillot stade'];
 function g3Son(w){return String(w||'').replace(/[^a-z]/g,'').replace(/ph/g,'f').replace(/[sc]?ch/g,'X').replace(/gn/g,'n').replace(/eau|au/g,'o').replace(/oeu|eu|oe/g,'e').replace(/ou/g,'U').replace(/oi/g,'wa').replace(/(ai|ei|ay|ey)(?![nm])/g,'e').replace(/(ain|ein|aim|in|im|yn|ym)(?![aeiouynmhU])/g,'I').replace(/(an|en|am|em)(?![aeiouynmhU])/g,'A').replace(/(on|om)(?![aeiouynmhU])/g,'O').replace(/qu|q|k/g,'K').replace(/c(?=[eiyI])/g,'s').replace(/c/g,'K').replace(/g(?=[eiyI])/g,'j').replace(/gu(?=[eiy])/g,'g').replace(/(?<=[aeiouU])s(?=[aeiouyUAOI])/g,'z').replace(/h/g,'').replace(/y/g,'i').replace(/(.)\1+/g,'$1')}
-function g3Loin(m,w){/* début de w à une lettre près de m */if(w.startsWith(m))return true;if(m.length<5)return false;const n=m.length;for(let L=n-1;L<=n+1;L++){const v=w.slice(0,L);if(v.length<n-1)continue;let i=0;while(i<n&&i<v.length&&m[i]===v[i])i++;let j=0;while(j<n-i&&j<v.length-i&&m[n-1-j]===v[v.length-1-j])j++;if(Math.max(n,v.length)-i-j<=1)return true}return false}
-function g3MotVu(m,W,T){m=m.trim();if(!m)return false;if(m.includes(' '))return T.brut.includes(' '+m);const k=g3Son(m);if(!k)return false;if(k.length<3)return W.some(w=>w===k||w==='l'+k||w==='d'+k||w==='dl'+k);return W.some(w=>g3Loin(k,w)||g3Loin(k,w.replace(/^[ldjsnmtK]/,'')))||(k.length>=5&&T.colle.includes(k))}
-function g3SurHorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return false;const P=G3_SUJ_PLUS.find(([re])=>re.test(su));
- const brut=g3Norm(txt).replace(/-/g,' ');const mots=brut.split(' ').filter(Boolean);if(mots.length<40)return false;const W=[...new Set(mots.map(g3Son))].filter(Boolean),T={brut,colle:W.length?mots.map(g3Son).join(''):''};
+function g3Loin(m,w){/* début de w à une lettre près de m, la première lettre étant la même */if(w.startsWith(m))return true;if(m.length<5||w[0]!==m[0])return false;const n=m.length;for(let L=n-1;L<=n+1;L++){const v=w.slice(0,L);if(v.length<n-1)continue;let i=0;while(i<n&&i<v.length&&m[i]===v[i])i++;let j=0;while(j<n-i&&j<v.length-i&&m[n-1-j]===v[v.length-1-j])j++;if(Math.max(n,v.length)-i-j<=1)return true}return false}
+/* v423-c55 B55-02 : un mot du sujet est vu s'il est écrit, ou un mot de sa famille (lav → laver), ou s'il se prononce pareil (une lettre près pour les mots longs).
+   Plus de correspondance au son pour un mot court (« eau » n'est pas « au », « jeu » n'est pas « je », « maire » n'est pas « mère »), ni par simple inclusion (« maire » ou « heure » ne sont pas dans « mère », « sachet » pas dans « acheté »). */
+function g3MotVu(m,W,T){m=m.trim();if(!m)return false;if(m.includes(' '))return T.brut.includes(' '+m);
+ const M=T.mots||[],c=m.length<=4?m.length+4:99,deb=w=>w.startsWith(m)&&w.length<=c;
+ if(M.some(w=>deb(w)||(/^[ld][aeiouyh]/.test(w)&&deb(w.slice(1)))))return true;
+ const k=g3Son(m);if(!k)return false;if(k.length<3)return W.some(w=>w==='l'+k||w==='d'+k);/* « lo » pour « l'eau », jamais « au » */
+ if(k.length<5)return false;/* mot court : il faut l'écrire (« maire » et « mère » se disent pareil) */
+ const ok=w=>w===k||w===k+'s'||w===k+'z'||g3Loin(k,w);
+ if(W.some(w=>ok(w)||(/^[ld][aeiouAIOU]/.test(w)&&ok(w.slice(1)))))return true;
+ if(!T.P)T.P=M.slice(0,-1).map((w,i)=>g3Son(w+M[i+1]));return T.P.some(ok)/* mot coupé en deux : « net toyer » */}
+function g3Vus(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return null;const P=G3_SUJ_PLUS.find(([re])=>re.test(su));
+ const brut=g3Norm(txt).replace(/-/g,' ');const mots=brut.split(' ').filter(Boolean);const W=[...new Set(mots.map(g3Son))].filter(Boolean),T={brut,mots};
  const miens=[...new Set(E[1].concat(P?P[1].split(' '):[],su.split(' ').filter(w=>w.length>=5&&!/^(lignes?|raconte|ecris|redige|explique|decris|presente|autres|quelle?|cette|comme|donne|donner|celles?|avant|chaque|petit|fais|faire|dialogue|raisons?|exemples?|portrait|details?|personne|camarades?|passe|passee?)$/.test(w))))];
- const forts=E[1].filter(m=>g3MotVu(m,W,T)).length,tous=miens.filter(m=>g3MotVu(m,W,T)).length;if(forts>2||tous>4)return false;
+ return{E,su,brut,mots,miens,forts:E[1].filter(m=>g3MotVu(m,W,T)),tous:miens.filter(m=>g3MotVu(m,W,T))}}
+function g3SurHorsSujet(sujet,txt){const V=g3Vus(sujet,txt);if(!V||V.mots.length<40)return false;const {E,brut,miens}=V;
+ const forts=V.forts.length,tous=V.tous.length;if(forts>2||tous>4)return false;
  const mk=miens.map(g3Son);const libre=m=>{const k=g3Son(m);return k&&!mk.some(x=>x.startsWith(k)||k.startsWith(x))};
  const autre=Math.max(...G3_AILLEURS.map(t=>t.split(' ').filter(m=>libre(m)&&g3Net(m,brut)).length),...G3_SUJ_MOTS.filter(x=>x!==E).map(x=>x[1].filter(m=>libre(m)&&g3Net(m,brut)).length));
  return tous===0||tous<=4&&autre>=5&&autre>=tous+2}
 function g3Net(m,brut){m=m.trim();if(m.length<5||m.includes(' '))return new RegExp(' '+m+'(s|x|e|es)? ').test(brut);const k=g3Son(m);return k.length>=4?brut.split(' ').some(w=>g3Son(w).startsWith(k)):brut.includes(' '+m)}
-{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.ret){const su=q&&q.sujet,A=G.ret,met=m=>{A.a_ameliorer=[m].concat((A.a_ameliorer||[]).filter(x=>x!==m&&x!=='Vérifie que tu parles bien du sujet')).slice(0,3)};
- if(A.bareme&&g3SurHorsSujet(su,txt)){/* 26/12 (choix du propriétaire) : hors-sujet sûr, on retire les 3 points du sujet, et rien d'autre */
+{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.ret){const su=q&&q.sujet,A=G.ret,met=m=>{A.a_ameliorer=[m].concat((A.a_ameliorer||[]).filter(x=>x!==m&&x!=='Vérifie que tu parles bien du sujet')).slice(0,3)};
+ /* v423-c55 D1 : moins de 60 mots, la note est plafonnée (mots ÷ 15) ; on le dit, et les barres suivent la note */
+ const court=G.wc<60,plaf=Math.floor(G.wc/15),sansGenre=()=>{A.points_forts=(A.points_forts||[]).filter(x=>!/la forme attendue/.test(x))};let sur=false;
+ if(court)met(`Ton texte est trop court : ${G.wc} mot${G.wc>1?'s':''}. Vise au moins 60 mots, environ 8 lignes. En dessous de 60 mots, la note ne peut pas dépasser ${plaf}/10.`);
+ if(G.wc>=20&&A.bareme&&(sur=g3SurHorsSujet(su,txt))){/* 26/12 (choix du propriétaire) : hors-sujet sûr, on retire les 3 points du sujet, et rien d'autre */
   A.bareme.sujet=0;A.consigne=false;G.note=Math.min(G.note,A.bareme.organisation+A.bareme.vocabulaire+A.bareme.langue);G.res.ok=G.note/10;G.res.r=String(G.res.r).replace(/^\d+\/10/,G.note+'/10');
-  met('Ton texte parle d’autre chose que le sujet : tu perds les 3 points du sujet, et seulement ceux-là. Relis la consigne avant d’écrire.');A.encouragement='Ton texte est noté, mais il ne répond pas au sujet. Relis la consigne et recommence.'}
- else{const H=g3HorsSujet(su,txt);if(H&&H.hors)met('Vérifie que tu parles bien du sujet')}/* doute : la note ne bouge pas, simple rappel */
+  met('Ton texte parle d’autre chose que le sujet : tu perds les 3 points du sujet, et seulement ceux-là. Relis la consigne avant d’écrire.');sansGenre();A.encouragement='Ton texte est noté, mais il ne répond pas au sujet. Relis la consigne et recommence.'}
+ else if(G.wc>=20){const H=g3HorsSujet(su,txt);if(H&&H.hors)met('Vérifie que tu parles bien du sujet');if(H&&H.hors){/* doute : la note ne bouge pas, simple rappel, et aucun message qui le contredit */
+  sansGenre();A.consigne=false;if(/Très belle|Bon travail/.test(A.encouragement||""))A.encouragement="Relis la consigne et vérifie que tu parles bien du sujet."}}
+ if(court&&A.bareme){const B=A.bareme,ks=['sujet','organisation','vocabulaire','langue'];let tot=ks.reduce((s,k)=>s+(+B[k]||0),0);
+  while(tot>G.note){const k=ks.reduce((a,b)=>(+B[b]||0)>(+B[a]||0)?b:a);B[k]--;tot--}
+  A.consigne=false}
  /* v417 : en mode copie d'examen, les conseils ne s'affichaient nulle part ; la correction de fin les montre */
  const R=(A.a_ameliorer||[]).filter(Boolean);if(R.length)G.res.exp=R.slice(0,2).map(x=>/[.!?…]$/.test(x)?x:x+'.').join(' ')}}catch(e){}return G}}
 function g3RenderRedacQ(Q,q,card){const done=Q.res.length>Q.i;const tk='g3redac_'+Q.i;
@@ -25765,6 +25787,19 @@ function openAwale(){
  @keyframes awBrille{from{opacity:.55}}@keyframes awMonte{from{opacity:0;margin-bottom:-26px}}
  `));
  body.replaceChildren(carte,scene,voile,fiche);place();menu();requestAnimationFrame(place)}
+/* ── v423-c55c ── critique 55 C2 · le code de transfert emporte aussi les calculs suivis (cap6:tables : grille Révisions → Tables et plantation) et la leçon de l'awalé déjà vue ; les versions d'avant ignorent tb et awv */
+const C55_TB=/^(?:[2-9]|10)x(?:[1-9]|10)$/;
+{const _ex55=exportTransferCode;exportTransferCode=function(){const code=_ex55.apply(this,arguments);try{if(typeof code!=='string'||code.slice(0,5)!=='CAP6-')return code;const z=code.charAt(5)==='Z',d=decodeUtf8B64(code.slice(5));if(!d||typeof d!=='object')return code;
+ const t=tbGet(),tb={};Object.keys(t).slice(0,120).forEach(k=>{const f=t[k];if(!C55_TB.test(k)||!f||typeof f!=='object')return;const n=Math.floor(g4Num(f.n,1e5)),st=Math.floor(g4Num(f.st,1e4));if(n>0)tb[k]=[n,Math.min(st,n)]});
+ let ch=0;if(Object.keys(tb).length){d.tb=tb;ch=1}try{if(LS.get(kidKey('cap6:awaleVu'))){d.awv=1;ch=1}}catch(e){}if(!ch)return code;
+ /* même forme que le code d'origine : compressé (CAP6-Z…) s'il l'était */
+ const c2='CAP6-'+(z?c49Pack(d):encodeUtf8B64(d));if(c2.length<=60000)return c2;
+ try{if(c49Info&&tb&&Object.keys(tb).length){c49Info={reduit:true,pertes:(c49Info.pertes||[]).concat('les calculs suivis des tables')}}}catch(e){}return code}catch(e){return code}}}
+{const _im55=importTransferCode;importTransferCode=async function(){const d=await _im55.apply(this,arguments);try{if(d&&typeof d==='object'){let ch=0;
+ if(d.tb&&typeof d.tb==='object'&&!Array.isArray(d.tb)){const cur=tbGet();Object.keys(d.tb).slice(0,120).forEach(k=>{const a=d.tb[k];if(!C55_TB.test(k)||!Array.isArray(a))return;const n=Math.floor(g4Num(a[0],1e5)),st=Math.min(n,Math.floor(g4Num(a[1],1e4)));if(!(n>0))return;
+  const f=cur[k]&&typeof cur[k]==='object'?cur[k]:{n:0,st:0};const nn=Math.max(+f.n||0,n),ns=Math.max(+f.st||0,st);if(nn!==(+f.n||0)||ns!==(+f.st||0)){cur[k]={n:nn,st:ns};ch=1}});if(ch)LS.set(TB_KEY(),cur)}
+ if(d.awv===1){try{if(!LS.get(kidKey('cap6:awaleVu')))LS.set(kidKey('cap6:awaleVu'),1)}catch(e){}}
+ if(ch)try{render()}catch(e){}}}catch(e){}return d}}
 /* ===== v425 · « Le gbaka » : remplace les quatre jeux de vitesse (choisi par Jean Paul, 26/12 : « Commence le gbaka ») =====
    Défi Chrono, Vrai ou Faux Éclair, Course contre la montre et Course de calcul se jouaient au hasard une fois sur deux ou trois. Ici l'enfant est l'apprenti :
    chaque passager a écrit sa réponse sur son billet. Elle est juste ? On le fait monter. Elle est fausse ? On touche ce qui cloche, on met la bonne réponse, et il monte aussi : personne n'est refusé, c'est le billet qu'on corrige.

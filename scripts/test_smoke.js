@@ -1917,7 +1917,7 @@ test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne 
   assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
   assert(js.includes("etoiles=()=>g43Stars(justes(),Math.max(NB*5,reps.length),2,30,0.46)") && js.includes("P:P.slice(0,5).map("), "Jeu des paires : 5 paires par photo, hasard 46 %, abandon jamais mieux payé que la fin");
 });
-test("117. Le gbaka remplace les quatre jeux de vitesse : billet jugeable seul, un sur trois juste, taper au hasard ne paie pas, anciens résultats gardés (v425)", () => {
+test("117. Le gbaka remplace les quatre jeux de vitesse : billet jugeable seul, un sur trois juste, taper au hasard ne paie pas, anciens résultats gardés (v426)", () => {
   const i = js.indexOf("const GB_HASARD="), k = js.indexOf("function openGbaka(){", i); assert(i > 0 && k > i, "gbaka introuvable");
   const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), M = new Function(mele + ";" + js.slice(i, k) + ";return{GB_HASARD,GB_GENS,gbBon,gbBillet,gbPaquet}")();
   let g = 7; const f = () => (g = (g * 16807) % 2147483647) / 2147483647, Q = (txt) => ({ txt, a: "a", ch: ["b", "a", "c"] });
@@ -1939,5 +1939,38 @@ test("117. Le gbaka remplace les quatre jeux de vitesse : billet jugeable seul, 
     const manque = [...app].filter((x) => !def.has(x)); assert(manque.length === 0, "écran appelé mais retiré du code : " + manque.join(", ")); for (const x of ["GEO_CI_SPOTS", "FLASH_DECK", "FLASH_BY_CLASSE"]) assert(js.includes("const " + x + "="), "données retirées par erreur : " + x); }
   assert(js.match(/VRAI_FAUX:1,BLITZ_60:1/g).length === 2 && js.match(/JEU_GBAKA:1/g).length === 2, "les anciens résultats restent comptés"); assert(js.includes("num('chrono3Best:'+c)") && js.includes("num('gbakaBest:'+c)") && js.includes("|gbakaBest|gbakaPlein|gbakaDev|"), "les records voyagent dans la sauvegarde");
   for (const n of ["rue", "caisse", "porte", "roue", "couverture", ...M.GB_GENS.map((x) => x[0])]) assert(fs.existsSync(path.join(ROOT, `images_gbaka/${n}.webp`)) && sw.includes(`./images_gbaka/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
+});
+test("118. Rédaction de l'épreuve : pas de mot du sujet vu par erreur, moins de faux rappels, messages jamais contradictoires, texte trop court expliqué (v426)", () => {
+  const i = js.indexOf("const G3_SUJ_MOTS="), k = js.indexOf("{const _g=g3RedacGrade", i), e = js.indexOf("function g3RenderRedacQ", k); assert(i > 0 && k > i && e > k, "correction introuvable");
+  const M = new Function(js.slice(i, k) + ";return{g3Vus,g3HorsSujet,g3SurHorsSujet}")(), suj = (re) => [...js.matchAll(/red:\['[^']*','([^']*)'\]/g)].map((m) => m[1]).find((s) => re.test(s));
+  const chol = suj(/choléra/), comm = suj(/communiqué/), rebo = suj(/reboisement/), maire = suj(/maire/), regl = suj(/règlement/), tab = suj(/tablette/), march = suj(/marché/), prem = suj(/premier jour/);
+  /* B55-02 : « eau » n'est pas dans « au », « boisson » pas dans « poisson », « fruit » pas dans « bruit », « maire » et « heure » pas dans « mère », « sachet » pas dans « acheté », « jeu » pas dans « je » */
+  const piege = "Au marché, ma mère a acheté du poisson. Je suis contente malgré le bruit.";
+  for (const [s, m] of [[chol, "eau"], [chol, "boisson"], [chol, "fruit"], [maire, "maire"], [regl, "heure"], [comm, "sachet"], [tab, "jeu"]]) assert(!M.g3Vus(s, piege).tous.includes(m), "« " + m + " » vu à tort");
+  assert(M.g3Vus(chol, "Il faut laver ses mains avec du savon et boire de l'eau propre.").tous.length >= 4, "mots du sujet et mots de la même famille (lav → laver) reconnus");
+  assert(M.g3Vus(chol, "Le colera c'est une maladi. Il fo lavé lé main avec du savon et boire de lo propre.").tous.length >= 4, "orthographe au son encore reconnue (« lo » pour « l'eau »)");
+  const marche = "Samedi dernier, je suis allée au marché de Yopougon avec ma mère. Nous sommes parties tôt le matin parce que le soleil était doux. Au marché, il y avait beaucoup de monde et de bruit. Les commerçantes vendaient des tomates, des oignons et du poisson fumé. Ma mère a acheté des ignames et un pagne pour ma petite sœur. Moi, j’ai porté le panier et j’ai aidé maman à compter la monnaie. Une vendeuse m’a offert une mangue bien mûre parce que j’étais polie. Nous sommes rentrées à la maison fatiguées mais contentes. Le soir, nous avons préparé un bon foutou sauce graine pour toute la famille. J’ai beaucoup aimé cette journée.";
+  for (const s of [chol, comm, rebo]) assert(M.g3SurHorsSujet(s, marche), "le récit du marché est hors sujet sûr pour : " + s.slice(0, 40));
+  assert(!M.g3HorsSujet(march, marche).hors && !M.g3SurHorsSujet(march, marche), "le récit du marché est dans son sujet");
+  /* D2 : un texte juste ne reçoit plus le rappel */
+  assert(!M.g3HorsSujet(prem, "Le jour de la rentrée, maman m'a accompagné à l'école. J'avais un nouveau cartable et un uniforme kaki. J'avais un peu peur car je ne connaissais personne. Le maître nous a fait entrer en rang dans la salle. Il nous a donné nos places. À côté de moi, il y avait une fille qui s'appelait Awa. Elle est devenue mon amie.").hors, "premier jour de classe : pas de rappel");
+  const f = js.slice(js.indexOf("function redacEvalLocal("), js.indexOf("function redacCard("));
+  assert(f.includes("const offTopic=V?g3Doute(V):") && f.includes("if(wc60)sPt++") && !f.includes("topicHits>=1&&wc>=60"), "un doute ne retire aucun point du sujet");
+  assert(f.includes("if(genreChk.ok&&!offTopic)forts.push("), "pas de « Genre adapté » avec le rappel");
+  /* messages : jamais « Très belle rédaction » ni « Genre adapté » avec le rappel ; D1 : texte trop court dit, barres égales à la note */
+  const run = (wc, note, sur, hors) => { const ret = { bareme: { sujet: 2, organisation: 0, vocabulaire: 2, langue: 3 }, consigne: true, points_forts: ["Genre adapté : la forme attendue (récit) est respectée."], a_ameliorer: ["Saute une ligne."], encouragement: "Bravo Awa ! Très belle rédaction, bien construite." };
+    return new Function("ret", "a", "b", "c", "d", "let g3RedacGrade=()=>({wc:a,note:b,ret,res:{ok:b/10,r:b+'/10 · '+a+' mots'}});const g3SurHorsSujet=()=>c,g3HorsSujet=()=>({hors:d});" + js.slice(k, e) + ";return g3RedacGrade({sujet:'x'},'y')")(ret, wc, note, sur, hors); };
+  const D = run(117, 9, false, true); assert.strictEqual(D.note, 9, "doute : la note ne bouge pas"); assert(D.ret.a_ameliorer[0] === "Vérifie que tu parles bien du sujet" && !D.ret.consigne, "doute : rappel");
+  assert(!/Très belle|forme attendue/.test(D.ret.encouragement + D.ret.points_forts.join("|")), "doute : aucun message qui le contredit");
+  const H = run(117, 9, true, true); assert(H.note === 5 && !/Très belle|forme attendue/.test(H.ret.encouragement + H.ret.points_forts.join("|")), "hors sujet sûr : 3 points en moins, pas de compliment");
+  const C = run(56, 3, false, false), B = C.ret.bareme; assert.strictEqual(B.sujet + B.organisation + B.vocabulaire + B.langue, 3, "texte trop court : les barres font la note");
+  assert(/trop court : 56 mots.*60 mots.*3\/10/.test(C.ret.a_ameliorer[0]) && /trop court/.test(C.res.exp) && !C.ret.consigne, "texte trop court : la raison de la note est dite");
+  assert(f.includes("su.nmots!=null&&su.nmots<60?") && js.includes("texte:q.sujet||'',crit:[],nmots:wc}"), "l'encouragement parle des 60 mots, comptés comme le compteur de l'élève");
+});
+test("119. Le code de transfert emporte les calculs suivis (tables, plantation) ; l'accueil sait que le bonus est déjà fait (v426)", () => {
+  const i = js.indexOf("/* ── v423-c55c ──"); assert(i > 0, "bloc c55c absent"); const B = js.slice(i, js.indexOf("try{ccApplyStored()}", i));
+  for (const x of ["d.tb=tb", "z?c49Pack(d):encodeUtf8B64(d)", "LS.set(TB_KEY(),cur)", "Math.max(+f.n||0,n)", "d.awv===1"]) assert(B.includes(x), "transfert des tables : " + x);
+  const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");
+  assert(js.includes("!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓'"), "accueil : bonus déjà fait");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
