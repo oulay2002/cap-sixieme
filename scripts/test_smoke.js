@@ -1828,5 +1828,7 @@ test("114. Rédaction de l'épreuve : la correction de fin explique la note, aus
   assert.strictEqual(A.note, 5); assert(/tu perds les 3 points du sujet/.test(A.res.exp), "hors sujet sûr : la correction dit pourquoi");
   assert.strictEqual(B.note, 8); assert(/Vérifie que tu parles bien du sujet/.test(B.res.exp), "doute : simple rappel"); assert.strictEqual(C.res.exp, "Fais des phrases plus courtes.");
   assert(js.includes("x.exp?h('span',{class:'small muted'},x.exp)"), "la correction affiche l'explication");
+  const e = js.match(/function essai2\(x\)\{[^\n]*/)[0], E2 = new Function(e + ";return essai2")();
+  assert.strictEqual(E2({ ok: 0.5, redac: 1 }), false, "une rédaction à 5/10 n'est pas une réponse trouvée au 2e essai"); assert.strictEqual(E2({ ok: 0.5 }), true);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
