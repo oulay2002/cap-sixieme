@@ -2048,8 +2048,8 @@ test("124. Consignes dans l'awalé et le gbaka : un enfant sait quoi toucher dè
   const Q = B.match(/Q=ce\?(\[\[.*?\]\]):(\[\[.*?\]\]);/); assert(Q, "les deux billets d'exemple"); for (const L of [Q[1], Q[2]].map((x) => new Function("return " + x)())) { assert(L.length === 2 && L[0][3] === L[0][1] && L[1][3] !== L[1][1], "un billet juste, puis un faux"); for (const [q, a, ch, mis] of L) { assert(String(new Function("return " + q.replace("×", "*").replace("= ?", ""))()) === a, "le calcul " + q); assert(new Set(ch).size === 3 && ch.includes(a) && ch.includes(mis), "les choix de " + q); } }
   assert(js.includes("d.awg=a") && js.includes("d.gbg=1") && js.includes("d.awg===1||d.awg===2"), "le guidage déjà vu voyage dans le code de transfert");
 });
-test("125. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v433-c56a)", () => {
-  const k = js.indexOf("/* ── v433-c56a ──");
+test("125. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v436-c56a)", () => {
+  const k = js.indexOf("/* ── v436-c56a ──");
   assert(k > 0 && k < js.indexOf("try{ccApplyStored()}catch(e){}"), "bloc c56a avant ccApplyStored");
   /* rappels : on fait tourner c56aIndice avec une petite leçon de test */
   const f = js.slice(js.indexOf("function c56aIndice("), js.indexOf("{const _hf56=hintFor;"));
@@ -2098,7 +2098,7 @@ test("125. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la 
   assert.strictEqual(vx("(3e pers. plur.) → jouent"), "(3e personne du pluriel) → jouent");
   assert(js.includes("{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}"), "voix branchée");
 });
-test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v433-c56b)", () => {
+test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v436-c56b)", () => {
   const G = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + js.slice(js.indexOf("function g43Stars("), js.indexOf("\n", js.indexOf("function g43Stars("))) + ";return g43Stars")();
   /* Tirs au but : partie arrêtée comptée sur ses 10 tirs = la même partie finie avec tous les tirs restants manqués */
   assert(js.includes("const csSur=()=>Math.max(1,(Q&&Q.length)||CS_NB,reps.length),etoiles=()=>bons+rattr>0?g43Stars(bons,csSur(),3,30,1/3):0;"), "Tirs au but : dénominateur complet");
@@ -2120,14 +2120,14 @@ test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zéz�
   assert(js.includes("bonusAFinir=true;dailyDone=false") && js.includes("'🎁 BONUS À FINIR'"), "tuile : FAIT seulement si l’étape est validée");
   assert(js.includes("!neuf&&already&&(bonusToday()||['CE1','CE2','CM1'].includes(cl))?h('p',null,'Un nouveau panier t’attend demain.')"), "pas de « demain » si on peut encore valider");
   /* B56-04, B56-05, C1 */
-  const b = js.slice(js.indexOf("/* ── v433-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  const b = js.slice(js.indexOf("/* ── v436-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
   assert(b.length > 500 && !/prenom/.test(b), "bloc de fin");
   assert(b.includes("^cap6:saison:([a-z]+):(\\d{4})(-.+)?$") && b.includes("Badge de saison gagné : ") && b.includes("Mes badges de saison"), "badges de saison visibles");
   assert(b.includes("e.lecon==='CEPEE'") && b.includes("finally{cepeReadiness=_cr}"), "coach : mini-CEPE Éveil compté en entier");
   assert(js.includes("if(S.booting||S.loaded.size<COLS.length)node=h('div',{class:'skeleton'}") && b.includes("startDaily=function(){if(!c56bPret())") && b.includes("launchQuiz=function(){if(!c56bPret())"), "démarrage : rien avant le vrai profil");
 });
-test("127. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v433, critique 56 C2-C4)", () => {
-  const a = html.indexOf("/* ── v433-c56c ──"); assert(a > 0, "bloc v433-c56c");
+test("127. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v436, critique 56 C2-C4)", () => {
+  const a = html.indexOf("/* ── v436-c56c ──"); assert(a > 0, "bloc v436-c56c");
   const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
   /* C4 : vouvoiement */
   assert(js.includes("en attente de votre réponse)") && !js.includes("en attente de ta réponse"), "la carte Récompenses vouvoie le parent");
@@ -2167,5 +2167,19 @@ test("127. Espace parent : « Accorder » et « Refuser » une récompense donne
     assert(blk.includes("seront ajoutés sur ce téléphone/.test(") && blk.includes("p.replaceWith(c56cRestoreView(obj,info))"), "l'aperçu remplace l'ancien message");
     assert(blk.includes("le profil affiché sera ${lab(sh)}"), "l'aperçu dit quel enfant sera affiché");
   })().catch((e) => { console.error("FAIL [127. partie asynchrone]: " + e.message); process.exit(1); });
+});
+test("129. L'enquête du village remplace Détective Zézé : une seule solution à chaque fois, phrases reliées aux leçons, taper au hasard ne paie pas, anciens résultats gardés (v435)", () => {
+  const i = js.indexOf("const EQ_HASARD="), k = js.indexOf("function openEnquete(){", i); assert(i > 0 && k > i, "enquête introuvable");
+  const m = js.indexOf("function zdMele("), mele = js.slice(m, js.indexOf("\n", m)), d = js.indexOf("function eqDit("), M = new Function(mele + ";" + js.slice(i, d) + ";return{EQ_HASARD,EQ_DITS,EQ_BETES,EQ_INDICES,EQ_AFFAIRES,eqPiste}")();
+  let g = 11; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  assert(M.EQ_BETES.length === 8 && M.EQ_AFFAIRES.length >= 4, "huit suspects, plusieurs affaires");
+  for (const cm of [false, true]) for (let q = 0; q < 8; q++) for (let r = 0; r < 60; r++) { const P = M.eqPiste(q, cm, f); assert(P && P.length === 4, `pas de piste pour ${M.EQ_BETES[q][0]} (${cm ? "CM" : "CE"})`); let R = M.EQ_BETES.map((_, x) => x);
+    P.forEach((x, n) => { assert(x[1](M.EQ_BETES[q][3]), "un indice faux sur le coupable : " + x[0]); assert(cm || !x[2], "indice double au CE"); const S = R.filter((b) => x[1](M.EQ_BETES[b][3])); assert(S.length < R.length, "un indice qui n'innocente personne : " + x[0]); assert(n === 3 ? S.length === 1 && S[0] === q : S.length >= 2, "le coupable se trouve au 4e indice, pas avant"); R = S; }); }
+  /* les phrases : une leçon qui existe, une explication, autant de vraies que possible des deux côtés */
+  for (const c of ["CE1", "CE2", "CM1", "CM2"]) { const L = M.EQ_DITS[c]; assert(L && L.length, "phrases " + c); for (const x of L) { assert(x.length === 4 && (x[1] === 0 || x[1] === 1) && x[2], "phrase incomplète : " + x[0]); assert(js.includes(`id:'${x[3]}'`) || js.includes(`id:"${x[3]}"`), "leçon inconnue " + x[3]); } assert(L.some((x) => x[1]) && L.some((x) => !x[1]), c + " : des vraies et des pièges"); }
+  const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(37, 100, M.EQ_HASARD) === 0, "au hasard, aucune étoile"); assert(F(8, 8, M.EQ_HASARD) === 1, "tout juste : toutes les étoiles");
+  const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_ENQUETE'", "game:1", "zdTirage()", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "essais>=2", "x.dataset.juste"]) assert(J.includes(x), "manque : " + x); assert(!J.replace(/\/\*[\s\S]*?\*\//g, "").includes("en face"), "« en face » ne parle pas aux enfants");
+  assert(!/openDetectiveZeze|detectiveZezeOv/.test(js), "un lien va encore vers Détective Zézé"); assert(js.match(/JEU_ENQUETE:1/g).length === 2 && js.includes("DETECTIVE_ZEZE"), "les anciens résultats restent comptés"); assert(js.includes("o.ec=") && js.includes("d.ec") && js.includes("|enqCarnet|"), "le carnet voyage dans la sauvegarde");
+  for (const n of ["cour", "couverture", "livre", ...M.EQ_BETES.map((x) => x[0])]) assert(fs.existsSync(path.join(ROOT, `images_enquete/${n}.webp`)) && sw.includes(`./images_enquete/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
