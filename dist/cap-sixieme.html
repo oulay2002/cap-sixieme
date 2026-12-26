@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7ixpwdFCVH+wd524aRk60KYstsWQvnn2PpsmBtktv/0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UmrHrYklO0X6U1q600u3GywREXGOmNnhjvNfvM6hWEQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2895,7 +2895,7 @@ function redacEvalLocal(su,text,planData){
  const topicWords=[...new Set(su.texte.toLowerCase().replace(/[^a-zà-ÿœç\s]/gi,' ').split(/\s+/).filter(w=>w.length>=5&&!RD_STOP.has(w)))];
  const txtLow=txt.toLowerCase();
  const topicHits=topicWords.filter(w=>txtLow.includes(w.slice(0,Math.max(4,w.length-2)))).length;
- let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(wc>=60)sPt++;/* v414-c54b B54-03 : le point « sujet » ne dépend plus des mots du sujet (choix du propriétaire : pas de pénalité hors sujet) */
+ let sPt=wc>=45?1:0;if(genreChk.ok)sPt++;if(topicHits>=1&&wc>=60)sPt++;
  sPt=Math.max(0,Math.min(3,sPt));
  const planOk=!!(planData&&(planData.fait||(planData.parts&&planData.parts.filter(x=>String(x||'').trim().length>=4).length>=2)));
  let oPt=0;
@@ -2936,7 +2936,8 @@ function redacEvalLocal(su,text,planData){
  const FW=/^(le|la|les|un|une|des|du|de|d|l|il|elle|ils|elles|je|j|tu|nous|vous|on|est|sont|a|ont|et|mais|dans|sur|avec|pour|qui|que|qu|ce|c|se|s|sa|son|ses|mon|ma|mes|ne|pas|au|aux|en|y|me|m|te|t|lui|leur|très|plus|était|avait|va|fait)$/;
  const allW=txtLow.split(/[^a-zà-ÿœç]+/).filter(Boolean);const fwR=allW.length?allW.filter(w=>FW.test(w)).length/allW.length:0;
  const nonsense=wc>=20&&fwR<0.18;const offTopic=(topicWords.length>=2&&topicHits<(genreChk.ok?1:2));
- if(nonsense)note=Math.min(note,2);/* v414-c54b B54-03 : plus de plafond hors sujet, seulement un rappel */
+ /* 26/12 (choix du propriétaire) : une copie qui ne reprend presque aucun mot de la consigne garde sa note ; on affiche seulement un rappel */
+ if(nonsense)note=Math.min(note,2);
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
  const copied=_tot>0&&_cp/_tot>=0.4;const _sn=(ins.sents||[]).map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>=12);const dupHeavy=!copied&&_sn.length>=3&&(_sn.length-new Set(_sn).size)>=Math.max(1,_sn.length/3);
  const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt);
@@ -2953,12 +2954,12 @@ function redacEvalLocal(su,text,planData){
  if(!genreChk.ok)amel.push(genreChk.label+' pour répondre complètement au sujet.');
  if(pc<3)amel.push('Saute une ligne entre l’introduction, le développement et la conclusion (3 paragraphes).');
  if(connsFound.length<2)amel.push('Ajoute des connecteurs (D’abord, Ensuite, Parce que, Enfin…) pour lier tes phrases.');
- if(!topicHits&&topicWords.length&&!offTopic)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
+ if(!topicHits&&topicWords.length)amel.push('Reprends davantage les mots importants du sujet dans ton texte.');
  if(repeated.length)phrases.push({phrase:`Le mot « ${repeated[0][0]} » revient ${repeated[0][1]} fois.`,piste:'Remplace-le par un pronom ou un synonyme pour enrichir ton texte.'});
  const shortSent=ins.sents.find(s=>s.split(/\s+/).length<=4&&s.length>=6&&!/^[»”"—–\-]/.test(s.trim())&&(s.match(/«/g)||[]).length===(s.match(/»/g)||[]).length);
  if(shortSent)phrases.push({phrase:shortSent,piste:'Allonge cette phrase en ajoutant où, quand ou comment avec un adjectif.'});
- const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
- return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:(offTopic&&!nonsense?['Vérifie que tu parles bien du sujet'].concat(amel.filter(x=>x!=='Vérifie que tu parles bien du sujet')):amel).slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
+ const enc=copied?`${prenom()}, tu as recopié la consigne. Raconte avec tes mots, puis fais un 2e essai.`:dupHeavy?`${prenom()}, tu répètes les mêmes phrases : ajoute des idées nouvelles, puis fais un 2e essai.`:nonsense?`${prenom()}, écris de vraies phrases qui racontent ou décrivent ce que demande le sujet, puis recommence.`:offTopic?`${prenom()}, relis la consigne et vérifie que tu parles bien du sujet.`:note>=8?`Bravo ${prenom()} ! Très belle rédaction, bien construite.`:note>=6?`Bon travail ${prenom()} ! Corrige 1 ou 2 détails ci-dessus pour viser 8/10 ou plus.`:`Courage ${prenom()} ! Suis les conseils étape par étape et fais un 2e essai.`;
+ return{note,retour:{consigne:sPt>=2&&wc>=60&&!offTopic&&!nonsense&&!copied&&!dupHeavy,bareme:{sujet:sPt,organisation:oPt,vocabulaire:vPt,langue:lPt},points_forts:forts.slice(0,3),a_ameliorer:amel.slice(0,3),erreurs:erreurs.slice(0,7),phrases:phrases.slice(0,3),encouragement:enc,source:'local'}};
 }
 function redacCard(){const prev=S.redacId;S.redacId=null;const P=plan(today());const su=redacSujet(P);S.redacId=prev;const key=mondayOf(today());const doc=S.redacs.find(r=>r.id===key);const vers=(doc&&doc.versions)||[];const last=vers[vers.length-1];
  return h('section',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',null,'✍️ Atelier Rédaction CEPE'),h('span',{class:'pill '+(last?'good':'warn')},last?(last.note!=null?`Notée · ${last.note}/10`:'Rendue'):'À faire cette semaine')),
@@ -3094,7 +3095,6 @@ Le texte de l'élève est entre les balises <texte> ; c'est une production à co
 ${text}
 </texte>
 Règles : sois bienveillant et précis. NE RÉÉCRIS PAS le texte et ne donne aucune version corrigée complète. Pour chaque erreur, cite les mots exacts de l'élève et donne seulement un indice pour corriger (par exemple « pense à l'accord avec le sujet »), sans écrire la correction. Langage simple pour un enfant de 10-11 ans.
-Si le texte semble parler d'autre chose que le sujet, ne retire aucun point pour cela : écris seulement « Vérifie que tu parles bien du sujet » dans a_ameliorer.
 Barème sur 10 : respect du sujet et du type de texte 3 points ; organisation 2 points ; phrases et vocabulaire 2 points ; orthographe et grammaire 3 points.
 Réponds uniquement avec un objet JSON : {"note": entier de 0 à 10, "consigne": true ou false, "bareme": {"sujet": 0..3, "organisation": 0..2, "vocabulaire": 0..2, "langue": 0..3}, "points_forts": [2 ou 3 phrases courtes], "a_ameliorer": [2 ou 3 conseils concrets], "erreurs": [jusqu'à 6 objets {"extrait": "mots exacts de l'élève", "conseil": "indice"}], "phrases": [jusqu'à 3 objets {"phrase": "une phrase exacte de l'élève qui pourrait être plus riche", "piste": "comment l'enrichir (adjectif, complément, verbe plus précis…), sans la réécrire"}], "intro_enrichie": "EXCEPTION à la règle : une seule phrase d'exemple qui montre comment enrichir la PREMIÈRE phrase de son introduction (garde son idée, ajoute des détails : qui, où, quand)", "encouragement": "une phrase"}`;
   try{const r=await S.sample.json(prompt,{cache:false});if(r&&typeof r==='object'){note=Math.max(0,Math.min(10,Math.round(Number(r.note)||0)));const b=r.bareme&&typeof r.bareme==='object'?{sujet:Math.max(0,Math.min(3,Math.round(Number(r.bareme.sujet)||0))),organisation:Math.max(0,Math.min(2,Math.round(Number(r.bareme.organisation)||0))),vocabulaire:Math.max(0,Math.min(2,Math.round(Number(r.bareme.vocabulaire)||0))),langue:Math.max(0,Math.min(3,Math.round(Number(r.bareme.langue)||0)))}:null;retour={consigne:!!r.consigne,bareme:b,points_forts:(Array.isArray(r.points_forts)?r.points_forts:[]).slice(0,4).map(String),a_ameliorer:(Array.isArray(r.a_ameliorer)?r.a_ameliorer:[]).slice(0,4).map(String),erreurs:(Array.isArray(r.erreurs)?r.erreurs:[]).slice(0,8).map(e=>({extrait:String(e&&e.extrait||'').slice(0,120),conseil:String(e&&e.conseil||'').slice(0,200)})),encouragement:String(r.encouragement||'').slice(0,300),phrases:(Array.isArray(r.phrases)?r.phrases:[]).slice(0,3).map(e=>({phrase:String(e&&e.phrase||'').slice(0,240),piste:String(e&&e.piste||'').slice(0,240)})).filter(e=>e.phrase),intro:String(r.intro_enrichie||'').slice(0,400)}}}
@@ -6376,7 +6376,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./images_conj/but.webp','⚽ Tirs au but',conjBest?`Conjugaison · ton record : ${conjBest} but${conjBest>1?'s':''} sur 10`:csFerme()?csFermeTxt():'Trouve la bonne forme du verbe et marque contre Zézé.',openGameConjSprint,'Conjugaison'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_paires/album.webp','🔗 Jeu des paires : la photo cachée','Relie les cartes et découvre quatre lieux du pays.',openGamePaires,'Leçons'),
-  coverCard('./images_ananas/couverture.webp','🍍 Défi Tables : la plantation',(b=>b?`La plantation de Zézé · ton record : ${b} sur 10`:'Compte les rangées d’ananas et fais la récolte.')(LS.get(kidKey('cap6:plantBest:'+curClasse()))||0),openDefiTables,'Tables'),
+  coverCard('./images_ananas/couverture.webp','🍍 Défi Tables : la plantation',(b=>b?`La plantation de Zézé · ton record : ${b} sur 10`:/CM/.test(curClasse())?'Calcule de tête, la brume se lève, et fais la récolte.':'Compte les rangées d’ananas et fais la récolte.')(LS.get(kidKey('cap6:plantBest:'+curClasse()))||0),openDefiTables,'Tables'),
   coverCard('./images_cine/ep12_fr_accords.jpg','🎙️ Dictée de Zézé : au tableau !','Écoute Zézé, écris à la craie, gagne des bons points.',openDicteeAudio,'Audio'),
   coverCard('./images_voyage/couverture2.webp','🗺️ Le grand voyage de Zézé',({CE1:'Suis les points cardinaux sur la carte vivante.',CE2:'Va chez les peuples de Côte d’Ivoire et gagne des tampons.',CM1:'Royaumes, montagnes, barrages : gagne des tampons.'})[curClasse()]||'Villes, ports et capitales : gagne des tampons.',openGameVilles,'Carte vivante'),
   coverCard('./images_maths/m_pieces.jpg','🧮 Course de calcul',(['CE1','CE2'].includes(curClasse())?'Calcul mental chronométré (90 s)':'Calcul mental chronométré (60 s)'),openGameCalcul,'Calcul'),
@@ -19932,7 +19932,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v416'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v417'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21980,11 +21980,46 @@ const G3_SUJ_MOTS=[[/reglement de ta classe/,['regle','reglement','interdit','de
  [/tablette/,['tablette','ecran','jeu','jou','yeux','vue','sommeil','dorm','fatigu','devoir','lecon','temps','sante','consequence','telephone','internet','video','appareil']]];
 function g3Norm(t){return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9-]+/g,' ')+' '}
 function g3HorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return null;const t=g3Norm(txt);const hits=E[1].filter(m=>t.includes(' '+m));return{hors:hits.length<2,hits}}
-{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.ret){const H=g3HorsSujet(q&&q.sujet,txt);if(H&&H.hors){
- /* 26/12 (choix du propriétaire) : un texte qui semble hors sujet garde sa note ; on affiche seulement un rappel */
- const msg='Vérifie que tu parles bien du sujet';G.ret.a_ameliorer=[msg].concat((G.ret.a_ameliorer||[]).filter(x=>x!==msg)).slice(0,3)}
- /* v414-c54b B54-03 : le rappel figure aussi sur la copie corrigée (mode examen compris), une seule fois */
- if((G.ret.a_ameliorer||[]).includes('Vérifie que tu parles bien du sujet')&&G.res&&!/parles bien du sujet/.test(G.res.r||''))G.res.r+=' · Vérifie que tu parles bien du sujet'}}catch(e){}return G}}
+/* 26/12 · retrait des 3 points du sujet : seulement si le hors-sujet est sûr. Les mots sont comparés au son (« réglemen », « clase », « lo »), une lettre près ; il faut zéro mot du sujet, ou presque aucun et plusieurs mots d'un autre thème. Dans le doute, on ne retire rien. */
+const G3_SUJ_PLUS=[[/reglement de ta classe/,'place assis debout main cahier crayon table courir cour maitre maitresse eleve parole permission heure frapper insulter voler crier manger jouer lecon travail propre saluer bonjour'],
+ [/communique/,'samedi vendredi mercredi matin heure eleve ecole gant pelle houe daba seau directeur directrice parent classe propre travail participer ensemble cour laver herbe'],
+ [/marche de ton village/,'panier etalage banane igname attieke piment oignon viande gombo argent monnaie acheter dame commercante femme parler musique brouette soleil gens monde vendeur table bassine sac'],
+ [/cholera/,'mal ventre maladie sale salete boisson manger fruit aliment medecin docteur infirmier couvrir gant puits marigot selle caca chaud perfusion mourir attrape'],
+ [/maire de ta commune/,'ecole eleve quartier nuit noir seau puits marigot marcher loin bougie poteau courant ampoule aide merci reponse signature ecrire autorite'],
+ [/parent qui habite loin/,'examen note livre ami frere soeur famille village venir visite salut ecris reponse tonton tata tati mamie papi recompense prix moyenne'],
+ [/lettre de yao/,'mer lagune cousin tante oncle bus gbaka immeuble pont zoo vache mouton cochon lapin canard mais manioc plantation village salut kouame ecris reponse ville'],
+ [/soigne ou aide les autres/,'guerir douleur mal ventre pied bras masser plante feuille herbe tisane remede calme voix main blanc accouch bebe enfant piquer comprime sirop seringue gens quartier porte lunette grand court'],
+ [/nouveau maitre/,'ecole cahier livre ecrire calcul dictee chemise pantalon robe grand petit mince gros noir clair court coiffure sourire crier explique question punir teint nez parle montre'],
+ [/eau a manque/,'goutte jarre baril barrique tonneau laver douche vaisselle linge cuisine file queue pluie plombier facture tuyau courant voisin tete chercher puiser sec propre'],
+ [/fete de ton ecole/,'chaise bache tente micro haut-parleur cour directeur parent gateau boisson jus costume pagne theatre concours vent courir abri salle maitre eleve joie applaud bougie lampe tambour'],
+ [/match ou une competition/,'jouer joueur but penalty point score gagner premier seconde final tirer lancer courir saut handball basket football awale jeu concours champion coach crier applaud fier defaite tribune finir dame'],
+ [/premier jour de classe/,'sac kaki tenue maman papa main pleur crayon ardoise ami nom directeur salle porte coeur assis cloche sonner recreation goute livre stylo tablier habit trembl'],
+ [/reboisement/,'terre semis semence graine herbe machette rateau pelle gant sac poubelle balayer sueur ombre vert foret pousse cour ecole maire ensemble chaleur feuille creuser jeune'],
+ [/cour et les classes/,'herbe chaise table banc tableau craie eponge seau eau laver mur fenetre range cracher pipi bouteille plastique peau fruit epluchure recreation corbeille caisse groupe eleve classe cour'],
+ [/laver les mains/,'robinet bassine seau paume mouille sale germe ventre maladie sech torchon mousse toilette assiette nourriture couper verse poignet chant seconde'],
+ [/ecole jusqu.au bout/,'livre maitre classe cahier examen docteur medecin ingenieur policier infirmier argent famille parent aider lecture compter calcul papier signer chomage bandit rue avenir fille succes concours grand travail'],
+ [/dispute par la violence/,'coup poing gifle cogner insulte sang hopital mal prison ennemi ami amis copain excuse fache tete expliquer directeur punir aider reflechir respirer reconcil mechant police fight taper partir'],
+ [/fete de ta region/,'masque tambour tamtam roi chef ancetre foutou sauce boubou pagne cadeau famille annee mois decembre generation carnaval poutre mars avril recolte riz viande messe jeune visite defile blanc kaolin sacrifice sacrifie bapteme'],
+ [/journal de ton ecole/,'football course joueur point premier samedi vendredi directeur coupe medaille danse chant public concours maitre victoire cm2 classe terrain parent applaud but recompense musique'],
+ [/tablette/,'tete mal nuit etudier apprend note classe lunette dehors parent maman charge courant batterie film dessin youtube regarde addiction ami examen heure lecture lumiere jouet']];
+/* thèmes qui ne sont dans aucun sujet : ils aident à reconnaître une copie qui parle d'autre chose */
+const G3_AILLEURS=['plage mer vague sable coquillage nager nage baign bassam assinie crabe maillot hotel vacance ocean soleil','foutou sauce graine cuire marmite mortier pilon piler piment huile oignon recette riz attieke gombo aubergine cuisin casserole cube delicieu','chien chat chiot niche aboi aboyer patte queue poil croquette caress mouton lapin elevage','peche pecheur filet pirogue hamecon poisson lagune silure carpe pagaie appat riviere','fusee espace lune planete etoile cosmonaute astronaute extraterrestre rever reveil casque voler','voyage gare bagage route chauffeur billet arrivee valise avion train descend','bebe naissance biberon berceau berce couche nourrisson naitre clinique','dessin heros film television episode personnage dragon pouvoir mechant','anniversaire bougie gateau cadeau invite bonbon souffl','foret chasse chasseur lion elephant panthere singe serpent hippopotame antilope guide parc animaux','velo guidon pedale pedaler roue frein pneu selle casquette sonnette descente','lievre hyene conte tortue roi ruse village brousse','orage tonnerre eclair fantome peur nuit bruit ombre tremble','fabrique fil fer bois voiture jouet boite roue marteau clou','ballon football match equipe gardien penalty maillot stade'];
+function g3Son(w){return String(w||'').replace(/[^a-z]/g,'').replace(/ph/g,'f').replace(/[sc]?ch/g,'X').replace(/gn/g,'n').replace(/eau|au/g,'o').replace(/oeu|eu|oe/g,'e').replace(/ou/g,'U').replace(/oi/g,'wa').replace(/(ai|ei|ay|ey)(?![nm])/g,'e').replace(/(ain|ein|aim|in|im|yn|ym)(?![aeiouynmhU])/g,'I').replace(/(an|en|am|em)(?![aeiouynmhU])/g,'A').replace(/(on|om)(?![aeiouynmhU])/g,'O').replace(/qu|q|k/g,'K').replace(/c(?=[eiyI])/g,'s').replace(/c/g,'K').replace(/g(?=[eiyI])/g,'j').replace(/gu(?=[eiy])/g,'g').replace(/(?<=[aeiouU])s(?=[aeiouyUAOI])/g,'z').replace(/h/g,'').replace(/y/g,'i').replace(/(.)\1+/g,'$1')}
+function g3Loin(m,w){/* début de w à une lettre près de m */if(w.startsWith(m))return true;if(m.length<5)return false;const n=m.length;for(let L=n-1;L<=n+1;L++){const v=w.slice(0,L);if(v.length<n-1)continue;let i=0;while(i<n&&i<v.length&&m[i]===v[i])i++;let j=0;while(j<n-i&&j<v.length-i&&m[n-1-j]===v[v.length-1-j])j++;if(Math.max(n,v.length)-i-j<=1)return true}return false}
+function g3MotVu(m,W,T){m=m.trim();if(!m)return false;if(m.includes(' '))return T.brut.includes(' '+m);const k=g3Son(m);if(!k)return false;if(k.length<3)return W.some(w=>w===k||w==='l'+k||w==='d'+k||w==='dl'+k);return W.some(w=>g3Loin(k,w)||g3Loin(k,w.replace(/^[ldjsnmtK]/,'')))||(k.length>=5&&T.colle.includes(k))}
+function g3SurHorsSujet(sujet,txt){const su=g3Norm(sujet),E=G3_SUJ_MOTS.find(([re])=>re.test(su));if(!E)return false;const P=G3_SUJ_PLUS.find(([re])=>re.test(su));
+ const brut=g3Norm(txt).replace(/-/g,' ');const mots=brut.split(' ').filter(Boolean);if(mots.length<40)return false;const W=[...new Set(mots.map(g3Son))].filter(Boolean),T={brut,colle:W.length?mots.map(g3Son).join(''):''};
+ const miens=[...new Set(E[1].concat(P?P[1].split(' '):[],su.split(' ').filter(w=>w.length>=5&&!/^(lignes?|raconte|ecris|redige|explique|decris|presente|autres|quelle?|cette|comme|donne|donner|celles?|avant|chaque|petit|fais|faire|dialogue|raisons?|exemples?|portrait|details?|personne|camarades?|passe|passee?)$/.test(w))))];
+ const forts=E[1].filter(m=>g3MotVu(m,W,T)).length,tous=miens.filter(m=>g3MotVu(m,W,T)).length;if(forts>2||tous>4)return false;
+ const mk=miens.map(g3Son);const libre=m=>{const k=g3Son(m);return k&&!mk.some(x=>x.startsWith(k)||k.startsWith(x))};
+ const autre=Math.max(...G3_AILLEURS.map(t=>t.split(' ').filter(m=>libre(m)&&g3Net(m,brut)).length),...G3_SUJ_MOTS.filter(x=>x!==E).map(x=>x[1].filter(m=>libre(m)&&g3Net(m,brut)).length));
+ return tous===0||tous<=4&&autre>=5&&autre>=tous+2}
+function g3Net(m,brut){m=m.trim();if(m.length<5||m.includes(' '))return new RegExp(' '+m+'(s|x|e|es)? ').test(brut);const k=g3Son(m);return k.length>=4?brut.split(' ').some(w=>g3Son(w).startsWith(k)):brut.includes(' '+m)}
+{const _g=g3RedacGrade;g3RedacGrade=function(q,txt){const G=_g.apply(this,arguments);try{if(G&&G.wc>=20&&G.ret){const su=q&&q.sujet,A=G.ret,met=m=>{A.a_ameliorer=[m].concat((A.a_ameliorer||[]).filter(x=>x!==m&&x!=='Vérifie que tu parles bien du sujet')).slice(0,3)};
+ if(A.bareme&&g3SurHorsSujet(su,txt)){/* 26/12 (choix du propriétaire) : hors-sujet sûr, on retire les 3 points du sujet, et rien d'autre */
+  A.bareme.sujet=0;A.consigne=false;G.note=Math.min(G.note,A.bareme.organisation+A.bareme.vocabulaire+A.bareme.langue);G.res.ok=G.note/10;G.res.r=String(G.res.r).replace(/^\d+\/10/,G.note+'/10');
+  met('Ton texte parle d’autre chose que le sujet : tu perds les 3 points du sujet, et seulement ceux-là. Relis la consigne avant d’écrire.');A.encouragement='Ton texte est noté, mais il ne répond pas au sujet. Relis la consigne et recommence.'}
+ else{const H=g3HorsSujet(su,txt);if(H&&H.hors)met('Vérifie que tu parles bien du sujet')}/* doute : la note ne bouge pas, simple rappel */}}catch(e){}return G}}
 function g3RenderRedacQ(Q,q,card){const done=Q.res.length>Q.i;const tk='g3redac_'+Q.i;
  card.append(h('span',{class:'subj m-fr'},h('i'),'Français · Expression écrite'),h('div',{class:'qtext',html:q.p}),
   h('p',{class:'small muted'},'Écris ton texte en 8 lignes environ (au moins 60 mots), avec de vraies phrases. Relis-toi avant de rendre ta rédaction.'));
@@ -25658,9 +25693,6 @@ function openGameTrain(){
  let lance=false;const lancer=()=>{if(lance||!ov.isConnected)return;lance=true;partie()};requestAnimationFrame(()=>setTimeout(lancer,0));setTimeout(lancer,150)}
 /* ── v414-c54b ── */
 /* critique 54 zone B */
-/* B54-03 : l'atelier de rédaction affiche le même rappel que la copie du CEPE blanc quand le texte semble parler d'autre chose ; la note ne bouge pas */
-{const _rel54=redacEvalLocal;redacEvalLocal=function(su,text){const R=_rel54.apply(this,arguments);try{const msg='Vérifie que tu parles bien du sujet';const t=String(text||'');
- if(R&&R.retour&&!g3RedacJunk(t)&&g3Words(t).length>=20){const H=g3HorsSujet(su&&su.texte,t);const am=R.retour.a_ameliorer||[];if(H&&H.hors&&!am.includes(msg))R.retour.a_ameliorer=[msg].concat(am).slice(0,3)}}catch(e){}return R}}
 /* B54-04 (CM2) : le bonus fait avant la séance ne valide l'étape 3 qu'une fois les étapes 1 et 2 faites */
 function c54bEtapesAvant(P){try{P=P||v312PathSteps();const e2=(P.steps||[]).find(x=>x&&x.n===2);return{s1:!!P.s1done,s2:!!(e2&&e2.done)}}catch(e){return{s1:true,s2:true}}}
 {const _ps54=v312PathSteps;v312PathSteps=function(){const P=_ps54.apply(this,arguments);try{if(P&&!['CE1','CE2','CM1'].includes(curClasse())){const e3=(P.steps||[]).find(x=>x&&x.n===3);const e2=(P.steps||[]).find(x=>x&&x.n===2);
@@ -25787,7 +25819,7 @@ function openDefiTables(){
  .pl-ti{font-family:var(--f-display);font-weight:900;font-size:clamp(1.7rem,8vw,2.2rem);line-height:1.12;white-space:nowrap}.pl-co{font-weight:700;font-size:1rem;line-height:1.25}.pl-ex{font-weight:700;font-size:1.06rem;line-height:1.28;margin-top:1px!important}
  .pl-pret .pl-carte{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-content:center;align-items:center;text-align:left}.pl-pret .pl-carte>:not(.go){grid-column:1}.pl-pret .pl-carte .pl-co{text-wrap:wrap}.pl-pret .pl-carte .go{grid-column:2;grid-row:1/4;margin:0;width:auto;min-height:60px;max-width:104px;padding:6px 10px;font-size:1rem;line-height:1.15}.pl-pret .pl-carte.oui .go{background:var(--surface,#fff);color:#0B6B43;border:2.5px solid #0B7A4B;box-shadow:none}:root[data-theme="dark"] .pl-pret .pl-carte.oui .go{color:#86EFAC;border-color:#34C77B}.pl-pret .pl-carte.oui .pl-co{font-size:1.12rem;font-weight:900}
  /* la plantation : l'horizon, la terre, Zézé et son panier au bord du champ */
- .pl-scene{position:relative;flex:1;min-height:200px;width:100%;overflow:hidden;background:#A5673C;box-shadow:0 3px 12px rgba(40,20,5,.35);--hz:92px;container-type:size}
+ .pl-scene{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;flex:1;min-height:200px;width:100%;overflow:hidden;background:#A5673C;box-shadow:0 3px 12px rgba(40,20,5,.35);--hz:92px;container-type:size}
  .pl-loin{position:absolute;left:0;right:0;top:0;height:calc(var(--hz) + 2px);background:url('./images_ananas/horizon.webp') 50% 100%/auto 100% repeat-x}
  .pl-terre{position:absolute;left:0;right:0;top:var(--hz);bottom:0;background:url('./images_ananas/terre.webp') 50% 0/auto 100% repeat-x}
  .pl-coin{position:absolute;left:0;right:0;top:0;height:calc(var(--hz) + 6px);display:flex;justify-content:center;align-items:flex-end;gap:6px;pointer-events:none}
