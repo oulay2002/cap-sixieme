@@ -380,6 +380,7 @@ const HOME_IMG = [
   "./images_voyage/couverture2.webp",
   "./images_dictee/tableau.webp",
   "./images_dictee/classe.webp",
+  "./images_dictee/classe_large.webp",
   "./images_dictee/bons_points.webp",
   "./images_marche/fond.webp",
   "./images_marche/bananier_plantain.webp",
