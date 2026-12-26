@@ -2084,4 +2084,32 @@ test("124. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la 
   assert.strictEqual(vx("(3e pers. plur.) → jouent"), "(3e personne du pluriel) → jouent");
   assert(js.includes("{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}"), "voix branchée");
 });
+test("125. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v431-c56b)", () => {
+  const G = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + js.slice(js.indexOf("function g43Stars("), js.indexOf("\n", js.indexOf("function g43Stars("))) + ";return g43Stars")();
+  /* Tirs au but : partie arrêtée comptée sur ses 10 tirs = la même partie finie avec tous les tirs restants manqués */
+  assert(js.includes("const csSur=()=>Math.max(1,(Q&&Q.length)||CS_NB,reps.length),etoiles=()=>bons+rattr>0?g43Stars(bons,csSur(),3,30,1/3):0;"), "Tirs au but : dénominateur complet");
+  for (let j = 1; j <= 10; j++) for (let k = 0; k <= j; k++) for (let m = 0; m <= 10 - j; m++) assert(G(k, Math.max(10, j), 3, 30, 1 / 3) <= G(k + m, 10, 3, 30, 1 / 3), `tirs ${k}/${j}`);
+  assert.strictEqual(G(5, 10, 3, 30, 1 / 3), 9, "5 buts puis ✕ = 5 buts sur 10 (+9)");
+  assert.strictEqual(G(3, 10, 3, 30, 1 / 3), 0, "3 buts puis ✕ = 0, comme 3 sur 10");
+  /* Dash : chaque mangue manquante compte pour 3 essais sans aucune juste */
+  assert(js.includes("const zdSur=()=>Math.max(1,reps.length+Math.max(0,ZD_NB-bons)*3),etoiles=()=>bons>=5?g43Stars(bons,zdSur(),2,20,1/3):0;"), "Dash : dénominateur juste");
+  const dash = (k, n) => (k >= 5 ? G(k, Math.max(1, n + Math.max(0, 10 - k) * 3), 2, 20, 1 / 3) : 0);
+  for (let k = 0; k < 10; k++) for (let e = 0; e <= 12; e++) { const stop = dash(k, k + e); for (const per of [1, 2, 3, 4]) assert(stop <= dash(10, k + e + (10 - k) * per), `course ${k}+${e} err, puis ${per} essais par mangue`); }
+  assert.strictEqual(dash(5, 5), 0, "5 bonnes puis ✕ : pas plus que la course finie (FFFJ ×5 = +2)");
+  assert.strictEqual(dash(10, 25), 2, "la course finie à 10/25 rapporte toujours 2");
+  assert(js.includes("Une course finie rapporte plus d’étoiles.") && js.includes("Va jusqu’au bout des ${csSur()} tirs"), "messages d’une partie arrêtée");
+  /* B56-02 : le bonus du jour sort du plafond, les autres jeux gardent le leur */
+  assert(js.includes("doc.lecon!=='DEFI_JOUR_ZEZE'&&(GAME_L[doc.lecon]||doc.game)") && js.includes("already={score:n,dots,got:n>=3?n*8:0,c:0};"), "bonus hors plafond");
+  assert(/function gameStarsLeft\(\)\{try\{const GL=\{DUEL_2J:1/.test(js) && !/function gameStarsLeft[^\n]*DEFI_JOUR_ZEZE/.test(js), "plafond des autres jeux inchangé");
+  /* B56-03 */
+  assert(!js.includes("pour valider l’étape 3 : touche « S’entraîner encore ».`") && js.includes("Il faut 3 bonnes réponses sur 5 dans un même panier pour valider l’étape 3"), "plus de « Encore 1 bonne réponse »");
+  assert(js.includes("bonusAFinir=true;dailyDone=false") && js.includes("'🎁 BONUS À FINIR'"), "tuile : FAIT seulement si l’étape est validée");
+  assert(js.includes("!neuf&&already&&(bonusToday()||['CE1','CE2','CM1'].includes(cl))?h('p',null,'Un nouveau panier t’attend demain.')"), "pas de « demain » si on peut encore valider");
+  /* B56-04, B56-05, C1 */
+  const b = js.slice(js.indexOf("/* ── v431-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  assert(b.length > 500 && !/prenom/.test(b), "bloc de fin");
+  assert(b.includes("^cap6:saison:([a-z]+):(\\d{4})(-.+)?$") && b.includes("Badge de saison gagné : ") && b.includes("Mes badges de saison"), "badges de saison visibles");
+  assert(b.includes("e.lecon==='CEPEE'") && b.includes("finally{cepeReadiness=_cr}"), "coach : mini-CEPE Éveil compté en entier");
+  assert(js.includes("if(S.booting||S.loaded.size<COLS.length)node=h('div',{class:'skeleton'}") && b.includes("startDaily=function(){if(!c56bPret())") && b.includes("launchQuiz=function(){if(!c56bPret())"), "démarrage : rien avant le vrai profil");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
