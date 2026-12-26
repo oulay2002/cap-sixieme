@@ -1782,4 +1782,31 @@ test("109. bonus du jour : le panier quitté se reprend le même jour, sans rejo
   assert(!b.includes("while(res.length<qs.length)res.push(false)"), "quitter ne compte plus les questions pas faites comme fausses");
   assert(b.includes("'cap6:bonusCours:'+dayKey+':'+cl"), "un panier par jour et par classe");
 });
+test("c54d. critique 54 zone D : « sûr » et « dû » ne passent plus pour « sur » et « du », fin du train cohérente (étoiles, message, voix)", () => {
+  const cut = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
+  const src = cut("function dictSansAcc(", "\n") + cut("const DICTEE_AUDIO_BANK={", "\n};") + "};" + cut("/* critique 52 D6 : on ne dit jamais", "/* cinq phrases");
+  const M = new Function(src + ";return{DV_PH,DICTEE_AUDIO_BANK,dvCompare,dvIndice}")();
+  const B = M.DICTEE_AUDIO_BANK, ph = (cl, i) => Object.assign({ t: B[cl][i] }, M.DV_PH[cl][i]);
+  assert.strictEqual(B.CE1[0], "Le chat dort sur le tapis.", "la phrase enregistrée ne change pas");
+  assert.strictEqual(B.CM1[6], "Les grands fleuves coulent du nord vers le sud.", "la phrase enregistrée ne change pas");
+  /* D1 */
+  for (const [cl, i, faux] of [["CE1", 0, "Le chat dort sûr le tapis."], ["CM1", 6, "Les grands fleuves coulent dû nord vers le sud."], ["CM1", 7, "Elles se sont réveillées dès le lever dû jour."]]) {
+    assert.strictEqual(M.dvCompare(B[cl][i], B[cl][i]).fautes, 0, "phrase juste : " + B[cl][i]);
+    const C = M.dvCompare(B[cl][i], faux); assert.strictEqual(C.fautes, 1, "l’accent en trop est une faute : " + faux);
+    const x = C.mots.find((y) => !y.ok), t = M.dvIndice(x, ph(cl, i)); assert(t && !/« (sur|du) »/.test(t), "l’indice ne donne pas le mot : " + t); }
+  assert.strictEqual(M.dvCompare("Les fleurs fraîches parfument le jardin du village.", "Les fleurs fraiches parfument le jardin du village.").fautes, 0, "fraiches (1990) passe toujours");
+  /* D7 · les indices ne donnent plus le mot */
+  for (const [cl, i, w] of [["CE1", 5, "Les"], ["CE1", 7, "Mon"]]) { const r = M.DV_PH[cl][i].m[w]; assert(r && !new RegExp("« ?" + w.toLowerCase() + " ?»|\\b" + w.toLowerCase() + "\\b", "i").test(r.replace(/^[A-Z]\S*/, "")), "indice qui donne le mot : " + r); }
+  /* A54-4 · lettre finale oubliée : seule la partie de la règle qui parle de la fin */
+  { const i = B.CE2.findIndex((x) => /courent/.test(x)); assert(i >= 0, "phrase des chevaux introuvable"); const C = M.dvCompare(B.CE2[i], B.CE2[i].replace("courent", "couren")), t = M.dvIndice(C.mots.find((y) => !y.ok), ph("CE2", i)); assert(/fin du mot/.test(t) && /-.?ent/.test(t) && !/Un seul r/.test(t), "couren : " + t); }
+  /* D3, A54-1, B54-02 · étoiles et message du train */
+  const g = new Function(cut("function g43Factor(", "\n") + cut("function g43Stars(", "\n") + ";const gameStarsLeft=()=>60;return g43Stars")();
+  const tm = cut("function openGameTrain", "const partie=()=>"); assert(tm.includes("g43Stars(justes(),Math.max(NB,reps.length),4,30,0.04)"), "barème du train");
+  const st = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => g(b, 8, 4, 30, 0.04)); assert(st[1] > 0 && st[4] >= 16 && st[8] === 30, "barème : " + st.join(","));
+  for (let b = 1; b < 9; b++) assert(st[b] >= st[b - 1], "plus de trains réussis ne rapporte jamais moins");
+  assert(tm.includes("'Pas d’étoile cette fois : il faut au moins un train réussi du premier coup. Tu y es presque !'") && tm.includes("h('p',{class:'tm-st'},tmMsg(b,N,g))"), "message de fin propre au train");
+  assert(!tm.includes("v348StarsMsg(0))") && !js.includes("Pense à fraise") && !js.includes("À son amie,") && !js.includes("Aux parents,"), "ancien message ou phrase à corriger");
+  assert(tm.includes("e.tagName!=='DETAILS'&&!(e.classList&&e.classList.contains('tm-act'))") && tm.includes("' étoiles':' étoile'"), "texte lu de la fin du train");
+  assert(tm.includes("n++;errIci=0;"), "deux erreurs au même endroit avant de montrer le wagon");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
