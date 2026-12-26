@@ -6420,7 +6420,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   coverCard('./worlds/drapeau.jpg','👥 Duel à deux','Joue contre un ami sur ce téléphone.',openDuel2J,'À deux'),
   coverCard('./worlds/foret.jpg','⚡ Course contre la montre',blitzBest?`Ton record : ${blitzBest} points`:'Chaque bonne réponse te donne un peu plus de temps.',openBlitz60,'Rapide'),
   curClasse()==='CE1'?null:coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
-  coverCard('./images_conj/but.webp','⚽ Tirs au but',conjBest?`Conjugaison · ton record : ${conjBest} but${conjBest>1?'s':''} sur 10`:'Trouve la bonne forme du verbe et marque contre Zézé.',openGameConjSprint,'Conjugaison'),
+  coverCard('./images_conj/but.webp','⚽ Tirs au but',conjBest?`Conjugaison · ton record : ${conjBest} but${conjBest>1?'s':''} sur 10`:csFerme()?csFermeTxt():'Trouve la bonne forme du verbe et marque contre Zézé.',openGameConjSprint,'Conjugaison'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_paires/album.webp','🔗 Jeu des paires : la photo cachée','Relie les cartes et découvre quatre lieux du pays.',openGamePaires,'Leçons'),
   coverCard('./images_maths/m_pieces.jpg','✖️ Défi Tables',bestTables(curClasse())?`Ton record : ${bestTables(curClasse())} points`:(['CE1','CE2'].includes(curClasse())?'Révise tes tables de multiplication en 90 secondes.':'Révise tes tables de multiplication en 1 minute.'),openDefiTables,'Tables'),
@@ -24468,12 +24468,24 @@ function dashLibelle(pts){if(!DASH_COURSE)return pts?`Ton record : ${pts} points
 function zdLecons(){const cl=curClasse();if(['CE1','CE2','CM1'].includes(cl))return classLessonsToDate(cl);const P=plan(today());return[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c)]}
 /* une question courte, lisible en courant : au plus trois réponses, chacune sur une ligne ou deux ; o : autres limites, tirage du jour */
 function zdQuestion(l,f,o){o=o||{};let q;try{q=makeQ(l,o.R||newRng())}catch(e){return null}if(!q||!q.p)return null;const p=String(q.p);if(/<(?!\/?(br|b|strong|i|em|span)\b)/i.test(p))return null;
- const d=document.createElement('div');d.innerHTML=/class="frac"/.test(p)?g3FracTxt(p):p;const txt=d.textContent.replace(/\s+/g,' ').trim();if(txt.length>(o.p||130)||txt.length<6)return null;let a,ch;
+ const d=document.createElement('div'),p1=p.replace(/<br\s*\/?>/gi,' ');d.innerHTML=/class="frac"/.test(p1)?g3FracTxt(p1):p1;const txt=d.textContent.replace(/\s+/g,' ').trim();/* critique 52 D8 : un saut de ligne devient une espace (voix, aria-live, « Revoir mes erreurs ») */if(txt.length>(o.p||130)||txt.length<6)return null;let a,ch;
  if(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length>1){a=String(q.a);ch=[...new Set(q.ch.map(String))];if(!ch.includes(a))return null;ch=[a,...ch.filter(c=>c!==a).sort(()=>f()-.5).slice(0,2)]}
- else if(q.type==='num'&&l.m==='maths'&&Number.isFinite(q.a)&&q.a>=0){const v=q.a,u=q.u?'\u00A0'+q.u:'',ent=Number.isInteger(v),W=(ent?(v>=20?[v+10,v-10,v+1,v-1,v+2]:[v+1,v+2,v-1,v+10]):[v*10,v/10,v+1]).filter(x=>x>0&&x!==v).sort(()=>f()-.5).slice(0,2);a=nf(v)+u;ch=[a,...W.map(x=>nf(+x.toFixed(4))+u)];if(new Set(ch).size<3)return null}
+ else if(q.type==='num'&&l.m==='maths'&&Number.isFinite(q.a)&&q.a>=0){const v=q.a,u=q.u?'\u00A0'+q.u:'',W=zdLeurres(v,String(q.u||''),txt,f);a=nf(v)+u;ch=[a,...W.map(x=>nf(+x.toFixed(4))+u)];if(new Set(ch).size<3)return null}
  else return null;
  if(ch.some(c=>/[<>]\w/.test(c)||c.length>(o.c||30)||c.split(/[ \u00a0\u202f-]/).some(m=>m.length>(o.m||16))))return null;
  return{html:p,txt,a,ch:ch.sort(()=>f()-.5),e:String(q.e||''),l:l.id,m:l.m}}
+/* critique 52 D3 · deux mauvaises réponses qui ressemblent à la bonne : même « forme » (aussi rondes qu'elle, en francs des multiples de 5),
+   une erreur d'opération faite avec les nombres de l'énoncé quand elle tombe juste à côté, un autre chiffre de 0 à 9 pour « quel est ce chiffre ? » */
+function zdLeurres(v,u,txt,f){const ent=Number.isInteger(v),F=/^F(?:CFA)?$/.test(u.trim()),pris=new Set([v]),out=[],mel=a=>a.sort(()=>f()-.5),prend=L=>{for(const x of mel(L.slice()))if(out.length<2&&!pris.has(x)){pris.add(x);out.push(x)}};
+ if(ent&&v>=0&&v<=9&&/chiffre/i.test(txt)){prend([v-2,v-1,v+1,v+2].filter(x=>x>=0&&x<=9));if(out.length<2)prend([0,1,2,3,4,5,6,7,8,9]);return out}
+ if(!ent){const dec=(String(v).split('.')[1]||'').length,r=x=>+x.toFixed(dec+1),s=Math.pow(10,-dec);prend([r(v*10),r(v/10)].filter(x=>x>0));if(out.length<2)prend([r(v+s),r(v-s)].filter(x=>x>0));return out}
+ let s=1;if(v>0)while(v%(s*10)===0&&s*10<=v)s*=10;if(F&&s<5)s=5;/* un grand nombre : l'erreur de retenue (±10, ±100…) garde le même dernier chiffre, on ne devine pas en regardant les unités */const pas=(v>=100*s?[v+10*s,v-10*s,v+100*s,v-100*s]:[v+s,v-s,v+2*s,v-2*s]).filter(x=>x>0),ops=[];
+ const N=[...String(txt).matchAll(/\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d+/g)].map(m=>+m[0].replace(/\D/g,'')).filter(x=>x>0).slice(0,5);
+ for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=Math.max(N[i],N[j]),b=Math.min(N[i],N[j]);[a+b,a-b,a*b,a%b?0:a/b].forEach(x=>{if(x>0&&x!==v&&x>=v/2&&x<=v*2&&x%s===0&&(!F||x%5===0))ops.push(x)})}
+ if(/convert/i.test(txt)){if(v%10===0)ops.push(v/10);ops.push(v*10)}
+ if(ops.length&&f()<.7)prend(ops);prend(pas);if(out.length<2)prend(ops);return out}
+/* critique 52 D9 · ce que la voix dit des bandeaux : la lettre de chacun, sans point en double (« Réponse A : dansait. Réponse B : … ») */
+function zgChoixDits(ch){return ch.map((c,i)=>`Réponse ${ZG_LETS[i]||i+1} : ${String(c).replace(/[\s.!?…]+$/,'')}.`).join(' ')}
 /* une matière après l'autre (maths, français, éveil), jamais deux fois la même question dans une course */
 function zdTirage(L,f){f=f||Math.random;L=L||zdLecons();const G=[L.filter(l=>l.m==='maths'),L.filter(l=>l.m==='fr'),L.filter(l=>l.m!=='maths'&&l.m!=='fr')].filter(g=>g.length),vus=new Set();let k=Math.floor(f()*3);
  return()=>{for(let t=0;t<400;t++){const g=G[(k+(t>150?t:0))%G.length],q=zdQuestion(g[Math.floor(f()*g.length)],f);if(!q||(vus.has(q.txt)&&t<300))continue;vus.add(q.txt);k++;return q}return null}}
@@ -24494,7 +24506,7 @@ function openDashCourse(){
  /* la scène ne se reconstruit jamais : décor, Zézé, bandeaux et carte changent sur place */
  const net=h('div',{class:'zd-net'},h('span',{class:'zd-cote'},h('i',{class:'zd-g'}),h('i',{class:'zd-c'}),h('i',{class:'zd-d'})),h('i',{class:'zd-m'})),bords=h('div',{class:'zd-bords'}),devant=h('div',{class:'zd-bords zd-devant'}),flou=h('div',{class:'zd-flou'}),zz=h('div',{class:'zd-corps'}),ombre=h('i',{class:'zd-ombre'}),pouss=h('i',{class:'zd-pouss'}),cour=h('div',{class:'zd-z'},ombre,pouss,zz),pans=h('div',{class:'zd-pans'}),carte=h('div',{class:'zd-carte'}),piste=h('div',{class:'zd-piste'}),nom=h('p',{class:'zd-nom'});
  ov.prepend(flou,net);body.replaceChildren(piste,carte,nom,h('div',{class:'zd-sol'},bords,cour,devant,pans));
- const chro=h('span',{class:'zd-h zd-chrono',role:'timer'}),bLire=h('button',{type:'button',class:'cl zd-h','aria-label':'Écouter la question',onclick:()=>{if(q)lire(q.txt+' '+q.ch.join(', ou ')+'.')}},'🔊');bar.append(chro,bLire);
+ const chro=h('span',{class:'zd-h zd-chrono',role:'timer'}),bLire=h('button',{type:'button',class:'cl zd-h','aria-label':'Écouter la question',onclick:()=>{if(q)lire(q.txt+' '+zgChoixDits(q.ch))}},'🔊');bar.append(chro,bLire);
  let zMin=null;const zeze=p=>{clearTimeout(zMin);cour.classList.toggle('va',p==='court');zz.replaceChildren(p==='court'?zdCourt():v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&phase!=='fin')zeze('calme')},d)};
  /* Zézé se déplace en perspective : plus il est près de nous, plus il est bas et grand */
  const place=(x,y,s)=>`translate(${x}px,${y}px) scale(${s})`;
@@ -24530,7 +24542,7 @@ function openDashCourse(){
   if(!ov.isConnected||phase!=='arrive')return;if(fin)dashFini();else poser()};
  const poser=()=>{phase='jeu';zeze('calme');
   carte.replaceChildren(h('span',{class:'zd-mat'},(bons===0?'Départ · ':bons===ZD_NB-1?'Dernière question avant l’arrivée · ':`Question ${bons+1} sur ${ZD_NB} · `)+(SUBJ[q.m]||'Question')),h('p',{html:q.html}));carte.classList.add('la');if(q.txt.length>80)carte.classList.add('long');
-  pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('i',{class:'zd-let'},ZG_LETS[i]||String(i+1)),h('span',{class:'zd-txt'},c))));live(`Devant Zézé : ${obst?obst.dit:''}. ${q.txt} ${q.ch.join(', ')}`);compte()};
+  pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('i',{class:'zd-let'},ZG_LETS[i]||String(i+1)),h('span',{class:'zd-txt'},c))));live(`Devant Zézé : ${obst?obst.dit:''}. ${q.txt} ${zgChoixDits(q.ch)}`);compte()};
  const signe=(b,t)=>{const l=b.querySelector('.zd-let');if(l)l.textContent=t};
  async function repond(c,b){if(phase!=='jeu')return;stop();phase='court';const ok=c===q.a,h0=H();reps.push({ok:ok?1:0,q:q.txt,r:c,c:q.a});pans.querySelectorAll('button').forEach(e=>{e.disabled=true});carte.classList.add('fin');zeze('court');
   const zh=ZH();
@@ -24667,12 +24679,12 @@ function openDefiJourZeze(){
  const enjeu=()=>{const a=BP_ALIM[okN()];mise.replaceChildren();if(!a||phase==='fin')return;mise.append(h('span',{class:'bp-pr'},h('img',{class:'bp-i-'+a[0],src:`./images_marche/${a[0]}.webp`,alt:'',draggable:'false'})),h('span',{class:'bp-eti'},a[1]))};
  const haut=()=>{bar.querySelectorAll('.bp-h').forEach(e=>e.remove());if(phase==='fin')return;
   bar.append(h('span',{class:'bp-h bp-pas',role:'img','aria-label':`Question ${Math.min(i+1,qs.length)} sur ${qs.length}, ${okN()} dans le panier`},...qs.map((_,k)=>h('i',{class:k<res.length?(res[k]?'ok':'non'):k===i?'la':''},k<res.length?(res[k]?'✓':'·'):String(k+1)))),
-   h('button',{type:'button',class:'cl bp-h','aria-label':'Écouter la question',onclick:()=>{if(q)lire(q.txt+' '+q.ch.join(', ou ')+'.')}},'🔊'))};
+   h('button',{type:'button',class:'cl bp-h','aria-label':'Écouter la question',onclick:()=>{if(q)lire(q.txt+' '+zgChoixDits(q.ch))}},'🔊'))};
  const bande=(t,k,cls,clic)=>h(clic?'button':'div',Object.assign({class:'bp-c'+(cls?' '+cls:'')},clic?{type:'button','data-i':k,onclick:clic}:{}),h('i',null,cls==='bon'?'✓':cls==='non'?'✗':ZG_LETS[k]||String(k+1)),h('span',null,t));
  const pose=()=>{phase='jeu';q=qs[i];{const cv=document.getElementById('fxConfetti');if(cv)cv.remove()}haut();enjeu();zeze('calme');bas.className='bp-bas';carte.className='bp-carte'+(q.txt.length>95?' long':'');
   carte.replaceChildren(h('span',{class:'bp-mat'},`Question ${i+1} sur ${qs.length} · ${SUBJ[q.m]||'Question'}`),h('p',{class:'bp-q',html:q.html}));
   bas.replaceChildren(...q.ch.map((c,k)=>bande(c,k,'',()=>bpRepond(k))));
-  live(`${q.txt} ${q.ch.join(', ')}`);auto(`${q.txt} ${q.ch.join(', ou ')}.`,i?250:700)};
+  live(`${q.txt} ${zgChoixDits(q.ch)}`);auto(`${q.txt} ${zgChoixDits(q.ch)}`,i?250:700)};
  /* l'aliment quitte la table, monte, puis tombe dans le panier */
  const saute=n=>{const de=mise.querySelector('img');const a=de&&de.getBoundingClientRect();garnit(n);const e=pan.querySelectorAll('.bp-al')[n-1];mise.replaceChildren();if(calme()||!e||!e.animate||!a||!a.width)return;const b=e.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2,s=Math.min(1.4,a.height/b.height),H=Math.min(scene.clientHeight*.34,150);
   e.animate([{transform:`translate(${dx}px,${dy}px) scale(${s})`,easing:'cubic-bezier(.2,.7,.5,1)'},{transform:`translate(${dx*.42}px,${Math.min(0,dy)-H}px) scale(1.12) rotate(-12deg)`,offset:.5,easing:'cubic-bezier(.5,0,.8,.5)'},{transform:'none'}],{duration:760});
@@ -24747,7 +24759,7 @@ function openDefiJourZeze(){
    Une faute ? Les mots justes restent, les mots à revoir s'ouvrent avec un indice (la règle, jamais la réponse) : il corrige lui-même.
    Phrase juste, du premier coup ou corrigée : un « bon point » illustré d'un lieu de Côte d'Ivoire. Cinq phrases, tirées des leçons déjà vues.
    l : la leçon qui donne la règle (CM1, CM2) ; alt : autre écriture juste, qu'on ne peut pas distinguer à l'oreille ; m : l'indice de chaque mot. */
-const DV_SUR='« sur » veut dire « au-dessus de » : pas d’accent.',DV_DANS='Il veut dire « à l’intérieur de » : avec a et n, et un s muet.',DV_ILS='« ils » : à la fin du verbe, on écrit -⁠ent, même si on ne l’entend pas.';
+/* critique 52 D6 : on ne dit jamais « à le marché » */ const DV_AU='On ne dit pas « à le » : « à » et « le » se collent en un petit mot de deux lettres.';const DV_SUR='« sur » veut dire « au-dessus de » : pas d’accent.',DV_DANS='Il veut dire « à l’intérieur de » : avec a et n, et un s muet.',DV_ILS='« ils » : à la fin du verbe, on écrit -⁠ent, même si on ne l’entend pas.';
 const DV_PH={
  CE1:[
   {m:{chat:'Pense à « chaton » : la dernière lettre ne s’entend pas.',dort:'Le chat, c’est « il » : le verbe dormir finit ici par un t muet.',sur:DV_SUR,tapis:'La dernière lettre est muette : pense à « tapisser ».'}},
@@ -24756,16 +24768,16 @@ const DV_PH={
   {m:{soleil:'Le son « eil » d’un nom masculin : pas de e à la fin.',brille:'Il y a deux l, et le verbe finit par e avec « il ».',dans:DV_DANS,ciel:'Devant i, la lettre c fait le son « s ».',bleu:'Le son s’écrit ici avec e et u.'}},
   {m:{Papa:'Deux fois « pa », et une majuscule au premier mot.',lave:'Papa, c’est « il » : le verbe finit par e.',voiture:'Le son « oi » s’écrit avec o et i.',dans:DV_DANS,cour:'C’est l’endroit où l’on joue dehors : ni s ni t à la fin.'}},
   {alt:['Les élèves lisent dans leurs cahiers.'],m:{'Les':'Ils sont plusieurs : « les ».','élèves':'Deux accents différents, et un s : ils sont plusieurs.',lisent:'Les élèves, c’est '+DV_ILS,dans:DV_DANS,leur:'Le cahier des élèves : le mot finit par r.',leurs:'Plusieurs cahiers : pense au s.',cahier:'Un h se cache au milieu du mot.',cahiers:'Un h se cache au milieu. Il y en a plusieurs : pense au s.'}},
-  {m:{Maman:'Le son « an » s’écrit ici avec a et n.','prépare':'Un accent aigu. Et Maman, c’est « elle » : le verbe finit par e.',riz:'La dernière lettre est un z muet.',au:'« à le marché » se dit et s’écrit en deux lettres.','marché':'À la fin, le son « é » s’écrit avec un accent aigu.'}},
-  {alt:['Mon amie joue au ballon rouge.'],m:{ami:'Un seul m, comme dans « amitié ».',amie:'Une fille : on ajoute un e.',joue:'C’est « il » ou « elle » : le verbe finit par e.',au:'« à le ballon » s’écrit en deux lettres.',ballon:'Deux l, comme dans « balle ».',rouge:'« ge » pour le son « j ».'}},
+  {m:{Maman:'Le son « an » s’écrit ici avec a et n.','prépare':'Un accent aigu. Et Maman, c’est « elle » : le verbe finit par e.',riz:'La dernière lettre est un z muet.',au:DV_AU,'marché':'À la fin, le son « é » s’écrit avec un accent aigu.'}},
+  {alt:['Mon amie joue au ballon rouge.'],m:{ami:'Un seul m, comme dans « amitié ».',amie:'Une fille : on ajoute un e.',joue:'C’est « il » ou « elle » : le verbe finit par e.',au:DV_AU,ballon:'Deux l, comme dans « balle ».',rouge:'« ge » pour le son « j ».'}},
   {m:{petite:'On entend le t : au féminin, on ajoute un e.',fille:'Le son « ille » s’écrit avec deux l.',dessine:'Entre deux voyelles, il faut deux s pour garder le son « s ».',une:'On dit la fleur : pense au e du féminin.',fleur:'Le son s’écrit avec e et u.'}}],
  CE2:[
   {alt:['Les élèves rangent leur cahier dans le sac.'],m:{'élèves':'Deux accents différents, et un s : ils sont plusieurs.',rangent:'Les élèves, c’est '+DV_ILS,leurs:'Plusieurs cahiers : pense au s.',leur:'Un seul cahier : pas de s.',cahiers:'Un h se cache au milieu. Il y en a plusieurs : pense au s.',cahier:'Un h se cache au milieu du mot.',dans:DV_DANS,sac:'Il finit par un c.'}},
   {m:{soleil:'Le son « eil » d’un nom masculin : pas de e à la fin.',se:'Devant un verbe comme « laver » : avec un s.','lève':'On entend « è » : accent grave.','à':'On ne peut pas dire « avait » : il faut un accent.','l’est':'C’est un point cardinal. Pense à l’apostrophe.',chaque:'Le son « k » s’écrit ici avec q et u.',matin:'Le son « in » s’écrit ici avec i et n.'}},
-  {m:{'achète':'On entend « è » : accent grave.',des:'Elle en achète plusieurs : pense à la lettre du pluriel.',mangues:'Un u après le g, et un s : il y en a plusieurs.','mûres':'Un accent circonflexe, et l’accord avec « des mangues » : féminin pluriel.',au:'« à le marché » s’écrit en deux lettres.','marché':'À la fin, le son « é » s’écrit avec un accent aigu.'}},
+  {m:{'achète':'On entend « è » : accent grave.',des:'Elle en achète plusieurs : pense à la lettre du pluriel.',mangues:'Un u après le g, et un s : il y en a plusieurs.','mûres':'Un accent circonflexe, et l’accord avec « des mangues » : féminin pluriel.',au:DV_AU,'marché':'À la fin, le son « é » s’écrit avec un accent aigu.'}},
   {m:{chantons:'Avec « nous », le verbe finit par -ons.',belle:'Une chanson est féminine : on double une lettre et on ajoute un e.',chanson:'Même famille que « chanter ». Un seul s au milieu.',en:'Ce petit mot s’écrit avec e et n.',classe:'Entre le a et le e, il faut deux s.'}},
   {m:{chevaux:'Un cheval, des… : -al devient -aux au pluriel.',courent:'Un seul r. Et les chevaux, c’est '+DV_ILS,vite:'Il finit par un e muet.',dans:DV_DANS,savane:'Un seul n, et un e à la fin.'}},
-  {m:{Koffi:'C’est un prénom : majuscule, et deux f.',a:'On peut dire « avait terminé » : pas d’accent.','terminé':'Après « a », ce verbe finit par é : « il a mangé ».',son:'Le devoir est à lui : « le sien ». Ce n’est pas le verbe être.',devoir:'Le son « oi » s’écrit avec o et i.','français':'Pour le son « s » devant a, le c prend une cédille.'}},
+  {alt:['Kofi a terminé son devoir de français.'],m:{Koffi:'C’est un prénom : il commence par une majuscule.',Kofi:'C’est un prénom : il commence par une majuscule.',a:'On peut dire « avait terminé » : pas d’accent.','terminé':'Après « a », ce verbe finit par é : « il a mangé ».',son:'Le devoir est à lui : « le sien ». Ce n’est pas le verbe être.',devoir:'Le son « oi » s’écrit avec o et i.','français':'Pour le son « s » devant a, le c prend une cédille.'}},
   {m:{faut:'Avec « il », ce verbe finit par un t muet.','protéger':'Après « il faut », le verbe reste à l’infinitif : -er.',arbres:'Il y en a plusieurs : pense au s.','forêt':'Un accent circonflexe, et un t muet comme dans « forestier ».'}},
   {m:{boussole:'Deux s, puis un seul l.',indique:'Le son « k » s’écrit avec q et u, et le verbe finit par e.',quatre:'Le chiffre 4 commence par q et u, et il ne prend jamais de s.',points:'Il y en a quatre : pense au s.',cardinaux:'Un point cardinal, des points… : -al devient -aux.'}}],
  CM1:[
@@ -24784,7 +24796,7 @@ const DV_PH={
   {l:'F11',m:{mangues:'Un u après le g, et un s : il y en a plusieurs.',a:'On peut dire « avait achetées » : pas d’accent.','achetées':'Les mangues sont placées avant « avoir » : on accorde, féminin pluriel.',sont:'On peut dire « étaient » : c’est le verbe être.','très':'Un accent grave et un s muet.','sucrées':'Accord avec « les mangues » : féminin pluriel.'}},
   {l:'F15',m:{'protégeons':'Garde un e après le g pour le son « j ». Avec « nous » : -ons.','forêt':'Un accent circonflexe, et un t muet comme dans « forestier ».',en:'Ce petit mot s’écrit avec e et n.','évitant':'Après « en », le verbe finit par -ant.',feux:'Un feu, des feu… : le pluriel est en x.',brousse:'Entre deux voyelles, il faut deux s.'}},
   {l:'F12',m:{port:'Il finit par un t muet, comme dans « portuaire ».','d’Abidjan':'Pense à l’apostrophe et à la majuscule.',et:'On peut dire « et puis ».',celui:'Devant e, le c fait le son « s ».','San-Pédro':'Une ville : deux majuscules, un trait d’union et un accent aigu.',exportent:'Deux ports, c’est '+DV_ILS,cacao:'Écoute les trois syllabes : ca-ca-o.'}},
-  {l:'F6',m:{filles:'Deux l, et un s : elles sont plusieurs.',ont:'On peut dire « avaient » : c’est le verbe avoir.',courageusement:'Pars de « courageuse », puis ajoute -ment.','réussi':'Deux s. Avec « avoir », pas d’accord ici : la dictée vient après.',leur:'Une seule dictée : pas de s.','dictée':'Un nom féminin qui finit par -ée.','préparée':'Accord avec « la dictée » : féminin.'}},
+  {l:'F6',alt:['Les filles ont courageusement réussi leurs dictées préparées.'],m:{filles:'Deux l, et un s : elles sont plusieurs.',ont:'On peut dire « avaient » : c’est le verbe avoir.',courageusement:'Pars de « courageuse », puis ajoute -ment.','réussi':'Deux s. Avec « avoir », pas d’accord ici : la dictée vient après.',leur:'Il s’accorde avec « dictée » : une dictée, pas de s.',leurs:'Il s’accorde avec « dictées » : plusieurs dictées, un s.','dictée':'Un nom féminin qui finit par -ée.','dictées':'Un nom féminin qui finit par -ée, et un s : il y en a plusieurs.','préparée':'Accord avec « la dictée » : féminin.','préparées':'Accord avec « les dictées » : féminin pluriel.'}},
   {l:'F3',m:{Chaque:'Le son « k » s’écrit ici avec q et u.',citoyen:'Un y se cache au milieu du mot.',participe:'Le citoyen, c’est « il » : le verbe finit par e.','à':'On ne peut pas dire « avait » : il faut un accent.',paix:'Elle finit par un x muet.',son:'Le travail est à lui : « le sien ». Ce n’est pas le verbe être.',travail:'Un nom masculin en -ail : un seul l.','honnête':'Un h muet, deux n et un accent circonflexe.'}}]};
 /* les bons points : huit lieux de Côte d'Ivoire, dans l'ordre de l'image images_dictee/bons_points.webp */
 const DV_BP=['Basilique','Cathédrale','Kong','Mont Nimba','Pont d’Abidjan','Pont de lianes','Marché','École'];
@@ -24797,14 +24809,20 @@ function dvCap(m,c){const T=x=>x.split(/(?<=[’-])/);const a=T(m),b=T(c);return
 function dvOk(m,c){return dvForme(m)===dvForme(c)&&dvCap(m,c)}
 function dvDist(a,b){const n=a.length,m=b.length;let p=Array.from({length:m+1},(_,j)=>j);for(let i=1;i<=n;i++){const q=[i];for(let j=1;j<=m;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[m]}
 /* chaque mot de la phrase est mis en face du mot écrit le plus proche ; ce qui reste est « en trop » */
-function dvCompare(phrase,tape){const A=dvMots(phrase),B=dvMots(tape),a=A.w,b=B.w,n=a.length,m=b.length;const K=(x,y)=>{if(dvOk(x,y))return 0;const p=dvNu(x),q=dvNu(y),d=dvDist(p,q)/Math.max(p.length,q.length,1);return d>.67?2.1:.4+d};
+/* critique 52 D6 · un petit mot écrit comme on l'entend (« o » pour « au », « é » pour « et », « se » pour « ce ») est mis en face du bon mot, pas « en trop » */ const DV_SONS=[['au','aux','eau','eaux','o','oh','ô','ho'],['et','est','é','ai','es','è'],['se','ce','ceux'],['a','à','ah'],['son','sont','sons'],['on','ont','hon'],['ou','où','oux'],['la','là','l’a'],['en','an','ant'],['ces','ses','c’est','s’est','sais','sait'],['mes','mais','met','mets']];
+function dvSon(w){w=String(w).toLowerCase().replace(/[’']/g,'’');if(w.length>5)return null;const k=DV_SONS.findIndex(L=>L.includes(w));return k<0?null:k}
+function dvCompare(phrase,tape){const A=dvMots(phrase),B=dvMots(tape),a=A.w,b=B.w,n=a.length,m=b.length;const K=(x,y)=>{if(dvOk(x,y))return 0;const s=dvSon(x);if(s!==null&&s===dvSon(y))return .5;const p=dvNu(x),q=dvNu(y),d=dvDist(p,q)/Math.max(p.length,q.length,1);return d>.67?2.1:.4+d};
  const D=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n;i>=0;i--)for(let j=m;j>=0;j--){if(i===n&&j===m)continue;D[i][j]=Math.min(i<n&&j<m?D[i+1][j+1]+K(a[i],b[j]):1e9,i<n?D[i+1][j]+1:1e9,j<m?D[i][j+1]+1:1e9)}
  const mots=[],trop=[];let i=0,j=0;while(i<n||j<m){const v=D[i][j];if(i<n&&j<m&&Math.abs(v-D[i+1][j+1]-K(a[i],b[j]))<1e-9){mots.push({m:a[i],c:b[j],ok:dvOk(a[i],b[j])});i++;j++}else if(i<n&&Math.abs(v-D[i+1][j]-1)<1e-9){mots.push({m:a[i],c:'',ok:false});i++}else{trop.push(b[j]);j++}}
  const pt=!A.pt||B.pt;return{phrase,mots,trop,pt,fautes:mots.filter(x=>!x.ok).length+trop.length+(pt?0:1)}}
 /* l'indice : ce qui cloche dans ce qu'il a écrit d'abord (oubli, majuscule, accent), puis la règle du mot */
 function dvIndice(x,ph){const m=x.m,c=x.c,R=ph.m[m]||'';if(!c)return 'Il manque un mot ici. Réécoute la phrase.'+(R&&/^(a|à|et|est|se|ce|en|au|son|sont|ont)$/.test(m)?' '+R:'');
  if(dvForme(m)===dvForme(c))return /[’-]/.test(m)&&/^[A-ZÀ-Ý]/.test(c)?'Il manque une majuscule dans ce mot.':'Ce mot commence par une majuscule.';
- if(dvNu(m)===dvNu(c)&&!/accent|é|è|cédille/i.test(R))return 'Les lettres sont bonnes. Regarde les accents.';if(c.toLowerCase()===m.toLowerCase()+'s')return 'Il y a un s de trop à la fin.';if(R)return R;
+ if(dvNu(m)===dvNu(c)&&!/accent|é|è|cédille/i.test(R))return 'Les lettres sont bonnes. Regarde les accents.';if(c.toLowerCase()===m.toLowerCase()+'s')return 'Il y a un s de trop à la fin.';
+ /* critique 52 D7 · une lettre doublée en trop ou oubliée : on dit cette faute-là, sauf si la règle du mot en parle déjà */
+ {const a=dvNu(m),b=dvNu(c),sans=(w,i)=>w.slice(0,i)+w.slice(i+1),dbl=(w,v)=>[...w].some((x,i)=>x===w[i+1]&&/[bcdfgklmnprst]/.test(x)&&sans(w,i)===v),parle=/seul|deux|doubl/i.test(R);
+  if(dbl(b,a)&&!parle)return 'Il y a une lettre en trop au milieu : ici, elle n’est pas doublée.';if(dbl(a,b)&&!parle)return 'Il manque une lettre : une lettre de ce mot s’écrit deux fois.'}
+ if(R)return R;
  if(m.toLowerCase()===c.toLowerCase()+'s')return 'Il y en a plusieurs : il manque une lettre à la fin.';
  return /[’]/.test(m)&&!/[’]/.test(c)?'Pense à l’apostrophe.':`Réécoute ce mot : il a ${m.length} lettres.`}
 /* cinq phrases : d'abord celles des leçons vues dans la classe ; s'il en manque, on révise la classe d'avant */
@@ -24924,8 +24942,10 @@ function openDicteeAudio(){
    Une erreur = Zézé arrête le ballon : on dit d'abord à quoi correspond la forme choisie (un autre sujet, un autre temps, une lettre oubliée), puis la règle. Les verbes manqués reviennent en tirs de rattrapage.
    Pas de chrono. Au CE1 et au CE2, un verbe n'arrive que dans la semaine où le programme l'enseigne (mêmes semaines que C1_SEM et CE2) ; au CM1 et au CM2, un temps n'arrive qu'après sa leçon. */
 const CS_NB=10;
-const CS_SEM={CE1:{pr:{er:8,ir:9,avoir:10,'être':11,dire:13,aller:14,faire:15,venir:16},fut:{er:18,gc:18,ir:19,'être':20,avoir:21},pc:{er:23,gc:23,ir:24,faire:25,aller:26}},
- CE2:{pr:{er:3,ir:5,gc:6,aller:8,venir:9,'être':10,avoir:10,dire:11,faire:11},fut:{er:13,gc:13,ir:14,avoir:15,'être':16},imp:{er:18,gc:19,ir:19,avoir:20,'être':21},pc:{er:23,gc:23,ir:24,faire:25,aller:26}}};
+const CS_SEM={CE1:{pr:{er:8,ir:9,avoir:10,'être':11,dire:13,aller:14,faire:15,venir:16},fut:{er:18,gc:18,ir:19,'être':20,avoir:21},pc:{er:23,gc:23,ir:24,faire:25,aller:26,etre:26}},
+ CE2:{pr:{er:3,ir:5,gc:6,aller:8,venir:9,'être':10,avoir:10,dire:11,faire:11},fut:{er:13,gc:13,ir:14,avoir:15,'être':16},imp:{er:18,gc:19,ir:19,avoir:20,'être':21},pc:{er:23,gc:23,ir:24,faire:25,aller:24,etre:24}}};
+/* critique 52 D5 · au passé composé, un verbe en -er qui se conjugue avec « être » (arriver) attend la leçon sur « être » (CE1 : semaine 26, avec « je suis allé » ; CE2 : semaine 24) */
+function csCle(v,t){return t==='pc'&&CJ_ETRE.has(v)&&csSorte(v)==='er'?'etre':csSorte(v)}
 /* chaque verbe et ses compléments : ils vont avec tous les sujets */
 const CS_V={chanter:['une belle chanson','à la fête'],jouer:['au ballon','dans la cour'],parler:['tout doucement'],marcher:['jusqu’à l’école'],danser:['à la fête'],dessiner:['un éléphant'],laver:['la voiture'],porter:['le panier'],regarder:['les étoiles','un match'],'écouter':['une histoire','la maîtresse'],aider:['grand-mère'],'préparer':['le repas'],arriver:['à l’heure'],
  manger:['des mangues','du riz'],ranger:['la classe'],lancer:['le ballon'],partager:['le goûter'],commencer:['le travail'],nager:['à la piscine'],
@@ -24939,7 +24959,7 @@ const CS_S=[[['je','je']],[['tu','tu']],[['il','il'],['elle','elle',1],['Awa','e
 function csSorte(v){return CJ_IRR[v]?v:CJ_V2.includes(v)?'ir':/[gc]er$/.test(v)?'gc':'er'}
 /* les temps que l'enfant connaît, avec les verbes ouverts pour chacun */
 function csOuverts(){const cl=curClasse(),out={},V=Object.keys(CS_V),pose=(t,f)=>{const L=V.filter(f);if(L.length)out[t]=L},k=csSorte;
- if(CS_SEM[cl]){const P=CS_SEM[cl],w=c1Sem();for(const t in P)pose(t,v=>P[t][k(v)]<=w||(cl==='CE1'&&P[t][k(v)]&&c1Vue('CE1_F5',P[t][k(v)])));if(!out.pr)pose('pr',v=>k(v)==='er');return out}
+ if(CS_SEM[cl]){const P=CS_SEM[cl],w=c1Sem();for(const t in P)pose(t,v=>{const s=P[t][csCle(v,t)];return s<=w||(cl==='CE1'&&s&&c1Vue('CE1_F5',s))});return out}/* critique 52 D5 : plus de présent « de secours » avant la leçon ; le jeu attend (csFerme) */
  const vus=new Set();try{zdLecons().forEach(l=>vus.add(l.id))}catch(e){}
  const irr=v=>!!CJ_IRR[v],aux=v=>v==='être'||v==='avoir',ord=v=>!/^(?:être|avoir|pouvoir|vouloir|savoir)$/.test(v);['pr','fut','imp','pc'].forEach(t=>pose(t,()=>true));
  if(cl==='CM1'){if(vus.has('CM1_F3')){pose('cond',()=>true);pose('ipv',ord)}if(vus.has('CM1_F5'))pose('ps',v=>!irr(v))}
@@ -24954,13 +24974,15 @@ function csRegle(v,t,p,pr,a){const F=(u,q)=>csForme(v,u,q),g=x=>`« ${x} »`,je=
  if(t==='imp')return `À l’imparfait, ${av}, la fin est -${CJ_IMP[p]}.`;
  if(t==='cond')return `Le conditionnel : le début du futur et la fin de l’imparfait, -${CJ_IMP[p]} ${av}.`;
  if(t==='ps')return `Au passé simple : il ${F('ps',2)}, ils ${F('ps',5)}.`;
- if(t==='sub')return `Après « il faut que », ${av}, la fin est -${v==='être'||v==='avoir'?a.slice(-3):CJ_SUB[p]}.`;
+ /* critique 52 D10 · être et avoir : les six formes, comme au présent (pas une « fin ») */
+ if(t==='sub'&&(v==='être'||v==='avoir'))return `Après « il faut que », ${g(v)} devient : ${CJ_IRR[v].sub.map((f,i)=>(i===2||i===5?'qu’':'que ')+(i===0&&/^[aeiouyéèêâh]/i.test(f)?'j’':['je','tu','il','nous','vous','ils'][i]+' ')+f).join(', ')}.`;
+ if(t==='sub')return `Après « il faut que », ${av}, la fin est -${CJ_SUB[p]}.`;
  if(t==='ipv')return `À l’impératif, le sujet n’est pas écrit : ${F('ipv',1)}, ${F('ipv',3)}, ${F('ipv',4)}.`;
  const e=CJ_ETRE.has(v);return `${T} : ${g(e?'être':'avoir')} ${t==='pc'?'au présent':'à l’imparfait'} + ${g(cjPP(v))}.`+(e?' Avec « être », on accorde avec le sujet.':'')}
 /* un tir : la phrase, la bonne forme, et deux formes fausses qui ont chacune leur raison */
 function csTir(R,O,t,v,p,cl){const ce=cl==='CE1'||cl==='CE2',comp=t==='pc'||t==='pqp',etre=comp&&CJ_ETRE.has(v);
  const S=t==='ipv'?R.pick({1:[['Awa','tu'],['Koffi','tu']],3:[['Les amis','nous']],4:[['Les enfants','vous'],['Mes amis','vous']]}[p]):R.pick(CS_S[p].filter(s=>!(cl==='CE1'&&s[3])&&!(ce&&etre&&s[2])));
- const [suj,pr,fem]=S,nom=suj!==pr,acc=cjForms(v,t,p,!!fem);if(!acc)return null;const a=acc[0],C=[],g=x=>`« ${x} »`,ici=t==='ipv'?`Ici, on parle à ${g(pr)}.`:nom?`${suj[0].toUpperCase()+suj.slice(1)}, c’est ${g(pr)}.`:`Ici, c’est ${g(pr)}.`,met=(f,k,pq)=>{if(f&&!acc.includes(f)&&!C.some(c=>c.f===f))C.push({f,k,pq})};
+ const [suj,pr,fem]=S,nom=suj!==pr,acc=cjForms(v,t,p,!!fem);if(!acc)return null;const a=acc[0],C=[],g=x=>`« ${x} »`,ici=t==='ipv'?(p===3?'Ici, on parle à un groupe dont on fait partie : c’est « nous ».':p===4?'Ici, on parle à plusieurs personnes : c’est « vous ».':'Ici, on parle à une seule personne.'):nom?`${suj[0].toUpperCase()+suj.slice(1)}, c’est ${g(pr)}.`:`Ici, c’est ${g(pr)}.`,met=(f,k,pq)=>{if(f&&!acc.includes(f)&&!C.some(c=>c.f===f))C.push({f,k,pq})};
  const quand=t==='sub'?'Il faut que':t==='ipv'?suj:R.pick(CS_QUAND[t==='pr'&&CS_ETAT.has(v)?'etat':t]);
  /* a. la lettre ou l'auxiliaire qu'on oublie */
  if(!comp&&/ge[oaâ]/.test(a)&&/ger$/.test(v))met(a.replace(/ge([oaâ])/,'g$1'),'piege','Il manque un e : sans lui, le g ne se lit plus « j ».');
@@ -24970,11 +24992,14 @@ function csTir(R,O,t,v,p,cl){const ce=cl==='CE1'||cl==='CE2',comp=t==='pc'||t===
  if(t==='ipv'&&p===1&&!CJ_IRR[v]&&!CJ_V2.includes(v))met(a+'s','piege','À l’impératif, les verbes en -er n’ont pas de s avec « tu ».');
  /* b. le même temps, un autre sujet */
  const memes=(f,u)=>{const L=csPersonnes(u).filter(q=>csForme(v,u,q)===f).map(q=>g(q===0&&/^[aeiouyéèêâh]/i.test(f)?'j’':['je','tu','il','nous','vous','ils'][q]));return L.length>1?L.slice(0,-1).join(', ')+' ou '+L[L.length-1]:L[0]};
- const avant=[],apres=[];csPersonnes(t).filter(q=>q!==p).forEach(q=>{const f=csForme(v,t,q);const son=t==='pr'&&[0,1,2,5].includes(p)&&[0,1,2,5].includes(q)||t==='imp'&&p<3&&(q<3||q===5)||t==='fut'&&(p===3&&q===5||p===5&&q===3);(son?avant:apres).push([f,q])});
+ /* critique 52 D1 · à l'impératif, « Les amis, chantons ! » et « Les amis, chantez ! » sont justes tous les deux (et « Awa, chantons ! » aussi) :
+    l'autre forme du pluriel ne va jamais dans les bandeaux ; seule la forme de « tu » reste en face d'un groupe */
+ const avant=[],apres=[];csPersonnes(t).filter(q=>q!==p&&(t!=='ipv'||(q===1&&p!==1))).forEach(q=>{const f=csForme(v,t,q);const son=t==='pr'&&[0,1,2,5].includes(p)&&[0,1,2,5].includes(q)||t==='imp'&&p<3&&(q<3||q===5)||t==='fut'&&(p===3&&q===5||p===5&&q===3);(son?avant:apres).push([f,q])});
  const pers=(R.f()<.65?R.shuffle(avant).concat(R.shuffle(apres)):R.shuffle(avant.concat(apres))),nP=C.length;pers.forEach(([f])=>met(f,'pers',(t==='ipv'?`${g(f)} se dit à ${memes(f,t).replace('« nous »','un groupe avec moi')}. `:`${g(f)} va avec ${memes(f,t)}. `)+ici));
  /* c. le même sujet, un autre temps déjà appris */
- R.shuffle(Object.keys(O).filter(u=>u!==t&&u!=='ipv'&&u!=='sub'&&(u!=='ps'||(p===2||p===5)&&csForme(v,'ps',p)!==csForme(v,'pr',p)))).forEach(u=>{const f=csForme(v,u,p,!!fem);if(f)met(f,'temps',`${g(f)}, c’est ${CS_T[u][1]}. `+(t==='sub'?'Après « il faut que », on met le subjonctif.':t==='ipv'?'Ici, on donne un ordre ou un conseil.':(t==='fut'&&/^(?:pr|imp|pc|ps|pqp)$/.test(u))||(/^(?:pc|imp)$/.test(t)&&/^(?:pr|fut)$/.test(u))?`${g(quand)} demande ${CS_T[t][1]}.`:`Ici, on veut ${CS_T[t][1]}.`))});
- const de=k=>C.filter(c=>c.k===k),piege=de('piege'),temps=de('temps'),pe=de('pers'),X=[];
+ R.shuffle(Object.keys(O).filter(u=>u!==t&&u!=='ipv'&&u!=='sub'&&O[u].includes(v)/* critique 52 D4 : seulement un temps déjà vu pour ce verbe */&&(u!=='ps'||(p===2||p===5)&&csForme(v,'ps',p)!==csForme(v,'pr',p)))).forEach(u=>{const f=csForme(v,u,p,!!fem);if(f)met(f,'temps',`${g(f)}, c’est ${CS_T[u][1]}. `+(t==='sub'?'Après « il faut que », on met le subjonctif.':t==='ipv'?'Ici, on donne un ordre ou un conseil.':(t==='fut'&&/^(?:pr|imp|pc|ps|pqp)$/.test(u))||(/^(?:pc|imp)$/.test(t)&&/^(?:pr|fut)$/.test(u))?`${g(quand)} demande ${CS_T[t][1]}.`:`Ici, on veut ${CS_T[t][1]}.`))});
+ /* critique 52 A5 · avec « je », une forme d'un autre sujet qui commence par une voyelle se lirait « j’es », « j’avons », « j’ont été » : elle ne va jamais dans les bandeaux */
+ const V0=/^[aeiouyéèêâh]/i,de=k=>C.filter(c=>c.k===k),piege=de('piege'),temps=de('temps'),pe=de('pers').filter(c=>!(p===0&&V0.test(c.f))),X=[];
  if(piege.length&&R.f()<.75)X.push(R.pick(piege));if(temps.length&&(X.length||R.f()<.8))X.push(temps[0]);for(const c of pe.concat(temps,piege)){if(X.length>=2)break;if(!X.includes(c))X.push(c)}if(X.length<2)return null;X.length=2;
  /* « je » ou « j’ » trahirait la réponse : le pronom passe alors dans les bandeaux */
  const voy=f=>/^[aeiouyéèêâh]/i.test(f),mixte=p===0&&new Set([a].concat(X.map(x=>x.f)).map(voy)).size>1,mot=f=>mixte?(voy(f)?'j’':'je ')+f:f;
@@ -24985,7 +25010,11 @@ function csTir(R,O,t,v,p,cl){const ce=cl==='CE1'||cl==='CE2',comp=t==='pc'||t===
 function csTirage(R,O,n,cl){const T=Object.keys(O),out=[],vu=new Set(),nb={};let cyc=[],per=[];for(let g=0;g<600&&out.length<n;g++){if(!cyc.length)cyc=R.shuffle(T.slice());if(!per.length)per=R.shuffle([0,1,2,3,4,5]);const t=cyc[0],L=O[t].filter(v=>g>200||((nb[v]||0)<2&&!vu.has(v+t))),v=L.length?R.pick(L):R.pick(O[t]);let p=t==='ps'||t==='ipv'?R.pick(csPersonnes(t)):per[0];
   if((t==='pc'||t==='pqp')&&CJ_ETRE.has(v)&&p<2)p=R.pick([2,3,5]);if(vu.has(v+t+p))continue;const q=csTir(R,O,t,v,p,cl);if(!q){cyc.push(cyc.shift());continue}vu.add(v+t);vu.add(v+t+p);nb[v]=(nb[v]||0)+1;cyc.shift();if(p===per[0])per.shift();out.push(q)}return out}
 function csRecord(){try{return Math.min(CS_NB,+(localStorage.getItem(kidKey('cap6:conjButs'))||0))}catch(e){return 0}}
+/* critique 52 D5 · avant la leçon sur le présent (CE1 semaines 1 à 7, CE2 semaines 1 et 2), aucun verbe n'est ouvert : le jeu attend */
+function csFerme(){try{return !Object.keys(csOuverts()).length}catch(e){return false}}
+function csFermeTxt(){return 'Les tirs au but arrivent avec la leçon sur le présent des verbes.'}
 function openGameConjSprint(){
+ if(csFerme()){playSfx('tap');try{toast('⚽ '+csFermeTxt())}catch(e){}return}
  markArcadePlay();playSfx('tap');
  const cl=curClasse(),R=newRng(),ov=gameOverlay('conjSprintView','⚽ Tirs au but : conjugaison','');
  const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
@@ -25006,13 +25035,13 @@ function openGameConjSprint(){
  const cale=()=>{const W=ov.clientWidth||360,H=ov.clientHeight||640,b=(phase==='fin'?.16*H:(pans.offsetHeight||190))+12,y=H-b-H*.045,s=Math.max(Math.min(W,600)/.5625,(H-y)/.255,y/.745);scene.style.setProperty('--s',s+'px');scene.style.top=(y-.745*s)+'px';return s};
  const surTaille=()=>{if(!ov.isConnected){window.removeEventListener('resize',surTaille);return}cale()};window.addEventListener('resize',surTaille);
  const score=()=>{let e=bar.querySelector('.cs-score');if(!e){e=h('div',{class:'cs-score',role:'img'});quit.after(e)}e.setAttribute('aria-label',`${bons} but${bons>1?'s':''}, tir ${Math.min(k+1,CS_NB)} sur ${CS_NB}`);e.replaceChildren(...Array.from({length:CS_NB},(_,i)=>h('i',{class:notes[i]===1?'ok':notes[i]===2?'ok rat':notes[i]===0?'non':i===k&&phase!=='fin'&&!rang?'la':''},h('img',{src:'./images_conj/ballon.webp',alt:'',draggable:'false'}))))};
- const bLire=h('button',{type:'button',class:'cl cs-lire','aria-label':'Écouter la phrase',onclick:()=>{if(!q)return;tais();playSfx('tap');try{const r=say(`${q.mat}. ${q.txt} ${q.ch.join(', ou ')}.`,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}}},'🔊');bar.append(bLire);
+ const bLire=h('button',{type:'button',class:'cl cs-lire','aria-label':'Écouter la phrase',onclick:()=>{if(!q)return;tais();playSfx('tap');try{const r=say(`${q.mat}. ${q.txt} ${zgChoixDits(q.ch)}`,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}}},'🔊');bar.append(bLire);
  const phrase=(mot,cls)=>h('p',{class:'cs-ph'},q.av,h('b',{class:'cs-trou'+(cls?' '+cls:'')},mot||'\u00a0'),q.ap);
  const remet=()=>{bal.getAnimations&&bal.getAnimations().forEach(a=>a.cancel());gar.getAnimations&&gar.getAnimations().forEach(a=>a.cancel());ombre.getAnimations&&ombre.getAnimations().forEach(a=>a.cancel());bal.style.transform='';gar.style.transform='';ombre.style.transform='';cri.className='cs-cri'};
  const pose=()=>{rien();tais();phase='pose';remet();zeze('bras');score();
   carte.className='cs-carte la';carte.replaceChildren(h('span',{class:'cs-mat'},(rang?'Rattrapage · ':'')+q.mat),phrase());
   pans.className='cs-pans';pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>tire(c,e.currentTarget)},h('i',{class:'zd-let'},ZG_LETS[i]),h('span',{class:'zd-txt'},c))));cale();
-  live(`${rang?'Rattrapage':'Tir '+(k+1)+' sur '+CS_NB}. ${q.mat}. ${q.txt} ${q.ch.join(', ou ')}.`);carte.focus({preventScroll:true})};
+  live(`${rang?'Rattrapage':'Tir '+(k+1)+' sur '+CS_NB}. ${q.mat}. ${q.txt} ${zgChoixDits(q.ch)}`);carte.focus({preventScroll:true})};
  const suivant=()=>{if(!rang){k++;if(k<Q.length){q=Q[k];return pose()}if(rate.length){rang=1;return annonce()}return csFin()}rang++;if(rang>rate.length)return csFin();q=rate[rang-1];q.ch=R.shuffle(q.ch);pose()};
  /* les verbes manqués reviennent une fois */
  const annonce=()=>{rien();phase='annonce';remet();zeze('courage');score();pans.replaceChildren();const n=rate.length,go=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');q=rate[0];q.ch=R.shuffle(q.ch);pose()}},'Je tire ›');
