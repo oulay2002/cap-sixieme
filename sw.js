@@ -314,7 +314,6 @@ const IMAGE_ASSETS = [
   "./images_marche/panier.webp",
   "./images_marche/panier_vide.webp",
   "./images_marche/papaye.webp",
-  "./images_marche/gboflotos.webp",
   "./images_marche/canari.webp",
   "./images_marche/ligne_depart.webp",
   "./images_marche/ligne_arrivee.webp",
