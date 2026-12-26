@@ -932,11 +932,6 @@ body.in-quiz .card[data-subj]{animation:capPopIn .2s ease-out both}
 @media (max-width:460px){.cine-spot-img{flex:1 1 100%;width:100%}}
 @media print{body:has(#memoFicheOv)>*:not(#memoFicheOv){display:none!important}#memoFicheOv{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}#memoFicheOv .btn,#memoFicheOv .close{display:none!important}}
 @media (prefers-reduced-motion:reduce){.cine-stage img,.cine-kw,.cine-bubble{animation:none!important}.cine-card:hover .cine-thumb img{transform:none!important}}
- /* v407 · le panier du Bonus de Zézé : sur la page des jeux et dans le jeu */
- .bp-panier{display:block;position:relative;width:100%;aspect-ratio:398/297;transform-origin:50% 100%}.bp-panier>img{position:absolute;inset:0;width:100%;height:100%;display:block}
- .bp-panier::before{content:'';position:absolute;left:4%;right:2%;bottom:-6%;height:17%;border-radius:50%;background:radial-gradient(closest-side,rgba(28,12,2,.75),rgba(28,12,2,.35) 60%,transparent)}
- .bp-avant{clip-path:polygon(-1% 8%,1% 8%,4% 11%,7% 13.6%,10% 15.4%,17% 18%,25% 19%,34% 19.3%,42% 18.6%,50% 18%,58% 16.9%,66% 16%,74% 14.8%,80% 13.3%,86% 11.7%,90% 10%,93% 8%,94% 6%,101% 5%,101% 101%,-1% 101%)}
- .bp-al{position:absolute;display:block;transform-origin:50% 60%}.bp-al img{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -24797,7 +24792,12 @@ const BP_LIEUX=[{im:'images_quiz/nimba',ou:'au mont Nimba'},{im:'images_quiz/mar
 /* [image, un nom pour l'enfant, largeur, centre, inclinaison, hauteur du pied] : en % du panier, du fond vers l'avant */
 const BP_ALIM=[['jus','du jus',31,24,-6,30],['papaye','une papaye',24,57,12,34],['banane','des bananes',40,78,0,29],['gboflotos','des gbofloto',42,31,0,33],['mangue','des mangues',45,68,0,25]];
 /* le panier : l'image entière au fond, les aliments, puis la même image découpée devant (bord et vannerie), pour qu'ils soient vraiment dedans */
-function bpPanier(n,cls){const im=c=>h('img',{class:c,src:'./images_marche/panier_vide.webp',alt:'',draggable:'false'});return h('span',{class:'bp-panier'+(cls?' '+cls:''),'aria-hidden':'true'},im('bp-fond'),...BP_ALIM.slice(0,n).map(bpAlim),im('bp-avant'))}
+/* styles du panier, posés une fois : il sert sur la page des jeux et dans le jeu */
+const BP_CSS=`.bp-panier{display:block;position:relative;width:100%;aspect-ratio:398/297;transform-origin:50% 100%}.bp-panier>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bp-panier::before{content:'';position:absolute;left:4%;right:2%;bottom:-6%;height:17%;border-radius:50%;background:radial-gradient(closest-side,rgba(28,12,2,.75),rgba(28,12,2,.35) 60%,transparent)}
+.bp-avant{clip-path:polygon(-1% 8%,1% 8%,4% 11%,7% 13.6%,10% 15.4%,17% 18%,25% 19%,34% 19.3%,42% 18.6%,50% 18%,58% 16.9%,66% 16%,74% 14.8%,80% 13.3%,86% 11.7%,90% 10%,93% 8%,94% 6%,101% 5%,101% 101%,-1% 101%)}
+.bp-al{position:absolute;display:block;transform-origin:50% 60%}.bp-al img{display:block;width:100%;height:auto}`;
+function bpPanier(n,cls){if(!document.getElementById('bpCss'))document.head.append(h('style',{id:'bpCss'},BP_CSS));const im=c=>h('img',{class:c,src:'./images_marche/panier_vide.webp',alt:'',draggable:'false'});return h('span',{class:'bp-panier'+(cls?' '+cls:''),'aria-hidden':'true'},im('bp-fond'),...BP_ALIM.slice(0,n).map(bpAlim),im('bp-avant'))}
 function bpAlim(a){return h('span',{class:'bp-al',style:`width:${a[2]}%;left:${a[3]-a[2]/2}%;bottom:${100-a[5]}%;rotate:${a[4]}deg`},h('img',{src:`./images_marche/${a[0]}.webp`,alt:'',draggable:'false'}))}
 /* cinq questions : maths, français, sciences, histoire-géo, maths ; la même graine donne les mêmes questions toute la journée */
 function bpTirage(graine,vus){let sd=2166136261;for(let i=0;i<graine.length;i++){sd^=graine.charCodeAt(i);sd=Math.imul(sd,16777619)}
