@@ -1792,4 +1792,18 @@ test("110. Marché : le client servi n'emporte que les articles demandés, au bo
     if (M.MZ_UN[id]) assert(fs.existsSync(path.join(ROOT, `images_marche/${id}_un.webp`)), "découpe manquante : " + id); }
   assert(!js.includes("mzVendu") && !js.includes("Étal vide : tout est vendu"), "la pile entière ne part plus");
 });
+test("111. Défi Tables : la plantation de Zézé, seulement les tables vues, quatre réponses expliquées, récolte au doigt ou au bouton (v415)", () => {
+  const i = js.indexOf("function plMax(cl){"), k = js.indexOf("function openDefiTables(){", i); assert(i > 0 && k > i, "plantation introuvable");
+  let sem = 15; const mag = {}; const M = new Function("c1Sem", "c1Vue", "c2Garde", "tbGet", "tbLevel", "LS", "kidKey", js.slice(i, k) + ";return{plMax,plDiv,plTirage,plChoix}")(() => sem, (id, s) => sem >= s, () => [], () => ({}), f => 0, { get: x => mag[x], set: (x, v) => { mag[x] = v; } }, x => x);
+  let g = 7; const R = { f: () => (g = (g * 16807) % 2147483647) / 2147483647, shuffle(a) { a = a.slice(); for (let n = a.length - 1; n > 0; n--) { const j = Math.floor(R.f() * (n + 1)); [a[n], a[j]] = [a[j], a[n]]; } return a; } };
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (sem of [1, 8, 15, 18, 26]) for (let n = 0; n < 40; n++) {
+    const [ma, mb] = M.plMax(cl), T = M.plTirage(R, cl, 10); assert(T.length >= 8 && new Set(T.map(q => q.id)).size === T.length, cl + " : partie trop courte ou calcul répété");
+    for (const q of T) { assert(q.a >= 2 && q.a <= ma && q.b >= 2 && q.b <= mb && ma <= 10 && mb <= 10, `${cl} semaine ${sem} : ${q.id} pas encore vu`); if (cl === "CE1") assert(q.a <= 5 && !q.div, "CE1 : tables de 2 à 5, sans division");
+      const c = M.plChoix(R, q, cl); assert(c.ch.length === 4 && new Set(c.ch).size === 4 && c.ch.includes(q.div ? q.b : q.a * q.b), "quatre réponses dont la bonne : " + q.id);
+      for (const v of c.ch) assert(v > 0 && (v === c.ans || c.pq.get(v)), "chaque erreur est expliquée : " + q.id + " " + v); } }
+  const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["'Tout récolter'", "pointerdown", "pointermove", "prefers-reduced-motion", "cap6:plantBest:"]) assert(js.includes(x) && (J.includes(x) || x === "pointermove"), "manque : " + x);
+  for (const n of ["horizon", "terre", "vert", "mur", "feuilles", "ananas", "couverture", "brume", "volutes"]) assert(fs.existsSync(path.join(ROOT, `images_ananas/${n}.webp`)) && sw.includes(`./images_ananas/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
+  assert(js.includes(".brume .pl-r *{visibility:hidden!important}") && js.includes("nuee=cl==='CM1'||cl==='CM2'?"), "CM1 et CM2 : le champ reste caché sous la brume avant la réponse");
+  assert(js.includes("plantBest):(?:CE1|CE2|CM1|CM2)"), "le record voyage dans la sauvegarde"); assert(!js.includes("bestTables"), "l'ancien chrono est retiré");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
