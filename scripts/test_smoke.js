@@ -2218,8 +2218,12 @@ test("130. Rédaction : un texte dont les sujets sont des noms (« la vendeuse c
   for (const t of bons) assert(junk(t) === "", "bon texte encore refusé : " + t.slice(0, 50));
   for (const t of bas) assert(junk(t) !== "", "devait rester à 0 : " + t.slice(0, 50));
   /* les mêmes mots, mélangés au hasard : presque jamais acceptés */
-  let g = 5, n = 0, ok = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
-  for (const t of bons.filter((x) => x.split(" ").length > 45)) for (let r = 0; r < 25; r++) { const W = t.toLowerCase().replace(/[.!?:;«»,]/g, " ").split(/\s+/).filter(Boolean); for (let a = W.length - 1; a > 0; a--) { const b = Math.floor(f() * (a + 1)); [W[a], W[b]] = [W[b], W[a]]; } n++; if (junk(W.join(" ")) === "") ok++; }
+  let g = 5, n = 0, ok = 0, ordre = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  for (const t of bons.filter((x) => x.split(" ").length > 45)) for (let r = 0; r < 25; r++) { const W = t.toLowerCase().replace(/[.!?:;«»,]/g, " ").split(/\s+/).filter(Boolean); for (let a = W.length - 1; a > 0; a--) { const b = Math.floor(f() * (a + 1)); [W[a], W[b]] = [W[b], W[a]]; } n++; const r1 = junk(W.join(" ")); if (r1 === "") ok++; else if (/bon ordre/.test(r1)) ordre++; }
   assert(ok <= n * 0.03, `mots mélangés acceptés : ${ok} sur ${n}`);
+  /* ce que l'enfant lit : des phrases aux verbes rares, ce n'est pas forcément sa faute ; des mots mélangés, ce ne sont pas les verbes qui manquent */
+  const dit = new Function(js.slice(i, k) + ";return t=>g3RedacDit(g3RedacJunk(t),t)")();
+  assert(/verbes qu’elle connaît/.test(dit("Le tailleur rapièce un boubou. Le forgeron martèle une houe. La cliente palpe les avocats.")), "l'atelier accuse l'enfant");
+  assert(ordre > 0, "mots mélangés : la vraie raison n'est jamais dite");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
