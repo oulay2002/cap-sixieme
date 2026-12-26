@@ -24672,7 +24672,10 @@ function openDefiJourZeze(){
  let qs=[],vus=new Set(),i=0,res=[],rate=[],phase='',t0=Date.now(),prac=false,q=null;
  const okN=()=>res.filter(Boolean).length;
  const zz=h('div',{class:'bp-zeze'});let zMin=null;const zeze=p=>{clearTimeout(zMin);zz.replaceChildren(v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d&&phase!=='fin')zMin=setTimeout(()=>{if(zz.isConnected)zeze('calme')},d)};
- ov._stop=()=>{rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ /* critique 52 · B1 : la première partie du jour compte dès la première réponse. Quittée en cours, elle est gardée telle quelle
+    (les questions pas faites comptent comme fausses) : on ne peut plus la rejouer avec les corrections déjà vues. */
+ ov._stop=()=>{rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}
+  if(phase!=='fin'&&res.length&&!already&&!prac){while(res.length<qs.length)res.push(false);const n=okN(),p=bpGarde();try{toast(`🎁 Bonus enregistré : ${n} sur 5${already.got>0?`, +${already.got} ⭐`:''}`)}catch(e){}p.then(()=>{try{render()}catch(e){}})}};
  /* la scène : le lieu, Zézé derrière la table, l'aliment à gagner et le panier ; elle ne se reconstruit pas entre deux questions */
  const pan=h('div',{class:'bp-pose'}),mise=h('div',{class:'bp-mise'}),but=h('p',{class:'bp-but'}),scene=h('div',{class:'bp-scene'},zz,h('div',{class:'bp-table','aria-hidden':'true'}),mise,pan,but),carte=h('div',{class:'bp-carte'}),bas=h('div',{class:'bp-bas'});scene.append(carte);body.replaceChildren(scene,bas);
  const garnit=n=>{pan.replaceChildren(bpPanier(n))};
@@ -24697,9 +24700,11 @@ function openDefiJourZeze(){
   carte.className='bp-carte aide';carte.replaceChildren(h('p',{class:'bp-rep'},ok?'Bravo ! ':'La bonne réponse : ',h('b',null,q.a)),q.e?h('p',{class:'bp-exp'},q.e):null,h('div',{class:'bp-act'},go));go.focus({preventScroll:true});
   const dit=(ok?'Bravo ! ':`La bonne réponse : ${q.a}. `)+q.e;live(dit);if(!ok)auto(dit,1300)}
  const partie=()=>{rien();i=0;res=[];rate=[];phase='';t0=Date.now();ov.classList.remove('bp-fini');const n=prac?dayKey+'-'+Math.random():dayKey+'-'+cl+'-zeze';qs=bpTirage(n,vus);if(!qs.length){bpFin(0,[],false);return}garnit(0);but.replaceChildren('Remplis le panier : ',h('span',{style:'white-space:nowrap'},'pique-nique'),` ${ici} !`);but.classList.remove('dit');void but.offsetWidth;but.classList.add('dit');pose()};
- function bpFinir(){const n=okN(),dots=res.map(r=>r?'🟩':'🟥');
-  if(!already){if(n>=3)c45Advance();const gl=(typeof gameStarsLeft==='function')?gameStarsLeft():999;already={score:n,dots,got:n>=3?Math.max(0,Math.min(n*8,gl)):0,c:gl<=0?1:0};g45BonusNote(n);try{localStorage.setItem(doneKey,JSON.stringify(already))}catch(e){}
-   window.__gStarsShown=Date.now();gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),99,already.got)}
+ /* la première partie du jour : score, étoiles (une fois par jour) et ligne du suivi */
+ function bpGarde(){const n=okN(),dots=res.map(r=>r?'🟩':'🟥');if(n>=3)c45Advance();const gl=(typeof gameStarsLeft==='function')?gameStarsLeft():999;already={score:n,dots,got:n>=3?Math.max(0,Math.min(n*8,gl)):0,c:gl<=0?1:0};g45BonusNote(n);try{localStorage.setItem(doneKey,JSON.stringify(already))}catch(e){}
+  window.__gStarsShown=Date.now();return gameSave('DEFI_JOUR_ZEZE',res.map(r=>({ok:r?1:0})),Math.max(1,Math.round((Date.now()-t0)/1000)),99,already.got)}
+ function bpFinir(){const n=okN();
+  if(!already)bpGarde();
   else{g45BonusNote(n);if(n>=3)c45Advance()}
   bpFin(n,rate,true)}
  /* l'écran de fin : le panier tel qu'il est, rien de caché s'il manque quelque chose */
@@ -24712,7 +24717,7 @@ function openDefiJourZeze(){
    err&&err.length?h('details',null,h('summary',null,`Revoir ${err.length>1?'mes '+err.length+' erreurs':'mon erreur'}`),...err.map(r=>h('p',{class:'bp-err'},r.txt,h('b',null,' '+r.a)))):null,
    h('div',{class:'bp-act'},re,g2FinBtn('Terminer')),h('button',{type:'button',class:'bp-copie',onclick:()=>copyShare(shareTxt,'Résultat copié ! Colle-le dans WhatsApp 🎉')},'📋 Copier mon résultat'));live(tit);if(neuf)re.focus({preventScroll:true})}
  /* ✕ avant la fin : on prévient, car le panier du jour se remplit en une seule fois */
- {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&res.length){const ok=await uiConfirm(nbspFr('Quitter le bonus ?\nTon panier n’est pas fini : il faudra le recommencer.'),'Quitter','Continuer à jouer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
+ {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&res.length){const n=okN(),ok=await uiConfirm(nbspFr(!already&&!prac?`Quitter le bonus ?\nCe panier compte pour aujourd’hui : ${n} bonne${n>1?'s':''} réponse${n>1?'s':''} sur 5.${n>=3?' Tes étoiles sont gardées.':' Il en faut 3 pour gagner les étoiles.'}`:'Quitter le bonus ?\nTon panier n’est pas fini : il faudra le recommencer.'),'Quitter','Continuer à jouer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
  ov.append(h('style',null,`
  #defiJourZezeOv{padding:0;overflow:hidden;background:#E9C893 var(--u) center bottom/cover}
  @media (min-width:561px){#defiJourZezeOv{--dw:max(56.3vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat}
@@ -24842,9 +24847,13 @@ function openDicteeAudio(){
  ['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);['images_dictee/tableau',matchMedia('(min-width:561px)').matches?'images_dictee/mur_large':'images_dictee/mur','images_dictee/bons_points','images_marche/comptoir'].forEach(n=>{const i=new Image();i.src=`./${n}.webp`});
  const COL=kidKey('cap6:bonsPoints');let col=[];try{col=(LS.get(COL)||[]).filter(k=>DV_BP[k])}catch(e){}
  let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id};
- let ph=[],i=0,res=[],reps=[],gains=[],phase='',C=null,p=null,brut='',t0=Date.now(),son=null,voix=null,zMin=null;
+ let ph=[],i=0,res=[],reps=[],gains=[],seuls=[],phase='',C=null,p=null,brut='',t0=Date.now(),son=null,voix=null,zMin=null,sauve=false;
+ /* critique 52 · B2 : les étoiles et la ligne du suivi des phrases finies, à la fin comme si l'enfant quitte en cours (comme le Marché, les tirs au but) */
+ const etoiles=()=>Math.min(res.filter(x=>x===2).length*5+res.filter(x=>x===1).length*3,gameStarsLeft());
+ const enreg=total=>{if(sauve||!res.length)return null;sauve=true;const xp=etoiles();window.__gStarsShown=Date.now();
+  return{xp,p:(async()=>{try{await Store.put('entrainements',today()+'-dictee-'+Date.now().toString(36),{date:today(),lecon:'DICTEE_AUDIO',score:res.filter(x=>x===2).length,total,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp,reponses:reps.slice(),ts:Date.now()})}catch(e){}})()}};
  const tais=()=>{try{if(son){son.pause();son.currentTime=0}}catch(e){}try{if(voix)voix.stop()}catch(e){}voix=null;try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
- ov._stop=()=>{T.forEach(clearTimeout);clearTimeout(zMin);tais()};
+ ov._stop=()=>{T.forEach(clearTimeout);clearTimeout(zMin);tais();if(phase!=='fin'&&res.length&&!sauve){const k=res.length,g=enreg(k);if(g){try{toast(`🎙️ Dictée enregistrée : ${k} phrase${k>1?'s':''}${g.xp>0?`, +${g.xp} ⭐`:''}`)}catch(e){}g.p.then(()=>{try{render()}catch(e){}})}}};
  /* la voix enregistrée de Zézé ; sans elle, la voix du téléphone (noApi : jamais le service de voix payant) */
  const lit=lent=>{tais();const q=p,repli=()=>{if(p!==q)return;if(!S.tts){toast('La voix n’est pas disponible sur cet appareil.');return}try{const r=say(q.t,lent?.68:.88,null,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
   try{const u=`./audio/dictee_jeu/${p.cl}_${p.i}.mp3`,a=son&&son._u===u?son:new Audio(u);a._u=u;son=a;a.volume=1;a.currentTime=0;a.playbackRate=lent?.78:1;try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}const r=a.play();if(r&&r.catch)r.catch(e=>{if(e&&e.name==='AbortError')return;repli()})}catch(e){repli()}};
@@ -24876,32 +24885,34 @@ function openDicteeAudio(){
   const go=()=>{if(phase!=='revoit')return;champs.forEach(f=>{const v=f.e.value.trim().replace(/\s+/g,' ');f.x.c2=v;f.x.ok2=f.x.pt?/^[.!…]+$/.test(v):v.split(' ').length===1&&dvOk(f.x.m,dvMots(v).w[0]||'')});if(champs.every(f=>f.x.ok2))juste(false);else rate()};
   const mots=C.mots.map(x=>x.ok?h('span',null,x.c):champ(x));C.fin=null;if(!C.pt){C.fin={m:'.',c:'',pt:true};mots.push(champ(C.fin))}else mots.push(h('span',{class:'dv-pt'},'.'));
   const n=champs.length,titre=n?`${n} endroit${n>1?'s':''} à revoir`:'Un mot en trop';
-  if(!n)return juste(false);/* seulement un mot en trop : on l'enlève et on le dit */
+  if(!n)return juste(false,true);/* seulement un mot en trop (critique 52 · B3) : on le montre barré et on le dit, sans « Bien corrigé » */
   tab.className='dv-tab revoit';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute()),h('p',{class:'dv-ecrit'},...mots.slice(0,-2).flatMap(m=>[m,' ']),h('span',{class:'dv-bout'},mots[mots.length-2],mots[mots.length-1])),aide,h('div',{class:'dv-pied'},h('span',{class:'dv-cpt'},titre),pied('Vérifier ✓',go)));
-  tab.tabIndex=-1;tab.focus({preventScroll:true});montre(champs[0].x);dis(C.trop.length?`Presque ! « ${C.trop.slice(0,2).join(' » et « ')} » ${C.trop.length>1?'sont':'est'} en trop. Corrige le reste.`:n===1?'Presque ! Un seul endroit à revoir.':'Presque ! Touche un mot : je te donne un indice.');
+  tab.tabIndex=-1;tab.focus({preventScroll:true});montre(champs[0].x);/* critique 52 · A3 : « Presque ! » seulement pour une ou deux fautes ; une phrase presque toute fausse : on réécoute d'abord */
+  {const nb=n+C.trop.length,tr=C.trop.length?`« ${C.trop.slice(0,2).join(' » et « ')} » ${C.trop.length>1?'sont':'est'} en trop. `:'';
+   dis(nb>Math.max(2,nMots()/2)?'Réécoute bien la phrase, avec « Lentement » si tu veux, puis corrige mot par mot.':nb<=2?(tr?`Presque ! ${tr}Corrige le reste.`:n===1?'Presque ! Un seul endroit à revoir.':'Presque ! Touche un mot : je te donne un indice.'):`${tr}Touche un mot : je te donne un indice.`)}
   live(`${titre}. ${champs.map(f=>f.x.pt?'Il manque la fin de la phrase.':(f.x.c||'mot oublié')+' : '+dvIndice(f.x,p)).join(' ')}`)};
  /* 3. la phrase juste au tableau, avec les mots corrigés en jaune et leur règle */
  const montrePhrase=(pourquoi,bouton)=>{const L=C.mots.map(x=>h('span',{class:x.ok?'':'dv-neuf'},x.m)),fin=h('span',{class:'dv-pt'+(C.fin?' dv-neuf':'')},'.');
-  tab.className='dv-tab lu';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute()),h('p',{class:'dv-ecrit'},...L.flatMap((e,k)=>k?[' ',e]:[e]),fin),pourquoi.length?h('ul',{class:'dv-regles'},...pourquoi.map(x=>h('li',null,h('b',null,x.pt?'Le point':x.m),' : '+(x.pt?'une phrase finit toujours par un point.':p.m[x.m])))):null,h('div',{class:'dv-pied'},bouton))};
+  tab.className='dv-tab lu';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute()),h('p',{class:'dv-ecrit'},...L.flatMap((e,k)=>k?[' ',e]:[e]),fin),C.trop.length?h('p',{class:'dv-trop'},C.trop.length>1?'Mots en trop\u202f: ':'Mot en trop\u202f: ',...C.trop.flatMap((w,k)=>[k?', ':'',h('s',null,w)])):null,pourquoi.length?h('ul',{class:'dv-regles'},...pourquoi.map(x=>h('li',null,h('b',null,x.pt?'Le point':x.m),' : '+(x.pt?'une phrase finit toujours par un point.':p.m[x.m])))):null,h('div',{class:'dv-pied'},bouton))};
  const suite=()=>{const der=i+1>=ph.length,b=pied(der?'Voir mes bons points ›':'Phrase suivante ›',()=>{if(phase!=='lu')return;playSfx('tap');tais();i++;if(i>=ph.length)dvFin();else pose()});return b};
  const garde=ok=>{reps.push({l:'ORTH',m:'fr',ok:ok===2?1:0,q:'Dictée audio : '+p.t,r:brut,c:p.t})};
- const juste=premier=>{phase='lu';res.push(premier?2:1);garde(premier?2:1);
+ const juste=(premier,seul)=>{phase='lu';res.push(premier?2:1);garde(premier?2:1);if(seul)seuls.push(i);
   const libre=R.shuffle(DV_BP.map((_,k)=>k)).sort((a,b)=>(col.includes(a)||gains.includes(a)?1:0)-(col.includes(b)||gains.includes(b)?1:0)).filter(k=>!gains.includes(k));const k=libre[0];gains.push(k);if(!col.includes(k)){col.push(k);try{LS.set(COL,col)}catch(e){}}
   const b=suite();montrePhrase(C.mots.filter(x=>!x.ok).concat(C.fin?[C.fin]:[]).filter(x=>x.pt||p.m[x.m]).slice(0,3),b);range();playSfx('ok',res.length);zeze('joie');burstConfetti(premier?26:14);
   const c=rang.children[i]&&rang.children[i].querySelector('.dv-bp');if(c&&c.animate&&!calme()){const a=zz.getBoundingClientRect(),z=c.getBoundingClientRect();c.animate([{transform:`translate(${a.left+a.width/2-z.left-z.width/2}px,${a.top-z.top}px) scale(.3) rotate(-30deg)`,opacity:0},{transform:'translateY(-40px) scale(1.35) rotate(6deg)',opacity:1,offset:.55},{transform:'none'}],{duration:760,easing:'cubic-bezier(.2,.8,.3,1)'})}
-  dis(premier?`Sans faute ! Bon point : ${DV_BP[k]}.`:`Bien corrigé ! Bon point : ${DV_BP[k]}.`);live(`${premier?'Sans faute !':'Bien corrigé !'} ${p.t} Bon point : ${DV_BP[k]}.`);parle(premier?(res.filter(x=>x===2).length%2?gForm('genial','geniale','incroyable'):'waouh'):'superSerie');b.focus({preventScroll:true})};
+  const trop=seul?`Presque ! « ${C.trop.slice(0,2).join(' » et « ')} » ${C.trop.length>1?'sont':'est'} en trop.`:'';dis(premier?`Sans faute ! Bon point : ${DV_BP[k]}.`:seul?`${trop} Bon point : ${DV_BP[k]}.`:`Bien corrigé ! Bon point : ${DV_BP[k]}.`);live(`${premier?'Sans faute !':seul?trop:'Bien corrigé !'} ${p.t} Bon point : ${DV_BP[k]}.`);parle(premier?(res.filter(x=>x===2).length%2?gForm('genial','geniale','incroyable'):'waouh'):seul?'pasgrave':'superSerie');b.focus({preventScroll:true})};
  const rate=()=>{phase='lu';res.push(0);garde(0);gains.push(null);const L=C.mots.filter(x=>!x.ok).concat(C.fin?[C.fin]:[]),mal=L.filter(x=>!x.ok2);const b=suite();montrePhrase(mal.filter(x=>x.pt||p.m[x.m]).slice(0,3),b);range();playSfx('bad');zeze('courage');
   dis(L.length>mal.length?`Tu as corrigé ${L.length-mal.length} mot${L.length-mal.length>1?'s':''}. Regarde les mots en jaune.`:'Regarde bien les mots en jaune.');live(`La phrase juste : ${p.t}`);parle('pasgrave');b.focus({preventScroll:true})};
  /* 4. le bilan */
- async function dvFin(){phase='fin';p=null;const n1=res.filter(x=>x===2).length,n2=res.filter(x=>x===1).length,n=n1+n2,secs=Math.max(1,Math.round((Date.now()-t0)/1000)),xp=Math.min(n1*5+n2*3,gameStarsLeft());window.__gStarsShown=Date.now();
+ async function dvFin(){phase='fin';p=null;const n1=res.filter(x=>x===2).length,n2=res.filter(x=>x===1).length,nT=seuls.length,nC=n2-nT,n=n1+n2,g=enreg(ph.length),xp=g?g.xp:0;
   ov.classList.add('dv-fini');haut('');range();zeze(n>=3?'joie':'courage');if(n>=3){playSfx('win');burstConfetti(n===5?80:45)}else playSfx('combo');
   const re=pied('Nouvelle dictée',()=>{playSfx('tap');partie()}),tit=n===5?'Bravo !':n>=3?'Bien joué !':'Continue, tu progresses !',faux=reps.map((r,k)=>[r,res[k]]).filter(x=>x[1]<2);
-  tab.className='dv-tab fin';tab.replaceChildren(h('h2',{tabindex:'-1'},tit),h('p',null,`${n1} phrase${n1>1?'s':''} sans faute${n2?`, ${n2} corrigée${n2>1?'s':''} par toi`:''}.`),h('p',{class:'dv-et'},v348StarsMsg(xp)),h('p',{class:'dv-col'},col.length>=DV_BP.length?'Ta collection est complète : 8 lieux sur 8 !':`Ta collection : ${col.length} lieu${col.length>1?'x':''} sur ${DV_BP.length}`),
+  tab.className='dv-tab fin';tab.replaceChildren(h('h2',{tabindex:'-1'},tit),h('p',null,`${n1} phrase${n1>1?'s':''} sans faute${nC?`, ${nC} corrigée${nC>1?'s':''} par toi`:''}${nT?`, ${nT} avec un mot en trop`:''}.`),h('p',{class:'dv-et'},v348StarsMsg(xp)),h('p',{class:'dv-col'},col.length>=DV_BP.length?'Ta collection est complète : 8 lieux sur 8 !':`Ta collection : ${col.length} lieu${col.length>1?'x':''} sur ${DV_BP.length}`),
    faux.length?h('details',null,h('summary',null,'Revoir mes phrases'),...faux.map(([r])=>h('p',null,h('s',null,r.r),h('b',null,r.c)))):null,h('div',{class:'dv-pied'},re,g2FinBtn('Terminer')));
   dis(n===5?'Cinq bons points !':n?`${n} bon${n>1?'s':''} point${n>1?'s':''} aujourd’hui !`:'On s’entraîne encore ?');live(`${tit} ${n} bons points.`);re.focus({preventScroll:true});
-  try{await Store.put('entrainements',today()+'-dictee-'+Date.now().toString(36),{date:today(),lecon:'DICTEE_AUDIO',score:n1,total:ph.length,duree:secs,xp,reponses:reps,ts:Date.now()});render()}catch(e){}}
- const partie=()=>{T.forEach(clearTimeout);T=[];tais();ov.classList.remove('dv-fini');i=0;res=[];reps=[];gains=[];t0=Date.now();ph=dvTirage(cl,R);pose()};
- {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&(res.length||(tab.querySelector('textarea')||{}).value)){const ok=await uiConfirm(nbspFr('Quitter la dictée ?\nTes phrases ne sont pas finies.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
+  if(g){await g.p;try{render()}catch(e){}}}
+ const partie=()=>{T.forEach(clearTimeout);T=[];tais();ov.classList.remove('dv-fini');i=0;res=[];reps=[];gains=[];seuls=[];sauve=false;t0=Date.now();ph=dvTirage(cl,R);pose()};
+ {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&(res.length||(tab.querySelector('textarea')||{}).value)){const k=res.length,x=etoiles(),ok=await uiConfirm(nbspFr(k?`Quitter la dictée ?\n${k>1?`Tes ${k} phrases sont gardées`:'Ta phrase est gardée'}${x>0?` : +${x} ⭐`:''}.`:'Quitter la dictée ?\nTes phrases ne sont pas finies.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
  ov.append(h('style',null,`
  /* une classe vue du fond : le tableau pend au mur, les bancs lui font face, les fenêtres sont sur les côtés ; les deux images viennent d'une scène du ciné, sans ses personnages */
  #dictAudView{padding:0;overflow:hidden auto;background:#B98A4E url('./images_dictee/mur.webp') center top/cover}
@@ -24919,7 +24930,7 @@ function openDicteeAudio(){
  #dictAudView textarea.dv-ecrit{height:calc(4.86em + 4px);overflow:auto}#dictAudView textarea.dv-ecrit::placeholder{color:rgba(251,247,234,.62);opacity:1}#dictAudView textarea.dv-ecrit:focus-visible{box-shadow:0 0 0 2px rgba(255,216,77,.75);border-radius:8px}
  #dictAudView .dv-mot{display:inline-block;box-sizing:border-box;max-width:100%;height:1.5em;margin:0 1px;padding:0 .2em;vertical-align:baseline;text-align:center;border:0;border-bottom:3px solid #FFB3A3;border-radius:8px 8px 0 0;background:rgba(255,150,130,.24);color:#fff;font:inherit;line-height:1.3;outline:0}#dictAudView .dv-mot.la{border-bottom-color:#FFD84D;background:rgba(255,216,77,.22);box-shadow:0 0 0 2px #FFD84D}
  .dv-aide{margin:0;min-height:1.3em;font-weight:700;font-size:1rem;line-height:1.3;color:rgba(251,247,234,.88)}.dv-aide.jaune{color:#FFE27A;font-size:1.06rem}.dv-aide.jaune:not(:empty)::before{content:'💡 '}
- .dv-bout{white-space:nowrap}.dv-neuf{color:#FFE27A;border-bottom:2.5px solid #FFE27A}.dv-regles{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:1rem;font-weight:600;line-height:1.28}.dv-regles b{color:#FFE27A}
+ .dv-bout{white-space:nowrap}.dv-neuf{color:#FFE27A;border-bottom:2.5px solid #FFE27A}.dv-trop{margin:0;font-size:1.08rem;font-weight:800;color:#FFC9BF}.dv-trop s{text-decoration-thickness:3px;text-decoration-color:#FF8A7A}.dv-regles{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:1rem;font-weight:600;line-height:1.28}.dv-regles b{color:#FFE27A}
  #dictAudView .dv-pied .go{min-height:46px;padding:6px 20px;font-size:1.08rem;margin:0;width:auto}#dictAudView .dv-pied .cl{margin:0!important;min-height:46px}
  /* en bas : Zézé derrière la table du maître, les cinq bons points posés dessus */
  .dv-bas{--t:clamp(70px,20vw,104px);position:relative;flex:1;min-height:196px}.dv-sc{position:absolute;inset:0;container-type:size}
@@ -25009,7 +25020,9 @@ function csTir(R,O,t,v,p,cl){const ce=cl==='CE1'||cl==='CE2',comp=t==='pc'||t===
 /* dix tirs : les temps à tour de rôle, jamais deux fois le même verbe au même temps tant que c'est possible */
 function csTirage(R,O,n,cl){const T=Object.keys(O),out=[],vu=new Set(),nb={};let cyc=[],per=[];for(let g=0;g<600&&out.length<n;g++){if(!cyc.length)cyc=R.shuffle(T.slice());if(!per.length)per=R.shuffle([0,1,2,3,4,5]);const t=cyc[0],L=O[t].filter(v=>g>200||((nb[v]||0)<2&&!vu.has(v+t))),v=L.length?R.pick(L):R.pick(O[t]);let p=t==='ps'||t==='ipv'?R.pick(csPersonnes(t)):per[0];
   if((t==='pc'||t==='pqp')&&CJ_ETRE.has(v)&&p<2)p=R.pick([2,3,5]);if(vu.has(v+t+p))continue;const q=csTir(R,O,t,v,p,cl);if(!q){cyc.push(cyc.shift());continue}vu.add(v+t);vu.add(v+t+p);nb[v]=(nb[v]||0)+1;cyc.shift();if(p===per[0])per.shift();out.push(q)}return out}
-function csRecord(){try{return Math.min(CS_NB,+(localStorage.getItem(kidKey('cap6:conjButs'))||0))}catch(e){return 0}}
+/* critique 52 · B7 : un record par mode ; « Tous mes temps » garde l'ancienne clé (tuile, code de transfert) */
+function csKey(m){const i=['Le présent et le futur','Les temps du passé'].indexOf(m);return kidKey('cap6:conjButs'+(i<0?'':['PF','PA'][i]))}
+function csRecord(m){try{return Math.min(CS_NB,+(localStorage.getItem(csKey(m))||0))}catch(e){return 0}}
 /* critique 52 D5 · avant la leçon sur le présent (CE1 semaines 1 à 7, CE2 semaines 1 et 2), aucun verbe n'est ouvert : le jeu attend */
 function csFerme(){try{return !Object.keys(csOuverts()).length}catch(e){return false}}
 function csFermeTxt(){return 'Les tirs au but arrivent avec la leçon sur le présent des verbes.'}
@@ -25066,17 +25079,17 @@ function openGameConjSprint(){
    carte.className='cs-carte la aide';carte.replaceChildren(phrase(q.a,'ok'),h('p',{class:'cs-pq'},q.pq[c]||''),h('p',{class:'cs-re'},q.regle),h('div',{class:'cs-act'},go));go.focus({preventScroll:true});live(`Zézé arrête le ballon. ${q.pq[c]||''} ${plein} ${q.regle}`)}}
  const etoiles=()=>bons+rattr>0?g43Stars(bons,Math.max(1,reps.length),3,30,1/3):0;
  const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-conjsprint-'+Date.now().toString(36),{date:today(),lecon:'JEU_CONJ',score:bons,total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(),ts:Date.now()})}catch(e){}return g};
- async function csFin(){if(phase==='fin')return;phase='fin';rien();remet();const tout=reps.length>=CS_NB,av=csRecord(),bat=tout&&bons>av,g=await enregistre();if(bat)try{localStorage.setItem(kidKey('cap6:conjButs'),String(bons))}catch(e){}if(!ov.isConnected)return;try{render()}catch(e){}
+ async function csFin(){if(phase==='fin')return;phase='fin';rien();remet();const tout=reps.length>=CS_NB,av=csRecord(mode),bat=tout&&bons>av,g=await enregistre();if(bat)try{localStorage.setItem(csKey(mode),String(bons))}catch(e){}if(!ov.isConnected)return;try{render()}catch(e){}
   q=null;ov.classList.add('cs-fini');pans.replaceChildren();score();const bien=bons>=6;zeze(bien?'joie':'courage');if(bien){playSfx('win');burstConfetti(bons===CS_NB?90:50);parle(gForm('genial','geniale','incroyable'))}else playSfx('ok',2);
   const re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Rejouer'),plus=Object.keys(csOuverts()).length>1,tit=bons===CS_NB?`10 sur 10 : ${gForm('quel tireur','quelle tireuse','quel match')} !`:`${bons} but${bons>1?'s':''} sur ${reps.length}`;
-  carte.className='cs-carte la bilan';carte.replaceChildren(h('h2',null,tit),rattr?h('p',null,`Et ${rattr} verbe${rattr>1?'s':''} rattrapé${rattr>1?'s':''} !`):null,h('p',{class:'cs-st'},g>0||bons?g45Msg(bons,reps.length,g,1/3,false):v348StarsMsg(0)),tout?h('p',null,bat?(av?`Nouveau record ! Avant : ${av} but${av>1?'s':''}.`:'C’est ton premier record.'):`Ton record : ${av} but${av>1?'s':''} sur ${CS_NB}.`):null,
+  carte.className='cs-carte la bilan';carte.replaceChildren(h('h2',null,tit),rattr?h('p',null,`Et ${rattr} verbe${rattr>1?'s':''} rattrapé${rattr>1?'s':''} !`):null,h('p',{class:'cs-st'},g>0||bons?g45Msg(bons,reps.length,g,1/3,false):v348StarsMsg(0)),tout?h('p',null,bat?(av?`Nouveau record ! Avant : ${av} but${av>1?'s':''}.`:'C’est ton premier record.'):`Ton record${plus&&mode&&mode!==MODES[0][0]?` (${mode.toLowerCase()})`:''} : ${av} but${av>1?'s':''} sur ${CS_NB}.`):null,
    rate.length?h('details',null,h('summary',null,rate.length>1?`Revoir mes ${rate.length} verbes`:'Revoir mon verbe'),...rate.map(r=>h('p',{class:'cs-err'},r.av,h('b',null,r.a),r.ap,h('small',null,r.regle)))):null,
    h('div',{class:'cs-act'},re,g2FinBtn('Terminer')),plus?h('button',{type:'button',class:'cs-temps',onclick:()=>{playSfx('tap');choix()}},'Changer de temps'):null);cale();live(tit);re.focus({preventScroll:true})}
  /* le choix du temps, sur les mêmes bandeaux */
  const MODES=[['Tous mes temps',()=>true],['Le présent et le futur',t=>t==='pr'||t==='fut'],['Les temps du passé',t=>/^(?:imp|pc|ps|pqp)$/.test(t)]];
- const choix=()=>{rien();phase='choix';q=null;remet();ov.classList.remove('cs-fini');zeze('bras');k=0;notes=[];score();const A=csOuverts(),N=Object.keys(A),L=MODES.filter((m,i)=>!i||(N.filter(m[1]).length&&N.filter(m[1]).length<N.length)),r=csRecord();if(L.length<2){mode=MODES[0][0];return partie()}
-  carte.className='cs-carte la';carte.replaceChildren(h('p',{class:'cs-ph'},'Quels temps veux-tu jouer ?'),h('p',{class:'cs-pq'},r?`Ton record : ${r} but${r>1?'s':''} sur ${CS_NB}.`:'Choisis la bonne forme du verbe pour battre Zézé !'));
-  pans.className='cs-pans';pans.replaceChildren(...L.map((m,i)=>h('button',{type:'button',class:'zd-pan',style:`--i:${i}`,onclick:()=>{playSfx('tap');mode=m[0];partie()}},h('i',{class:'zd-let'},ZG_LETS[i]),h('span',{class:'zd-txt'},m[0]))));cale();live('Quels temps veux-tu jouer ? '+L.map(m=>m[0]).join(', '))};
+ const choix=()=>{rien();phase='choix';q=null;remet();ov.classList.remove('cs-fini');zeze('bras');k=0;notes=[];score();const A=csOuverts(),N=Object.keys(A),L=MODES.filter((m,i)=>!i||(N.filter(m[1]).length&&N.filter(m[1]).length<N.length));if(L.length<2){mode=MODES[0][0];return partie()}
+  carte.className='cs-carte la';carte.replaceChildren(h('p',{class:'cs-ph'},'Quels temps veux-tu jouer ?'),h('p',{class:'cs-pq'},'Choisis la bonne forme du verbe pour battre Zézé !'));
+  pans.className='cs-pans';pans.replaceChildren(...L.map((m,i)=>h('button',{type:'button',class:'zd-pan',style:`--i:${i}`,onclick:()=>{playSfx('tap');mode=m[0];partie()}},h('i',{class:'zd-let'},ZG_LETS[i]),h('span',{class:'zd-txt'},m[0],(n=>n?h('small',{class:'cs-rec'},`Ton record : ${n} but${n>1?'s':''} sur ${CS_NB}`):null)(csRecord(m[0]))))));cale();live('Quels temps veux-tu jouer ? '+L.map(m=>m[0]).join(', '))};
  const partie=()=>{rien();ov.classList.remove('cs-fini');const A=csOuverts(),f=(MODES.find(m=>m[0]===mode)||MODES[0])[1];O={};Object.keys(A).filter(f).forEach(t=>{O[t]=A[t]});if(!Object.keys(O).length)O=A;Q=csTirage(R,O,CS_NB,cl);k=0;notes=[];reps=[];rate=[];rang=0;bons=0;rattr=0;serie=0;sauve=false;t0=Date.now();q=Q[0];pose()};
  ov._stop=()=>{rien();tais();window.removeEventListener('resize',surTaille);if(phase!=='fin'&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`⚽ Partie enregistrée : ${bons} but${bons>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
  quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&phase!=='choix'&&reps.length){const ok=await uiConfirm(nbspFr('Arrêter les tirs au but ?\nTes buts sont gardés.'),'Arrêter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
@@ -25112,6 +25125,7 @@ function openGameConjSprint(){
  #conjSprintView .zd-pan:is(.bon,.ouvre){background:rgba(11,107,67,.94);border-color:#A7F3C6;color:#fff}#conjSprintView .zd-pan.non{background:rgba(170,30,18,.93);border-color:#FFC9C2;color:#fff}.cs-pans .zd-pan:is(.bon,.ouvre,.non) .zd-txt{text-shadow:none}.cs-pans .zd-pan:is(.bon,.ouvre) .zd-let{background:#fff;color:#0B6B43}.cs-pans .zd-pan.non .zd-let{background:#fff;color:#AA1E12}
  #conjSprintView .cs-pans.vu .zd-pan:not(.bon):not(.non){opacity:.55}
  .cs-carte.bilan h2{margin:0 0 2px;font-size:clamp(1.4rem,6.6vw,1.9rem);line-height:1.2}.cs-carte.bilan p{font-weight:700;font-size:1.05rem;line-height:1.35}.cs-carte.bilan .cs-st{font-weight:900}.cs-carte.bilan details{max-height:27vh;overflow:auto}.cs-carte.bilan summary{cursor:pointer;font-weight:900;min-height:40px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.cs-carte.bilan .cs-err{text-align:left;padding:7px 10px;margin-bottom:6px;border-radius:10px;background:rgba(232,128,15,.12)}.cs-err b{color:#0B6B43}:root[data-theme="dark"] .cs-err b{color:#86EFAC}.cs-err small{display:block;font-size:.95rem;font-weight:600}
+ #conjSprintView .cs-rec{display:block;font-size:.72em;font-weight:800;opacity:.92;margin-top:2px}
  #conjSprintView .cs-temps{display:block;margin:6px auto -4px;min-height:40px;padding:4px 12px;border:0;background:none;color:inherit;font-weight:800;font-size:1rem;text-decoration:underline;text-underline-offset:3px}
  @media (max-height:640px){#conjSprintView .zd-pan{min-height:46px;padding-top:3px;padding-bottom:3px}.cs-pans{gap:6px;bottom:max(8px,env(safe-area-inset-bottom))}.cs-pans .zd-let{width:34px;height:34px}.cs-carte{margin-top:6px;padding:5px 11px 7px}.cs-mat{font-size:.88rem}.cs-ph{font-size:1.12rem;line-height:1.3}.cs-pq{font-size:.98rem}.cs-re{font-size:.94rem}.cs-act{margin-top:6px}#conjSprintView .cs-act .go,#conjSprintView .cs-act .cl{min-height:44px}}
  :root[data-theme="dark"] .cs-scene,:root[data-theme="dark"] .cs-flou{filter:brightness(.7)}:root[data-theme="dark"] .cs-flou{filter:blur(18px) brightness(.6)}
@@ -25387,6 +25401,9 @@ function openGamePaires(){
  @keyframes jpBrille{from{filter:brightness(1)}to{filter:brightness(1.35)}}@keyframes jpPhoto{from{opacity:0;transform:rotate(7deg) scale(.8)}}
  `));
  partie()}
+/* ── v410-c52b ── */
+/* critique 52 · B7 : les records par mode des tirs au but suivent l'enfant dans le code de transfert */
+try{G4_BEST.push('conjButsPF','conjButsPA')}catch(e){}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
