@@ -2816,14 +2816,14 @@ const RD_CRIT={
  'texte d’information':['Un titre','Répondre à : qui ? quoi ? où ? quand ?','Des informations précises','Une phrase de conclusion'],
  'texte d’explication':['Annoncer ce que tu vas expliquer','Donner des raisons (parce que, car, en effet)','Donner des exemples','Une phrase de conclusion'],
  'texte de recommandations':['Dire à qui s’adressent les conseils','Des conseils (impératif ou « il faut »)','Expliquer pourquoi chaque conseil est utile','Une phrase pour encourager'],
- 'récit':['Un début, un milieu et une fin','Dire où, quand et avec qui','Des verbes au passé (imparfait, passé composé)','Dire ce que tu as ressenti'],
- 'récit d’une compétition':['Dire où, quand et contre qui','Les moments importants, dans l’ordre','Des verbes au passé (imparfait, passé composé)','Le résultat et ce que tu as ressenti'],
- 'description d’un lieu animé':['Dire quel est le lieu et quand tu y es','Ce que tu vois, ce que tu entends, ce que tu sens','Des adjectifs précis','Une phrase pour dire ce que tu en penses'],
+ 'récit':['Un début, un milieu et une fin','Dire où, quand et avec qui','Des verbes au passé (imparfait, passé composé)','Dire ce que tu as fait, et ce que tu as ressenti si le sujet le demande'],
+ 'récit d’une compétition':['Dire où, quand et avec qui (ou contre qui)','Les moments importants, dans l’ordre','Des verbes au passé (imparfait, passé composé)','Le résultat et ce que tu as ressenti'],
+ 'description d’un lieu animé':['Dire quel est le lieu et quand tu y es','Ce que tu vois, ce que tu entends, ce que tu sens','Des adjectifs précis','Une phrase de conclusion'],
  'lettre familiale':['Le lieu et la date en haut à droite','Une formule d’appel (« Cher oncle, »)','Tes nouvelles et un fait de ta vie à l’école','Une formule affectueuse et ta signature'],
  'explication d’une règle de santé':['Annoncer la maladie ou le danger','Expliquer comment on tombe malade (parce que, car)','Dire ce qu’il faut faire pour se protéger','Une phrase de conclusion'],
- 'communiqué d’information':['Un titre et le nom de celui qui informe','Dire quoi, quand et où','Ce que chacun doit faire ou apporter','Une phrase pour inviter tout le monde'],
- 'règlement':['Un titre','Une règle par ligne, avec un numéro','Des ordres clairs (infinitif, « il faut », « il est interdit de »)','Des règles utiles à toute la classe'],
- 'texte explicatif':['Annoncer ce que tu vas expliquer','Au moins deux conséquences','Des mots pour expliquer (parce que, donc, en effet)','Une phrase de conclusion']};
+ 'communiqué d’information':['Un titre et le nom de celui qui organise','Dire quoi, quand et où','Ce que chacun doit faire ou apporter','Une phrase de conclusion'],
+ 'règlement':['Un titre','Des règles claires, une phrase pour chaque règle','Des ordres clairs (infinitif, « il faut », « il est interdit de »)','Des règles utiles à toute la classe'],
+ 'texte explicatif':['T’adresser à ton camarade et annoncer ce que tu vas lui expliquer','Au moins deux conséquences','Des mots pour expliquer (parce que, donc, en effet)','Une phrase de conclusion']};
 const RD_CRIT_AUTRE=['Répondre à toute la consigne','Un début, un milieu et une fin','Des phrases complètes','Des majuscules au début des phrases et des points à la fin'];
 const RD={F1:['récit avec dialogue','Raconte ta rentrée en classe de CM2. Ton récit doit contenir un petit dialogue entre toi et ton meilleur ami.'],
  F2:['récit avec dialogue','Raconte une dispute entre deux camarades de classe qui se termine bien. Ajoute un dialogue.'],
@@ -2878,7 +2878,8 @@ function redacGenreCheck(genre,raw){
  if(genre==='texte d’information'){const ok=rdInfoOk(raw);return{ok,label:ok?'Informations précises':'Précise qui, quoi, où, quand'}}
  if(genre==='texte d’explication'){const ok=/(parce que|car|en effet|c’est pourquoi|c'est pourquoi|donc|ainsi|grâce à)/i.test(raw);return{ok,label:ok?'Mots pour expliquer présents':'Ajoute parce que, car ou en effet'}}
  if(genre==='texte de recommandations'){const ok=/(il faut|il ne faut pas|pensez à|évitez|n’oubliez pas|n'oubliez pas|conseil|doit|devez|respectez)/i.test(raw);return{ok,label:ok?'Conseils formulés':'Utilise « Il faut… » ou l’impératif'}}
- return{ok:true,label:'Genre adapté'};
+ /* v429 : aucun contrôle pour ce genre : on ne dit plus « vérifié », l'élève relit lui-même ; ok reste vrai pour que la note ne change pas */
+ return{ok:true,nv:true,label:'À toi de vérifier : '+genre};
 }
 function redacInspect(su,raw){
  const txt=String(raw||'').trim();
@@ -2952,7 +2953,7 @@ function redacEvalLocal(su,text,planData){
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
  else if(offTopic)amel.push('Vérifie que tu parles bien du sujet');
  if(copied)amel.unshift('Tu as recopié la consigne : raconte avec tes propres mots.');else if(dupHeavy)amel.unshift('Tu répètes les mêmes phrases : chaque phrase doit apporter une idée nouvelle.');if(noDlg)amel.unshift('Le sujet demande un dialogue : fais parler tes personnages avec des tirets ou des guillemets « ».');
- if(genreChk.ok&&!offTopic)forts.push(genreChk.label+' : la forme attendue ('+su.genre+') est respectée.');
+ if(genreChk.ok&&!offTopic)forts.push(...(genreChk.nv?[]:[genreChk.label+' : la forme attendue ('+su.genre+') est respectée.']));
  if(pc>=3)forts.push(`Bonne organisation en ${pc} paragraphes distincts.`);
  if(connsFound.length>=2)forts.push(`Tu utilises bien des connecteurs (${connsFound.slice(0,3).join(', ')}).`);
  if(wc>=85)forts.push(`Texte riche de ${wc} mots.`);
@@ -2984,7 +2985,8 @@ function redacFeedback(v,n){const r=v.retour;const box=h('section',{class:'card'
    return h('div',{class:'rd-bar'},h('div',{class:'row',style:'justify-content:space-between'},h('span',{class:'small'},lab),h('b',{class:'small num'},`${pt}/${max}`)),h('div',{class:'rd-bar-t'},h('i',{style:`width:${pct}%;background:${col}`})))
   })));
  }
- if(r.points_forts&&r.points_forts.length)box.append(h('div',null,h('b',null,'Ce qui est réussi'),h('ul',null,r.points_forts.map(x=>h('li',null,String(x))))));
+ const pf=(r.points_forts||[]).filter(x=>!/^Genre adapté : la forme attendue/.test(x));
+ if(pf.length)box.append(h('div',null,h('b',null,'Ce qui est réussi'),h('ul',null,pf.map(x=>h('li',null,String(x))))));
  if(r.a_ameliorer&&r.a_ameliorer.length)box.append(h('div',null,h('b',null,'Pour gagner des points'),h('ul',null,r.a_ameliorer.map(x=>h('li',null,String(x))))));
  if(r.erreurs&&r.erreurs.length)box.append(h('div',null,h('b',null,'Vérifications à corriger toi-même'),h('div',{class:'list'},r.erreurs.slice(0,8).map(e=>h('div',{class:'li small'},h('span',{style:'color:var(--bad-ink);font-weight:700'},'« '+String(e.extrait||'')+' »'),h('span',null,String(e.conseil||'')))))));
  if(r.phrases&&r.phrases.length)box.append(h('div',null,h('b',null,'Des phrases à enrichir'),h('div',{class:'list'},r.phrases.map(e=>h('div',{class:'li small'},h('span',{style:'font-style:italic'},'« '+String(e.phrase)+' »'),h('span',null,'→ '+String(e.piste)))))));
@@ -3045,7 +3047,7 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
    h('span',{class:'pill '+(ins.wc>=60?'good':'warn')+' num'},`${ins.wc} / 60 mots min`),
    h('span',{class:'pill '+(ins.pc>=3?'good':'info')+' num'},`${ins.pc} paragraphe${ins.pc>1?'s':''}`),
    h('span',{class:'pill '+(ins.connsFound.length>=2?'good':'info')+' num'},`${ins.connsFound.length} connecteur${ins.connsFound.length>1?'s':''}`),
-   h('span',{class:'pill '+(ins.genreChk.ok?'good':'warn')},ins.genreChk.label)
+   h('span',{class:'pill '+(ins.genreChk.nv?'info':ins.genreChk.ok?'good':'warn')},ins.genreChk.label)
   );
  };
  updLive();ta.oninput=()=>{LS.set(redacDraftKey(key),ta.value);updLive()};
@@ -3070,7 +3072,7 @@ function viewRedac(){const P=plan(today());const su=redacSujet(P);const key=reda
   ['mots',`J’ai écrit au moins 60 mots (${ins.wc} mots)`,ins.wc>=60],
   ['paras',`Mon texte a 3 paragraphes : intro, développement, conclusion (${ins.pc})`,ins.pc>=3],
   ['conn',`J’ai mis des connecteurs comme D’abord, Ensuite, Enfin (${ins.connsFound.length})`,ins.connsFound.length>=2],
-  ['genre',`J’ai respecté le genre : ${su.genre}`,ins.genreChk.ok],
+  ['genre',`J’ai respecté le genre : ${su.genre}`,ins.genreChk.ok&&!ins.genreChk.nv],
   ['ponct','J’ai vérifié les majuscules au début et les points à la fin',!!(ins.txt&&/^[A-ZÀ-ÖØ-Þ«"—]/.test(ins.txt)&&/[.!?…»"]$/.test(ins.txt)&&!/[.!?…]\s+[a-zà-ÿ]/.test(ins.txt))]
  ];
  const err=h('p',{class:'small',style:'color:var(--bad-ink)'},S.redacErr||'');
@@ -12216,13 +12218,13 @@ const PLAN_G={
  'texte d’explication':[['J’annonce','Ce que je vais expliquer.'],['Les raisons','Parce que, car, en effet…'],['Les exemples','Un ou deux exemples.'],['Conclusion','Une phrase pour résumer.']],
  'texte de recommandations':[['Pour qui ?','À qui s’adressent mes conseils ?'],['Mes conseils','3 conseils (il faut…, impératif).'],['Pourquoi','Pourquoi chaque conseil est utile.'],['J’encourage','Une phrase pour encourager.']],
  'récit':[['Introduction','Où et quand cela se passe ? Avec qui étais-tu ?'],['Ce qui se passe','2 ou 3 événements, dans l’ordre.'],['Ce que j’ai fait','Tes actions à toi.'],['Conclusion','Comment ça se termine ? Qu’as-tu ressenti ?']],
- 'récit d’une compétition':[['Avant','Où, quand et contre qui ? Quelle était l’ambiance ?'],['Pendant','Les moments importants, dans l’ordre.'],['Le moment le plus fort','Un but, une arrivée, une bonne réponse…'],['Après','Le résultat et ce que tu as ressenti.']],
- 'description d’un lieu animé':[['Le lieu','Quel lieu ? Quel jour, à quel moment ?'],['Ce que je vois','Les gens, les étals, les couleurs…'],['Ce que j’entends, ce que je sens','Les bruits, les voix, les odeurs.'],['Mon avis','Ce que tu aimes dans ce lieu.']],
+ 'récit d’une compétition':[['Avant','Où, quand et avec qui (ou contre qui) ? Quelle était l’ambiance ?'],['Pendant','Les moments importants, dans l’ordre.'],['Le moment le plus fort','Un but, une arrivée, une bonne réponse…'],['Après','Le résultat et ce que tu as ressenti.']],
+ 'description d’un lieu animé':[['Le lieu','Quel lieu ? Quel jour, à quel moment ?'],['Ce que je vois','Les gens, les étals, les couleurs…'],['Ce que j’entends, ce que je sens','Les bruits, les voix, les odeurs.'],['Conclusion','Une phrase pour terminer.']],
  'lettre familiale':[['En-tête','Le lieu et la date ; la formule d’appel (Cher oncle,).'],['Mes nouvelles','2 ou 3 nouvelles à donner.'],['Un fait de ma vie à l’école','Que s’est-il passé ? Qu’as-tu ressenti ?'],['Fin de la lettre','Une formule affectueuse et ta signature.']],
  'explication d’une règle de santé':[['J’annonce','De quelle maladie vas-tu parler ?'],['Comment on tombe malade','Parce que, car, en effet…'],['Comment se protéger','Il faut…, il ne faut pas…'],['Conclusion','Une phrase pour résumer.']],
- 'communiqué d’information':[['Le titre','Qui informe ? De quoi ?'],['L’essentiel','Quoi ? Quand ? Où ?'],['Ce que chacun fait','Ce qu’il faut faire et apporter.'],['Conclusion','Une phrase pour inviter tout le monde.']],
+ 'communiqué d’information':[['Le titre','De quoi parle le communiqué ? Qui organise ?'],['L’essentiel','Quoi ? Quand ? Où ?'],['Ce que chacun fait','Ce qu’il faut faire et apporter.'],['Conclusion','Une phrase pour terminer.']],
  'règlement':[['Le titre','Le règlement de quoi ? Pour qui ?'],['Ce qu’il faut faire','Arriver à l’heure, lever la main…'],['Ce qui est interdit','Se battre, crier, salir…'],['Conclusion','Pourquoi ces règles sont utiles à tous.']],
- 'texte explicatif':[['J’annonce','Ce que je vais expliquer.'],['Les conséquences','Au moins deux : santé, école, amis…'],['Les exemples','Un ou deux exemples.'],['Conclusion','Un conseil pour finir.']]};
+ 'texte explicatif':[['J’annonce','À quel camarade je parle et ce que je vais lui expliquer.'],['Les conséquences','Au moins deux : santé, école, amis…'],['Les exemples','Un ou deux exemples.'],['Conclusion','Un conseil pour finir.']]};
 function planKey(k){return 'cap6:plan:'+(KID||'')+':'+k}
 function planGet(k){try{return JSON.parse(localStorage.getItem(planKey(k))||'null')}catch(e){return null}}
 function planSet(k,v){try{localStorage.setItem(planKey(k),JSON.stringify(v))}catch(e){}}
@@ -19672,7 +19674,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v428'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v429'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}

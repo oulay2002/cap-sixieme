@@ -1998,4 +1998,17 @@ test("121. Atelier de rédaction : tous les sujets s'ouvrent, avec leurs critèr
   assert(js.match(/\|\|RD_CRIT_AUTRE,libre/g).length === 2, "un genre inconnu ne bloque jamais l'appli");
   const k = js.indexOf("function go(r){"); assert(/S\.todayTab='jour';S\.redacOpen=false;S\.redacId=null\}/.test(js.slice(k, k + 1500)), "« Accueil » ferme l'atelier");
 });
+test("122. Rédaction : « vérifié par l'appli » et « forme attendue respectée » seulement si le genre est contrôlé, la note ne bouge pas (v429)", () => {
+  const f = js.slice(js.indexOf("function redacGenreCheck("), js.indexOf("function redacInspect("));
+  const chk = new Function("rdInfoOk", f + ";return redacGenreCheck")(() => false);
+  const genres = new Set([...js.matchAll(/red:\['([^']*)','/g)].map((m) => m[1]));
+  const sans = ["récit", "récit d’une compétition", "description d’un lieu animé", "lettre familiale", "explication d’une règle de santé", "communiqué d’information", "règlement", "texte explicatif"];
+  for (const g of sans) { assert(genres.has(g), "genre présent : " + g); const r = chk(g, "Hier, je suis allé au marché."); assert(r.ok === true && r.nv === true && !/adapté|présent/.test(r.label), "genre non contrôlé dit comme tel : " + g); }
+  assert(!chk("récit avec dialogue", "Hier, je suis allé au marché.").ok && !chk("récit avec dialogue", "Hier").nv, "les genres contrôlés le restent");
+  assert(js.includes("if(genreChk.ok)sPt++;"), "le calcul des points n'a pas changé");
+  assert(js.includes("forts.push(...(genreChk.nv?[]:["), "pas de « forme attendue respectée » sans contrôle");
+  assert(js.includes("ins.genreChk.ok&&!ins.genreChk.nv]"), "pas de « vérifié par l'appli » sans contrôle");
+  assert(js.includes("/^Genre adapté : la forme attendue/.test(x)"), "les anciennes corrections n'affichent plus la fausse ligne");
+  for (const x of ["'Un titre et le nom de celui qui organise'", "'Des règles claires, une phrase pour chaque règle'", "'T’adresser à ton camarade et annoncer ce que tu vas lui expliquer'", "'Dire où, quand et avec qui (ou contre qui)'", "'Dire ce que tu as fait, et ce que tu as ressenti si le sujet le demande'"]) assert(js.includes(x), "critère corrigé : " + x);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
