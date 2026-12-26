@@ -1900,4 +1900,13 @@ test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, 
   assert(!js.includes("openDuel2J") && js.match(/DUEL_2J:1/g).length === 2 && js.match(/JEU_AWALE:1/g).length === 2, "l'ancien duel est retiré, ses résultats restent comptés"); assert(js.includes("num('awaleBest:'+c)") && js.includes("|awaleBest|"), "le record voyage dans la sauvegarde");
   for (const n of ["plateau", "graine", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_awale/${n}.webp`)) && sw.includes(`./images_awale/${n}.webp`), "image absente ou pas gardée hors ligne : " + n);
 });
+test("116. Awalé et plantation : étoiles selon le vrai hasard, et arrêter ne rapporte jamais plus que finir (v422)", () => {
+  const f = js.match(/function g43Factor\(right,total,chance\)\{[^\n]*/)[0], g = js.match(/function g43Stars\(right,total,per,max,chance\)\{[^\n]*/)[0];
+  const S = new Function(f + '\n' + g + ';return g43Stars')(), pl = (b, n, NB) => S(b, Math.max(NB, n, 1), 3, 30, 0.25), aw = (b, n, fin) => S(b, fin ? Math.max(1, n) : Math.max(8, n), 3, 24, 1 / 3);
+  assert(js.includes("etoiles=()=>g43Stars(justes(),Math.max(NB,reps.length,1),3,30,0.25)"), "plantation : formule des étoiles");
+  assert(js.includes("etoiles=()=>g43Stars(bons[0],phase==='fin'?Math.max(1,reps.length):Math.max(NT,reps.length),3,24,1/3)"), "awalé : formule des étoiles");
+  assert(pl(5, 10, 10) > 0 && pl(3, 3, 10) <= pl(3, 10, 10) && pl(3, 3, 10) < pl(5, 10, 10), "plantation : 5 sur 10 rapporte, arrêter à 3 champs ne rapporte pas plus");
+  for (let b = 0; b <= 8; b++) for (let n = b; n <= 8; n++) assert(aw(b, n, false) <= aw(b, 8, true), "awalé : arrêter à " + b + "/" + n + " rapporte plus que finir");
+  assert(aw(3, 3, false) < aw(5, 8, true) && aw(4, 6, true) >= 7, "awalé : abandon à 3/3 sous une partie finie à 5/8, 4 sur 6 rapporte");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
