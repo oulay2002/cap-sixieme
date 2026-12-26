@@ -24839,7 +24839,7 @@ function openDefiJourZeze(){
    Une faute ? Les mots justes restent, les mots à revoir s'ouvrent avec un indice (la règle, jamais la réponse) : il corrige lui-même.
    Phrase juste, du premier coup ou corrigée : un « bon point » illustré d'un lieu de Côte d'Ivoire. Cinq phrases, tirées des leçons déjà vues.
    l : la leçon qui donne la règle (CM1, CM2) ; alt : autre écriture juste, qu'on ne peut pas distinguer à l'oreille ; m : l'indice de chaque mot. */
-const DV_SUR='« sur » veut dire « au-dessus de » : pas d’accent.',DV_DANS='Il veut dire « à l’intérieur de » : avec a et n, et un s muet.',DV_ILS='« ils » : à la fin du verbe, on écrit -ent, même si on ne l’entend pas.';
+const DV_SUR='« sur » veut dire « au-dessus de » : pas d’accent.',DV_DANS='Il veut dire « à l’intérieur de » : avec a et n, et un s muet.',DV_ILS='« ils » : à la fin du verbe, on écrit -⁠ent, même si on ne l’entend pas.';
 const DV_PH={
  CE1:[
   {m:{chat:'Pense à « chaton » : la dernière lettre ne s’entend pas.',dort:'Le chat, c’est « il » : le verbe dormir finit ici par un t muet.',sur:DV_SUR,tapis:'La dernière lettre est muette : pense à « tapisser ».'}},
@@ -24928,7 +24928,7 @@ function openDicteeAudio(){
  const dis=t=>{bulle.textContent=t;bulle.classList.remove('dit');void bulle.offsetWidth;bulle.classList.add('dit')};
  const carte=(k,nom)=>h('span',{class:'dv-bp'},h('span',{class:'dv-im',style:`background-position:${(k%4)*100/3}% ${k>3?100:0}%`}),nom?h('b',null,DV_BP[k]):null);
  const range=()=>{rang.setAttribute('aria-label',`Phrase ${Math.min(i+1,5)} sur 5, ${gains.filter(g=>g!=null).length} bons points`);rang.replaceChildren(...[0,1,2,3,4].map(k=>{const g=gains[k];return h('li',{class:g!=null?'ok':k<gains.length?'non':k===i&&phase!=='fin'?'la':''},g!=null?carte(g,phase==='fin'):h('i',null,k<gains.length?'·':String(k+1)))}))};
- const haut=t=>{bar.querySelectorAll('.dv-h').forEach(e=>e.remove());if(t)bar.append(h('span',{class:'dv-h dv-titre'},t))};
+ const haut=t=>{ov.scrollTop=0;bar.querySelectorAll('.dv-h').forEach(e=>e.remove());if(t)bar.append(h('span',{class:'dv-h dv-titre'},t))};
  const ecoute=()=>h('div',{class:'dv-son'},h('button',{type:'button',onclick:()=>lit(false)},h('span',{'aria-hidden':'true'},'🔊 '),'Écouter'),h('button',{type:'button',onclick:()=>lit(true)},h('span',{'aria-hidden':'true'},'🐢 '),'Lentement'));
  const pied=(t,fn)=>{const b=h('button',{type:'button',class:'go',onclick:fn},t);return b};
  const nMots=()=>dvMots(p.t).w.length;
@@ -24939,7 +24939,7 @@ function openDicteeAudio(){
   const compte=()=>{const n=dvMots(zone.value).w.length;cpt.textContent=n?`${n} mot${n>1?'s':''} sur ${N}`:`${N} mots`;if(n)aide.textContent='';zone.classList.toggle('plein',n>=N)};compte();
   const go=()=>{if(phase!=='ecrit')return;const v=zone.value.trim(),n=dvMots(v).w.length;if(n<2){dis(n?'Écris toute la phrase que tu entends.':'Écoute, puis écris la phrase au tableau.');zone.focus();return}brut=v;corrige()};
   zone.oninput=compte;zone.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
-  tab.className='dv-tab';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute(),cpt),zone,aide,h('div',{class:'dv-pied'},pied('J’ai fini ✓',go)));
+  tab.className='dv-tab';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute()),zone,aide,h('div',{class:'dv-pied'},cpt,pied('J’ai fini ✓',go)));
   dis(i?'Écoute bien la suite !':'Écoute, puis écris au tableau !');live(`Phrase ${i+1} sur ${ph.length}. Écoute, puis écris la phrase. ${N} mots.`);plusTard(()=>{if(phase==='ecrit'&&p===ph[i])lit(false)},i?450:700)};
  /* 2. première correction : juste, ou les mots à revoir s'ouvrent */
  const corrige=()=>{tais();try{document.activeElement.blur()}catch(e){}C=[p.t].concat(p.alt||[]).map(t=>dvCompare(t,brut)).sort((a,b)=>a.fautes-b.fautes)[0];if(!C.fautes)return juste(true);
@@ -24951,7 +24951,7 @@ function openDicteeAudio(){
   const mots=C.mots.map(x=>x.ok?h('span',null,x.c):champ(x));C.fin=null;if(!C.pt){C.fin={m:'.',c:'',pt:true};mots.push(champ(C.fin))}else mots.push(h('span',{class:'dv-pt'},'.'));
   const n=champs.length,titre=n?`${n} endroit${n>1?'s':''} à revoir`:'Un mot en trop';
   if(!n)return juste(false);/* seulement un mot en trop : on l'enlève et on le dit */
-  tab.className='dv-tab revoit';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute(),h('span',{class:'dv-cpt'},titre)),h('p',{class:'dv-ecrit'},...mots.flatMap((m,k)=>k&&k<mots.length-0?[m.classList.contains('dv-pt')?'':' ',m]:[m])),aide,h('div',{class:'dv-pied'},pied('Vérifier ✓',go)));
+  tab.className='dv-tab revoit';tab.replaceChildren(h('div',{class:'dv-haut'},ecoute()),h('p',{class:'dv-ecrit'},...mots.flatMap((m,k)=>k&&k<mots.length-0?[m.classList.contains('dv-pt')?'':' ',m]:[m])),aide,h('div',{class:'dv-pied'},h('span',{class:'dv-cpt'},titre),pied('Vérifier ✓',go)));
   montre(champs[0].x);dis(C.trop.length?`Presque ! « ${C.trop.slice(0,2).join(' » et « ')} » est en trop. Corrige le reste.`:n===1?'Presque ! Un seul endroit à revoir.':'Presque ! Touche un mot : je te donne un indice.');
   live(`${titre}. ${champs.map(f=>f.x.pt?'Il manque la fin de la phrase.':(f.x.c||'mot oublié')+' : '+dvIndice(f.x,p)).join(' ')}`)};
  /* 3. la phrase juste au tableau, avec les mots corrigés en jaune et leur règle */
@@ -24978,17 +24978,17 @@ function openDicteeAudio(){
  {const fermer=quit.onclick;quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&(res.length||(tab.querySelector('textarea')||{}).value)){const ok=await uiConfirm(nbspFr('Quitter la dictée ?\nTes phrases ne sont pas finies.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}fermer.call(quit,ev)}}
  ov.append(h('style',null,`
  #dictAudView{padding:0;overflow:hidden auto;background:#C98B4E url('./images_dictee/classe.webp') center bottom/cover}
- @media (min-width:561px){#dictAudView{--dw:max(50.4vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat;overflow:hidden}
+ @media (min-width:561px){#dictAudView{--dw:max(50.4vh,33.4vw);background-size:var(--dw) auto;background-repeat:no-repeat}
   #dictAudView::before,#dictAudView::after{content:'';position:absolute;z-index:-1;top:0;bottom:0;width:var(--dw);background:inherit;transform:scaleX(-1);clip-path:inset(0 2px);pointer-events:none}#dictAudView::before{right:calc(50% + var(--dw)/2 - 4px)}#dictAudView::after{left:calc(50% + var(--dw)/2 - 4px)}}
- #dictAudView .in{max-width:640px;height:100vh;height:100dvh;min-height:560px;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0;box-sizing:border-box}
+ #dictAudView .in{max-width:640px;min-height:max(560px,100vh);min-height:max(560px,100dvh);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0;box-sizing:border-box}
  #dictAudView .bar{position:relative;z-index:4;margin:0 8px 8px;padding:0;gap:8px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
  #dictAudView .bar .cl,.dv-titre{min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 14px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(40,25,10,.3)}.dv-titre{display:flex;align-items:center;font-weight:900}
- #dictAudView .gbody{flex:1;min-height:0;display:flex;flex-direction:column}
+ #dictAudView .gbody{flex:1 0 auto;display:flex;flex-direction:column}
  /* le tableau : un vrai cadre de bois découpé en bords, le vert s'agrandit avec le texte */
- .dv-tab{position:relative;z-index:3;margin:0 6px;border:solid transparent;border-width:12px 12px 27px;border-image:url('./images_dictee/tableau.webp') 22 22 50 22 fill stretch;filter:drop-shadow(0 7px 9px rgba(50,22,4,.5));padding:9px 10px 8px;color:#FBF7EA;display:flex;flex-direction:column;gap:7px;min-height:min(38dvh,300px);box-sizing:border-box}
+ .dv-tab{position:relative;z-index:3;flex:none;margin:0 6px;border:solid transparent;border-width:12px 12px 27px;border-image:url('./images_dictee/tableau.webp') 22 22 50 22 fill stretch;filter:drop-shadow(0 7px 9px rgba(50,22,4,.5));padding:9px 10px 8px;color:#FBF7EA;display:flex;flex-direction:column;gap:7px;min-height:min(38dvh,300px);box-sizing:border-box}
  .dv-haut,.dv-pied{display:flex;align-items:center;gap:8px}.dv-pied{margin-top:auto;justify-content:flex-end}
  .dv-son{display:flex;gap:7px;margin-right:auto}#dictAudView .dv-son button{min-height:42px;padding:3px 11px;border-radius:13px;border:1.5px solid rgba(251,247,234,.75);background:rgba(8,30,16,.42);color:#fff;font-weight:900;font-size:.98rem;white-space:nowrap}
- .dv-cpt{font-weight:800;font-size:.95rem;color:#FFE9A8;white-space:nowrap}
+ .dv-cpt{margin-right:auto;font-weight:800;font-size:.95rem;color:#FFE9A8;white-space:nowrap}
  #dictAudView .dv-ecrit{display:block;width:100%;box-sizing:border-box;margin:0;padding:2px 4px;border:0;border-radius:0;outline:0;resize:none;background:repeating-linear-gradient(180deg,transparent 0 calc(1.62em - 1.5px),rgba(251,247,234,.26) calc(1.62em - 1.5px) 1.62em) 0 2px;background-attachment:local;color:#FBF7EA;caret-color:#FFD84D;font:inherit;font-weight:700;font-size:clamp(1.28rem,5.7vw,1.62rem);line-height:1.62em;text-shadow:0 0 1px rgba(255,255,255,.7),.6px .8px 1px rgba(255,255,255,.28);overflow-wrap:break-word}
  #dictAudView textarea.dv-ecrit{height:calc(4.86em + 4px);overflow:auto}#dictAudView textarea.dv-ecrit::placeholder{color:rgba(251,247,234,.62);opacity:1}#dictAudView textarea.dv-ecrit:focus-visible{box-shadow:0 0 0 2px rgba(255,216,77,.75);border-radius:8px}
  #dictAudView .dv-mot{display:inline-block;box-sizing:border-box;max-width:100%;height:1.5em;margin:0 1px;padding:0 .2em;vertical-align:baseline;text-align:center;border:0;border-bottom:3px solid #FFB3A3;border-radius:8px 8px 0 0;background:rgba(255,150,130,.24);color:#fff;font:inherit;line-height:1.3;outline:0}#dictAudView .dv-mot.la{border-bottom-color:#FFD84D;background:rgba(255,216,77,.22);box-shadow:0 0 0 2px #FFD84D}
@@ -25006,7 +25006,7 @@ function openDicteeAudio(){
  .dv-fini .dv-bas{--t:clamp(88px,26vw,134px)}
  .dv-tab.fin{align-items:center;text-align:center;gap:5px}.dv-tab.fin h2{margin:0;outline:0;font-size:clamp(1.6rem,7.6vw,2.2rem);line-height:1.15;color:#FBF7EA;text-shadow:0 0 1px #fff,1px 1px 2px rgba(255,255,255,.3)}.dv-tab.fin p{margin:0;font-weight:800;font-size:1.08rem;line-height:1.3}.dv-tab.fin .dv-et,.dv-tab.fin .dv-col{color:#FFE27A}.dv-tab.fin .dv-pied{justify-content:center;padding-top:5px;flex-wrap:wrap}
  .dv-tab.fin details{width:100%;max-height:26vh;overflow:auto}.dv-tab.fin summary{cursor:pointer;font-weight:900;min-height:40px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.dv-tab.fin details p{text-align:left;font-size:1rem;font-weight:700;margin-bottom:7px}.dv-tab.fin details s{display:block;opacity:.75}.dv-tab.fin details b{display:block;color:#FFE27A}
- @media (max-height:640px){.dv-tab{padding:6px 9px 5px;gap:4px;min-height:0}#dictAudView textarea.dv-ecrit{height:calc(3.24em + 4px)}.dv-bas{min-height:172px}}
+ @media (max-height:640px){.dv-tab{padding:6px 9px 5px;gap:4px;min-height:0}#dictAudView textarea.dv-ecrit{height:calc(3.24em + 4px)}.dv-aide{font-size:.94rem}.dv-aide.jaune{font-size:1rem}.dv-regles{font-size:.94rem;gap:2px}.dv-bas{min-height:184px}.dv-bulle{bottom:calc(var(--t) + 26px);padding:7px 11px;font-size:.98rem}}
  @media (max-width:360px){#dictAudView .dv-son button{padding:3px 8px;font-size:.92rem}.dv-cpt{font-size:.86rem}}
  :root[data-theme="dark"] #dictAudView{background-blend-mode:multiply;background-color:#8C8494}:root[data-theme="dark"] .dv-bas::before{filter:brightness(.72)}
  @media (prefers-reduced-motion:no-preference){.dv-bulle.dit{animation:zgPop .3s ease both}.dv-tab.revoit .dv-mot{animation:zgPop .3s ease both}}`));
