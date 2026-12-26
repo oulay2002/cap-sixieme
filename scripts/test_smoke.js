@@ -1896,7 +1896,7 @@ test("115. L'awalé remplace le Duel à deux : vraies règles, débuts vivants, 
     for (let t = 0; t < 16; t++) { const j = t % 2, L = M.awPeut(P, j); if (!L.length) break; if (f() < .25) continue; let c; if (j) c = M.awZeze(P, L, s[1] - s[0], f, sec); else if (f() < vise) c = L.slice().sort((a, b) => M.awSeme(P, b, 0).g - M.awSeme(P, a, 0).g)[0]; else c = L[Math.floor(f() * L.length)]; const S = M.awSeme(P, c, j); P = S.P; s[j] += S.g; if (!j) { sec = S.g ? 0 : sec + 1; if (S.g) pr++; } assert.strictEqual(som(P) + s[0] + s[1], 48, "aucune graine perdue"); }
     if (s[0] > s[1]) v++; if (vise === 1 ? pr < 2 : !s[0]) vide++; } return v / 1400; };
   assert(joue(.5) > .5, "Zézé doit rester battable"); assert(joue(1) > .7 && vide / 1400 < .06, "peu de parties où l'enfant qui vise ne prend presque rien : " + vide); vide = 0; assert(joue(0) > .4 && vide / 1400 < .12, "même au hasard, l'enfant prend des graines presque à chaque partie : " + vide);
-  const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["tire=zdTirage()", "lecon:'JEU_AWALE'", "prefers-reduced-motion", "'Comment on joue ?'", "Contre Zézé", "Avec un grand"]) assert(J.includes(x), "manque : " + x);
+  const J = js.slice(k, js.indexOf("ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["tire=zdTirage()", "lecon:'JEU_AWALE'", "prefers-reduced-motion", "'Comment jouer ?'", "Contre Zézé", "Avec un grand"]) assert(J.includes(x), "manque : " + x);
   /* v420 · les graines gagnées par terre : une place par graine, dans le rectangle, sans deux graines au même endroit, et plus un seul panier */
   assert(!/panier/i.test(J.replace("plus de paniers", "")), "il reste un panier dans l'awalé"); const q = js.indexOf("function awTas("), awTas = new Function(js.slice(q, js.indexOf("/* semer la case i", q)) + ";return awTas")();
   for (const [l, m] of [[4.4, 6.5], [5.2, 5], [9, 3], [5.6, 3.2]]) { const P = awTas(l, m, 0, 0); assert(P.length >= 22, "au moins 22 graines visibles : " + P.length); P.forEach(([x, y], n) => { assert(Math.abs(x) <= l / 2 && Math.abs(y) <= m / 2, "graine hors du tas"); P.slice(0, n).forEach(([a, b]) => assert(Math.hypot(x - a, y - b) > (n < 24 ? .42 : .3), "deux graines au même endroit")); }); }
@@ -2034,8 +2034,20 @@ test("123. Rédaction : « Consigne CEPE respectée » seulement si le genre est
   assert(!M.rdMemeTexte(mots, "") && !M.rdMemeTexte(undefined, avant) && M.rdMemeTexte([], ""), "texte effacé, ancienne case sans texte connu, texte vide");
   assert(js.includes("if(genreChk.ok)sPt++;"), "le calcul des points n'a pas changé");
 });
-test("124. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v431-c56a)", () => {
-  const k = js.indexOf("/* ── v431-c56a ──");
+test("124. Consignes dans l'awalé et le gbaka : un enfant sait quoi toucher dès la première partie, « en face » ne se dit plus, « ? » est toujours là (v431)", () => {
+  const bloc = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, a); return js.slice(i, k); }, A = bloc("function openAwale(){", "/* ── v423-c55c"), B = bloc("function openGbaka(){", "try{ccApplyStored()}catch(e){}\nboot()");
+  const dit = A.replace(/\/\*[\s\S]*?\*\//g, ""); for (const x of ["en face", "En face", "de ton côté", "de l’autre"]) assert(!dit.includes(x), "l'awalé dit encore : " + x);
+  for (const x of ["Voici tes 6 cases, les vertes.", "'chez Zézé'", "'chez Orange'", "'chez l’enfant'", "Cette case est vide.", "classList.contains('autre')", "aw-cadre", "Le plus gros tas", "le plus gros tas gagne", "'Compris'"]) assert(A.toLowerCase().includes(x.toLowerCase()), "awalé, manque : " + x);
+  assert(/if\(!ok\)\{b\.disabled=false;b\.classList\.add\('autre'\)/.test(A), "une case qu'on ne peut pas jouer doit répondre au doigt");
+  assert(A.includes("LS.get(cleG)?go():lecon(go)"), "la leçon s'ouvre toute seule la première fois"); assert(A.includes("guide=LS.get(cleG)===2?[0,0]:[3,m==='deux'?3:0]"), "même leçon passée, les trois premiers semis restent guidés");
+  for (const [n, z] of [["awalé", A], ["gbaka", B]]) { assert((z.match(/'Comment jouer \?'/g) || []).length >= 2, n + " : « Comment jouer ? » au menu et dans la barre"); assert(z.includes("const rappel=()=>") && z.includes("},'?')"), n + " : le bouton « ? »"); assert(z.includes("👆"), n + " : le doigt"); }
+  /* l'exemple du gbaka ne compte pas et ne donne pas d'étoiles */
+  assert(B.includes("if(!dm)reps.push(") && B.includes("if(ok&&!dm)bons++") && B.includes("if(dm)return dm.suite()"), "l'exemple n'est pas compté"); assert(B.includes("LS.get(cleG)?partie('trajet'):demo("), "l'exemple s'ouvre avant le premier trajet");
+  const Q = B.match(/Q=ce\?(\[\[.*?\]\]):(\[\[.*?\]\]);/); assert(Q, "les deux billets d'exemple"); for (const L of [Q[1], Q[2]].map((x) => new Function("return " + x)())) { assert(L.length === 2 && L[0][3] === L[0][1] && L[1][3] !== L[1][1], "un billet juste, puis un faux"); for (const [q, a, ch, mis] of L) { assert(String(new Function("return " + q.replace("×", "*").replace("= ?", ""))()) === a, "le calcul " + q); assert(new Set(ch).size === 3 && ch.includes(a) && ch.includes(mis), "les choix de " + q); } }
+  assert(js.includes("d.awg=a") && js.includes("d.gbg=1") && js.includes("d.awg===1||d.awg===2"), "le guidage déjà vu voyage dans le code de transfert");
+});
+test("125. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la question, sans fausse piste ni réponse écrite ; « 0 erreur » retiré ; cahier d'erreurs accordé ; Noël pendant les vacances ; leçon du moment ; un seul nom pour l'étape 2 ; voix « pers. sing. » (v433-c56a)", () => {
+  const k = js.indexOf("/* ── v433-c56a ──");
   assert(k > 0 && k < js.indexOf("try{ccApplyStored()}catch(e){}"), "bloc c56a avant ccApplyStored");
   /* rappels : on fait tourner c56aIndice avec une petite leçon de test */
   const f = js.slice(js.indexOf("function c56aIndice("), js.indexOf("{const _hf56=hintFor;"));
@@ -2084,7 +2096,7 @@ test("124. Critique 56 (zone enfant CE) : rappels du 2e essai qui collent à la 
   assert.strictEqual(vx("(3e pers. plur.) → jouent"), "(3e personne du pluriel) → jouent");
   assert(js.includes("{const _ct56=cleanForTTS;cleanForTTS=function(t){return _ct56.call(this,c56aVoix(t))}}"), "voix branchée");
 });
-test("125. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v431-c56b)", () => {
+test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zézé Dash) ; bonus hors plafond et messages justes ; badges de saison ; coach CEPE ; démarrage lent (v433-c56b)", () => {
   const G = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + js.slice(js.indexOf("function g43Stars("), js.indexOf("\n", js.indexOf("function g43Stars("))) + ";return g43Stars")();
   /* Tirs au but : partie arrêtée comptée sur ses 10 tirs = la même partie finie avec tous les tirs restants manqués */
   assert(js.includes("const csSur=()=>Math.max(1,(Q&&Q.length)||CS_NB,reps.length),etoiles=()=>bons+rattr>0?g43Stars(bons,csSur(),3,30,1/3):0;"), "Tirs au but : dénominateur complet");
@@ -2106,14 +2118,14 @@ test("125. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zéz�
   assert(js.includes("bonusAFinir=true;dailyDone=false") && js.includes("'🎁 BONUS À FINIR'"), "tuile : FAIT seulement si l’étape est validée");
   assert(js.includes("!neuf&&already&&(bonusToday()||['CE1','CE2','CM1'].includes(cl))?h('p',null,'Un nouveau panier t’attend demain.')"), "pas de « demain » si on peut encore valider");
   /* B56-04, B56-05, C1 */
-  const b = js.slice(js.indexOf("/* ── v431-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
+  const b = js.slice(js.indexOf("/* ── v433-c56b ──"), js.indexOf("try{ccApplyStored()}catch(e){}"));
   assert(b.length > 500 && !/prenom/.test(b), "bloc de fin");
   assert(b.includes("^cap6:saison:([a-z]+):(\\d{4})(-.+)?$") && b.includes("Badge de saison gagné : ") && b.includes("Mes badges de saison"), "badges de saison visibles");
   assert(b.includes("e.lecon==='CEPEE'") && b.includes("finally{cepeReadiness=_cr}"), "coach : mini-CEPE Éveil compté en entier");
   assert(js.includes("if(S.booting||S.loaded.size<COLS.length)node=h('div',{class:'skeleton'}") && b.includes("startDaily=function(){if(!c56bPret())") && b.includes("launchQuiz=function(){if(!c56bPret())"), "démarrage : rien avant le vrai profil");
 });
-test("126. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v431, critique 56 C2-C4)", () => {
-  const a = html.indexOf("/* ── v431-c56c ──"); assert(a > 0, "bloc v431-c56c");
+test("127. Espace parent : « Accorder » et « Refuser » une récompense donnent un retour clair et la carte reste à sa place ; date d'accord côté enfant ; aperçu de restauration avec tous les enfants ; vouvoiement (v433, critique 56 C2-C4)", () => {
+  const a = html.indexOf("/* ── v433-c56c ──"); assert(a > 0, "bloc v433-c56c");
   const blk = html.slice(a, html.indexOf("try{ccApplyStored()}", a)); assert(!/prenom|S\.enfants|email/.test(blk), "aucun prénom écrit dans le bloc (test 74)");
   /* C4 : vouvoiement */
   assert(js.includes("en attente de votre réponse)") && !js.includes("en attente de ta réponse"), "la carte Récompenses vouvoie le parent");
@@ -2152,6 +2164,6 @@ test("126. Espace parent : « Accorder » et « Refuser » une récompense donne
     assert(info({ date: "x", jours: [] }, "") === null && info({ ls: { "cap6:config": "{" } }, "") === null, "ancien fichier sans données locales : ancien aperçu");
     assert(blk.includes("seront ajoutés sur ce téléphone/.test(") && blk.includes("p.replaceWith(c56cRestoreView(obj,info))"), "l'aperçu remplace l'ancien message");
     assert(blk.includes("le profil affiché sera ${lab(sh)}"), "l'aperçu dit quel enfant sera affiché");
-  })().catch((e) => { console.error("FAIL [126. partie asynchrone]: " + e.message); process.exit(1); });
+  })().catch((e) => { console.error("FAIL [127. partie asynchrone]: " + e.message); process.exit(1); });
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
