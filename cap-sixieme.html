@@ -6687,7 +6687,7 @@ function gamesCard(){const n=gamePool().length;let blitzBest=0,conjBest=0,vfBest
   h('span',{style:'padding:8px 13px;border-radius:12px;background:rgba(19,37,27,.72);font-weight:900;font-size:.85rem;white-space:nowrap;border:1px solid rgba(255,255,255,.3)'},dailyDone?'Voir →':'Jouer →'));
  const featured=[
   coverCard('./worlds/savane.jpg','⚡ Défi Chrono 3 min',chrono3Best?`Ton record ${curClasse()} : ${chrono3Best} bonne${chrono3Best>1?'s':''} réponse${chrono3Best>1?'s':''}`:`Un max de questions de ${curClasse()} en 3 min (+5 s tous les 5 combos) !`,openDefiChrono3,'Nouveau'),
-  coverCard('./croquis/jeux/zeze_dash.jpg','🐘 Zézé Dash : Savane',dashBest?`Ton record : ${dashBest} points`:'Réponds juste et Zézé court dans la savane !',openZezeDash,'Course'),
+  coverCard('./croquis/jeux/zeze_dash.jpg',DASH_COURSE?'🐘 Zézé Dash : la grande course':'🐘 Zézé Dash : Savane',dashLibelle(dashBest),()=>openZezeDash(),'Course'),
   coverCard('./croquis/jeux/detective_zeze.jpg','🕵️‍♂️ Détective Zézé',detBest?`Ton record : ${detBest} points`:'Vrai ou piège ? Juge chaque dossier.',openDetectiveZeze,'Enquête'),
   coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
   (()=>{let u=true;try{u=MARCHE_UNIQUE}catch(e){}/* critique 51 C7 · la tuile porte le nom du jeu qu'elle ouvre */return u})()?coverCard('./croquis/jeux/marche_adjame.jpg','🧺 Le Marché de Zézé','Sers les clients de Zézé : paie avec des pièces et des billets, rends la monnaie.',openMarcheZeze,'La monnaie'):coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec des billets en FCFA.',openMarcheZeze,'La monnaie'),
@@ -22325,7 +22325,7 @@ function g3CepeSujets(wrap){const six=curClasse()==='6e';
    les films vus, les cartes trésors, le journal et les boss. Les anciens codes (sans x) s'importent comme avant. */
 const G4_ERR_L=/^(REVUE|CONJ|GRAM|VOC|ORTH|PB|GEO|DICT|CEPE|CB|OP|CMT|NUM|FD|PP|AP|CONV)/;
 const G4_ID=/^[A-Za-z0-9_\-]{1,48}$/;
-const G4_BEST=['blitzBest','vfBest','zezeDashBest','detectiveZezeBest','jeuConjSprint','fcfaBest','marcheChronoBest'];
+const G4_BEST=['blitzBest','vfBest','zezeDashBest','dashChrono','detectiveZezeBest','jeuConjSprint','fcfaBest','marcheChronoBest'];
 const G4_DATE=/^\d{4}-\d{2}-\d{2}$/;
 function g4Num(v,mx){v=+v;return isFinite(v)?Math.max(0,Math.min(mx,v)):0}
 function g4Agg(reps,skip){const m=new Map();for(const r of (Array.isArray(reps)?reps:[])){if(!r||typeof r!=='object'||Array.isArray(r)||r.x)continue;if(skip&&skip(r))continue;
@@ -24729,6 +24729,166 @@ function openMarcheUnique(){
  @keyframes mzVendu{40%{transform:translate(30px,-46px) scale(1.05);opacity:1}to{transform:translate(120px,-30px) scale(.3);opacity:0}}@keyframes mzTombe{from{transform:translateY(-24px);opacity:0}}`));
  partie(false)}
 if(MARCHE_UNIQUE){openMarcheZeze=openMarcheUnique;openCalculFcfa=openMarcheUnique;/* la carte en double de la page Jeux disparaît : la grande tuile « Marché d’Adjamé » reste */calculFcfaCard=function(){return null}}
+
+/* ===== v405 · Zézé Dash, la vraie course (demande de Jean Paul, 25/12 : « Commence Zézé Dash ») =====
+   Zézé court en entier dans cinq lieux de Côte d'Ivoire et n'avance que sur une bonne réponse. Trois panneaux barrent la route : l'enfant touche le bon, Zézé fonce à travers.
+   Une erreur : il rebondit, la bonne réponse s'allume avec l'explication (chrono arrêté), puis une autre question. 10 bonnes réponses = l'arrivée. Le record est un temps.
+   Les questions viennent seulement des leçons déjà vues par la classe (makeQ). Pour revenir à l'ancien jeu : DASH_COURSE=false (son code et ses records sont restés en place). */
+const DASH_COURSE=true;
+const ZD_LIEUX=[{im:'images_quiz/ecole',bord:['bananier_plantain'],obst:['livre','poules'],nom:'La cour de l’école'},{im:'images_marche/fond',bord:['bananier_plantain','jarres'],obst:['panier','canari'],nom:'Le grand marché'},{im:'images_quiz/cathedrale',bord:['bananier_plantain'],obst:['mangue','poules'],nom:'La cathédrale d’Abidjan'},{im:'images_quiz/basilique',bord:['bananier_plantain'],obst:['canari','panier'],nom:'La basilique de Yamoussoukro'},{im:'images_quiz/kong',bord:['jarres'],obst:['manioc','poules'],nom:'La mosquée de Kong'}];
+/* un obstacle par question, posé devant Zézé : [hauteur par rapport à lui, ce qu'on en dit] ; mêmes images que le marché */
+const ZD_OBST={livre:[.2,'une pile de livres'],poules:[.4,'une poule et ses poussins'],panier:[.3,'un panier de fruits'],canari:[.36,'un canari'],mangue:[.25,'un tas de mangues'],manioc:[.21,'un tas de manioc']};
+const ZD_PAR=2,ZD_NB=ZD_LIEUX.length*ZD_PAR,ZD_PENAL=5,ZD_MAX=3600,ZD_COURSE=1700;
+/* le record gardé = 3600 − secondes : un plus grand nombre est toujours meilleur, comme les autres records (transfert d'un téléphone à l'autre) */
+function dashRecord(){try{const v=+(localStorage.getItem(kidKey('cap6:dashChrono'))||0);return v>0?ZD_MAX-v:0}catch(e){return 0}}
+const zdTemps=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m?`${m} min ${String(s%60).padStart(2,'0')} s`:`${s} s`};
+function dashLibelle(pts){if(!DASH_COURSE)return pts?`Ton record : ${pts} points`:'Réponds juste et Zézé court dans la savane !';const r=dashRecord();return r?`Ton record : ${zdTemps(r)}`:'Choisis le bon panneau et Zézé fonce !'}
+/* les leçons vues : la même règle que le reste de l'appli, classe par classe */
+function zdLecons(){const cl=curClasse();if(['CE1','CE2','CM1'].includes(cl))return classLessonsToDate(cl);const P=plan(today());return[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c)]}
+/* une question courte, lisible en courant : au plus trois panneaux, des mots qui tiennent dessus */
+function zdQuestion(l,f){let q;try{q=makeQ(l,newRng())}catch(e){return null}if(!q||!q.p)return null;const p=String(q.p);if(/<(?!\/?(br|b|strong|i|em|span)\b)/i.test(p))return null;
+ const d=document.createElement('div');d.innerHTML=/class="frac"/.test(p)?g3FracTxt(p):p;const txt=d.textContent.replace(/\s+/g,' ').trim();if(txt.length>130||txt.length<6)return null;let a,ch;
+ if(q.type==='qcm'&&Array.isArray(q.ch)&&q.ch.length>1){a=String(q.a);ch=[...new Set(q.ch.map(String))];if(!ch.includes(a))return null;ch=[a,...ch.filter(c=>c!==a).sort(()=>f()-.5).slice(0,2)]}
+ else if(q.type==='num'&&l.m==='maths'&&Number.isFinite(q.a)&&q.a>=0){const v=q.a,u=q.u?'\u00A0'+q.u:'',ent=Number.isInteger(v),W=(ent?(v>=20?[v+10,v-10,v+1,v-1,v+2]:[v+1,v+2,v-1,v+10]):[v*10,v/10,v+1]).filter(x=>x>0&&x!==v).sort(()=>f()-.5).slice(0,2);a=nf(v)+u;ch=[a,...W.map(x=>nf(+x.toFixed(4))+u)];if(new Set(ch).size<3)return null}
+ else return null;
+ if(ch.some(c=>/[<>]\w/.test(c)||c.length>30||c.split(/[ \u00a0\u202f-]/).some(m=>m.length>12)))return null;
+ return{html:p,txt,a,ch:ch.sort(()=>f()-.5),e:String(q.e||''),l:l.id,m:l.m}}
+/* une matière après l'autre (maths, français, éveil), jamais deux fois la même question dans une course */
+function zdTirage(L,f){f=f||Math.random;L=L||zdLecons();const G=[L.filter(l=>l.m==='maths'),L.filter(l=>l.m==='fr'),L.filter(l=>l.m!=='maths'&&l.m!=='fr')].filter(g=>g.length),vus=new Set();let k=Math.floor(f()*3);
+ return()=>{for(let t=0;t<400;t++){const g=G[(k+(t>150?t:0))%G.length],q=zdQuestion(g[Math.floor(f()*g.length)],f);if(!q||(vus.has(q.txt)&&t<300))continue;vus.add(q.txt);k++;return q}return null}}
+/* Zézé qui court, face à l'enfant : 8 vues (jambes, bras, oreilles) faites à partir de son image de repos ; ses accessoires gagnés restent sur lui */
+function zdCourt(){if(!V354_OK.has('zeze_course'))return v353Zeze('calme',true);const [dos,dev]=v354Habits(v354Tete(V354_Z.calme.tete));return h('span',{class:'v353 im zd-court','aria-hidden':'true'},h('span',{class:'v354-p',html:dos+'<i class="zd-film"></i>'+dev}))}
+function openDashCourse(){
+ const ov=gameOverlay('zezeDashOv','🐘💨 Zézé Dash','');markArcadePlay();
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter la course');bar.querySelector('b').className='sr-only';const sortir=quit.onclick;
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ ['zeze_course','zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete);ZD_LIEUX.slice(0,2).forEach(l=>{const i=new Image();i.src=`./${l.im}.webp`});
+ let voix=null;const parle=mot=>{if(isMuted())return;try{if(voix)voix.stop()}catch(e){}voix=null;try{const ac=getAudioCtx(),m=ZEZE_MOTS[mot];if(!ac||!m)return;const[id,d,e]=m,t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource(),g=ac.createGain(),a=ac.currentTime+.25,L=Math.min(e,b.duration)-d;s.buffer=b;s.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+.015);g.gain.setValueAtTime(1,a+L-.03);g.gain.linearRampToValueAtTime(0,a+L);s.start(a,d,L);voix=s}).catch(()=>{})}catch(e){}};
+ const lire=t=>{try{if(voix)voix.stop()}catch(e){}playSfx('tap');try{say(t,.9,1,{noApi:true})}catch(e){}};
+ /* état : phase = arrive, jeu, court, faux, pause, fin */
+ let tire,q,bons,reps,serie,phase,temps,rec,sauve,t0,rate,tic=null,avant=0,lieu=-1;
+ /* la scène ne se reconstruit jamais : décor, Zézé, panneaux et carte changent sur place */
+ const net=h('div',{class:'zd-net'},h('span',{class:'zd-cote'},h('i',{class:'zd-g'}),h('i',{class:'zd-c'}),h('i',{class:'zd-d'})),h('i',{class:'zd-m'})),bords=h('div',{class:'zd-bords'}),devant=h('div',{class:'zd-bords zd-devant'}),flou=h('div',{class:'zd-flou'}),zz=h('div',{class:'zd-corps'}),ombre=h('i',{class:'zd-ombre'}),pouss=h('i',{class:'zd-pouss'}),cour=h('div',{class:'zd-z'},ombre,pouss,zz),pans=h('div',{class:'zd-pans'}),carte=h('div',{class:'zd-carte'}),piste=h('div',{class:'zd-piste'}),nom=h('p',{class:'zd-nom'});
+ ov.prepend(flou,net);body.replaceChildren(piste,carte,nom,h('div',{class:'zd-sol'},bords,cour,devant,pans));
+ const chro=h('span',{class:'zd-h zd-chrono',role:'timer'}),bLire=h('button',{type:'button',class:'cl zd-h','aria-label':'Écouter la question',onclick:()=>{if(q)lire(q.txt+' '+q.ch.join(', ou ')+'.')}},'🔊');bar.append(chro,bLire);
+ let zMin=null;const zeze=p=>{clearTimeout(zMin);cour.classList.toggle('va',p==='court');zz.replaceChildren(p==='court'?zdCourt():v353Zeze(p,true));const d={joie:3300,courage:5600}[p];if(d)zMin=setTimeout(()=>{if(zz.isConnected&&phase!=='fin')zeze('calme')},d)};
+ /* Zézé se déplace en perspective : plus il est près de nous, plus il est bas et grand */
+ const place=(x,y,s)=>`translate(${x}px,${y}px) scale(${s})`;
+ const anime=(K,ms,ease)=>{if(calme()||!cour.animate){cour.style.transform=K[K.length-1].transform;return Promise.resolve()}cour.style.transform=K[K.length-1].transform;return new Promise(ok=>{const a=cour.animate(K,{duration:ms,easing:ease||'linear'});a.onfinish=()=>ok();a.oncancel=()=>ok();setTimeout(ok,ms+400)})};
+ const H=()=>body.clientHeight||600;
+ const stop=()=>{if(tic){clearInterval(tic);tic=null}};
+ const affiche=()=>{chro.textContent=`⏱️ ${zdTemps(temps)}`;const f=piste.querySelector('.zd-rec');if(f&&rec)f.style.left=`${Math.min(93,temps/rec*100)}%`};
+ const compte=()=>{stop();avant=performance.now();tic=setInterval(()=>{if(!ov.isConnected){stop();return}const n=performance.now();temps+=Math.min(400,n-avant)/1000;avant=n;affiche()},200)};
+ const trace=()=>{piste.replaceChildren(h('span',{class:'zd-fil'}),h('b',{class:'zd-bout','aria-hidden':'true'},'Départ'),...Array.from({length:ZD_NB},(_,i)=>h('i',{class:(i<bons?'ok':i===bons?'la':'')+(i&&i%ZD_PAR===0?' sep':'')},h('img',{src:'./images_marche/mangue.webp',alt:'',draggable:'false'}))),h('b',{class:'zd-bout','aria-hidden':'true'},'🏁 Arrivée'),rec?h('span',{class:'zd-rec',title:'Ta meilleure course'},'record'):null);piste.setAttribute('role','img');piste.setAttribute('aria-label',`${bons} bonne${bons>1?'s':''} réponse${bons>1?'s':''} sur ${ZD_NB}`);affiche()};
+ const decor=n=>{if(n===lieu)return false;const u=`url("./${ZD_LIEUX[n].im}.webp")`;lieu=n;if(ZD_LIEUX[n+1]){const i=new Image();i.src=`./${ZD_LIEUX[n+1].im}.webp`}net.style.setProperty('--u',u);flou.style.backgroundImage=u;nom.textContent=ZD_LIEUX[n].nom;nom.classList.remove('dit');void nom.offsetWidth;nom.classList.add('dit');return true};
+ const vide=()=>{carte.className='zd-carte';carte.replaceChildren();pans.replaceChildren();pans.className='zd-pans'};
+ /* le chemin en perspective : d = distance à l'enfant, Zézé est à d = 1 ; plus c'est loin, plus c'est petit et haut vers l'horizon */
+ const ZH=()=>cour.offsetHeight||170,au=(o,d)=>`translate(-50%,0) translate(${o.x/d}px,${-H()*.17*(1-1/d)}px) scale(${o.s/d})`;
+ const pose=(o,d,ou)=>{o.d=d;o.e.style.transform=au(o,d);if(ou&&o.e.parentNode!==ou)ou.append(o.e);return o};
+ /* la caméra recule : chaque chose va de d0 à d1 ; au-delà de d = 9 elle a disparu au loin */
+ const glisse=(o,d0,d1,ms,retard)=>{pose(o,d1);if(calme()||!o.e.animate)return;const n=14,K=Array.from({length:n+1},(_,i)=>{const d=d0+(d1-d0)*i/n;return{transform:au(o,d),opacity:(!i&&d0<.5)||d>9?0:d>6?(9-d)/3:1}});o.e.animate(K,{duration:ms,delay:retard||0,easing:'linear',fill:'both'})};
+ const jette=o=>{if(o)o.e.remove()};
+ let obst=null,porte=null;
+ const faitObst=i=>{const im=ZD_LIEUX[Math.floor(i/ZD_PAR)].obst[i%ZD_PAR],[t,dit]=ZD_OBST[im],e=h('div',{class:'zd-ob'+(i%4===3?' inv':''),'aria-hidden':'true'},h('img',{src:`./images_marche/${im}.webp`,alt:'',draggable:'false',style:`height:${ZH()*t}px`}));return{e,x:0,s:1,d:1,dit}};
+ const faitPorte=(arr,bout)=>{const w=Math.min(ZH()*1.95,(ov.clientWidth||360)*.86),/* la planche reste sous la carte de la question, même sur un petit écran */ht=bout?w*.92:Math.min(w*.92,Math.max(ZH()*1.06+w*.2,H()*.7-177)),e=h('div',{class:'zd-porte','aria-hidden':'true',style:`width:${w}px;height:${ht}px;font-size:${w*.105}px;--p:${w*.92}px`},h('img',{class:'zd-ligne',src:`./images_marche/ligne_${arr?'arrivee':'depart'}.webp`,alt:'',draggable:'false'}),h('i',{class:'zd-arc'}),h('b',null,arr?'ARRIVÉE':'DÉPART'));return{e,x:0,s:1,d:1}};
+ const ZD_OBD=.84;
+ /* ce qui défile au bord du chemin pendant la course */
+ const defile=(ms,n)=>{if(calme()||!net.animate)return;const v=net.cloneNode(true);net.after(v);v.animate([{opacity:1},{opacity:0}],{duration:360,easing:'ease-out',fill:'forwards'}).onfinish=()=>v.remove();setTimeout(()=>v.remove(),600);
+  net.animate([{transform:'translateX(-50%) scale(1.5)'},{transform:'translateX(-50%) scale(1.12)',offset:.6},{transform:'translateX(-50%) scale(1)'}],{duration:ms,easing:'linear'});
+  const im=ZD_LIEUX[n].bord,zh=ZH(),nb=6,V=8/(ms*.62);for(let i=0;i<nb;i++){const f=im[i%im.length],o={x:(i%2?1:-1)*zh*(1.25+(i%3)*.16),s:1,e:h('div',{class:'zd-ob'},h('img',{src:`./images_marche/${f}.webp`,alt:'',draggable:'false',style:`height:${zh*(f==='jarres'?.72:1.85)}px`}))};bords.append(o.e);glisse(o,.4,9.2,8.8/V,i*ms*.085);setTimeout(()=>jette(o),ms+1000)}};
+ /* mode : depart = il arrive du fond ; avance = bonne réponse, il saute l'obstacle et court jusqu'au suivant ; reste = erreur, l'obstacle est toujours là */
+ const suivant=async mode=>{rien();phase='arrive';const n=Math.min(ZD_LIEUX.length-1,Math.floor(bons/ZD_PAR)),h0=H(),zh=ZH(),fin=bons>=ZD_NB;if(!fin){q=tire();if(!q){dashFini();return}}
+  if(mode==='avance'){if(!calme())plusTard(vide,300);zeze('court');const D=ZD_COURSE,o1=obst,p1=porte;obst=porte=null;if(o1){bords.append(o1.e);glisse(o1,.94,9.2,D*.62)}
+   if(p1&&!fin){bords.prepend(p1.e);glisse(p1,p1.d,9.2,D*.62)}else if(p1){porte=p1;bords.append(p1.e);glisse(p1,.8,1.1,D*.7)}
+   if(!fin){defile(D,n);obst=faitObst(bons);devant.append(obst.e);glisse(obst,.22,ZD_OBD,D*.45,D*.52);if(bons===ZD_NB-1){porte=faitPorte(true);devant.prepend(porte.e);glisse(porte,.24,.97,D*.45,D*.52)}}
+   decor(n);trace();await anime([{transform:place(0,h0*.045,1.24)},{transform:place(0,h0*.01,1.05),offset:.35},{transform:place(0,0,1)}],D,'ease-out');if(calme())vide();jette(o1);if(p1&&!fin)jette(p1)}
+  else{vide();if(mode==='depart'){bords.replaceChildren();devant.replaceChildren();obst=pose(faitObst(0),ZD_OBD,devant);porte=pose(faitPorte(false),1.12,bords)}decor(n);trace();if(mode==='depart'){zeze('court');playSfx('tap');cour.style.opacity=1;await anime([{transform:place(0,-h0*.12,.34)},{transform:place(0,0,1)}],1150,'cubic-bezier(.35,.1,.45,1)')}}
+  if(!ov.isConnected||phase!=='arrive')return;if(fin)dashFini();else poser()};
+ const poser=()=>{phase='jeu';zeze('calme');
+  carte.replaceChildren(h('span',{class:'zd-mat'},(bons===0?'Départ · ':bons===ZD_NB-1?'Dernière question avant l’arrivée · ':`Question ${bons+1} sur ${ZD_NB} · `)+(SUBJ[q.m]||'Question')),h('p',{html:q.html}));carte.classList.add('la');if(q.txt.length>80)carte.classList.add('long');
+  pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('span',{class:'zd-bois'+(c.split(/[ \u00a0\u202f-]/).some(m=>m.length>9)?' mot':c.length>14?' long':'')},c),h('i',{class:'zd-pied'}))));pans.classList.add('n'+q.ch.length);live(`Devant Zézé : ${obst?obst.dit:''}. ${q.txt} ${q.ch.join(', ')}`);compte()};
+ async function repond(c,b){if(phase!=='jeu')return;stop();phase='court';const ok=c===q.a,h0=H();reps.push({ok:ok?1:0,q:q.txt,r:c,c:q.a});pans.querySelectorAll('button').forEach(e=>{e.disabled=true});carte.classList.add('fin');zeze('court');
+  const zh=ZH();
+  if(ok){bons++;serie++;b.classList.add('ouvre');pans.classList.add('tombe');playSfx('ok',serie);burstConfetti(14);trace();if(serie===3)parle('superSerie');else if(serie===6)parle('waouh');else if(serie===9)parle('incroyable');live('Oui ! '+q.a);
+   /* le saut : il passe au-dessus de l'obstacle, qui se retrouve derrière lui */
+   if(calme())await new Promise(r=>setTimeout(r,650));else{const o=obst;plusTard(()=>{if(o&&o.e.parentNode===devant)bords.append(o.e)},330);if(ombre.animate)ombre.animate([{transform:'none',opacity:1},{transform:'none',opacity:1,offset:.2},{transform:`translateY(${zh*.6}px) scale(.72)`,opacity:.55,offset:.6},{transform:'none',opacity:1}],{duration:640});await anime([{transform:place(0,0,1)},{transform:place(0,zh*.03,.98),offset:.2},{transform:place(0,-zh*.62,1.1),offset:.6},{transform:place(0,h0*.045,1.24)}],640,'linear')}
+   if(!ov.isConnected)return;suivant('avance')}
+  else{serie=0;temps+=ZD_PENAL;rate.push(q);await anime([{transform:place(0,-h0*.012,.96)},{transform:place(0,h0*.012,1.05)}],260,'ease-in');if(!ov.isConnected)return;playSfx('bad');b.classList.add('non');if(obst){obst.e.classList.remove('bute');void obst.e.offsetWidth;obst.e.classList.add('bute')}
+   zeze('courage');await anime([{transform:place(0,h0*.012,1.05)},{transform:place(0,-h0*.03,.95),offset:.5},{transform:place(0,0,1)}],420,'ease-out');if(!ov.isConnected)return;phase='faux';affiche();parle(rate.length%2?'pasgrave':'jecrois');
+   const bon=pans.querySelector(`[data-i="${q.ch.indexOf(q.a)}"]`);/* par le rang : l'appli retouche les espaces du texte affiché */if(bon)bon.classList.add('bon');
+   const go=h('button',{type:'button',class:'go',onclick:()=>{if(phase!=='faux')return;playSfx('tap');zeze('calme');suivant('reste')}},'Repartir ›');
+   carte.className='zd-carte la aide';carte.replaceChildren(h('p',{class:'zd-rep'},'La bonne réponse : ',h('b',null,q.a)),q.e?h('p',{class:'zd-exp'},q.e):null,h('div',{class:'zd-act'},h('span',null,`+${ZD_PENAL} s`),go));go.focus({preventScroll:true});live(`La bonne réponse : ${q.a}. ${q.e}`)}}
+ const etoiles=()=>bons>=5?g43Stars(bons,reps.length,2,20,1/3):0;
+ const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();await gameSave('ZEZE_DASH',reps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),2,g);return g};
+ async function dashFini(){if(phase==='fin')return;phase='fin';stop();rien();const tout=bons>=ZD_NB,s=Math.max(1,Math.round(temps)),bat=tout&&(!rec||s<rec),av=rec;const g=await enregistre();if(bat)try{localStorage.setItem(kidKey('cap6:dashChrono'),String(Math.max(1,ZD_MAX-s)))}catch(e){}
+  if(!ov.isConnected)return;try{render()}catch(e){}vide();trace();nom.classList.remove('dit');jette(obst);obst=null;ov.classList.add('zd-fini');jette(porte);porte=null;if(tout){bords.replaceChildren();porte=pose(faitPorte(true,true),1.03,bords)}cour.style.opacity=1;cour.style.transform='none';zeze(tout?'joie':'courage');if(tout){playSfx('win');burstConfetti(70);parle(rate.length?'continue':gForm('genial','geniale','incroyable'))}
+  const tit=tout?`🏁 Arrivée en ${zdTemps(s)} !`:`Course arrêtée : ${bons} mangue${bons>1?'s':''} sur ${ZD_NB}`,re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'🔁 Recourir');
+  const mot=!tout?'Va jusqu’au drapeau pour avoir un temps.':bat&&av?`Nouveau record ! Avant : ${zdTemps(av)}.`:bat?'C’est ton premier record. Essaie de le battre !':`Ton record : ${zdTemps(av)}.`;
+  const st=g>0||bons>=5?g45Msg(bons,reps.length,g,1/3,false):bons?'Pas d’étoile cette fois : il faut au moins 5 bonnes réponses.':v348StarsMsg(0);
+  carte.className='zd-carte la bilan';carte.replaceChildren(h('h2',{tabindex:'-1'},tit),h('p',{class:'zd-st'},st),h('p',null,mot),
+   rate.length?h('details',null,h('summary',null,`Revoir ${rate.length>1?'mes '+rate.length+' erreurs':'mon erreur'}`),...rate.slice(-5).map(r=>h('p',{class:'zd-err'},r.txt,h('b',null,' '+r.a)))):tout?h('p',null,'Aucune erreur : quelle course !'):null,
+   h('div',{class:'zd-act'},re,g2FinBtn()));live(tit+' '+st);re.focus({preventScroll:true})}
+ /* ✕ en pleine course : on demande, et ce qui est couru est gardé */
+ quit.onclick=ev=>{if(phase==='fin'||!reps.length)return sortir&&sortir.call(quit,ev);if(phase==='pause'||phase==='arrive'||phase==='court')return;const p0=phase,cl=carte.className,ct=[...carte.childNodes];stop();phase='pause';pans.classList.add('pause');carte.className='zd-carte la aide';
+  carte.replaceChildren(h('p',{class:'zd-rep'},'Tu veux arrêter la course ?'),h('div',{class:'zd-act'},h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');dashFini()}},'Arrêter'),h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');phase=p0;pans.classList.remove('pause');carte.className=cl;carte.replaceChildren(...ct);if(p0==='jeu')compte()}},'Continuer')))};
+ ov._stop=()=>{stop();rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}if(phase!=='fin'&&reps&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`🏁 Course enregistrée : ${bons} mangue${bons>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
+ const partie=()=>{rien();stop();ov.classList.remove('zd-fini');tire=zdTirage();bons=0;serie=0;reps=[];rate=[];temps=0;sauve=false;t0=Date.now();rec=dashRecord();lieu=-1;suivant('depart')};
+ ov.append(h('style',null,`
+ #zezeDashOv{padding:0;overflow:hidden;background:#F1C48A;--col:min(100vw,600px)}
+ .zd-flou,.zd-net{position:absolute;background-repeat:no-repeat;pointer-events:none}.zd-flou{inset:-30px;background-size:cover;background-position:center 30%;filter:blur(18px) saturate(1.05)}
+ .zd-net{--w:max(100vw,66vh);left:50%;top:0;height:117%;width:var(--w);transform:translateX(-50%);transform-origin:50% 44%}
+ .zd-net i{position:absolute;top:0;bottom:0;left:0;width:100%;background:var(--u) center 15%/cover no-repeat}.zd-cote{display:none}
+ /* écran large : de chaque côté, le même lieu en miroir, doux ; il continue le dessin du centre, donc aucune limite visible */
+ @media (min-aspect-ratio:10/16){.zd-net{--w:66vh}.zd-net .zd-cote{display:block;position:absolute;inset:0;filter:blur(13px)}.zd-net .zd-g{left:calc(-100% + 1px);transform:scaleX(-1)}.zd-net .zd-d{left:calc(100% - 1px);transform:scaleX(-1)}
+  .zd-net .zd-m{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}}
+ .zd-bords{position:absolute;left:50%;bottom:30%;width:0;height:0;z-index:1;pointer-events:none}.zd-devant{z-index:3}
+ .zd-ob,.zd-porte{position:absolute;left:0;bottom:0;transform-origin:50% 100%;will-change:transform}.zd-ob img{display:block;width:auto;max-width:none;position:relative}.zd-ob.inv img{transform:scaleX(-1)}
+ .zd-ob::before{content:'';position:absolute;left:-7%;right:-7%;bottom:-7%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,8,.5),rgba(60,30,8,0))}
+ .zd-porte .zd-arc{position:absolute;inset:0;background:url('./images_marche/portique.webp') 50% 0/100% var(--p) no-repeat}.zd-porte .zd-ligne{position:absolute;left:4%;width:92%;height:auto;bottom:-3%}.zd-porte b{position:absolute;left:14%;right:14%;top:calc(var(--p)*.05);height:calc(var(--p)*.19);display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.07em;color:#FFF4DC;text-shadow:0 1px 0 #2a1204,0 -1px 0 rgba(30,12,2,.7),0 2px 5px rgba(20,8,0,.7)}
+ @media (prefers-reduced-motion:no-preference){.zd-ob.bute img{animation:zdBute .5s ease both}}@keyframes zdBute{25%{rotate:-7deg}55%{rotate:5deg}80%{rotate:-2deg}}
+ #zezeDashOv .in{position:relative;z-index:1;max-width:600px;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 0;box-sizing:border-box}
+ #zezeDashOv .bar{position:relative;z-index:6;margin:0 8px;padding:0;gap:6px;flex-wrap:nowrap;background:none;border:0;box-shadow:none;justify-content:flex-start}
+ #zezeDashOv .bar .cl,.zd-chrono{min-width:44px;min-height:44px;padding:4px 11px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(40,25,10,.28);white-space:nowrap;box-sizing:border-box}
+ .zd-chrono{display:flex;align-items:center;margin-right:auto;font-weight:900;font-variant-numeric:tabular-nums}
+ #zezeDashOv .gbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+ .zd-piste{position:relative;z-index:5;display:flex;align-items:center;gap:2px;margin:8px 8px 0;padding:3px 8px 3px 10px;height:38px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 2px 6px rgba(40,25,10,.28);box-sizing:border-box}
+ .zd-piste i{flex:1;display:flex;justify-content:center;align-items:center;height:28px;filter:grayscale(.45) sepia(.35);opacity:.38;transition:opacity .3s,filter .3s}.zd-piste i img{height:22px;width:auto}.zd-piste i.ok{filter:none;opacity:1}.zd-piste i.la{opacity:.75}.zd-piste i.sep{border-left:2px solid rgba(120,80,30,.55);}.zd-piste .zd-bout{font-size:.72rem;line-height:1;font-weight:900;white-space:nowrap;color:#7A3E06}:root[data-theme="dark"] .zd-piste .zd-bout{color:#FDBA74}
+ .zd-fil{position:absolute;left:52px;right:72px;bottom:3px;height:0}.zd-rec{position:absolute;bottom:-15px;transform:translateX(-50%);font-size:.72rem;font-weight:900;line-height:1;padding:2px 6px;border-radius:8px;background:#7A3E06;color:#fff;transition:left .2s linear;z-index:1;white-space:nowrap}
+ .zd-carte{position:relative;z-index:5;margin:16px 8px 0;padding:10px 14px 12px;border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 5px 18px rgba(40,25,10,.3);font-weight:800;text-align:center;visibility:hidden}
+ .zd-carte.la{visibility:visible;animation:zgPop .25s ease both}.zd-carte.fin{animation:none;opacity:0;transition:opacity .25s}.zd-carte p{margin:0;font-size:clamp(1.12rem,4.9vw,1.4rem);line-height:1.28}.zd-carte.long p{font-size:clamp(1rem,4.2vw,1.18rem)}
+ .zd-mat{display:inline-block;font-size:.8rem;font-weight:900;color:#A8480A;margin-bottom:2px}:root[data-theme="dark"] .zd-mat{color:#FDBA74}
+ .zd-carte .zd-rep b{color:#0B6B43}:root[data-theme="dark"] .zd-carte .zd-rep b{color:#86EFAC}.zd-carte .zd-exp{font-size:1rem;font-weight:700;margin-top:5px;max-height:22vh;overflow:auto}
+ .zd-act{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:9px}.zd-act .go{flex:1;max-width:300px;min-height:48px;font-size:1.1rem}.zd-act>span{font-weight:900;color:#B42318;background:#FDECEA;border-radius:10px;padding:5px 9px;white-space:nowrap}
+ .zd-nom{position:absolute;z-index:4;left:0;right:0;top:96px;margin:0;text-align:center;font-weight:900;font-size:clamp(1.25rem,6vw,1.7rem);color:#fff;text-shadow:0 2px 0 rgba(60,30,5,.75),0 3px 12px rgba(60,30,5,.75);opacity:0;pointer-events:none}.zd-nom.dit{animation:zdNom 1.5s ease both}@keyframes zdNom{0%{opacity:0;transform:scale(.8)}18%,72%{opacity:1;transform:none}100%{opacity:0}}
+ .zd-sol{position:absolute;inset:0;overflow:visible}
+ .zd-z{--zh:clamp(110px,25dvh,230px);position:absolute;left:50%;bottom:30%;width:calc(var(--zh)*.875);height:var(--zh);margin-left:calc(var(--zh)*-.4375);z-index:2;transform-origin:50% 97%;will-change:transform}
+ .zd-fini .zd-z{--zh:clamp(140px,29dvh,290px);bottom:9%}.zd-fini .zd-bords{bottom:9%}
+ .zd-corps .v353{margin:0}.zd-ombre{position:absolute;left:13%;right:13%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,8,.55),rgba(60,30,8,0))}
+ .zd-pouss{position:absolute;left:-14%;right:-14%;bottom:-7%;height:20%;opacity:0;background:radial-gradient(12% 40% at 13% 48%,rgba(255,240,214,.95),rgba(255,240,214,0)),radial-gradient(13% 42% at 29% 56%,rgba(246,222,184,.95),rgba(246,222,184,0)),radial-gradient(13% 42% at 71% 56%,rgba(246,222,184,.95),rgba(246,222,184,0)),radial-gradient(12% 40% at 87% 48%,rgba(255,240,214,.95),rgba(255,240,214,0))}
+ .zd-film{position:absolute;inset:0;background:url('./images_quiz/zeze_course.webp') 0 0/400% 200% no-repeat}
+ @media (prefers-reduced-motion:no-preference){.zd-z.va .zd-pouss{opacity:1;animation:zdPouss .32s ease-out infinite}.zd-z.va .zd-corps{animation:zdSaute .28s ease-in-out infinite}.zd-z.va .zd-film{animation:zdFilm .56s step-end infinite}}
+ @keyframes zdPouss{from{transform:scale(.6,.5);opacity:.95}to{transform:scale(1.35,1.2);opacity:0}}@keyframes zdSaute{0%,100%{transform:translateY(0) scaleY(.985)}50%{transform:translateY(-6%)}}
+ @keyframes zdFilm{0%{background-position:0 0}12.5%{background-position:33.33% 0}25%{background-position:66.67% 0}37.5%{background-position:100% 0}50%{background-position:0 100%}62.5%{background-position:33.33% 100%}75%{background-position:66.67% 100%}87.5%{background-position:100% 100%}}
+ .zd-pans{position:absolute;left:6px;right:6px;bottom:max(10px,env(safe-area-inset-bottom));height:24%;min-height:128px;display:flex;gap:8px;justify-content:center;z-index:3;perspective:700px}
+ #zezeDashOv .zd-pan{flex:1;max-width:190px;position:relative;padding:0;border:0;background:none;color:#3B1F0B;font-weight:900;display:flex;flex-direction:column;align-items:center;transform-origin:50% 100%;touch-action:manipulation}
+ .zd-pans.n2 .zd-pan{max-width:240px}
+ .zd-bois{position:relative;z-index:1;width:100%;flex:0 0 72%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:7px 8px;border-radius:12px;border:6px solid #7A4A1E;background:linear-gradient(rgba(255,246,222,.9),rgba(255,238,200,.88)),url('./images_marche/comptoir.webp') center/auto 170%;box-shadow:0 5px 0 #55300F,0 9px 14px rgba(40,20,5,.35);font-size:clamp(1.05rem,5vw,1.5rem);line-height:1.13;overflow-wrap:anywhere}.zd-bois.long{font-size:clamp(.95rem,3.9vw,1.15rem)}/* un mot de 10 à 12 lettres tient sur une ligne, sans être coupé */.zd-bois.mot{font-size:clamp(.76rem,3.4vw,1.1rem);padding:6px 3px}
+ .zd-pied{flex:1;width:17px;margin-top:3px;background:linear-gradient(90deg,#5B3512,#9A6430 45%,#5B3512);border-radius:0 0 4px 4px}.zd-pan::after{content:'';position:absolute;left:18%;right:18%;bottom:-7px;height:15px;border-radius:50%;background:radial-gradient(closest-side,rgba(50,25,5,.6),rgba(50,25,5,0));z-index:-1}
+ #zezeDashOv .zd-pan:focus-visible{outline:0}#zezeDashOv .zd-pan:focus-visible .zd-bois{outline:4px solid #1C76AE;outline-offset:2px}.zd-pan:disabled{opacity:1}
+ .zd-pan.bon .zd-bois,.zd-pan.ouvre .zd-bois{border-color:#0B6B43;box-shadow:0 5px 0 #064E30,0 0 0 5px rgba(134,239,172,.75);background:#DDF7E7;color:#064E30}.zd-pan.non .zd-bois{border-color:#B42318;box-shadow:0 5px 0 #7A1710;background:#FDECEA;color:#7A1710}
+ .zd-pans.pause .zd-bois{color:transparent}
+ @media (prefers-reduced-motion:no-preference){.zd-pan{animation:zdPlante .42s cubic-bezier(.3,1.5,.6,1) both;animation-delay:calc(var(--i)*70ms)}.zd-pan.ouvre{animation:zdOuvre .6s ease-in both}.zd-pans.tombe .zd-pan:not(.ouvre){animation:zdTombe .5s ease-in both}.zd-pan.non{animation:zdNon .5s ease both}.zd-pan.bon .zd-bois{animation:zdBon .7s ease 2}}
+ @keyframes zdPlante{from{transform:translateY(90%);opacity:0}}@keyframes zdOuvre{30%{transform:scale(1.08)}to{transform:translateY(-130%) rotate(24deg) scale(.7);opacity:0}}@keyframes zdTombe{to{transform:rotateX(82deg);opacity:0}}@keyframes zdNon{20%{transform:rotate(-9deg)}45%{transform:rotate(8deg)}70%{transform:rotate(-5deg)}}@keyframes zdBon{50%{transform:scale(1.07)}}
+ .zd-carte.bilan{margin-top:14px;font-weight:700}.bilan h2{margin:0 0 3px;font-size:clamp(1.3rem,6vw,1.7rem);outline:0}.zd-carte.bilan p{font-size:1.04rem;margin:2px 0}.zd-carte.bilan .zd-st{font-weight:900}.bilan details{margin:5px 0;max-height:26vh;overflow:auto}.bilan summary{cursor:pointer;font-weight:900;min-height:40px;display:flex;align-items:center;justify-content:center}.zd-carte.bilan .zd-err{text-align:left;font-size:.95rem;padding:6px 9px;border-radius:9px;background:rgba(232,128,15,.12)}.zd-err b{color:#0B6B43}:root[data-theme="dark"] .zd-err b{color:#86EFAC}
+ @media (max-height:600px){.zd-carte{margin-top:14px;padding:6px 12px 8px}.zd-carte p{font-size:1.05rem}.zd-z{bottom:33%;--zh:clamp(90px,24dvh,140px)}.zd-pans{min-height:104px}.zd-bois{font-size:1.05rem;border-width:4px}.zd-bois.mot{font-size:clamp(.76rem,3.4vw,1rem)}}
+ @media (max-height:460px){#zezeDashOv{overflow:hidden auto}#zezeDashOv .in{min-height:470px}}
+ :root[data-theme="dark"] .zd-net,:root[data-theme="dark"] .zd-flou{filter:brightness(.62)}:root[data-theme="dark"] .zd-flou{filter:blur(18px) brightness(.5)}
+ `));
+ partie()}
+if(DASH_COURSE)openZezeDash=openDashCourse;
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
