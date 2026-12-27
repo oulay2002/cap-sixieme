@@ -21424,13 +21424,27 @@ function g3Desordre(t){
   if(A.test(x)){if(!y||A.test(y)&&!(x==='l'&&/^une?$/.test(y))||P.test(y)&&!/^(une?|la|les)$/.test(x)||P.test(y)&&/^(sous|dans|sur|avec|sans|pour|par|chez|vers)$/.test(y)||L.test(y)&&!/^(une?)$/.test(x)||(x!=='l'&&G3_VDIV.has(y)&&!/^(part|sort|fond|suit|court|vit|bout|cuit|reçoit|tient|sent|plaint|craint|peint|fournit|sourit|conduit|produit|réduit|mort)$/.test(y)))n++}
   else if(P.test(x)&&(!y||L.test(y)&&!/^(qui|que|il|elle|a)$/.test(y)||P.test(y)&&!/^(chez|sous|sur|par|à)$/.test(y)&&!(x==='à'&&y==='par')))n++}}
  return n}
-function g3RedacJunk(t){const w=g3Words(t);if(w.length<10)return '';
+/* v447-c57d, D57-02 (accepté par le propriétaire, 27/12) : des mots mélangés valent 0 même quand le texte a beaucoup de verbes. Dans le doute, jamais de 0.
+   On ne regarde que les petits mots sans piège : « ses », « son », « mes », « la », « a »… sont souvent écrits pour « c'est », « sont », « mais », « là », « à » par un enfant qui écrit au son.
+   Un retour à la ligne au milieu d'une phrase, une virgule mal placée ou un mot répété ne comptent pas. Il faut au moins 4 suites impossibles (« le de », « dans et », « un était », « dans. »), dont 2 au milieu des phrases, et 1 petit mot sur 5. */
+function g3Melange(t){
+ const F=/^(le|les|un|une|du|au|aux|l|notre|votre|nos|vos|chaque|dans|sur|sous|avec|sans|pour|par|chez|vers|à|de|d)$/,A=/^(le|la|les|l|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|nos|vos|chaque)$/,P=/^(de|d|à|dans|sur|sous|avec|sans|pour|par|chez|vers)$/,
+  L=/^(et|ou|mais|se|ne|qui|que|qu|puis|il|elle|ils|elles|je|j|tu|on|est|sont|ont|a|n|s|c|très|pas|plus)$/,E=/^(et|que|qu|je|tu|ne|se|mon|ma|ses|des|ce|cette|ces|très|il|ils)$/,
+  V=/^(était|étaient|étais|avait|avaient|avais|avons|avez|sommes|suis|ai|es|vais|va|vont|veut|veux|peut|peux|dois|doit|sera|fait|fais|faut)$/;
+ let n=0,tot=0,fin=0;for(const ph of String(t||'').replace(/([^.!?…;:\s])[ \t]*\n+[ \t]*(?=\S)/g,'$1 ').split(/[.!?…;:\n]+/)){const b=g3Words(ph);for(let i=0;i<b.length;i++){const x=b[i],y=b[i+1]||'';
+  if(!y&&E.test(x)&&b.length>3){n++;fin++;tot++;continue}
+  if(!F.test(x)||x===y)continue;tot++;if(/^\d/.test(y))continue;
+  if(!y)fin++;if(!y||V.test(y)&&!/^(le|les|l|à|d)$/.test(x)&&!(y==='fait'&&/^(un|du|au|de)$/.test(x))){n++;continue}
+  if(P.test(x)?L.test(y)&&!/^(qui|que|qu|il|elle|a|se|ne|n|s|plus|très|je|tu|pas|on|ont|est)$/.test(y)||/^(de|d|à|dans|sur|sous|avec|chez|vers|par)$/.test(x)&&/^(je|tu|on|ils|est|sont|ont|pas)$/.test(y)||P.test(y)&&!/^(chez|sous|sur|à)$/.test(y)&&!(x==='à'&&/^(par|d|de)$/.test(y))&&!(/^(pour|sans|de|par|avec|dans|sur|sous|chez|vers)$/.test(x)&&/^(d|de)$/.test(y))&&!(/^(pour|sans|de|par)$/.test(x)&&y==='dans')
+   :A.test(y)&&!(x==='l'&&/^une?$/.test(y))||P.test(y)&&!(/^une?$/.test(x)&&/^(de|d|à|par|sur)$/.test(y))&&!(x==='les'&&/^(à|de|d)$/.test(y))||L.test(y)&&!(/^les?$/.test(x)&&y==='plus')&&!(x==='l'&&/^(on|a|est|ont)$/.test(y))&&!(/^une?$/.test(x)&&/^(très|plus|qui|est|a|et)$/.test(y)))n++}}
+ return n>=4&&n-fin>=2&&n/tot>=.2}
+function g3RedacJunk(t){const DES='Les mots de ton texte ne sont pas dans le bon ordre. Relis chaque phrase à voix haute, puis écris de vraies phrases (un sujet, un verbe, des idées).',w=g3Words(t);if(w.length<10)return '';
  if(new Set(w).size/w.length<0.3)return 'Tu répètes toujours les mêmes mots : ce n’est pas encore une rédaction. Écris de vraies phrases avec tes idées (qui ? quoi ? où ? quand ?).';
  const V=/^(est|sont|suis|es|sommes|êtes|était|étaient|étais|sera|seront|serai|a|ai|as|avons|avez|ont|avait|avaient|avais|aura|va|vais|vas|allons|allez|vont|fait|fais|font|faisons|dit|dis|disent|peut|peux|peuvent|veut|veux|veulent|doit|dois|doivent|faut|voit|vois|voient|met|mets|prend|prends|prennent|vient|viens|viennent|sait|sais|part|pars|sort|dort|court|lit|écrit|boit|reçoit|croit|crois|je|j|tu|il|elle|nous|vous|ils|elles|on)$/;
  const E=/(ait|aient|ions|iez|ons|ez|ent|era|erai|eront|èrent|irent)$/;
  const nV=w.filter(x=>V.test(x)||(x.length>=5&&E.test(x))).length,seuil=Math.max(2,Math.floor(w.length/30));if(nV<seuil){if(nV+g3Verbes(t,x=>V.test(x)||(x.length>=5&&E.test(x)))<seuil)return 'Il manque des verbes : une rédaction est faite de phrases (un sujet, un verbe, des idées). Écris de vraies phrases.';
-  if(g3Desordre(t)>Math.max(1,w.length/25))return 'Les mots de ton texte ne sont pas dans le bon ordre. Relis chaque phrase à voix haute, puis écris de vraies phrases (un sujet, un verbe, des idées).'}
- return ''}
+  if(g3Desordre(t)>Math.max(1,w.length/25))return DES}
+ return g3Melange(t)?DES:''}
 /* l'atelier dit la même chose que le CEPE blanc : quand le texte a de vraies phrases, c'est peut-être l'application qui ne connaît pas les verbes */
 function g3RedacDit(why,t){return /manque des verbes/.test(why)&&(String(t).match(/[.!?…](\s|$)/g)||[]).length>=3?'L’application n’a pas trouvé assez de verbes qu’elle connaît dans ton texte. Vérifie que chaque phrase a un verbe (il crie, elle vend, nous marchons…). Si c’est bien le cas, fais relire ta rédaction par un adulte.':why}
 {const _sr=submitRedac;submitRedac=async function(su,key,text){try{const why=g3RedacJunk(text);if(why){S.redacErr=g3RedacDit(why,text);render();return}}catch(e){}return _sr.apply(this,arguments)}}

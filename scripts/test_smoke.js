@@ -2375,5 +2375,18 @@ test("141. Rédaction (critique 57) : l’incise d’un dialogue garde sa minusc
   for (const t of ["Le matin, elle nous salue un par un.", "Il explique doucement la leçon.", "Tantie Rose soigne les malades.", "Elle marche entre les tables."]) assert(M.portrait(P + t), "action pas vue : " + t);
   for (const t of ["Elle a une voix grave.", "Je raconte tout à ma mère. J'explique la leçon à papa.", "Elle porte un pagne et elle habite ici."]) assert(!M.portrait(P + t), "pas une action de la personne : " + t);
   assert(!M.portrait("Il explique la leçon et il corrige les cahiers."), "sans description, le conseil reste");
+  /* 5 · mots mélangés : 0 même avec beaucoup de verbes ; jamais pour un texte maladroit, écrit au son ou coupé à chaque ligne */
+  const junk = new Function(seg("function g3Words(", "{const _sr=submitRedac") + ";return g3RedacJunk")();
+  assert(js.includes("return g3Melange(t)?DES:''"), "g3Melange sur tous les textes");
+  const bon = "Trop regarder la tablette est dangereux pour les enfants. D'abord, la lumière de l'écran fatigue les yeux et donne mal à la tête. Ensuite, l'enfant qui joue la nuit dort mal et il somnole en classe. Ses notes baissent. De plus, il ne parle plus avec sa famille et il ne fait plus de sport, donc il grossit. Je conseille de ne pas dépasser une heure par jour et de ranger l'appareil avant de dormir.";
+  assert(/bon ordre/.test(junk("cela mal peut tablette faire passes te Mon du tu ta sur ami cher de et trop temps. longtemps donne yeux l'écran et D'abord regarder mal tête fatigue la à les. Ensuite fatigué tu classe joues tard le matin soir en tu le dors tu et es si. tes Tu ni tes leçons baissent temps alors faire le devoirs de plus n'as d'apprendre notes tes. tu avec ne plus En joues camarades les plus dehors. Je week-end le une te de conseille jouer seulement heure. plus Ta importantes santé sont école et ton.")), "mots mélangés acceptés");
+  let g = 5, n = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r < 60; r++) { const W = bon.replace(/[.,]/g, "").split(" "); for (let a = W.length - 1; a > 0; a--) { const b = Math.floor(f() * (a + 1)); [W[a], W[b]] = [W[b], W[a]]; } if (junk(W.map((x, k) => (k % 9 === 8 ? x + "." : x)).join(" "))) n++; }
+  assert(n >= 36, "mots mélangés le plus souvent vus : " + n + " sur 60");
+  for (const t of [bon, bon.split(" ").map((x, k) => x + (k % 5 === 4 ? "\n" : " ")).join(""), "Mon ami, tu jou tro avec ta tablet. Sa fatig tes yeu et tu vas avoir mal a la tete. Tu ne dor plu bien la nuit. Tu ne fé plu tes devoir et ta note a baisé. Tu ne jou plu avec nou dehor. Il fo arreté un peu et faire autre chose.",
+    "Ses la fete a lecole. Les enfants son dans la cour mes il ne joue pas. Le directeur a di sa va comencé. Ces un grand jour. Maman ma donné un pagne et papa ma di bravo. Le maitre est la. Il a ce micro la. On a dansé et on a mangé. Ses la fin, on est contan.",
+    /* « avec de la sauce », « dans de grandes bassines », « sur de la braise » sont du français courant */
+    "Pour faire le foutou il faut. Des bananes et du manioc on met dans de grandes marmites avec de l'eau. Et du sel on pile avec de l'huile on cuit sur de la braise. On mange avec de la sauce graine ou avec de la sauce arachide avec de bons amis.",
+    "Règlement de la classe. 1. Chaque élève arrive à l'heure. 2. On lève le doigt avant de parler. 3. Il est interdit de se battre. 4. Chacun garde sa place propre. 5. Les devoirs sont faits à la maison. 6. On respecte le maître et les autres."]) assert.strictEqual(junk(t), "", "bon texte mis à 0 : " + t.slice(0, 60));
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
