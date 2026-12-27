@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v444';
+const CACHE_NAME = 'cap6-offline-v445';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=444", "./boot.js?v=444"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=445", "./boot.js?v=445"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -543,7 +543,27 @@ const IMG_REV = {
   "./images_quiz/zeze_encourage.webp": 424,
   "./images_quiz/zeze_course.webp": 424,
   /* v432 · l’apprenti à la portière, plus au volant */
-  "./images_gbaka/couverture.webp": 432
+  "./images_gbaka/couverture.webp": 432,
+  /* v445 · objets du coffre redécoupés : plus de liseré clair ni de blanc oublié */
+  "./images_coffre/boussole.webp": 445,
+  "./images_coffre/cargo.webp": 445,
+  "./images_coffre/casque.webp": 445,
+  "./images_coffre/chaine.webp": 445,
+  "./images_coffre/chapeau_paille.webp": 445,
+  "./images_coffre/chapeau_plume.webp": 445,
+  "./images_coffre/couverture.webp": 445,
+  "./images_coffre/drapeau.webp": 445,
+  "./images_coffre/echarpe.webp": 445,
+  "./images_coffre/fort.webp": 445,
+  "./images_coffre/foulard.webp": 445,
+  "./images_coffre/lanterne.webp": 445,
+  "./images_coffre/livre.webp": 445,
+  "./images_coffre/locomotive.webp": 445,
+  "./images_coffre/parchemin.webp": 445,
+  "./images_coffre/tambour.webp": 445,
+  "./images_coffre/tampon.webp": 445,
+  "./images_coffre/urne.webp": 445,
+  "./images_coffre/voilier.webp": 445
 };
 const IMG_REV_KEY = './__cap6_img_rev';
 const revPath = (u) => { try { return new URL(u, self.location.href).pathname; } catch (e) { return ''; } };

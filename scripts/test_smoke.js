@@ -2346,4 +2346,9 @@ test("136. Le coffre du temps : au départ, les roues ne montrent jamais la bonn
   assert(f("1960", true, false) === "1940", "le coffre guidé ne change pas");
   assert(J.includes("dernier=guide?'':V.join('')") && J.includes("Tourne d’abord les roues."), "ouvrir sans toucher les roues ne compte pas comme une erreur");
 });
+test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne copie sur les téléphones (v445)", () => {
+  const bloc = sw.slice(sw.indexOf("const IMG_REV = {"), sw.indexOf("};", sw.indexOf("const IMG_REV = {"))), L = fs.readdirSync(path.join(ROOT, "images_coffre")).filter((f) => !/^coffre_/.test(f));
+  assert(L.length === 19, "19 images attendues : " + L.length);
+  for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
