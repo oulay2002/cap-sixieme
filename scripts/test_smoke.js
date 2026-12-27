@@ -2351,4 +2351,29 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   assert(L.length === 19, "19 images attendues : " + L.length);
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
 });
+test("141. Rédaction (critique 57) : l’incise d’un dialogue garde sa minuscule, « les pousse-pousse » et « Les Baoulé » sont justes, « il se vante » aussi, un portrait plein d’actions est reconnu (v447)", () => {
+  const seg = (a, b, n = 0) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k + n); };
+  const G = seg('const G5_MOTS="', "\n"), D1 = seg("d1Words=function(){", "return (_d1W={set,fold})};", "return (_d1W={set,fold})};".length);
+  const M = new Function("rdInfoOk", "let _d1W=null,d1Words;" + seg("function d1Fold(", "\n") + "\n" + G + "\n" + D1 + "\n" + seg("/* ── v439 · orthographe des rédactions ── */", "/* ── fin v439 orthographe ── */") + "\n" + seg("function redacGenreCheck(", "function redacInspect(") + "\n" + seg("/* ── v447-c57d ──", "/* ── fin v447-c57d ── */") + "\nreturn{rdMinusc,rdPluFaux,rdOrtho,portrait:t=>redacGenreCheck('portrait d’une personne en action',t).ok}")(() => false);
+  /* 1 · la minuscule est obligatoire dans l'incise d'une réplique ; ailleurs, c'est toujours un oubli */
+  for (const t of ["— Maman, l'eau est coupée ! ai-je crié.", "- C'est mon tour ! disait une dame.", "— Où vas-tu ? m'a-t-il demandé.", "— Je pars… dit maman.", "— Je pars... murmura-t-elle.", "— Oui ! ont-ils tous répondu."]) assert.deepStrictEqual(M.rdMinusc(t), [], t);
+  for (const t of ["— Viens ! il est parti.", "— Viens. dit Ali.", "Il pleut. ensuite, on rentre.", "Quelle fête ! disait la foule.", "— Viens ! explique-moi tout.", "— Viens ! demande à papa."]) assert.strictEqual(M.rdMinusc(t).length, 1, t);
+  /* 2 · pluriel : noms composés et noms de peuples */
+  const plu = (t) => { const m = /(les|des|ces) ([A-Za-zÀ-ÿ]+)/i.exec(t); return M.rdPluFaux(t, m); };
+  for (const t of ["Les pousse-pousse grincent", "Les grand-mères rient", "Les demi-finales", "les woro-woro", "des tam-tam", "les porte-monnaie", "des haut-parleurs", "les nouveau-nés", "Les Baoulé dansent", "Les Bété", "des Sénoufo", "Les Kouamé"]) assert.strictEqual(plu(t), false, "fausse faute : " + t);
+  for (const t of ["les enfant jouent", "Les enfant", "les grand-mère", "les demi-finale", "les petit-enfants", "des arc-en-ciel", "ces enfant-là", "Les Enfant", "Les Ivoirien"]) assert.strictEqual(plu(t), true, "faute oubliée : " + t);
+  assert(js.includes("plu.filter(m=>rdPluFaux(' '+txt+' ',m))") && js.includes("const minApresPt=rdMinusc(txt);"), "le correcteur utilise ces règles");
+  /* 3 · mots justes */
+  const F = (t) => M.rdOrtho(t).f.map((x) => x.join("=")).join(" ");
+  for (const t of ["Il se vante d'être fort.", "Je suis sure de gagner.", "Il est surement parti.", "Les sacs sont pêle-mêle.", "Surement, il viendra."]) assert.strictEqual(F(t), "", t);
+  for (const t of ["Le sac est sure la table.", "Une vante de riz.", "Ils sont en vante.", "Il fait surment chaud."]) assert(F(t) !== "", "faute oubliée : " + t);
+  /* D57-04 · la suggestion : d'abord le mot qui ne change que par un accent ou une cédille ; un nom propre en début de phrase reste sans alerte */
+  for (const [m, j] of [["recu", "reçu"], ["macon", "maçon"], ["achette", "achète"], ["sante", "santé"], ["apelait", "appelait"]]) assert.strictEqual(F("il voit " + m + " ici"), m + "=" + j, m);
+  assert.strictEqual(F("Macon est venu."), "");
+  /* 4 · portrait */
+  const P = "Elle est petite, avec un visage rond. ";
+  for (const t of ["Le matin, elle nous salue un par un.", "Il explique doucement la leçon.", "Tantie Rose soigne les malades.", "Elle marche entre les tables."]) assert(M.portrait(P + t), "action pas vue : " + t);
+  for (const t of ["Elle a une voix grave.", "Je raconte tout à ma mère. J'explique la leçon à papa.", "Elle porte un pagne et elle habite ici."]) assert(!M.portrait(P + t), "pas une action de la personne : " + t);
+  assert(!M.portrait("Il explique la leçon et il corrige les cahiers."), "sans description, le conseil reste");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
