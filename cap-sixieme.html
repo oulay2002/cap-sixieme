@@ -9760,8 +9760,9 @@ function openSyllabairePnapas(startTab){
  body.insertAdjacentHTML('beforebegin','<style>#sylPnapasOv .sgridw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0}#sylPnapasOv table.sgrid{border-collapse:collapse;min-width:540px;width:100%}#sylPnapasOv table.sgrid th,#sylPnapasOv table.sgrid td{border:1px solid var(--line,#D9E3D6);text-align:center;padding:3px}#sylPnapasOv table.sgrid th{background:#EAF1E8;font-weight:800;font-size:.86rem;color:#0D7A4D}#sylPnapasOv .sbtn{width:100%;min-width:36px;padding:6px 4px;border:none;border-radius:8px;background:#FFF;color:#13251B;font-weight:800;font-size:.9rem;cursor:pointer}#sylPnapasOv .sbtn:hover,#sylPnapasOv .sbtn.act{background:#FF8A3D;color:#FFF}#sylPnapasOv .sbtn.hit{background:#15803D;color:#FFF}</style>');
  let tab=startTab||'syl';
  let lastSyl='',quizTarget='',quizScore=0;
- let triIdx=0,selS=0,selV=0,selC=0;
- let errIdx=0,errOk=0;
+ let triIdx=0,selS=-1,selV=-1,selC=-1;
+ /* v446-c57a · phrases et choix mélangés ; la partie finie n’est enregistrée qu’une fois (errFin) */
+ let errIdx=0,errOk=0,errL=c57aErreurs(),errRate=[],errFin=null,errVu=false,errT0=Date.now();
  const draw=()=>{
   const tabs=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:10px'},
    h('button',{type:'button',class:tab==='syl'?'go':'cl',onclick:()=>{tab='syl';draw()}},'🔤 Tableau Syllabique'),
@@ -9801,58 +9802,60 @@ function openSyllabairePnapas(startTab){
   }
   if(tab==='tri'){
    const tr=PNAPAS_TRIANGLES[triIdx];
-   const okMatch=(selS<2&&selV<2)||(selS===2&&selV===2);
+   const choisi=selS>=0&&selV>=0&&selC>=0;
+   const okMatch=!choisi||(selS<2&&selV<2)||(selS===2&&selV===2);
    /* v389-c50d : la phrase doit aussi avoir du sens (sujet → verbe, verbe → complément permis) */
-   const okSens=(!tr.sv||tr.sv[selS].indexOf(selV)>=0)&&(!tr.vc||tr.vc[selV].indexOf(selC)>=0);
-   const okAll=okMatch&&okSens;
-   const phrase=`${tr.s[selS]} ${tr.v[selV]} ${tr.c[selC]}`;
+   const okSens=!choisi||(!tr.sv||tr.sv[selS].indexOf(selV)>=0)&&(!tr.vc||tr.vc[selV].indexOf(selC)>=0);
+   const okAll=choisi&&okMatch&&okSens;
+   const phrase=`${tr.s[selS]||'…'} ${tr.v[selV]||'…'} ${tr.c[selC]||'…'}`;
    const mkCol=(title,arr,cur,set)=>h('div',{style:'flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px'},
     h('b',{class:'small',style:'color:var(--green)'},title),
     ...arr.map((txt,i)=>h('button',{type:'button',class:cur===i?'go':'cl',style:'text-align:left',onclick:()=>{set(i);playSfx('tap');draw()}},txt)));
    body.replaceChildren(tabs,
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-bottom:8px'},
-     ...PNAPAS_TRIANGLES.map((t,i)=>h('button',{type:'button',class:i===triIdx?'go':'cl',style:'padding:6px 10px;font-size:.84rem',onclick:()=>{triIdx=i;selS=0;selV=0;selC=0;draw()}},t.th))),
+     ...PNAPAS_TRIANGLES.map((t,i)=>h('button',{type:'button',class:i===triIdx?'go':'cl',style:'padding:6px 10px;font-size:.84rem',onclick:()=>{triIdx=i;selS=selV=selC=-1;draw()}},t.th))),
     h('div',{class:'card soft'},
      h('p',{class:'small muted',style:'margin-top:0'},'Construis une phrase correcte en choisissant 1. Sujet + 2. Verbe (accordé !) + 3. Complément :'),
      h('div',{class:'row',style:'gap:10px;flex-wrap:wrap;align-items:flex-start'},
       mkCol('1. Qui ? (Sujet)',tr.s,selS,v=>{selS=v}),
       mkCol('2. Fait quoi ? (Verbe)',tr.v,selV,v=>{selV=v}),
       mkCol('3. Quoi / Où ? (Complément)',tr.c,selC,v=>{selC=v})),
-     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okAll?'#15803D':'#D97706')+';background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B)'},
+     h('div',{style:'margin-top:12px;padding:12px;border-radius:12px;border:2px solid '+(okAll?'#15803D':choisi?'#D97706':'var(--line)')+';background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B)'},
       h('div',{style:'font-size:1.15rem;font-weight:800'},'« ',phrase,' »'),
-      h('div',{class:'small',style:'margin-top:4px;color:'+(okAll?'#15803D':'#B45309')},!okMatch?'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !':(okSens?'✅ Bravo : la phrase est bien accordée et elle a du sens !':'🤔 Ta phrase est bien accordée, mais a-t-elle du sens ? Change le verbe ou le complément.'))),
+      h('div',{class:'small',style:'margin-top:4px;color:'+(okAll?'#15803D':choisi?'#B45309':'inherit')},!choisi?'👆 Choisis un mot dans chaque colonne.':!okMatch?'⚠️ Attention à l’accord entre le sujet et le verbe (singulier / pluriel) !':(okSens?'✅ Bravo : la phrase est bien accordée et elle a du sens !':'🤔 Ta phrase est bien accordée, mais a-t-elle du sens ? Change le verbe ou le complément.'))),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
-      h('button',{type:'button',class:'go',onclick:()=>{try{say(phrase,0.9)}catch(e){}if(okAll)playSfx('ok',1)}},'🔊 Écouter ma phrase'))));
+      h('button',{type:'button',class:'go',onclick:()=>{if(!choisi){toast('Choisis d’abord un mot dans chaque colonne.');return}try{say(phrase,0.9)}catch(e){}if(okAll)playSfx('ok',1)}},'🔊 Écouter ma phrase'))));
    return;
   }
   // Tab 3 : Corriger l'erreur (PNAPAS p. 170-171)
-  if(errIdx>=PNAPAS_ERREURS.length){
-   try{gameSave('PNAPAS_LECT',gsReps(errOk,PNAPAS_ERREURS.length,'F1','fr'),0,2)}catch(e){}
-   if(errOk>=7){playSfx('win');burstConfetti(40)}
+  if(errVu){errIdx++;errVu=false}
+  if(errIdx>=errL.length){
+   if(!errFin){errFin=c48Fin('PNAPAS_LECT',gsReps(errOk,errL.length,'F1','fr'),errT0,2,1/3);if(errOk>=7){playSfx('win');burstConfetti(40)}}
    body.replaceChildren(tabs,
     h('div',{class:'card soft',style:'text-align:center'},
      h('div',{style:'font-size:2.3rem'},errOk>=8?'🏆':'🌟'),
-     h('h3',null,`Score : ${errOk} / ${PNAPAS_ERREURS.length}`),
-     h('p',{class:'small'},''+(errOk>=8?'Bravo ! Tu as repéré et corrigé les fautes comme un vrai maître.':'Continue : relis chaque règle, puis recommence.')+''),
-     h('button',{type:'button',class:'go',onclick:()=>{errIdx=0;errOk=0;draw()}},'🔁 Recommencer')));
+     h('h3',null,`Score : ${errOk} / ${errL.length}`),
+     h('p',{class:'small'},errOk>=8?'Bravo ! Tu as repéré et corrigé les fautes comme un vrai maître.':'Continue : relis chaque règle, puis recommence.'),errFin.p,
+     errRate.length?h('details',{style:'text-align:left;margin:10px 0'},h('summary',{style:'font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer'},errRate.length>1?`👀 Revoir mes ${errRate.length} phrases`:'👀 Revoir ma phrase'),...errRate.map(x=>h('div',{style:'padding:9px 11px;margin-bottom:7px;border-radius:11px;border:1.5px solid var(--line)'},h('div',null,'❌ ',x.bad),h('b',{style:'display:block;color:var(--good)'},'✅ ',x.opts[x.ok]),h('div',{class:'small'},x.regle)))):null,
+     h('button',{type:'button',class:'go',onclick:()=>{errIdx=0;errOk=0;errL=c57aErreurs();errRate=[];errFin=null;errT0=Date.now();draw()}},'🔁 Recommencer')));
    return;
   }
-  const cur=PNAPAS_ERREURS[errIdx];
+  const cur=errL[errIdx];
   const fb=h('p',{class:'small',style:'margin:8px 0 0;min-height:24px;font-weight:700'});
-  const nextBtn=h('button',{type:'button',class:'go',style:'display:none;margin-top:8px',onclick:()=>{errIdx++;draw()}},'Phrase suivante →');
+  const nextBtn=h('button',{type:'button',class:'go',style:'display:none;margin-top:8px',onclick:()=>{errIdx++;errVu=false;draw()}},'Phrase suivante →');
   let answered=false;
   body.replaceChildren(tabs,
    h('div',{class:'card soft'},
     h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
-     h('span',{class:'pill warn'},`Phrase ${errIdx+1} / ${PNAPAS_ERREURS.length}`),
+     h('span',{class:'pill warn'},`Phrase ${errIdx+1} / ${errL.length}`),
      h('span',{class:'small muted'},`Score : ${errOk}`)),
     h('p',{class:'small muted',style:'margin:8px 0 4px'},'Trouve la phrase correctement corrigée :'),
     h('div',{style:'font-size:1.15rem;font-weight:800;padding:10px 12px;border-radius:12px;background:#FEF2F2;border:1.5px solid #FCA5A5;color:#991B1B;margin-bottom:10px'},'❌ « ',cur.bad,' »'),
     h('div',{style:'display:flex;flex-direction:column;gap:8px'},
      ...cur.opts.map((opt,i)=>h('button',{type:'button',class:'cl',style:'text-align:left;padding:10px 12px',onclick:()=>{
-      if(answered)return;answered=true;
+      if(answered)return;answered=true;errVu=true;
       if(i===cur.ok){errOk++;playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent='✅ Bravo ! '+cur.regle}
-      else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne phrase était : « ${cur.opts[cur.ok]} » — ${cur.regle}`}
+      else{errRate.push(cur);playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne phrase était : « ${cur.opts[cur.ok]} » — ${cur.regle}`}
       nextBtn.style.display='inline-flex';
      }},opt))),
     fb,nextBtn));
@@ -9896,7 +9899,10 @@ function pnapasAteliersCard(){
 function openBase10Lab(){
  const ov=gameOverlay('base10Ov','🧱 Matériel Base 10 & Tableau de numération','Manipule les cubes (1 000), plaques (100), barres (10) et unités (1) pour construire ou lire les nombres jusqu’à 9 999 !');
  const body=ov.querySelector('.gbody');
- let mode='build',score=0,done=0;
+ let mode='build',essais=0;
+ /* v446-c57a · une série de 5 nombres = une partie ; seul le premier essai compte */
+ const P=c57aSerie(ov,'BASE10_LAB',5,4);
+ const suite=f=>{essais=0;if(P.plein())P.bilan(body,()=>{f();draw()});else{f();draw()}};
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const mkTarget=()=>{const cl=curClasse();return cl==='CE1'?rI(105,3495):rI(205,6995)};
  let target=mkTarget(),m=0,c=0,d=0,u=0;
@@ -9919,12 +9925,12 @@ function openBase10Lab(){
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🧱 LABO NUMÉRATION BASE 10'),
      h('div',{style:'font-size:.96rem;font-weight:900'},mode==='build'?`Construis le nombre ${nf(target)}`:'Lis le matériel Base 10'))),
-   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${score}/${done}`));
+   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${P.ok}/${P.n}`));
   const tabs=h('div',{class:'zg-hud'},
    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
-    h('button',{type:'button',class:mode==='build'?'go':'cl',onclick:()=>{mode='build';target=mkTarget();m=c=d=u=0;draw()}},'🧱 Construire'),
-    h('button',{type:'button',class:mode==='read'?'go':'cl',onclick:()=>{mode='read';target=mkTarget();draw()}},'🔢 Lire les blocs')),
-   h('span',{class:'pill good'},`Score ${score}/${done}`));
+    h('button',{type:'button',class:mode==='build'?'go':'cl',onclick:()=>suite(()=>{mode='build';target=mkTarget();m=c=d=u=0})},'🧱 Construire'),
+    h('button',{type:'button',class:mode==='read'?'go':'cl',onclick:()=>suite(()=>{mode='read';target=mkTarget()})},'🔢 Lire les blocs')),
+   h('span',{class:'pill good'},P.etat()));
   if(mode==='build'){
    const val=m*1000+c*100+d*10+u;
    const viz=h('div',{style:'background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);border-radius:14px;padding:10px;margin:8px 0'});
@@ -9950,8 +9956,9 @@ function openBase10Lab(){
       ctrl('Unités (1)','#2563EB',u,()=>{if(u<9)u++},()=>{if(u>0)u--})),
      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
       h('button',{type:'button',class:'go',style:'flex:1',onclick:()=>{
-       done++;
-       if(val===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',[{ok:1}],10,4)}catch(e){}burstConfetti(30);toast(`✅ Bravo ! ${nf(target)} = ${m}m ${c}c ${d}d ${u}u`);target=mkTarget();m=c=d=u=0;draw()}
+       if(!val){toast('Ajoute d’abord des blocs.');return}
+       const un=!essais++;if(un)P.note(val===target,.05);
+       if(val===target){playSfx('ok',2);if(un)burstConfetti(30);toast(un?`✅ Bravo ! ${nf(target)} = ${m}m ${c}c ${d}d ${u}u`:`✅ ${nf(target)} : c’est juste maintenant. Seul le premier essai compte.`);suite(()=>{target=mkTarget();m=c=d=u=0})}
        else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ Tu as construit ${nf(val)} au lieu de ${nf(target)}. Ajuste tes blocs !`}
       }},`✅ Vérifier (${nf(val)})`),
       h('button',{type:'button',class:'cl',onclick:()=>{m=c=d=u=0;draw()}},'🗑️ Vider')),
@@ -9965,9 +9972,9 @@ function openBase10Lab(){
   const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0'});
   const check=()=>{
    if(!inp.value.trim()){toast('Écris un nombre.');return}
-   done++;
-   if(Number(inp.value.trim())===target){score++;playSfx('ok',2);try{gameSave('BASE10_LAB',[{ok:fb.dataset.shown?0:1}],10,4)}catch(e){}toast(`✅ Exact ! ${nf(target)}`);target=mkTarget();draw()}
-   else{playSfx('bad');fb.dataset.shown='1';fb.style.color='#B91C1C';fb.textContent=`❌ Compte bien : ${tm} cube(s), ${tc} plaque(s), ${td} barre(s), ${tu} unité(s) = ${nf(target)}.`}
+   const juste=Number(inp.value.trim())===target,un=!essais++;if(un)P.note(juste,.05);
+   if(juste){playSfx('ok',2);toast(un?`✅ Exact ! ${nf(target)}`:`✅ ${nf(target)} : c’est juste maintenant. Seul le premier essai compte.`);suite(()=>{target=mkTarget()})}
+   else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=essais<2?'❌ Pas encore. Un cube vaut 1 000, une plaque 100, une barre 10 et un petit carré 1. Compte chaque sorte de blocs.':`❌ Compte bien : ${tm} cube(s), ${tc} plaque(s), ${td} barre(s), ${tu} unité(s) = ${nf(target)}.`}
   };
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
   body.replaceChildren(scene,tabs,
@@ -10323,7 +10330,11 @@ function openDiagrammeBarres(){
 function openHorlogeFcfa(){
  const ov=gameOverlay('horlogeFcfaOv','🕐 Horloge interactive & La Monnaie (FCFA)','Apprends à lire l’heure du matin et de l’après-midi et à payer ou rendre la monnaie avec les billets et pièces FCFA !');
  const body=ov.querySelector('.gbody');
- let tab='clock',cIdx=0,cScore=0,mIdx=0,mScore=0;
+ let tab='clock',vu=false,essais=0;
+ /* v446-c57a · une série de 10 questions (heures et sommes) = une partie ; seul le premier essai compte */
+ const P=c57aSerie(ov,'HORLOGE_FCFA',10,4);
+ const suite=f=>{if(P.plein())P.bilan(body,()=>{neuf();f();draw()});else{f();draw()}};
+ const neuf=()=>{if(vu){cq=mkClockQ();vu=false}if(essais){mq=mkMoneyQ();basket=[];essais=0}};
  const rI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const clockSvg=(hr,mn)=>{
   const hAng=((hr%12)+mn/60)*30-90,mAng=mn*6-90;
@@ -10364,7 +10375,7 @@ function openHorlogeFcfa(){
  let mq=mkMoneyQ(),basket=[];
  const draw=()=>{
   const bg=tab==='clock'?'./images_conv/cv_horloge.jpg':'./croquis/jeux/marche_adjame.jpg';
-  const sc=tab==='clock'?`${cScore}/${cIdx}`:`${mScore}/${mIdx}`;
+  const sc=`${P.ok}/${P.n}`;
   const scene=h('div',{class:'zg-scene',style:`height:122px;background-image:url('${bg}');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px`},
    h('div',{style:'display:flex;align-items:center;gap:10px'},
     zgZeze(50,'happy'),
@@ -10374,13 +10385,13 @@ function openHorlogeFcfa(){
    h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)'},`⭐ ${sc}`));
   const tabs=h('div',{class:'zg-hud'},
    h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},
-    h('button',{type:'button',class:tab==='clock'?'go':'cl',onclick:()=>{tab='clock';draw()}},'🕐 Lire l’heure (Matin/Soir)'),
-    h('button',{type:'button',class:tab==='fcfa'?'go':'cl',onclick:()=>{tab='fcfa';draw()}},'💰 Caisse FCFA')),
-   h('span',{class:'pill good'},`Score ${sc}`));
+    h('button',{type:'button',class:tab==='clock'?'go':'cl',onclick:()=>suite(()=>{tab='clock';neuf()})},'🕐 Lire l’heure (Matin/Soir)'),
+    h('button',{type:'button',class:tab==='fcfa'?'go':'cl',onclick:()=>suite(()=>{tab='fcfa';neuf()})},'💰 Caisse FCFA')),
+   h('span',{class:'pill good'},P.etat()));
   if(tab==='clock'){
    const clkBox=h('div');clkBox.innerHTML=clockSvg(cq.h12,cq.m);
    const fb=h('p',{class:'small',style:'font-weight:700;min-height:22px;margin:8px 0 0'});
-   const nextBtn=h('button',{type:'button',class:'go',style:'display:none;margin-top:8px',onclick:()=>{cq=mkClockQ();draw()}},'Heure suivante →');
+   const nextBtn=h('button',{type:'button',class:'go',style:'display:none;margin-top:8px',onclick:()=>suite(neuf)},'Heure suivante →');
    let ans=false;
    body.replaceChildren(scene,tabs,
     h('div',{class:'zg-stage',style:'text-align:center'},
@@ -10390,8 +10401,8 @@ function openHorlogeFcfa(){
      h('p',{class:'small muted',style:'margin:4px 0 10px'},'Petite aiguille noire = heures · Grande aiguille orange = minutes'),
      h('div',{class:'zg-opts'},
       ...cq.opts.map(opt=>h('button',{type:'button',class:'zg-opt',style:'font-size:1.08rem',onclick:()=>{
-       if(ans)return;ans=true;cIdx++;
-       if(opt===cq.good){cScore++;playSfx('ok',2);try{gameSave('HORLOGE_FCFA',[{ok:1}],10,4)}catch(e){}fb.style.color='#0D7A4D';fb.textContent=`✅ Bravo ! Il est bien ${cq.good}.${cq.soir?(cq.h12>=6?` On dit aussi ${fmtH(cq.h12,cq.m)} du soir.`:` On dit aussi ${fmtH(cq.h12,cq.m)} de l’après-midi.`):''}`}
+       if(ans)return;ans=vu=true;P.note(opt===cq.good,1/3);P.voir(nextBtn);
+       if(opt===cq.good){playSfx('ok',2);fb.style.color='#0D7A4D';fb.textContent=`✅ Bravo ! Il est bien ${cq.good}.${cq.soir?(cq.h12>=6?` On dit aussi ${fmtH(cq.h12,cq.m)} du soir.`:` On dit aussi ${fmtH(cq.h12,cq.m)} de l’après-midi.`):''}`}
        else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=`❌ La bonne heure était ${cq.good} (${cq.soir?'l’après-midi et le soir, on ajoute 12 h':'le matin'}).`}
        nextBtn.style.display='inline-flex';
       }},opt))),
@@ -10420,11 +10431,12 @@ function openHorlogeFcfa(){
       h('img',{src:c.img,alt:`Pièce ${c.lbl}`}),h('span',null,`+ ${c.lbl}`)))),
     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
      h('button',{type:'button',class:'go',style:'flex:1',onclick:()=>{
-      mIdx++;
-      if(sum===mq.target){mScore++;playSfx('ok',2);try{gameSave('HORLOGE_FCFA',[{ok:1}],10,4)}catch(e){}burstConfetti(30);toast(`✅ Exact ! ${mq.exp}`);mq=mkMoneyQ();basket=[];draw()}
+      if(!sum){toast('Pose d’abord des billets ou des pièces.');return}
+      const un=!essais++;if(un)P.note(sum===mq.target,.05);
+      if(sum===mq.target){playSfx('ok',2);if(un)burstConfetti(30);toast(un?`✅ Exact ! ${mq.exp}`:`✅ C’est juste maintenant : ${mq.exp} Seul le premier essai compte.`);suite(()=>{mq=mkMoneyQ();basket=[];essais=0})}
       else{playSfx('bad');fb.style.color='#B91C1C';fb.textContent=sum<mq.target?`❌ Il manque encore ${nf(mq.target-sum)} F CFA !`:`❌ Tu as mis ${nf(sum-mq.target)} F CFA en trop !`}
      }},'✅ Vérifier ma somme'),
-     h('button',{type:'button',class:'cl',onclick:()=>{mq=mkMoneyQ();basket=[];draw()}},'🔀 Autre montant')),
+     h('button',{type:'button',class:'cl',onclick:()=>suite(()=>{mq=mkMoneyQ();basket=[];essais=0})},'🔀 Autre montant')),
     fb));
  };
  draw();
@@ -10702,11 +10714,14 @@ function openOperationsPosees(){
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#opsPoseesOv .opret{min-width:44px;min-height:44px} #opsPoseesOv .opgrid{display:inline-grid;gap:6px;align-items:center;justify-items:center;padding:14px 18px;border-radius:14px;background:var(--surface-2,#FFFDF7);color:var(--ink,#13251B);border:1.5px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:1.35rem;font-weight:800}#opsPoseesOv .opcell{width:40px;height:40px;display:grid;place-items:center}#opsPoseesOv input.opd{width:40px;height:42px;text-align:center;font:800 1.25rem ui-monospace,Consolas,monospace;border:2px solid var(--sky);border-radius:10px;background:var(--surface,#FFF);color:var(--ink,#13251B)}#opsPoseesOv input.opret{width:30px;height:28px;text-align:center;font:700 .88rem ui-monospace,Consolas,monospace;border:1.5px dashed var(--orange);border-radius:8px;background:var(--surface,#FFF);color:var(--orange)}#opsPoseesOv input.ok{border-color:#15803D;background:#DCFCE7;color:#14532D}#opsPoseesOv input.ko{border-color:#DC2626;background:#FEE2E2;color:#991B1B}</style>');
  const rInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
- let mode='add',a=0,b=0,score=0,done=0;
+ let mode='add',a=0,b=0,essais=0;
+ /* v446-c57a · une série de 5 opérations = une partie ; seul le premier essai compte, et la réponse n’est montrée qu’au 2e essai raté */
+ const P=c57aSerie(ov,'OPS_POSEES',5,5);
+ const suite=f=>{const va=()=>{f();newProb();draw()};if(P.plein())P.bilan(body,va);else va()};
  /* v383-c47a B1 : une opération ne compte et ne rapporte qu'une fois (tried/solved remis à zéro à chaque nouvelle opération) */
  let tried=false,solved=false;
  const newProb=()=>{
-  tried=false;solved=false;
+  tried=false;solved=false;essais=0;
   const ce2=['CE1','CE2'].includes(curClasse());
   if(mode==='add'){a=ce2?rInt(145,689):rInt(458,4879);b=ce2?rInt(128,295):rInt(267,3958)}
   else if(mode==='sub'){b=ce2?rInt(126,389):rInt(278,2489);a=b+rInt(ce2?85:245,ce2?480:3500)}
@@ -10722,14 +10737,14 @@ function openOperationsPosees(){
     h('div',{style:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)'},
      h('div',{style:'font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A'},'🧮 Labo des opérations posées'),
      h('div',{style:'font-size:.96rem;font-weight:900'},mLab))),
-   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)','data-opscore':'1'},`⭐ ${score}/${done}`));
+   h('span',{style:'padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.8rem;border:1px solid rgba(253,230,138,.45)','data-opscore':'1'},`⭐ ${P.ok}/${P.n}`));
   const tabs=h('div',{class:'zg-hud'},
    h('div',{class:'fl-tabs',style:'margin:0'},
     [['add','➕ Addition'],['sub','➖ Soustraction'],['mul','✖️ Multiplication'],['div','➗ Division']].map(([k,lb])=>
-     h('button',{class:'fl-tab'+(mode===k?' on':''),onclick:()=>{mode=k;newProb();draw()}},lb))),
-   h('span',{class:'pill good','data-opscore':'2'},`Réussites : ${score}/${done}`));
+     h('button',{class:'fl-tab'+(mode===k?' on':''),onclick:()=>suite(()=>{mode=k})},lb))),
+   h('span',{class:'pill good','data-opscore':'2'},P.etat()));
   /* v383-c47a B1 : met les compteurs à jour sans redessiner (les chiffres tapés restent) */
-  const majScore=()=>{scene.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=`⭐ ${score}/${done}`);tabs.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=`Réussites : ${score}/${done}`)};
+  const majScore=()=>{scene.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=`⭐ ${P.ok}/${P.n}`);tabs.querySelectorAll('[data-opscore]').forEach(e=>e.textContent=P.etat());P.voir(body.querySelector('[data-opnext]'))};
   const finiOp=()=>{const btn=body.querySelector('[data-opcheck]');if(btn){btn.disabled=true;btn.textContent='✅ Réussie'}};
   const fb=h('div',{class:'small',style:'margin-top:10px;font-weight:700;min-height:24px'});
   if(mode==='div'){
@@ -10740,14 +10755,14 @@ function openOperationsPosees(){
     const qv=Number(qIn.value),rv=Number(rIn.value);
     if(solved){toast('Opération déjà réussie : touche « 🔀 Nouvelle opération ».');return}
     if(qIn.value===''||rIn.value===''){toast('Remplis le quotient et le reste.');return}
-    if(!tried){tried=true;done++}
+    const un=!tried;essais++;if(un){tried=true;P.note(qv===qExp&&rv===rExp,.05)}
     if(qv===qExp&&rv===rExp){
-     solved=true;score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+     solved=true;playSfx('ok',2);
      finiOp();
-     fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} = (${b} × ${qExp}) + ${rExp} (et ${rExp} < ${b}).`;
+     fb.style.color='#15803D';fb.textContent=`${un?'✅ Bravo !':'✅ C’est juste maintenant :'} ${a} = (${b} × ${qExp}) + ${rExp} (et ${rExp} < ${b}).${un?'':' Seul le premier essai compte.'}`;
     }else{
      playSfx('bad');fb.style.color='#DC2626';
-     fb.textContent=`❌ Vérification : ${b} × ${qExp} = ${b*qExp}, et ${a} − ${b*qExp} = ${rExp}. Donc Quotient = ${qExp} et Reste = ${rExp}.`;
+     fb.textContent=essais<2?(rv>=b?`❌ Ton reste (${rv}) doit être plus petit que ${b}. Cherche encore.`:`❌ Vérifie : (${b} × ${qv}) + ${rv} = ${b*qv+rv}, et il faut trouver ${a}. Cherche encore.`):`❌ Vérification : ${b} × ${qExp} = ${b*qExp}, et ${a} − ${b*qExp} = ${rExp}. Donc Quotient = ${qExp} et Reste = ${rExp}.`;
     }
     majScore();
    };
@@ -10761,7 +10776,7 @@ function openOperationsPosees(){
       h('label',{class:'small'},'Quotient : ',qIn),h('label',{class:'small'},'Reste : ',rIn)),
      h('div',{class:'row',style:'justify-content:center;gap:8px;margin-top:12px'},
       h('button',{type:'button',class:'go','data-opcheck':'1',onclick:checkDiv},'✅ Vérifier'),
-      h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
+      h('button',{type:'button',class:'cl','data-opnext':'1',onclick:()=>suite(()=>{})},P.plein()?'Voir mon résultat →':'🔀 Nouvelle opération')),
      fb));
    return;
   }
@@ -10797,20 +10812,21 @@ function openOperationsPosees(){
   }
   const checkCol=()=>{
    if(solved){toast('Opération déjà réussie : touche « 🔀 Nouvelle opération ».');return}
-   let allOk=true,firstErr='';
+   if(inputs.some((x,i)=>pAns[i]!==' '&&!(x.value||'').trim())){toast(inputs.some(x=>(x.value||'').trim())?'Écris un chiffre dans chaque colonne, puis vérifie.':'Écris d’abord ta réponse.');return}
+   essais++;let allOk=true,firstErr='';
    for(let i=cols-1;i>=0;i--){
     const got=(inputs[i].value||'').trim(),exp=pAns[i].trim();
     const ok=(got===exp)||(exp===''&&(got===''||got==='0'));
     inputs[i].classList.remove('ok','ko');inputs[i].classList.add(ok?'ok':'ko');
-    if(!ok&&!firstErr){allOk=false;const cname=colNames[i]||'colonne';firstErr=`Regarde la colonne ${cname} : on attendait le chiffre ${exp}.`}
+    if(!ok&&!firstErr){allOk=false;const cname=colNames[i]||'colonne';firstErr=essais<2?`Regarde la colonne ${cname} et refais son calcul${cname==='U'&&mode!=='sub'?'':', en pensant à la retenue'}.`:exp===''?`Regarde la colonne ${cname} : il ne faut rien écrire dans cette case.`:`Regarde la colonne ${cname} : on attendait le chiffre ${exp}.`}
    }
-   if(!tried){tried=true;done++}
+   const un=!tried;if(un){tried=true;P.note(allOk,.05)}
    if(allOk){
-    solved=true;score++;playSfx('ok',2);try{gameSave('OPS_POSEES',[{ok:1}],15,5)}catch(e){}
+    solved=true;playSfx('ok',2);
     finiOp();
-    fb.style.color='#15803D';fb.textContent=`✅ Bravo ! ${a} ${sym} ${b} = ${ans} !`;
+    fb.style.color='#15803D';fb.textContent=un?`✅ Bravo ! ${a} ${sym} ${b} = ${ans} !`:`✅ C’est juste maintenant : ${a} ${sym} ${b} = ${ans}. Seul le premier essai compte.`;
    }else{
-    playSfx('bad');fb.style.color='#DC2626';fb.textContent=`❌ ${firstErr} (Réponse complète : ${ans})`;
+    playSfx('bad');fb.style.color='#DC2626';fb.textContent=`❌ ${firstErr}${essais<2?'':` (Réponse complète : ${ans})`}`;
    }
    majScore();
   };
@@ -10821,7 +10837,7 @@ function openOperationsPosees(){
     grid,
     h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px'},
      h('button',{type:'button',class:'go','data-opcheck':'1',onclick:checkCol},'✅ Vérifier colonne par colonne'),
-     h('button',{type:'button',class:'cl',onclick:()=>{newProb();draw()}},'🔀 Nouvelle opération')),
+     h('button',{type:'button',class:'cl','data-opnext':'1',onclick:()=>suite(()=>{})},P.plein()?'Voir mon résultat →':'🔀 Nouvelle opération')),
     fb));
  };
  draw();
@@ -11044,13 +11060,14 @@ function openDicteeParlante(){
     else{frag.append(h('span',null,h('span',{class:'dw-err'},uw),h('span',{class:'dw-fix'},`→ ${rw}`)))}
    });
    const fautes=(refW.length-okCount)+extra*0.5;const note=Math.max(0,Math.min(10,Math.round(10-fautes)));
-   try{gameSave('DICTEE_VOC',Array.from({length:10},(_,i)=>({ok:i<note?1:0})),60,2)}catch(e){}
+   const etoiles=c57aDictee(d,note);
    if(note>=8){playSfx('win');burstConfetti(45)}else if(note>=5)playSfx('ok',1);else playSfx('bad');
    out.replaceChildren(
     h('div',{class:'card soft'},
      h('div',{class:'row',style:'justify-content:space-between;align-items:center'},
       h('b',{style:'font-size:1.1rem'},`🎯 Note : ${note} / 10`),
       h('span',{class:'pill '+(note>=8?'good':note>=5?'warn':'bad')},note>=8?'🏆 Excellent !':note>=5?'🌟 Bien !':'🌱 À revoir')),
+     h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0 0'},etoiles),
      h('p',{class:'small muted',style:'margin:6px 0'},'Vert = mot exact · Rouge barré → correction attendue :'),
      frag,
      h('div',{class:'small',style:'margin-top:8px'},h('b',null,'📌 Points d’orthographe travaillés : '),d.pts.join(' · '))));
@@ -11082,7 +11099,7 @@ function openDicteeParlante(){
     ta,
     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:10px'},
      h('button',{type:'button',class:'go',onclick:corriger},'✅ Corriger ma dictée'),
-     h('button',{type:'button',class:'cl',onclick:()=>{out.replaceChildren(h('div',{class:'card soft'},h('b',null,'👁️ Texte de référence :'),h('p',{style:'margin:6px 0 0;line-height:1.6'},fullText)))}},'👁️ Voir le modèle')),
+     h('button',{type:'button',class:'cl',onclick:()=>{c57aDicteeVue(d);out.replaceChildren(h('div',{class:'card soft'},h('b',null,'👁️ Texte de référence :'),h('p',{style:'margin:6px 0 0;line-height:1.6'},fullText)))}},'👁️ Voir le modèle')),
     out));
  };
  draw();
@@ -16518,7 +16535,7 @@ function scoreChart(days){const W=360,H=190,pl=46,pb=26,pt=12;const end=pYmd(tod
   if(i===0||i===Math.floor((days-1)/2)||i===days-1)svg.append(sv('text',{x:x+w/2,y:H-8,'text-anchor':i===0?'start':i===days-1?'end':'middle'},pYmd(p.k).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})))});return svg}
 function masteryList(st,list){const rows=list.filter(l=>st.by[l.id]).map(l=>{const a=acc(st.by[l.id]);const cls=a>=.8?'good':a>=.6?'warn':'bad';
  const TT=CT[l.id]||shortLesson(l.t),nn=st.by[l.id].n;if(nn<3)return h('div',{class:'mastery'},h('span',null,TT),h('span',{class:'small muted'},'Encore trop tôt pour juger'),h('span',{class:'pill num',style:'background:var(--surface-2);color:var(--muted)'},`${nn} vue${nn>1?'s':''}`));return h('div',{class:'mastery'},h('span',null,TT),h('div',{class:'bar'+(a<.6?' orange':'')},h('i',{style:`width:${Math.round(a*100)}%`})),h('span',{class:'pill '+cls+' num'},Math.round(a*100)+' %'))});
- return rows.length?rows:[h('p',{class:'muted small'},'Pas encore de réponses dans cette matière.')]}
+ return rows.length?rows:[h('p',{class:'muted small'},`Pas encore de réponses ${curClasse()==='6e'?'':'en '+curClasse()+' '}dans cette matière.`)]}
 function viewProgress(){const st=stats();const last14=S.jours.filter(j=>j.fini&&j.total&&(pYmd(today())-pYmd(j.date))/864e5<14);const avg=last14.length?last14.reduce((s,j)=>s+j.score/j.total,0)/last14.length:null;
  const wrap=h('div',{class:'wrap'},h('h1',null,'Ma progression'));
  wrap.append(h('div',{class:'tiles'},tile(st.cur+' j','Série actuelle'),tile(st.best+' j','Meilleure série'),tile(st.sessions,'Séances terminées'),tile(avg==null?'—':Math.round(avg*100)+' %','Réussite sur 14 jours')));
@@ -20445,7 +20462,7 @@ function v349Activites(plus){const secs=trainSecs(),sous=id=>(secs.find(x=>x[0]=
   v349Tuile('ateliers','Ateliers','Tables, cartes, boussole, récitation',()=>v349Aller('entrainer','ateliers'),{m:'ateliers'}),
   v349Tuile('aventure','Aventure','L’histoire et la maison de Zézé',()=>v349Aller('aventure'),{m:'aventure'}),
   v349Tuile('ecrire','Écrire',sous('ecrire'),()=>v349Aller('entrainer','ecrire'),{large:1,m:'ecrire'})));
- if(plus.length)w.append(foldBox('v349plus','Les petits plus du jour','Défis, révisions et leçons du jour',plus));
+ if(plus.length)w.append(foldBox('v349plus','Les petits plus du jour','Défis et leçons du jour',plus));
  return w}
 /* ce qui suivait les rubriques sur l'ancien accueil : montré dans « Autres activités » */
 function v349Plus(w){const st=w.querySelector('.subtabs[aria-label="Rubriques du jour"]');const out=[];if(!st)return out;
@@ -24783,8 +24800,8 @@ function openGameConjSprint(){
   carte.className='cs-carte la';carte.replaceChildren(h('p',{class:'cs-ph'},'Quels temps veux-tu jouer ?'),h('p',{class:'cs-pq'},'Choisis la bonne forme du verbe pour battre Zézé !'));
   pans.className='cs-pans';pans.replaceChildren(...L.map((m,i)=>h('button',{type:'button',class:'zd-pan',style:`--i:${i}`,onclick:()=>{playSfx('tap');mode=m[0];partie()}},h('i',{class:'zd-let'},ZG_LETS[i]),h('span',{class:'zd-txt'},m[0],(n=>n?h('small',{class:'cs-rec'},`Ton record : ${n} but${n>1?'s':''} sur ${CS_NB}`):null)(csRecord(m[0]))))));cale();live('Quels temps veux-tu jouer ? '+L.map(m=>m[0]).join(', '))};
  const partie=()=>{rien();ov.classList.remove('cs-fini');const A=csOuverts(),f=(MODES.find(m=>m[0]===mode)||MODES[0])[1];O={};Object.keys(A).filter(f).forEach(t=>{O[t]=A[t]});if(!Object.keys(O).length)O=A;Q=csTirage(R,O,CS_NB,cl);k=0;notes=[];reps=[];rate=[];rang=0;bons=0;rattr=0;serie=0;sauve=false;t0=Date.now();q=Q[0];pose()};
- ov._stop=()=>{rien();tais();window.removeEventListener('resize',surTaille);if(phase!=='fin'&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`⚽ Partie enregistrée : ${bons} but${bons>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
- quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&phase!=='choix'&&reps.length){const ok=await uiConfirm(nbspFr('Arrêter les tirs au but ?\nTes buts sont gardés.'),'Arrêter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
+ ov._stop=()=>{rien();tais();window.removeEventListener('resize',surTaille);if(phase!=='fin'&&reps.length&&!sauve){const g=etoiles();enregistre();try{toast(`⚽ Partie enregistrée : ${bons} but${bons>1?'s':''}${g>0?`, +${g} ⭐`:c57aTirs(g,1)}`)}catch(e){}}};
+ quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='fin'&&phase!=='choix'&&reps.length){const ok=await uiConfirm(nbspFr('Arrêter les tirs au but ?\n'+c57aTirs(etoiles())),'Arrêter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
  ov.append(h('style',null,`
  #conjSprintView{padding:0;overflow:hidden;background:#D99A55}
  .cs-flou{position:absolute;inset:-30px;background:url('./images_conj/cour.webp') center 60%/cover no-repeat;filter:blur(18px)}
@@ -27224,6 +27241,73 @@ function openCoffreTemps(){
 .cdt-meuble:focus{outline:none}
  `));
  body.replaceChildren(scene,panneau,voile,fiche);try{['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete)}catch(e){}menu()}
+/* ── v446-c57a ── critique 57 · zone enfant CE : séries notées dans les ateliers, dictée payée une fois, indices de calcul, messages honnêtes */
+/* A57-1 · une série d'atelier = une partie enregistrée, avec les réponses justes et fausses du premier essai.
+   Série arrêtée : elle est comptée sur toutes ses questions (3 sur 5, pas 3 sur 3), donc arrêter ne rapporte jamais plus que finir. */
+function c57aSerie(ov,lecon,N,per){let reps=[],ch=0,t0=Date.now(),fait=false;
+ const ok=()=>reps.filter(r=>r.ok).length,pl=n=>n>1?'s':'';
+ const range=()=>{if(fait||!reps.length)return null;fait=true;const k=ok(),c=ch/reps.length,got=g43Stars(k,N,per,N*per,c);window.__gStarsShown=Date.now();
+  try{Store.put('entrainements',today()+'-'+lecon.toLowerCase()+'-'+Date.now().toString(36),{date:today(),lecon,game:1,score:k,total:N,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:got,reponses:reps.slice(),ts:Date.now()})}catch(e){}
+  return{k,n:reps.length,got,c}};
+ const quitte=()=>{range()};window.addEventListener('pagehide',quitte);
+ ov._stop=()=>{window.removeEventListener('pagehide',quitte);const plein=reps.length>=N,r=range();if(!r)return;let left=0;try{left=gameStarsLeft()}catch(e){}
+  try{toast(`${plein?'Série enregistrée':'Série arrêtée'} : ${r.k} juste${pl(r.k)} sur ${N}${r.got>0?`, +${r.got} ⭐`:plein||!left?'':'. Il faut plus de réponses justes pour gagner des étoiles'}.`)}catch(e){}};
+ return{get ok(){return ok()},get n(){return reps.length},plein:()=>reps.length>=N,
+  etat:()=>`Série : ${reps.length}/${N} · Juste${pl(ok())} : ${ok()}`,
+  note:(juste,chance)=>{if(fait){reps=[];ch=0;t0=Date.now();fait=false}if(reps.length>=N)return;reps.push({ok:juste?1:0});ch+=chance},
+  voir:b=>{if(b&&reps.length>=N)b.textContent='Voir mon résultat →'},
+  bilan:(body,rejoue)=>{const n=reps.length,k=ok(),c=ch/n;let left=1;try{left=gameStarsLeft()}catch(e){}const r=range(),got=r?r.got:0,fete=k>0&&c45Fete(k,n,c);
+   if(fete){playSfx('win');burstConfetti(40)}
+   body.replaceChildren(h('div',{class:'card soft',style:'text-align:center'},h('div',{style:'font-size:2.3rem'},fete?'🏆':'🌱'),h('h3',null,`Série finie : ${k} sur ${n} du premier coup`),
+    h('p',{class:'g2-stars',style:'font-weight:800;margin:8px 0'},!k&&left>0?'Pas d’étoile cette fois : il faut au moins une réponse juste du premier coup.':g45Msg(k,n,got,c)),
+    h('div',{class:'row',style:'justify-content:center;gap:8px;flex-wrap:wrap'},h('button',{type:'button',class:'go',onclick:()=>{reps=[];ch=0;t0=Date.now();fait=false;rejoue()}},'🔁 Nouvelle série'),h('button',{type:'button',class:'cl',onclick:()=>{const x=ov.querySelector('[data-close]');if(x)x.click()}},'Terminer'))));
+   try{body.closest('.gameOv').scrollTop=0}catch(e){}}}}
+/* A57-2 · dictée parlante : payée une fois par dictée et par jour, jamais si le modèle a été vu avant */
+function c57aDicEtat(){const d=today(),o=LS.get(kidKey('cap6:dicParlante'));return o&&o.d===d&&Array.isArray(o.faites)&&Array.isArray(o.vues)?o:{d,faites:[],vues:[]}}
+function c57aDicteeVue(x){const o=c57aDicEtat(),k=x.cl+'|'+x.t;if(!o.vues.includes(k)){o.vues.push(k);LS.set(kidKey('cap6:dicParlante'),o)}}
+function c57aDictee(x,note){const o=c57aDicEtat(),k=x.cl+'|'+x.t;
+ if(o.faites.includes(k))return 'Cette dictée est déjà comptée aujourd’hui : pas de nouvelle étoile, c’est pour t’entraîner. Choisis une autre dictée pour en gagner.';
+ if(o.vues.includes(k))return 'Pas d’étoile : tu as regardé le modèle avant d’écrire. Cette fois, c’est pour t’entraîner. Choisis une autre dictée pour gagner des étoiles.';
+ o.faites.push(k);LS.set(kidKey('cap6:dicParlante'),o);let left=60;try{left=gameStarsLeft()}catch(e){}const got=Math.min(note*2,left);window.__gStarsShown=Date.now();
+ try{gameSave('DICTEE_VOC',Array.from({length:10},(_,i)=>({ok:i<note?1:0})),60,2,got)}catch(e){}
+ return note?v348StarsMsg(got,left):'Pas d’étoile cette fois : il y a trop de fautes. Relis la correction, puis essaie une autre dictée.'}
+/* A57-4 · corriger une phrase : ordre des phrases et des trois choix tiré au sort */
+function c57aErreurs(){const mele=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ return mele(PNAPAS_ERREURS.slice()).map(x=>{const opts=mele(x.opts.slice());return Object.assign({},x,{opts,ok:opts.indexOf(x.opts[x.ok])})})}
+/* A57-7 · tirs au but arrêtés : dire ce que l'arrêt rapporte vraiment */
+function c57aTirs(g,apres){let left=1;try{left=gameStarsLeft()}catch(e){}
+ if(apres)return left>0?'. Il faut plus de buts pour gagner des étoiles.':'. Tes étoiles des jeux sont déjà toutes gagnées aujourd’hui.';
+ return g>0?`Tes buts sont gardés et tu gagnes ${g} ⭐.`:left>0?'Tes buts sont gardés, mais tu n’as pas encore d’étoile. Continue : il faut plus de buts pour en gagner.':'Tes buts sont gardés. Tes étoiles des jeux sont déjà toutes gagnées aujourd’hui.'}
+/* A57-8 · indices de calcul : l'opération est vérifiée avec les nombres et la réponse, jamais devinée au seul mot */
+function c57aIndice(q){const t=stripHtml(String(q&&q.p||'')).replace(/[\s\u00A0\u202F]+/g,' ').trim(),bas=t.toLowerCase();
+ if(/que permet le feu vert/.test(bas))return 'Petit rappel : au feu rouge, on s’arrête ; au feu vert, c’est le contraire. Mais un piéton ou un autre véhicule peut encore traverser.';
+ if(!q||q.m!=='maths'||/\d,\d/.test(t))return null;
+ const N=(t.match(/\d{1,3}(?: \d{3})+(?!\d)|\d+/g)||[]).map(x=>+x.replace(/ /g,'')),rep=String(q.at!=null?q.at:q.a).replace(/[\s\u00A0\u202F]+/g,' ').trim(),mA=/^\d{1,3}(?: \d{3})+(?!\d)|^\d+/.exec(rep),A=mA?+mA[0].replace(/ /g,''):null;
+ if(/quelle décomposition correspond|est la somme de quels nombres|^décompose /.test(bas)){const n=N[N.length-1];if(!n||n>=1e4||n<10)return null;return `Commence par le chiffre de gauche : ce sont les ${n>999?'milliers':n>99?'centaines':'dizaines'}. Puis avance d’un chiffre à la fois jusqu’aux unités.`}
+ if(/^en base 10/.test(bas))return 'Un cube vaut 1 000, une plaque 100, une barre 10 et une unité 1. Écris les chiffres dans cet ordre, sans oublier les zéros.';
+ if(/quelle multiplication écris-tu/.test(bas))return 'Compte d’abord les groupes. Puis regarde combien il y en a dans chaque groupe.';
+ if(A==null||N.length<2)return null;
+ if(N.length===3){const [x,y,z]=N;if(A===x+y+z&&/en tout/.test(bas))return 'On met tout ensemble : il faut ajouter les trois nombres.';
+  if(A===x-y+z&&/puis on/.test(bas))return 'Il y a deux étapes : enlève d’abord ce qui part, puis ajoute ce qui arrive.';
+  if(A===x+y-z&&/absents/.test(bas))return 'Il y a deux étapes : cherche d’abord combien ils sont en tout, puis enlève les absents.';return null}
+ if(N.length!==2)return null;const [x,y]=N,g=Math.max(x,y),p=Math.min(x,y);
+ if(p>1&&A*p===g&&/partage|chaque|tas|rangées égales|en paquets|par \d+ dans/.test(bas))return `On fait des parts égales. Cherche : ${p} fois combien font ${g} ?`;
+ if(A===x*y&&/quadrillage/.test(bas))return 'Toutes les lignes ont le même nombre de cases : il faut multiplier.';
+ if(A===x*y&&/cartons de|étagères de|chacune|chacun\b|boîtes de/.test(bas))return 'C’est le même nombre qui se répète plusieurs fois : il faut multiplier.';
+ const c=/(\p{Lu}[\p{L}-]*) a \d[\d ]*[^,.]*, c’est \d[\d ]* de (plus|moins) (?:que |qu’)(\p{Lu}[\p{L}-]*)/u.exec(t);
+ if(c)return c[2]==='plus'&&A===x-y?`Attention : c’est ${c[1]} qui en a plus. ${c[3]} en a donc moins : il faut enlever.`:c[2]==='moins'&&A===x+y?`Attention : c’est ${c[1]} qui en a moins. ${c[3]} en a donc plus : il faut ajouter.`:null;
+ const e=/(\p{Lu}[\p{L}-]*) a \d[\d ]*[^,.]*\. (\p{Lu}[\p{L}-]*) en a \d[\d ]* de (plus|moins)/u.exec(t);
+ const que=n=>/^[AEIOUÉ]/.test(n)?'qu’'+n:'que '+n;
+ if(e)return e[3]==='plus'&&A===x+y?`${e[2]} en a plus ${que(e[1])} : il faut ajouter.`:e[3]==='moins'&&A===x-y?`${e[2]} en a moins ${que(e[1])} : il faut enlever.`:null;
+ if(A===x+y&&/en tout|réunissant/.test(bas))return 'On met tout ensemble : il faut ajouter.';
+ if(A===x-y&&/ donne | prête | mange | perd | vend /.test(bas)&&/reste/.test(bas))return 'Il en reste moins qu’au début : il faut enlever.';
+ if(A===x-y&&/déjà/.test(bas))return `Pars de ${y} et avance jusqu’à ${x} : combien faut-il ajouter ?`;
+ if(A===x-y&&/ et des /.test(bas))return 'Tu connais le tout et une partie. Pour trouver l’autre partie, il faut enlever.';
+ if(A===x-y&&/^calcule/.test(bas))return 'Pose la soustraction : les unités sous les unités. Commence par la droite et pense à la retenue.';
+ if(A===x+y&&/^calcule/.test(bas))return 'Pose l’addition : les unités sous les unités. Commence par la droite et pense à la retenue.';
+ return null}
+{const _hf57=hintFor;hintFor=function(q){const ht=_hf57.apply(this,arguments);try{if(/^(?:Relis la question|Un indice : ce n’est pas)/.test(String(ht||''))||/que permet le feu vert/i.test(String(q&&q.p||'')))return c57aIndice(q)||ht}catch(e){}return ht}}
+
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();

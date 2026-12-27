@@ -2351,4 +2351,33 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   assert(L.length === 19, "19 images attendues : " + L.length);
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
 });
+test("138. Critique 57 (A) : une série d’atelier = une partie avec ses fautes, dictée payée une fois par jour, phrases mélangées et indices de calcul vérifiés", () => {
+  const i = js.indexOf("/* ── v446-c57a ──"), k = js.indexOf("{const _hf57=hintFor;", i); assert(i > 0 && k > i, "bloc introuvable");
+  const L = (n) => { const a = js.indexOf("function " + n + "("); assert(a > 0, n); return js.slice(a, js.indexOf("\n", a)) + "\n"; };
+  const S = { entr: [] }, mem = {}, Store = { put: (c, id, d) => { S.entr.push(Object.assign({ id }, d)); } }, LS = { get: (x) => mem[x] || null, set: (x, v) => { mem[x] = v; } }; let jour = "2027-01-11"; const dits = [];
+  const err = js.slice(js.indexOf("const PNAPAS_ERREURS=["), js.indexOf("];", js.indexOf("const PNAPAS_ERREURS=[")) + 2), at = js.slice(js.indexOf("function atStats("), js.indexOf("const MEDAL_ICO"));
+  const M = new Function("S", "Store", "LS", "today", "toast", "window", "stripHtml", err + L("g43Factor") + L("g43Stars") + L("v348StarsMsg") + "async " + L("gameSave") + "const kidKey=x=>x,gameStarsLeft=()=>Math.max(0,60-S.entr.filter(e=>e.date===today()).reduce((a,e)=>a+(+e.xp||0),0));" + at + js.slice(i, k) + ";return{c57aSerie,c57aDictee,c57aDicteeVue,c57aErreurs,c57aTirs,c57aIndice,atStats,PNAPAS_ERREURS}")(S, Store, LS, () => jour, (t) => dits.push(t), { addEventListener() {}, removeEventListener() {} }, (x) => String(x).replace(/<[^>]+>/g, ""));
+  const joue = (lecon, N, per, reps, ch) => { const ov = {}, P = M.c57aSerie(ov, lecon, N, per); reps.forEach((r) => P.note(r, ch)); ov._stop(); ov._stop(); return S.entr[S.entr.length - 1]; };
+  /* anciennes médailles gardées ; une réponse juste puis arrêt ne donne ni 100 % ni médaille d'or */
+  S.entr.push({ lecon: "HORLOGE_FCFA", date: "2026-10-01", score: 1, total: 1 }, { lecon: "HORLOGE_FCFA", date: "2026-10-02", score: 1, total: 1 }); assert(M.atStats("HORLOGE_FCFA").medal === "or", "la médaille déjà gagnée reste");
+  for (let q = 0; q < 3; q++) joue("OPS_POSEES", 5, 5, [true], .05); assert(M.atStats("OPS_POSEES").n === 3 && M.atStats("OPS_POSEES").medal === "bronze" && S.entr[S.entr.length - 1].reponses.length === 1, "série arrêtée comptée sur 5, enregistrée une fois");
+  jour = "2027-01-12"; const e = joue("BASE10_LAB", 5, 4, [true, false, true, false, false], .05); assert(e.score === 2 && e.total === 5 && e.reponses.filter((r) => !r.ok).length === 3, "les fautes sont enregistrées");
+  jour = "2027-01-13"; for (let n = 1; n <= 10; n++) { jour = "2027-02-" + String(n).padStart(2, "0"); const a = joue("X", 10, 4, Array(n).fill(true), 1 / 3).xp; jour = "2027-03-" + String(n).padStart(2, "0"); const b = joue("X", 10, 4, Array(n).fill(true).concat(Array(10 - n).fill(false)), 1 / 3).xp; assert(a <= b, "arrêter rapporte plus que finir : " + n); }
+  assert(!/gameSave\('(?:OPS_POSEES|HORLOGE_FCFA|BASE10_LAB)'/.test(js), "plus de partie par bonne réponse"); assert(["OPS_POSEES',5,5", "HORLOGE_FCFA',10,4", "BASE10_LAB',5,4"].every((x) => js.includes("c57aSerie(ov,'" + x + ")")), "les trois ateliers comptent en séries");
+  assert(js.includes("${essais<2?'':` (Réponse complète : ${ans})`}"), "la réponse complète attend le 2e essai raté");
+  /* dictée */
+  jour = "2027-04-01"; const d = { cl: "CE1", t: "A" }, d2 = { cl: "CE1", t: "B" }, nb = () => S.entr.filter((x) => x.lecon === "DICTEE_VOC").length;
+  assert(/\+14 ⭐/.test(M.c57aDictee(d, 7)) && nb() === 1, "première correction payée"); assert(/déjà comptée/.test(M.c57aDictee(d, 10)) && nb() === 1, "même dictée : une seule fois"); M.c57aDicteeVue(d2); assert(/regardé le modèle/.test(M.c57aDictee(d2, 10)) && nb() === 1, "modèle vu : pas d’étoile");
+  jour = "2027-04-02"; assert(/\+20 ⭐/.test(M.c57aDictee(d2, 10)) && nb() === 2, "le lendemain, la dictée compte de nouveau");
+  /* corriger une phrase */
+  const pos = [0, 0, 0]; for (let q = 0; q < 200; q++) { const T = M.c57aErreurs(); assert(T.length === M.PNAPAS_ERREURS.length, "10 phrases"); T.forEach((x) => { const o = M.PNAPAS_ERREURS.find((y) => y.bad === x.bad); assert(x.opts[x.ok] === o.opts[o.ok], "bonne réponse perdue : " + x.bad); pos[x.ok]++; }); } assert(pos.every((n) => n > 500), "places de la bonne réponse : " + pos);
+  assert(js.includes("if(!errFin){errFin=c48Fin('PNAPAS_LECT'") && js.includes("let triIdx=0,selS=-1,selV=-1,selC=-1;"), "partie enregistrée une fois ; triangle ouvert sans choix");
+  /* tirs au but, petits plus, progrès */
+  jour = "2027-04-03"; assert(/pas encore d’étoile/.test(M.c57aTirs(0)) && /tu gagnes 9 ⭐/.test(M.c57aTirs(9)), "l’arrêt dit ce qu’il rapporte"); assert(!js.includes("Défis, révisions et leçons du jour") && !js.includes("'Pas encore de réponses dans cette matière.'"), "contradictions retirées");
+  /* indices : la bonne opération, vérifiée avec la réponse */
+  const I = (p, a) => M.c57aIndice({ m: "maths", p, a, type: "qcm" }) || "";
+  for (const [p, a, re] of [["Mariam a 18 bonbons. Aya en a 11 de plus. Combien en a Aya ?", "29 bonbons", /Aya en a plus que Mariam : il faut ajouter/], ["Aya a 67 bonbons. Mariam en a 18 de moins. Combien en a Mariam ?", "49 bonbons", /moins qu’Aya : il faut enlever/], ["Piège ! Mariam a 36 mangues, c’est 16 de plus que Koffi. Combien en a Koffi ?", "20 mangues", /enlever/], ["Piège ! Mariam a 78 billes, c’est 14 de moins que Koffi. Combien en a Koffi ?", "92 billes", /ajouter/], ["Yao a 60 bonbons. Il en donne 30. Combien lui en reste-t-il ?", "30 bonbons", /enlever/], ["Awa a 21 mangues. Elle fait des tas de 3. Combien de tas ?", "7 tas", /3 fois combien font 21/], ["Quelle décomposition correspond au nombre 8 324 ?", "8 000 + 300 + 20 + 4", /milliers/]]) assert(re.test(I(p, a)), p + " → " + I(p, a));
+  assert(I("Mariam a 18 bonbons. Aya en a 11 de plus. Combien en a Aya ?", "30 bonbons") === "", "aucun indice si le calcul ne tombe pas juste");
+  assert(/contraire/.test(M.c57aIndice({ m: "edhc", p: "Que permet le feu VERT au conducteur ?", a: "Passer" })), "feu vert");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
