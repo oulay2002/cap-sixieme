@@ -2545,4 +2545,29 @@ test("143. Marché du jour : un code de transfert avec d'autres parties des mêm
   const T = tel("CE1"); T.pose("a", { ...P("2027-01-11", 10, 1), game: 1 }); T.recoit([P("2027-01-11", 10, 2)]);
   assert.strictEqual(T.total(), 10, "le jour même : une seule partie payée");
 });
+test("144. Transfert : les codes de deux téléphones s'ajoutent, aucune séance n'en remplace une autre (v449)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const imp = (() => { const i = js.indexOf("async function importTransferCode(raw){"); return js.slice(i, js.indexOf("\nfunction transfertCard(", i)).replace(/\basync /g, "").replace(/\bawait /g, ""); })();
+  const tel = () => new Function("const render=()=>{},g4Expand=d=>d,cleanImported=x=>({...x}),uiConfirm=()=>true,g6de=x=>x,onbMaj=x=>x,S={entr:[],jours:[],profil:{prenom:'Awa'}},K={entrainements:'entr',jours:'jours'},Store={put(c,id,doc){if(K[c])S[K[c]]=S[K[c]].filter(e=>e.id!==id).concat({...doc,id})}};"
+    + [ligne("function encodeUtf8B64("), ligne("function decodeUtf8B64("), ligne("function trUnReps(")].join("\n") + "\n" + imp
+    + "\nreturn{S,recoit:o=>importTransferCode('CAP6-'+encodeUtf8B64({v:1,...o})),xp:()=>S.entr.reduce((a,e)=>a+e.xp,0)}")();
+  const D = ["2027-01-04", "2027-01-05", "2027-01-07"];
+  const L = (lecon, xp, ts) => D.map((date, i) => ({ date, lecon, score: 5, total: 5, xp, ts: ts ? ts + i : 0 }));
+  const A = { p: { prenom: "Awa" }, e: [...L("M1", 10, 1000), ...L("F1", 7, 0)], j: [{ date: D[0], fini: true, xp: 40 }, { date: D[1], fini: true, xp: 20 }], s: { xp: 50, best: 6, cur: 0 } };
+  const B = { p: { prenom: "Awa" }, e: [...L("M2", 6, 2000), ...L("F2", 5, 0)], j: [{ date: D[0], fini: false, xp: 0 }, { date: D[1], fini: true, xp: 35 }], s: { xp: 30, best: 9, cur: 0 } };
+  for (const ordre of [[A, B], [B, A], [A, B, A, B]]) {
+    const T = tel(); ordre.forEach((c) => T.recoit(c));
+    assert.strictEqual(T.S.entr.length, 12, "les séances des deux téléphones sont là, une seule fois");
+    assert.strictEqual(T.xp(), 3 * (10 + 7 + 6 + 5), "aucune étoile perdue ni comptée deux fois");
+    assert.deepStrictEqual(T.S.jours.map((x) => [x.date, x.fini, x.xp]).sort(), [[D[0], true, 40], [D[1], true, 35]], "la séance du jour terminée, avec le plus d'étoiles, est gardée");
+    assert.deepStrictEqual([T.S.profil.trReport.xp, T.S.profil.trReport.best], [50, 9], "le meilleur report");
+  }
+  /* deux séances identiques et sans heure dans le même code restent deux séances */
+  let T = tel(); const deux = { e: [L("M1", 10, 0)[0], L("M1", 10, 0)[0]] }; T.recoit(deux); T.recoit(deux); assert.strictEqual(T.S.entr.length, 2);
+  /* séances déjà reçues avec une version d'avant (rangées -tr-0, -tr-1…) : le même code ne les ajoute pas une deuxième fois */
+  T = tel(); T.S.entr = A.e.map((x, i) => ({ ...x, id: x.date + "-tr-" + i })); T.recoit(A); assert.strictEqual(T.S.entr.length, 6); T.recoit(B); assert.strictEqual(T.S.entr.length, 12);
+  /* code d'un autre enfant, accepté : sa séance du jour et son report remplacent, comme avant */
+  T = tel(); T.recoit(A); T.recoit({ ...B, p: { prenom: "Koffi" } });
+  assert.strictEqual(T.S.jours.find((x) => x.date === D[0]).fini, false); assert.strictEqual(T.S.profil.trReport.xp, 30);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
