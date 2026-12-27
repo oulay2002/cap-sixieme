@@ -2292,13 +2292,15 @@ test("133. Les gestes du métier remplacent Productions & Fleuves CI : questions
   const T = {}; for (const n in M.GDM_T) { T[n] = M.GDM_T[n].split(" ").map((s) => s.split(",").map(Number)); const p = T[n], z = p[p.length - 1]; assert(p.length > 10 && p.every((q) => q.length === 2 && q[0] > 60 && q[0] < 840), n); assert(p[0][1] < 470 && z[1] > 735, n + " va du Nord à l’océan"); }
   assert(Object.keys(M.GDM_F).join() === Object.keys(T).join() && Object.keys(T).join() === "cavally,sassandra,bandama,comoe", "les quatre fleuves");
   for (const y of [500, 600, 700]) { const x = Object.values(T).map((p) => p.reduce((a, q) => (Math.abs(q[1] - y) < Math.abs(a[1] - y) ? q : a))[0]); assert(x[0] < x[1] && x[1] < x[2] && x[2] < x[3], "de l’Ouest vers l’Est"); }
-  for (const n in M.GDM_F) for (const c of ["CM1", "CM2"]) if (M.GDM_F[n][c]) { const F = M.gdmFleuve(c, n); assert(F.t.q.includes(M.GDM_F[n].n.replace(/^l[ea] /, "")), n); F.s.forEach((x) => voir(c, x)); }
+  for (const n in M.GDM_F) for (const c of ["CM1", "CM2"]) if (M.GDM_F[n][c]) { const F = M.gdmFleuve(c, n); assert(F.t.q.includes(M.GDM_F[n].n.replace(/^l[ea] /, "")), n); F.s.concat(M.gdmListe(c, "fleuve")).forEach((x) => { voir(c, x); assert(!F.t.q.includes(x.o[0].replace(/^L[ea] /, "")) && !(/Kossou|Buyo/.test(x.o[0]) && /Kossou|Buyo/.test(F.t.q) && x.o[0].split(" ")[0] === (F.t.q.match(/Kossou|Buyo/) || [])[0]), "la consigne du tracé donne la réponse : " + x.q); }); }
+  assert(js.slice(k).includes("if(M.g==='trace')svg.replaceChildren()"), "le tracé et le nom du fleuve s’effacent avant la question");
+  for (const m of [M.GDM_M.coton, M.GDM_M.cafe]) { assert(m.bolls.every(([x, y, r]) => y + (r || m.rayon) * m.ar * 0.6 < m.z[1] - m.z[2] || Math.abs(x - m.z[0]) > (0.44 * m.z[2]) / m.ar), m.t + " : Zézé cache ce qu’il faut cueillir"); assert(m.tas.length === 4, "le panier se remplit peu à peu"); }
   assert(Object.keys(M.GDM_F).every((n) => M.GDM_F[n].CM1) && !M.GDM_F.cavally.CM2, "les quatre fleuves au CM1");
   const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(33, 100, M.GDM_HASARD) === 0 && F(8, 8, M.GDM_HASARD) === 1, "au hasard, aucune étoile ; tout juste, toutes");
   const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_GESTES'", "game:1", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "pointermove", "v353Zeze", "Au clavier"]) assert(J.includes(x), "manque : " + x);
   assert(!/machette/i.test(js.slice(i, k) + J), "pas de machette dans ce jeu"); assert(!/openGameGeoCI|geoCiView|Productions & Fleuves CI',/.test(js), "un lien va encore vers l'ancien jeu");
   assert(js.match(/JEU_GESTES:1/g).length === 2 && js.includes("|gestesRevoir|gestesFaits|gestesBadges|gestesDerniers|") && js.includes("jeuGeoCI"), "étoiles et sauvegarde");
-  for (const m of Object.values(M.GDM_M)) for (const x of [m.av, m.ap]) if (x) assert(fs.existsSync(path.join(ROOT, x)) && sw.includes(`"${x}"`), "image absente ou pas gardée hors ligne : " + x);
+  for (const m of Object.values(M.GDM_M)) for (const x of [m.av, m.ap, m.dev]) if (x) assert(fs.existsSync(path.join(ROOT, x)) && sw.includes(`"${x}"`), "image absente ou pas gardée hors ligne : " + x);
   for (const x of ["volant", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_gestes/${x}.webp`)) && sw.includes(`./images_gestes/${x}.webp`), x);
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

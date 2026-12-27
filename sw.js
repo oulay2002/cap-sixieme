@@ -415,6 +415,7 @@ const HOME_IMG = [
   "./images_pont/couverture.webp",
   "./images_gestes/pecheur_avant.webp",
   "./images_gestes/pecheur_apres.webp",
+  "./images_gestes/pecheur_bord.webp",
   "./images_gestes/igname_avant.webp",
   "./images_gestes/igname_apres.webp",
   "./images_gestes/barrage_avant.webp",
