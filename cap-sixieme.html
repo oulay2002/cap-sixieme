@@ -19490,7 +19490,8 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v449'}catch(e){return 'v311'}}
+/* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v450'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -22117,7 +22118,7 @@ g4CbPill=function(c,note,p){if(note==null)return '';if(!c||!c.max||c.max===20)re
    est plus récent que la page affichée (la page chargée par le réseau a souvent déjà le nouveau code). */
 function g45VerNum(s){const m=String(s||'').match(/v(\d+)/);return m?+m[1]:0}
 function g45SwNewer(cb){let done=false;const fin=newer=>{if(done)return;done=true;if(newer)try{cb()}catch(e){}};
- const pv=g45VerNum(cloudAppVersion());const ctl=navigator.serviceWorker&&navigator.serviceWorker.controller;
+ /* v450 : si le code reçu est plus ancien que son adresse, « Mettre à jour » est proposé */const pv=Math.min(g45VerNum(cloudAppVersion()),g45VerNum(cloudAppVersion(1)));const ctl=navigator.serviceWorker&&navigator.serviceWorker.controller;
  if(!ctl||!pv){fin(true);return}
  setTimeout(()=>fin(true),5000);
  try{const mc=new MessageChannel();mc.port1.onmessage=ev=>{const v=g45VerNum(ev.data&&ev.data.v);fin(!v||v>pv)};ctl.postMessage({type:'GET_VERSION'},[mc.port2])}catch(e){fin(true)}}

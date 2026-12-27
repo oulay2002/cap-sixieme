@@ -2570,4 +2570,56 @@ test("144. Transfert : les codes de deux téléphones s'ajoutent, aucune séance
   T = tel(); T.recoit(A); T.recoit({ ...B, p: { prenom: "Koffi" } });
   assert.strictEqual(T.S.jours.find((x) => x.date === D[0]).fini, false); assert.strictEqual(T.S.profil.trReport.xp, 30);
 });
+/* v450 · le vrai service worker (install + fetch), avec un réseau et des caches simulés */
+async function essaiMaj(nom, sert) {
+  const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/, "r()"), ex = {}, C = new Map(), appels = [];
+  const cle = (u) => new URL(u.url || u, "https://x.app/").href;
+  const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { m.set(cle(u), await r.text()); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [], delete: async () => true }; };
+  const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n) };
+  const bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
+  let essais = {};
+  const reseau = async (r) => { const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
+  class Req { constructor(u, o) { this.url = cle(u); this.cache = (o || {}).cache || "default"; this.method = "GET"; this.mode = "no-cors"; this.headers = new Headers(); } }
+  const self = { addEventListener: (n, f) => { ex[n] = f; }, location: { href: "https://x.app/sw.js", origin: "https://x.app" }, skipWaiting: async () => { self.saute = 1; }, clients: { claim: async () => {} }, registration: {} };
+  new Function("self", "caches", "fetch", "Request", src)(self, caches, reseau, Req);
+  const vieux = "cap6-offline-v" + (V - 1); for (const f of ["index.html", "app.js?v=" + (V - 1), "boot.js?v=" + (V - 1)]) await ouvre(vieux).put("./" + f, new Response("ancien complet"));
+  const installe = async () => { essais = {}; let p; ex.install({ waitUntil: (x) => { p = x; } }); try { await p; return true; } catch (e) { return false; } };
+  const garde = (f) => (C.get("cap6-offline-v" + V) || new Map()).get("https://x.app/" + f);
+  const demande = async (f) => { let p; ex.fetch({ request: new Req("./" + f), respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); await new Promise((r) => setTimeout(r, 5)); return t; };
+  return { V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
+}
+async function testsMaj() {
+  let T = await essaiMaj("normal", () => undefined);
+  assert.strictEqual(await T.installe(), true, "cas normal : installé du premier coup");
+  assert.deepStrictEqual(T.appels.slice().sort(), ["app.js:default", "boot.js:default", "index.html:reload"], "cas normal : chaque fichier demandé une seule fois");
+  const complet = (t) => { for (const f of ["index.html", "", "app.js?v=" + t.V, "boot.js?v=" + t.V]) assert(t.garde(f) && t.garde(f).includes(String(t.V)) && !t.garde(f).includes(String(t.V - 1)), "gardé dans la bonne version : " + (f || "./")); assert(t.self.saute); };
+  complet(T);
+  for (const f of ["index.html", "app.js", "boot.js"]) {
+    /* ancien fichier une seule fois : le deuxième essai, sans la copie du navigateur, donne le bon */
+    T = await essaiMaj(f, (g, n, V, b) => (g === f && n === 1 ? b(f, V - 1) : undefined));
+    assert.strictEqual(await T.installe(), true, f + " ancien une fois : installé au deuxième essai"); complet(T); assert.strictEqual(T.appels.filter((a) => a.startsWith(f)).pop(), f + ":reload");
+    /* ancien, illisible ou absent deux fois : rien ne change, puis l'ouverture suivante réussit */
+    for (const mauvais of [(V, b) => b(f, V - 1), () => "", () => "code sans version"]) {
+      let panne = true; T = await essaiMaj(f, (g, n, V, b) => (g === f && panne ? mauvais(V, b) : undefined));
+      assert.strictEqual(await T.installe(), false, f + " : l'installation doit échouer"); assert(!T.self.saute, "la nouvelle version ne prend pas la main"); assert(T.vieuxComplet(), "l'ancienne version reste complète");
+      assert.strictEqual(T.appels.filter((a) => a.startsWith(f)).length, 2, "deux essais seulement");
+      panne = false; assert.strictEqual(await T.installe(), true, f + " : la prochaine ouverture réussit"); complet(T);
+    }
+  }
+  /* page ouverte pendant la mise en ligne : l'ancien code reçu n'est jamais gardé */
+  let panne = true; T = await essaiMaj("fetch", (g, n, V, b) => (panne ? b(g, V - 1) : undefined)); const a = "app.js?v=" + T.V;
+  assert((await T.demande(a)).includes(String(T.V - 1)), "l'application s'ouvre quand même"); assert.strictEqual(T.garde(a), undefined, "l'ancien code n'est pas gardé");
+  panne = false; assert((await T.demande(a)).includes("v" + T.V)); assert(T.garde(a).includes("v" + T.V), "le bon code est gardé");
+}
+test("145. Mise à jour : la version est écrite dans app.js et boot.js, et « Mettre à jour » suit la version du code reçu (v450)", () => {
+  const V = sw.match(/cap6-offline-v(\d+)/)[1];
+  for (const f of ["app.js", "boot.js"]) assert(fs.readFileSync(path.join(ROOT, "dist", f), "utf8").startsWith("/*cap6 v" + V + "*/"), "version absente en tête de dist/" + f);
+  const i = js.indexOf("function cloudAppVersion("), l = js.slice(i, js.indexOf("\n", i));
+  const v = new Function("document", l + ";return[cloudAppVersion(),cloudAppVersion(1)]")({ querySelector: () => ({ src: "https://x.app/app.js?v=999" }) });
+  assert.deepStrictEqual(v, ["v999", "v" + V]);
+});
+testsMaj().then(() => {
+  passed++;
+  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
+}).catch((e) => { console.error("ECHEC — 146. Mise à jour : une version mélangée ne doit jamais être gardée (v450) :", e.message); process.exit(1); });
