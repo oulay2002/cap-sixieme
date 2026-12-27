@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N59r3+oJlvxRq1nz4oWfK0IYctSFr0L9pamTgRRyX4M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uYpfuBr/zjNwzjI96hzVcAPMGMKYKoJsjtTBokKRC20='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -7728,20 +7728,35 @@ async function importTransferCode(raw){
  const m=String(raw||'').trim().match(/CAP6-([A-Za-z0-9\-_]+)/);
  if(!m)throw new Error('bad_code');
  const d=g4Expand(decodeUtf8B64(m[1]));if(!d||d.v!==1)throw new Error('bad_ver');
+ const autre=trAutre(d);
  {const np=d.p&&String(d.p.prenom||'').trim(),cp=S.profil&&String(S.profil.prenom||'').trim();if(np&&cp&&np.toLowerCase()!==cp.toLowerCase()&&(S.jours||[]).some(j=>j.fini)&&!(await uiConfirm(`Ce code est celui ${g6de(np)}. Il va remplacer la progression ${g6de(cp)} sur ce téléphone. Continuer ?`,'Continuer')))throw new Error('cancel')}
  if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;if(p.prenom)p.prenom=onbMaj(String(p.prenom)).slice(0,30);
   /* critique 50 C1 · le report des étoiles et de la série part avec le profil, dans la même écriture */
-  if(d.s&&typeof d.s==='object'){const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));p.trReport={xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''}}
+  if(d.s&&typeof d.s==='object'){const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));p.trReport=trReportMieux(autre?null:S.profil&&S.profil.trReport,{xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''})}
   S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
  if(d.a&&typeof d.a==='object'){S.avatar=Object.assign({},S.avatar||{},cleanAvatarImport(d.a));await Store.put('config','avatar',S.avatar);applyWorld()}
  const keepR=x=>{const c=cleanImported(x,0);if(c)c.reponses=trUnReps(x&&x.r);if(c)delete c.r;return c};
  if(Array.isArray(d.j))d.j=d.j.map(keepR).filter(Boolean);if(Array.isArray(d.e))d.e=d.e.map(keepR).filter(Boolean);
- if(Array.isArray(d.j)){for(const x of d.j){if(x&&x.date)await Store.put('jours',x.date,Object.assign({reponses:[]},x))}}
- if(Array.isArray(d.e)){for(let i=0;i<d.e.length;i++){const x=d.e[i];if(x&&x.date)await Store.put('entrainements',`${x.date}-tr-${i}`,Object.assign({reponses:[]},x))}}
+ if(Array.isArray(d.j)){const ici=new Map((S.jours||[]).map(x=>[x&&x.date,x]));for(const x of d.j){if(x&&x.date&&(autre||!trJourMieux(ici.get(x.date),x)))await Store.put('jours',x.date,Object.assign({reponses:[]},x))}}
+ if(Array.isArray(d.e)){const nom=trNoms();for(const x of d.e){const id=x&&x.date&&nom(x);if(id)await Store.put('entrainements',id,Object.assign({reponses:[]},x))}}
  if(d.h&&typeof d.h==='object'){const hh={total:Math.max(0,Math.floor(+d.h.total||0)),today:Math.max(0,Math.floor(+d.h.today||0)),date:/^\d{4}-\d{2}-\d{2}$/.test(String(d.h.date||''))?d.h.date:''};try{LS.set(zezeHugKey(),hh)}catch(e){}}
  render();
  return d;
 }
+/* v449 · deux codes venus de deux téléphones : rien ne se remplace.
+   Avant, une séance reçue était rangée sous son numéro d'ordre dans le code (-tr-0, -tr-1…) : le deuxième code écrasait le premier.
+   Maintenant son nom vient de la séance elle-même : son heure exacte, sinon une empreinte de son contenu. Le même code reçu deux fois ne compte qu'une fois. */
+function trAutre(d){const np=d&&d.p&&String(d.p.prenom||'').trim().toLowerCase(),cp=S.profil&&String(S.profil.prenom||'').trim().toLowerCase();return!!(np&&cp&&np!==cp)}
+function trNoms(){const vus=new Set(),anc=new Map(),pris=new Map(),cle=x=>[x.date,x.lecon,+x.score||0,+x.total||0,+x.xp||0].join('|');
+ (S.entr||[]).forEach(e=>{if(!e)return;if(+e.ts)vus.add(+e.ts+'|'+e.lecon);else if(/-tr-\d+$/.test(String(e.id||'')))anc.set(cle(e),(anc.get(cle(e))||0)+1)});
+ return x=>{let b;if(+x.ts){if(vus.has(+x.ts+'|'+x.lecon))return'';b='t'+(+x.ts).toString(36)}
+  else{/* séance sans heure déjà reçue par une version d'avant */const k=cle(x),n=anc.get(k)||0;if(n&&(+x.xp||+x.total)){anc.set(k,n-1);return''}
+   let g=5381;const s=JSON.stringify([k,x.reponses||[]]);for(let i=0;i<s.length;i++)g=(g*33^s.charCodeAt(i))>>>0;b='h'+g.toString(36)}
+  const id=x.date+'-tr-'+b,n=(pris.get(id)||0)+1;pris.set(id,n);return n>1?id+'-'+n:id}}
+/* séance du jour faite sur les deux téléphones : on garde la terminée, sinon celle qui a le plus d'étoiles */
+function trJourMieux(ici,recu){return!!(ici&&ici.fini&&(!recu.fini||(+ici.xp||0)>(+recu.xp||0)))}
+/* étoiles et séries d'avant le code : le meilleur des deux reports (jamais la somme : le même code peut être reçu deux fois) */
+function trReportMieux(a,b){if(!a||typeof a!=='object')return b;const c=(+a.cur||0)>(+b.cur||0)?a:b;return{xp:Math.max(+a.xp||0,b.xp),best:Math.max(+a.best||0,b.best),cur:+c.cur||0,from:c.from||''}}
 function transfertCard(){
  const baseUrl=location.origin+location.pathname;let _g4c=null;const getCode=()=>_g4c||(_g4c=exportTransferCode());const getLink=()=>{const c=getCode();return c.length<1800?`${baseUrl}#restore=${c}`:''};
  const inBox=h('textarea',{rows:2,placeholder:'Colle ici un code CAP6-... reçu sur WhatsApp…',style:'width:100%;font-size:.84rem;font-family:monospace'});
@@ -19475,7 +19490,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v448'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v449'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20829,7 +20844,7 @@ stats=function(){const r=g3StatsRaw.apply(this,arguments);const t=S.profil&&S.pr
   const rc=S.recomp;if(rc&&typeof rc==='object'){const q={};if(Array.isArray(rc.list))q.list=rc.list.slice(0,40);if(Array.isArray(rc.demandes))q.demandes=rc.demandes.slice(-60);if(q.list||q.demandes)d.rc=q}
   return 'CAP6-'+encodeUtf8B64(d)}catch(e){return code}}}
 {const _im=importTransferCode;importTransferCode=async function(){const d=await _im.apply(this,arguments);try{const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));
-  if(d&&d.s&&typeof d.s==='object'){const rep={xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''};S.profil=Object.assign({},S.profil||{},{trReport:rep});await Store.put('config','profil',S.profil);
+  if(d&&d.s&&typeof d.s==='object'){const rep={xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''};/* v449 : le meilleur report est déjà choisi plus haut ; un autre enfant y a déjà remplacé le report */S.profil=Object.assign({},S.profil||{},{trReport:trReportMieux(S.profil&&S.profil.trReport,rep)});await Store.put('config','profil',S.profil);
    if(Array.isArray(d.s.b)){try{const k=kidKey('cap6:badgesWon');let pv=[];try{pv=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}const ids=d.s.b.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_\-]{1,40}$/.test(x)).slice(0,120);localStorage.setItem(k,JSON.stringify([...new Set((Array.isArray(pv)?pv:[]).concat(ids))]))}catch(e){}}}
   if(d&&d.rc&&typeof d.rc==='object'){const rc=cleanImported(d.rc,0);if(rc&&(Array.isArray(rc.list)||Array.isArray(rc.demandes))){const nr=Object.assign({},S.recomp||{},rc);delete nr.id;S.recomp=nr;await Store.put('config','recompenses',nr)}}
   /* pas d'annonce « Nouveau diplôme » pour ce qui était déjà gagné sur l'ancien téléphone */
