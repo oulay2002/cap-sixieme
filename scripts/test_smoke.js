@@ -2457,6 +2457,44 @@ test("140. critique 57 : les trois nouveaux jeux (code de transfert, leçons ouv
   { const ici = { "cap6:gestesBadges": ["cacao"] }; tel(ici, "").im('CAP6-{"p":1}'); tel(ici, "").im('CAP6-{"nj":{"b":"pirate <b> pecheur","o":"d1 d1960 x","g":99,"pr":5}}'); assert(ici["cap6:gestesBadges"].join() === "cacao,pecheur" && ici["cap6:coffreObjets"].join() === "d1960" && !ici["cap6:pontRevoir"], "ancien code accepté, identifiants inconnus refusés"); }
   { const t = tel({ ...plein }, "CAP6-" + JSON.stringify({ x: "a".repeat(59980) })); assert(t.ex().length < 60000 && t.info() && t.info().reduit, "code plein : on le dit"); }
 });
+test("141. Rédaction (critique 57) : l’incise d’un dialogue garde sa minuscule, « les pousse-pousse » et « Les Baoulé » sont justes, « il se vante » aussi, un portrait plein d’actions est reconnu (v447)", () => {
+  const seg = (a, b, n = 0) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k + n); };
+  const G = seg('const G5_MOTS="', "\n"), D1 = seg("d1Words=function(){", "return (_d1W={set,fold})};", "return (_d1W={set,fold})};".length);
+  const M = new Function("rdInfoOk", "let _d1W=null,d1Words;" + seg("function d1Fold(", "\n") + "\n" + G + "\n" + D1 + "\n" + seg("/* ── v439 · orthographe des rédactions ── */", "/* ── fin v439 orthographe ── */") + "\n" + seg("function redacGenreCheck(", "function redacInspect(") + "\n" + seg("/* ── v447-c57d ──", "/* ── fin v447-c57d ── */") + "\nreturn{rdMinusc,rdPluFaux,rdOrtho,portrait:t=>redacGenreCheck('portrait d’une personne en action',t).ok}")(() => false);
+  /* 1 · la minuscule est obligatoire dans l'incise d'une réplique ; ailleurs, c'est toujours un oubli */
+  for (const t of ["— Maman, l'eau est coupée ! ai-je crié.", "- C'est mon tour ! disait une dame.", "— Où vas-tu ? m'a-t-il demandé.", "— Je pars… dit maman.", "— Je pars... murmura-t-elle.", "— Oui ! ont-ils tous répondu."]) assert.deepStrictEqual(M.rdMinusc(t), [], t);
+  for (const t of ["— Viens ! il est parti.", "— Viens. dit Ali.", "Il pleut. ensuite, on rentre.", "Quelle fête ! disait la foule.", "— Viens ! explique-moi tout.", "— Viens ! demande à papa."]) assert.strictEqual(M.rdMinusc(t).length, 1, t);
+  /* 2 · pluriel : noms composés et noms de peuples */
+  const plu = (t) => { const m = /(les|des|ces) ([A-Za-zÀ-ÿ]+)/i.exec(t); return M.rdPluFaux(t, m); };
+  for (const t of ["Les pousse-pousse grincent", "Les grand-mères rient", "Les demi-finales", "les woro-woro", "des tam-tam", "les porte-monnaie", "des haut-parleurs", "les nouveau-nés", "Les Baoulé dansent", "Les Bété", "des Sénoufo", "Les Kouamé"]) assert.strictEqual(plu(t), false, "fausse faute : " + t);
+  for (const t of ["les enfant jouent", "Les enfant", "les grand-mère", "les demi-finale", "les petit-enfants", "des arc-en-ciel", "ces enfant-là", "Les Enfant", "Les Ivoirien"]) assert.strictEqual(plu(t), true, "faute oubliée : " + t);
+  assert(js.includes("plu.filter(m=>rdPluFaux(' '+txt+' ',m))") && js.includes("const minApresPt=rdMinusc(txt);"), "le correcteur utilise ces règles");
+  /* 3 · mots justes */
+  const F = (t) => M.rdOrtho(t).f.map((x) => x.join("=")).join(" ");
+  for (const t of ["Il se vante d'être fort.", "Je suis sure de gagner.", "Il est surement parti.", "Les sacs sont pêle-mêle.", "Surement, il viendra."]) assert.strictEqual(F(t), "", t);
+  for (const t of ["Le sac est sure la table.", "Une vante de riz.", "Ils sont en vante.", "Il fait surment chaud."]) assert(F(t) !== "", "faute oubliée : " + t);
+  /* D57-04 · la suggestion : d'abord le mot qui ne change que par un accent ou une cédille ; un nom propre en début de phrase reste sans alerte */
+  for (const [m, j] of [["recu", "reçu"], ["macon", "maçon"], ["achette", "achète"], ["sante", "santé"], ["apelait", "appelait"]]) assert.strictEqual(F("il voit " + m + " ici"), m + "=" + j, m);
+  assert.strictEqual(F("Macon est venu."), "");
+  /* 4 · portrait */
+  const P = "Elle est petite, avec un visage rond. ";
+  for (const t of ["Le matin, elle nous salue un par un.", "Il explique doucement la leçon.", "Tantie Rose soigne les malades.", "Elle marche entre les tables."]) assert(M.portrait(P + t), "action pas vue : " + t);
+  for (const t of ["Elle a une voix grave.", "Je raconte tout à ma mère. J'explique la leçon à papa.", "Elle porte un pagne et elle habite ici."]) assert(!M.portrait(P + t), "pas une action de la personne : " + t);
+  assert(!M.portrait("Il explique la leçon et il corrige les cahiers."), "sans description, le conseil reste");
+  /* 5 · mots mélangés : 0 même avec beaucoup de verbes ; jamais pour un texte maladroit, écrit au son ou coupé à chaque ligne */
+  const junk = new Function(seg("function g3Words(", "{const _sr=submitRedac") + ";return g3RedacJunk")();
+  assert(js.includes("return g3Melange(t)?DES:''"), "g3Melange sur tous les textes");
+  const bon = "Trop regarder la tablette est dangereux pour les enfants. D'abord, la lumière de l'écran fatigue les yeux et donne mal à la tête. Ensuite, l'enfant qui joue la nuit dort mal et il somnole en classe. Ses notes baissent. De plus, il ne parle plus avec sa famille et il ne fait plus de sport, donc il grossit. Je conseille de ne pas dépasser une heure par jour et de ranger l'appareil avant de dormir.";
+  assert(/bon ordre/.test(junk("cela mal peut tablette faire passes te Mon du tu ta sur ami cher de et trop temps. longtemps donne yeux l'écran et D'abord regarder mal tête fatigue la à les. Ensuite fatigué tu classe joues tard le matin soir en tu le dors tu et es si. tes Tu ni tes leçons baissent temps alors faire le devoirs de plus n'as d'apprendre notes tes. tu avec ne plus En joues camarades les plus dehors. Je week-end le une te de conseille jouer seulement heure. plus Ta importantes santé sont école et ton.")), "mots mélangés acceptés");
+  let g = 5, n = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  for (let r = 0; r < 60; r++) { const W = bon.replace(/[.,]/g, "").split(" "); for (let a = W.length - 1; a > 0; a--) { const b = Math.floor(f() * (a + 1)); [W[a], W[b]] = [W[b], W[a]]; } if (junk(W.map((x, k) => (k % 9 === 8 ? x + "." : x)).join(" "))) n++; }
+  assert(n >= 36, "mots mélangés le plus souvent vus : " + n + " sur 60");
+  for (const t of [bon, bon.split(" ").map((x, k) => x + (k % 5 === 4 ? "\n" : " ")).join(""), "Mon ami, tu jou tro avec ta tablet. Sa fatig tes yeu et tu vas avoir mal a la tete. Tu ne dor plu bien la nuit. Tu ne fé plu tes devoir et ta note a baisé. Tu ne jou plu avec nou dehor. Il fo arreté un peu et faire autre chose.",
+    "Ses la fete a lecole. Les enfants son dans la cour mes il ne joue pas. Le directeur a di sa va comencé. Ces un grand jour. Maman ma donné un pagne et papa ma di bravo. Le maitre est la. Il a ce micro la. On a dansé et on a mangé. Ses la fin, on est contan.",
+    /* « avec de la sauce », « dans de grandes bassines », « sur de la braise » sont du français courant */
+    "Pour faire le foutou il faut. Des bananes et du manioc on met dans de grandes marmites avec de l'eau. Et du sel on pile avec de l'huile on cuit sur de la braise. On mange avec de la sauce graine ou avec de la sauce arachide avec de bons amis.",
+    "Règlement de la classe. 1. Chaque élève arrive à l'heure. 2. On lève le doigt avant de parler. 3. Il est interdit de se battre. 4. Chacun garde sa place propre. 5. Les devoirs sont faits à la maison. 6. On respecte le maître et les autres."]) assert.strictEqual(junk(t), "", "bon texte mis à 0 : " + t.slice(0, 60));
+});
 test("142. Marché du jour : au CE1, CE2 et CM1, seule la première partie du jour rapporte des étoiles, hors de la limite de 60 ; au CM2, rien ne change (v448)", () => {
   const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
   const bloc = js.slice(js.indexOf("function mzUne(){"), js.indexOf("function openMarcheUnique(){"));
