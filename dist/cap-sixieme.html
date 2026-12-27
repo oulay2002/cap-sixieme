@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/UM8L0bL5e+1J7g/2/eMl0Q5KTNJV+1LzB7lC7dQnvw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rTgaRTt6al621ZtJhjD0TxPHZDGCTFQozh5EBIxIR4k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2917,7 +2917,7 @@ function redacEvalLocal(su,text,planData){
  const erreurs=[];
  if(txt&&!/^[A-ZÀ-ÖØ-Þ«"—]/.test(txt))erreurs.push({extrait:txt.slice(0,28),conseil:'Commence ta rédaction par une lettre majuscule.'});
  if(txt&&!/[.!?…»"]$/.test(txt)&&!/\n\s*[A-ZÀ-Ý][^\n.!?]{0,40}$/.test(txt))erreurs.push({extrait:txt.slice(-28),conseil:'Termine ta dernière phrase par un point (., ! ou ?).'});
- const minApresPt=txt.match(/[.!?]\s+[a-zà-öø-ÿ]{1,20}/g);
+ const minApresPt=rdMinusc(txt);
  if(minApresPt&&minApresPt.length)erreurs.push({extrait:minApresPt[0].trim(),conseil:minApresPt.length>1?`Mets une majuscule juste après un point (${minApresPt.length} oublis).`:'Mets une majuscule juste après un point.'});
  const noSp=txt.match(/[a-zà-ÿ][,;:.!?][a-zà-ÿ]/gi);
  if(noSp&&noSp.length)erreurs.push({extrait:noSp[0],conseil:'Laisse un espace après la virgule ou le point.'});
@@ -2928,7 +2928,7 @@ function redacEvalLocal(su,text,planData){
   const ELI={sapelle:"s’appelle",sappelle:"s’appelle",laime:"l’aime",jai:"j’ai",jaime:"j’aime",cest:"c’est",cetait:"c’était",lecole:"l’école",leleve:"l’élève",lami:"l’ami",lamie:"l’amie",quil:"qu’il",quils:"qu’ils",jetais:"j’étais",daller:"d’aller",lhomme:"l’homme",leau:"l’eau",larbre:"l’arbre",lenfant:"l’enfant",nest:"n’est",jirai:"j’irai",dabord:"d’abord"};
   const seen=new Set();W.forEach(w=>{const k=w.replace(/'/g,'');const fix=ACC[k]||(w.includes("'")?null:ELI[k]);if(fix&&!seen.has(k)){seen.add(k);orthVus.add(w);nOrth++;erreurs.push({k:2,extrait:w,conseil:`On écrit « ${fix} ».`})}});
   const plu=[...low.matchAll(/(?<!(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|qui|que|me|te|se|y|en)\s)\b(les|aux|des|mes|tes|ses|nos|vos|ces|leurs|plusieurs)\s+([a-zàâçéèêëîïôûùüÿœ]{3,})(?![a-zàâçéèêëîïôûùüÿœ])/g)].filter(m=>!/[sxz]$/.test(m[2])&&!/^(beaucoup|tous|toutes|trop|autres|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|plus|moins)$/.test(m[2])&&(m[1]!=='les'||(!/(er|ir|re|oir)$/.test(m[2])&&(()=>{const pre=low.slice(0,m.index).replace(/\s+$/,'');return pre===''||/[.!?:;«—\n]$/.test(pre)||/(^|[^a-zà-ÿœç'])(dans|sur|sous|avec|chez|vers|par|entre|tous|toutes|parmi|voici|voilà|selon|contre|derrière|devant|depuis|pendant)$/.test(pre)})())));
-  plu.forEach(m=>{nOrth++;erreurs.push({k:1,extrait:m[0],conseil:`Après « ${m[1]} », le nom est au pluriel : ajoute un s (ou un x).`})});}
+  plu.filter(m=>rdPluFaux(' '+txt+' ',m)).forEach(m=>{nOrth++;erreurs.push({k:1,extrait:m[0]+(/^-[a-zà-ÿœ-]+/.exec(low.slice(m.index+m[0].length))||[''])[0],conseil:`Après « ${m[1]} », le nom est au pluriel : ajoute un s (ou un x).`})});}
  {const low2=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const NA='(?![a-zà-ÿœç])',SB='(?<=[\\s«(\'])';const G2=[[/\bje\s+(veut|peut|fait|voit|dit|prend|met|sait|doit|vient|part)\b/g,'Avec « je », le verbe ne finit pas par -t (je veux, je peux, je fais).'],[/\bje\s+[aeéèêiouy][a-zàâçéèêëîïôûùüÿœ]*/g,'Devant une voyelle, « je » devient « j’ » (j’aime, j’ai).'],
   [new RegExp(SB+'(ai|as|avons|avez|ont)\\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|hiver)[a-zéèêàâîôûç]{2,}er'+NA,'g'),'Après « avoir », le verbe s’écrit -é (nous avons visité), pas -er.'],
   [new RegExp(SB+'(suis|es|est|sommes|êtes|sont|étais|était|étions|étiez|étaient)\\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|amer|hiver|boulanger|berger|étranger|boucher|danger)(?![a-zéèêàâîôûç]*ier'+NA+')[a-zéèêàâîôûç]{2,}er'+NA,'g'),'Après « être », le verbe s’écrit -é (je suis allé, elle est arrivée), pas -er.'],
@@ -19475,7 +19475,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v446'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v447'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21481,13 +21481,27 @@ function g3Desordre(t){
   if(A.test(x)){if(!y||A.test(y)&&!(x==='l'&&/^une?$/.test(y))||P.test(y)&&!/^(une?|la|les)$/.test(x)||P.test(y)&&/^(sous|dans|sur|avec|sans|pour|par|chez|vers)$/.test(y)||L.test(y)&&!/^(une?)$/.test(x)||(x!=='l'&&G3_VDIV.has(y)&&!/^(part|sort|fond|suit|court|vit|bout|cuit|reçoit|tient|sent|plaint|craint|peint|fournit|sourit|conduit|produit|réduit|mort)$/.test(y)))n++}
   else if(P.test(x)&&(!y||L.test(y)&&!/^(qui|que|il|elle|a)$/.test(y)||P.test(y)&&!/^(chez|sous|sur|par|à)$/.test(y)&&!(x==='à'&&y==='par')))n++}}
  return n}
-function g3RedacJunk(t){const w=g3Words(t);if(w.length<10)return '';
+/* v447-c57d, D57-02 (accepté par le propriétaire, 27/12) : des mots mélangés valent 0 même quand le texte a beaucoup de verbes. Dans le doute, jamais de 0.
+   On ne regarde que les petits mots sans piège : « ses », « son », « mes », « la », « a »… sont souvent écrits pour « c'est », « sont », « mais », « là », « à » par un enfant qui écrit au son.
+   Un retour à la ligne au milieu d'une phrase, une virgule mal placée ou un mot répété ne comptent pas. Il faut au moins 4 suites impossibles (« le de », « dans et », « un était », « dans. »), dont 2 au milieu des phrases, et 1 petit mot sur 5. */
+function g3Melange(t){
+ const F=/^(le|les|un|une|du|au|aux|l|notre|votre|nos|vos|chaque|dans|sur|sous|avec|sans|pour|par|chez|vers|à|de|d)$/,A=/^(le|la|les|l|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|nos|vos|chaque)$/,P=/^(de|d|à|dans|sur|sous|avec|sans|pour|par|chez|vers)$/,
+  L=/^(et|ou|mais|se|ne|qui|que|qu|puis|il|elle|ils|elles|je|j|tu|on|est|sont|ont|a|n|s|c|très|pas|plus)$/,E=/^(et|que|qu|je|tu|ne|se|mon|ma|ses|des|ce|cette|ces|très|il|ils)$/,
+  V=/^(était|étaient|étais|avait|avaient|avais|avons|avez|sommes|suis|ai|es|vais|va|vont|veut|veux|peut|peux|dois|doit|sera|fait|fais|faut)$/;
+ let n=0,tot=0,fin=0;for(const ph of String(t||'').replace(/([^.!?…;:\s])[ \t]*\n+[ \t]*(?=\S)/g,'$1 ').split(/[.!?…;:\n]+/)){const b=g3Words(ph);for(let i=0;i<b.length;i++){const x=b[i],y=b[i+1]||'';
+  if(!y&&E.test(x)&&b.length>3){n++;fin++;tot++;continue}
+  if(!F.test(x)||x===y)continue;tot++;if(/^\d/.test(y))continue;
+  if(!y)fin++;if(!y||V.test(y)&&!/^(le|les|l|à|d)$/.test(x)&&!(y==='fait'&&/^(un|du|au|de)$/.test(x))){n++;continue}
+  if(P.test(x)?L.test(y)&&!/^(qui|que|qu|il|elle|a|se|ne|n|s|plus|très|je|tu|pas|on|ont|est)$/.test(y)||/^(de|d|à|dans|sur|sous|avec|chez|vers|par)$/.test(x)&&/^(je|tu|on|ils|est|sont|ont|pas)$/.test(y)||P.test(y)&&!/^(chez|sous|sur|à)$/.test(y)&&!(x==='à'&&/^(par|d|de)$/.test(y))&&!(/^(pour|sans|de|par|avec|dans|sur|sous|chez|vers)$/.test(x)&&/^(d|de)$/.test(y))&&!(/^(pour|sans|de|par)$/.test(x)&&y==='dans')
+   :A.test(y)&&!(x==='l'&&/^une?$/.test(y))||P.test(y)&&!(/^une?$/.test(x)&&/^(de|d|à|par|sur)$/.test(y))&&!(x==='les'&&/^(à|de|d)$/.test(y))||L.test(y)&&!(/^les?$/.test(x)&&y==='plus')&&!(x==='l'&&/^(on|a|est|ont)$/.test(y))&&!(/^une?$/.test(x)&&/^(très|plus|qui|est|a|et)$/.test(y)))n++}}
+ return n>=4&&n-fin>=2&&n/tot>=.2}
+function g3RedacJunk(t){const DES='Les mots de ton texte ne sont pas dans le bon ordre. Relis chaque phrase à voix haute, puis écris de vraies phrases (un sujet, un verbe, des idées).',w=g3Words(t);if(w.length<10)return '';
  if(new Set(w).size/w.length<0.3)return 'Tu répètes toujours les mêmes mots : ce n’est pas encore une rédaction. Écris de vraies phrases avec tes idées (qui ? quoi ? où ? quand ?).';
  const V=/^(est|sont|suis|es|sommes|êtes|était|étaient|étais|sera|seront|serai|a|ai|as|avons|avez|ont|avait|avaient|avais|aura|va|vais|vas|allons|allez|vont|fait|fais|font|faisons|dit|dis|disent|peut|peux|peuvent|veut|veux|veulent|doit|dois|doivent|faut|voit|vois|voient|met|mets|prend|prends|prennent|vient|viens|viennent|sait|sais|part|pars|sort|dort|court|lit|écrit|boit|reçoit|croit|crois|je|j|tu|il|elle|nous|vous|ils|elles|on)$/;
  const E=/(ait|aient|ions|iez|ons|ez|ent|era|erai|eront|èrent|irent)$/;
  const nV=w.filter(x=>V.test(x)||(x.length>=5&&E.test(x))).length,seuil=Math.max(2,Math.floor(w.length/30));if(nV<seuil){if(nV+g3Verbes(t,x=>V.test(x)||(x.length>=5&&E.test(x)))<seuil)return 'Il manque des verbes : une rédaction est faite de phrases (un sujet, un verbe, des idées). Écris de vraies phrases.';
-  if(g3Desordre(t)>Math.max(1,w.length/25))return 'Les mots de ton texte ne sont pas dans le bon ordre. Relis chaque phrase à voix haute, puis écris de vraies phrases (un sujet, un verbe, des idées).'}
- return ''}
+  if(g3Desordre(t)>Math.max(1,w.length/25))return DES}
+ return g3Melange(t)?DES:''}
 /* l'atelier dit la même chose que le CEPE blanc : quand le texte a de vraies phrases, c'est peut-être l'application qui ne connaît pas les verbes */
 function g3RedacDit(why,t){return /manque des verbes/.test(why)&&(String(t).match(/[.!?…](\s|$)/g)||[]).length>=3?'L’application n’a pas trouvé assez de verbes qu’elle connaît dans ton texte. Vérifie que chaque phrase a un verbe (il crie, elle vend, nous marchons…). Si c’est bien le cas, fais relire ta rédaction par un adulte.':why}
 {const _sr=submitRedac;submitRedac=async function(su,key,text){try{const why=g3RedacJunk(text);if(why){S.redacErr=g3RedacDit(why,text);render();return}}catch(e){}return _sr.apply(this,arguments)}}
@@ -22212,15 +22226,22 @@ function rdMot(w,D){if(w.length<2)return '';if(D.FA.has(w))return D.FA.get(w).re
  const FIN=/^(|s|e|es|t|x|r|er|é|ée|és|ées|ez|ent|ants?|ents?|nt|ai|ais|ait|aient|it|is|le?|lles?|p|ds?|ts|ies?|i|ge|gue|eux|ets?|as?|at|ient|iens?|ions?|ième|iers?|ières?|nes?|tes?|se|ses|c|que)$/;
  best=best.filter(v=>{let p=0;while(p<w.length&&p<v.length&&w[p]===v[p])p++;/* seule la fin change : ce peut être une forme que l'appli ne connaît pas */return !(p>=2&&FIN.test(w.slice(p))&&FIN.test(v.slice(p)))&&bd<=Math.max(1,Math.floor(v.length*.4))});
  return best.length?best.slice(0,2).join('/'):'?'}
+/* D57-04 : le mot juste proposé est d'abord celui qui ne diffère que par un accent ou une cédille (« santé », pas « sente »). La faute était déjà comptée : la note ne change pas. */
+const RD_MIEUX={recu:'reçu',recus:'reçus',recue:'reçue',recues:'reçues',macon:'maçon',macons:'maçons',achette:'achète',achettent:'achètent',achettes:'achètes',arete:'arrête',apelait:'appelait',apelaient:'appelaient'};
+function rdMieux(w,D,r){if(RD_MIEUX[w])return RD_MIEUX[w];if(r.split('/').some(v=>d1Fold(v)===w))return '';if(!D.P){D.P=new Map();D.K.forEach(v=>{if(v.length<4||/[-’]/.test(v)||/înt$|ûmes$|ûtes$|âmes$|âtes$|îmes$|îtes$|[âîû]t$/.test(v))return;const f=d1Fold(v);if(f!==v){const l=D.P.get(f);l?l.push(v):D.P.set(f,[v])}})}
+ const l=D.P.get(w);return l&&l.length===1?l[0]:''}
+/* D57-05 : « il se vante » et, depuis 1990, « sure » et « surement » sont justes ; « sure la table » (sur), « une vante », « en vante » (vente) restent des fautes */
+function rdVrai57(w,av,ap){if(/^surements?$/.test(w))return w==='surement';if(/^sures?$/.test(w))return !/^\s+(?:l’|(?:le|la|les|un|une|ma|mon|mes|sa|son|ses|ton|ta|tes|notre|votre|leurs?|ce|cette|ces|des)\s)/i.test(ap);
+ return /^vantes?$/.test(w)&&!(/(^|[^A-Za-zÀ-ÿ’])(une|des|cette|ces|ma|sa|ses|de|en)\s+$/i.test(av)||/(^\s*|[.!?,;:\n]\s*|\s(à|pour|de|après|pendant|dans)\s+)la\s+$/i.test(av))}
 /* fautes : [mot écrit, mot juste] ; doutes : mots à vérifier. « deja » = mots déjà relevés par les autres contrôles. */
 function rdOrtho(txt,deja){const D=rdDic(),f=[],d=[],vu=new Set();const T=String(txt||'').normalize('NFC').replace(/[‘'`´]/g,'’');
  const RX=/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:[-’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)*/g;let m;
  while((m=RX.exec(T))){const tok=m[0];if(tok.length>1&&tok===tok.toUpperCase())continue;if(/\d/.test(T[m.index-1]||'')||/\d/.test(T[RX.lastIndex]||''))continue;
-  const debut=/(^|[.!?…:;«"“(\n—–-])\s*$/.test(T.slice(0,m.index));const low=tok.toLowerCase();if(D.K.has(low)||/^(aujourd’hui|quelqu’une?|presqu’îles?|prud’hommes?|entr’.*)$/.test(low))continue;
+  const debut=/(^|[.!?…:;«"“(\n—–-])\s*$/.test(T.slice(0,m.index));const low=tok.toLowerCase();if(D.K.has(low)||low==='pêle-mêle'||/^(aujourd’hui|quelqu’une?|presqu’îles?|prud’hommes?|entr’.*)$/.test(low))continue;
   const P=tok.split(/[-’]/);P.forEach((x,i)=>{const w=x.toLowerCase();if(w.length<2||vu.has(w))return;const maj=x[0]!==x[0].toLowerCase();
    if(i<P.length-1&&/^(qu|jusqu|lorsqu|puisqu|quoiqu|quelqu|presqu)$/.test(w))return;
    /* un nom propre au milieu d'une phrase n'est jamais une faute */if(maj&&!(debut&&i===0))return;
-   if(deja&&deja.has(w)||maj&&/^[dst]an$/.test(w))return;let r=rdMot(w,D);if(!r)return;
+   if(deja&&deja.has(w)||maj&&/^[dst]an$/.test(w)||rdVrai57(w,T.slice(0,m.index),T.slice(RX.lastIndex)))return;let r=rdMot(w,D);if(!r)return;if(r!=='?'&&!D.FA.has(w))r=rdMieux(w,D,r)||r;
    if(maj){/* début de phrase : « Ecole » pour « École » est admis ; un mot inconnu peut être un prénom */if(/^[eaio]/.test(w)&&[...'éèêàâîô'].some(a=>rdConnu(a+w.slice(1),D)))return;if(!D.FA.has(w)){if(r==='?')return;r='?'}}
    vu.add(w);if(r==='?')d.push(x);else f.push([x,r])})}
  return{f,d}}
@@ -27306,6 +27327,32 @@ function openCoffreTemps(){
 .cdt-meuble:focus{outline:none}
  `));
  body.replaceChildren(scene,panneau,voile,fiche);try{['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete)}catch(e){}menu()}
+/* ── v447-c57d ── critique 57 : correction des rédactions. Le barème est validé : seules les cinq corrections acceptées par le propriétaire (27/12) changent des notes ── */
+/* D57-01 : dans une réplique avec un tiret, la minuscule est juste après « ! », « ? » ou « … » quand suit l'incise (« ai-je crié », « a répondu maman », « disait une dame ») */
+const RD_INCISE=(()=>{const O='(?:(?:me|te|se|lui|nous|vous|leur) |[mts][’\'])?',F='(?![a-zà-ÿœ])',A='(?:demand|cri|écri|exclam|murmur|hurl|expliqu|ajout|chuchot|suppli|ordonn|soupir|propos|insist|grond|annonç|annonc|protest|répét|répèt|répliqu|rétorqu|interrog|conseill|avou|affirm|déclar)',B='(?:lanc|lanç|continu|appel|pleur|pens|consol|hésit|plaisant|rigol|commenc|gémi|remerci|chant|souffl|coup)',
+ /* « explique-moi », « demande à papa », « crie plus fort » : un ordre, pas une incise */ORDRE='(?!-(?:moi|toi|lui|nous|leur|le|la|les)'+F+'| (?:à|au|aux|du|après|avec|plus|fort|bien|pas|ton|ta|tes) )';
+ const V='(?:(?:dit|disent|disait|disaient|dirent|fit|répond|répondent|répondit|répondait|répondaient|répondirent|reprit|reprend|reprenait|sourit|conclut)'+F+'|(?:dis|disais|réponds|répondis|répondais|fis)-je|'+A+'(?:e|ent)'+F+ORDRE+'|(?:'+A+'|'+B+')(?:ai|a|ait|ais|aient|èrent|t|ssait)'+F+')',P='(?:dit|répondu|repris|conclu|fait|souri|gémi|(?:'+A+'|'+B+')(?:é|ée|és|ées))'+F;
+ return new RegExp('^'+O+'(?:'+V+'|(?:ai|as|a|avons|avez|ont|est|sont|suis)(?:-t)?(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles))?(?: [a-zà-ÿœ]+ment| aussitôt| alors| encore| vite| tous| toutes)? '+P+')','i')})();
+function rdMinusc(txt){const L=[];for(const m of txt.matchAll(/[.!?]\s+[a-zà-öø-ÿ]{1,20}/g)){const deb=txt.lastIndexOf('\n',m.index)+1,av=txt.slice(deb,m.index+1);
+ const rep=/^\s*[-—–]|(?:^|[\s:.!?…»])[—–]\s/.test(av)&&(/[!?]$/.test(av)||/\.\.$/.test(av));
+ if(rep&&RD_INCISE.test(txt.slice(m.index+1).trimStart().replace(/\s+/g,' ')))continue;L.push(m[0])}return L}
+/* D57-03 : « les pousse-pousse », « les grand-mères », « Les Baoulé » sont justes. La faute reste quand le mot composé devait vraiment changer (« les grand-mère », « les petit-enfants », « des arc-en-ciel », « ces enfant-là »), et avec une majuscule sur un nom commun ou un nom d'habitants (« Les Enfant », « Les Ivoirien »). */
+function rdPluFaux(T,m){const i=m.index+m[0].length,w=T.slice(i-m[2].length,i),c=/^((?:-[A-Za-zÀ-ÿŒœ]+)+)/.exec(T.slice(i));
+ if(c){const x=w.toLowerCase(),P=c[1].toLowerCase().slice(1).split('-'),f=P[P.length-1];if(/^(là|la|ci)$/.test(f))return true;if(x===P[0])return false;
+  if(/^(petit|petite|beau|belle|sage|arc|chef|taxi|chou|chauve|timbre|cerf|bateau|poisson|café|wagon|oiseau|moto|homme|bande|station)$/.test(x))return true;
+  return /^(grand|demi|mini|vice|haut|nouveau|avant|arrière|non|semi|ex|super)$/.test(x)&&!/[sxz]$/.test(f)}
+ if(/^[A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]/.test(w)){const x=w.toLowerCase();if(/^(baoulé|bété|sénoufo|senoufo|dioula|akan|agni|attié|akyé|abron|abbey|abouré|adioukrou|alladian|avikam|bambara|dan|dida|ébrié|gban|gagou|godié|gouro|guéré|koulango|krou|kroumen|lobi|malinké|mandé|mandingue|mossi|néyo|nzima|peul|tagbana|toura|wobé|yacouba|haoussa|sonraï|yoruba|zoulou|bantou|touareg)$/.test(x))return false;
+  if(/(ien|ienne|ain|aine|éen|éenne|aise|oise)$/.test(x))return true;return !!rdMotConnu(x)}
+ return true}
+/* un nom commun de la langue, pas un nom de famille ou de peuple */
+function rdMotConnu(x){try{const D=rdDic();return D.N.has(x)?false:rdConnu(x,D)}catch(e){return true}}
+/* D57-06 : un portrait montre la personne en action avec bien d'autres verbes que « prépare » ou « travaille » : elle salue, il explique, elle soigne… Le verbe doit avoir « il », « elle », « qui » pour sujet, ou être sans doute possible à la 3e personne (pas « j'explique »). */
+const RD_ACTION=(()=>{const F='(?:e|ent|ait|aient|a)',S='(?:salu|march|corrig|encourag|expliqu|racont|recommenc|aid|soign|lav|balai|balay|cuisin|nettoi|nettoy|chant|dans|enseign|répar|cultiv|distribu|tir|pouss|frapp|saut|jou|cri|donn|rang|ferm|montr|mélang|tourn|plant|arros|coiff|examin|écout|félicit|surveill|grond|ramass|pil|lèv|lev|pos|apport|épluch|vers|ram|pêch|jett|jet|attrap|console?|soulag|plong|gliss|dessin|interrog|rassembl|serr|cherch|trait|essui|essuy|caress|frott|embrass|berc)';
+ const V='(?:'+S+F+'|écri(?:t|vait)|li(?:t|sait)|vend(?:ait)?|ser(?:t|vait)|ouvr(?:e|ait)|cou(?:rt|rait|d|sait)|condui(?:t|sait)|construi(?:t|sait)|pren(?:d|ait)|pèse|sème|cueille|accueille|guérit|remplit)',N='(?![a-zà-ÿœ])',B='(?<![a-zà-ÿœ’\'-])';
+ return new RegExp(B+'(?:il|elle|qui|ils|elles)\\s+(?:n[e]\\s+|(?:nous|me|te|se|lui|leur|les|la|le|y|en)\\s+|[lnms][’\'])*'+V+N+'|(?<=[a-zà-ÿœ]\\s)(?<!(?:je|tu|on)\\s(?:(?:nous|vous|lui|leur|les|la|le)\\s)?)(?:explique|raconte|corrige|encourage|soigne|nettoie|balaie|enseigne|répare|félicite|distribue|arrose|surveille|examine|console|salue)(?!-)'+N,'i')})();
+{const _gc=redacGenreCheck;redacGenreCheck=function(genre,raw){const r=_gc.apply(this,arguments);try{if(r&&!r.ok&&genre==='portrait d’une personne en action'){const t=String(raw||'');
+ if(/(grand|grande|petit|petite|souriant|yeux|mains|pagne|visage|habile|beau|belle|doux|douce)/i.test(t)&&RD_ACTION.test(t))return{ok:true,label:'Portrait et actions visibles'}}}catch(e){}return r}}
+/* ── fin v447-c57d ── */
 /* ── v446-c57a ── critique 57 · zone enfant CE : séries notées dans les ateliers, dictée payée une fois, indices de calcul, messages honnêtes */
 /* A57-1 · une série d'atelier = une partie enregistrée, avec les réponses justes et fausses du premier essai.
    Série arrêtée : elle est comptée sur toutes ses questions (3 sur 5, pas 3 sur 3), donc arrêter ne rapporte jamais plus que finir. */
