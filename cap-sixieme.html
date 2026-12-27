@@ -4218,7 +4218,7 @@ function backupRestoreLs(ls){c48Abime=0;c53Reste=0;if(!ls||typeof ls!=='object'|
 const C48_REGLAGE=/^(?:config|voixZeze|sgVoix|voiceName|voixPaquet|voixRefus|theme|mute|compact|comfort|full|slim|espace|aff|ecranCfg|rappelCfg|hideInst|autoListen|cepeChrono|cbExam|gslow|mode|lieu|mpin|pin|imgDL|imgLater|cbSeq|annonce|noelFerme|gameCat|mStartDone|onb|draft|rg|redac|redchk|ecole|maitre|cineDuJour)(?=$|[:\-])/;
 const C48_MOINS=/^(?:jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|:)/;
 const C48_TYPES=[[/^config$/,'objet'],[/^(?:jours|entrainements|aides|messages|redactions)(?=$|-)/,'objet'],
- [/^(?:badgesWon|zezeBosses|enqCarnet|pontRevoir|pontFaits|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
+ [/^(?:badgesWon|zezeBosses|enqCarnet|pontRevoir|pontFaits|gestesRevoir|gestesFaits|gestesBadges|gestesDerniers|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
  [/^(?:recit|tables|sous|div2|aserClasse|aserCampagnes|aff|ecranCfg|rappelCfg|redacGot|cepe7)$|^(?:zezeHugs|parentVoice|flash|jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|[:\-])/,'objet'],
  [/(?:Best|Sprint|Streak)(?=$|:)|^(?:defiTables|jeuCalcul)(?=$|:)|^feuilletonLu(?:CE)?(?=$|-)/,'nombre']];
 const c48Map=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -5099,6 +5099,7 @@ function questsCard(){const q=questsState();
   q.chest?h('div',{class:'fb good'},h('strong',null,'Récompense du jour reçue : +50 étoiles'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
    :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},ico('star',true),'Recevoir ma récompense (+50 étoiles)')
    :h('p',{class:'small muted'},'Réussis les 3 objectifs du jour pour gagner +50 étoiles.'))}
+/* repères de l'ancien jeu « Productions & Fleuves CI » (remplacé en v441) : gardés seulement pour le système de contenus */
 const GEO_CI_SPOTS={
  cavally:{cat:'Fleuve',lab:'🌊 Le fleuve Cavally',tip:'Il marque la frontière ouest entre la Côte d’Ivoire et le Liberia.',pts:RIV2['le Cavally'],col:'#1565C0'},
  sassandra:{cat:'Fleuve',lab:'🌊 Le fleuve Sassandra',tip:'Il traverse l’ouest forestier et alimente le barrage de Buyo.',pts:RIV2['le Sassandra'],col:'#1565C0'},
@@ -5112,35 +5113,6 @@ const GEO_CI_SPOTS={
  cacao:{cat:'Production',lab:'🍫 Cacao & Café (Boucle du cacao)',tip:'Les régions de Soubré (Sud-Ouest) et de Daloa (Centre-Ouest) sont de grandes productrices de cacao.',p:[-6.45,6.35],col:'#8D4925'},
  sanpedro:{cat:'Port',lab:'🚢 Port de San-Pédro',tip:'Deuxième port du pays et premier port exportateur de cacao au monde.',p:[-6.64,4.82],col:'#00838F'},
  abidjan:{cat:'Port',lab:'🚢 Port autonome d’Abidjan',tip:'Premier port de Côte d’Ivoire, ouvert sur l’océan par le canal de Vridi.',p:[-4.02,5.28],col:'#00838F'}};
-function openGameGeoCI(){markArcadePlay();playSfx('tap');
- const R=newRng();const ids=R.shuffle(Object.keys(GEO_CI_SPOTS)).slice(0,8);
- const ov=gameOverlay('geoCiView','🧭 Productions, Fleuves & Reliefs CI','Touche directement le fleuve, le relief, la zone agricole ou le port demandé sur la carte ! Trouve les repères du premier coup pour gagner jusqu’à 24 ⭐.');
- const body=ov.querySelector('.gbody');let k=0,errs=0;const errMap={};const t0=Date.now();
- const svgInner=Object.entries(GEO_CI_SPOTS).map(([id,sp])=>{
-  if(sp.pts){const pts=sp.pts.map(prjR);const mid=pts[2];
-   return `<polyline data-geo="${id}" points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${sp.col}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" style="cursor:pointer;opacity:.88"/><circle data-geo="${id}" cx="${mid[0].toFixed(1)}" cy="${mid[1].toFixed(1)}" r="22" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}
-  const [x,y]=prjR(sp.p);
-  return `<circle data-geo="${id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="23" fill="${sp.col}" stroke="#fff" stroke-width="5" style="cursor:pointer"/>`}).join('');
- body.innerHTML=`<div class="zg-scene" style="height:124px;background-image:url('./images_hg/g_cacao.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px">
-  <div style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.78)"><div style="font-size:.72rem;font-weight:900;letter-spacing:.08em;color:#FDE68A">🧭 CARTE ÉCONOMIQUE & PHYSIQUE CI</div><div class="big q" style="margin:0;color:#fff"></div></div>
-  <span class="cat" style="padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.74);color:#FDE68A;font-weight:900;font-size:.78rem;border:1px solid rgba(253,230,138,.45)"></span>
- </div><div class="zg-hud"><span class="pill info prog"></span><span class="small muted" style="font-weight:700">Touche le repère exact sur la carte</span></div><div class="zg-stage"><div class="map">${ciMap(svgInner)}</div><p class="small fb" style="min-height:2.4em;font-weight:700;margin:8px 0 0"></p><div class="endBox"></div></div>`;
- const qEl=body.querySelector('.q'),catEl=body.querySelector('.cat'),progEl=body.querySelector('.prog'),fb=body.querySelector('.fb');
- const show=()=>{const sp=GEO_CI_SPOTS[ids[k]];catEl.textContent=sp.cat;qEl.textContent=`Repère : ${sp.lab}`;progEl.textContent=`${k+1} / ${ids.length} · erreurs : ${errs}`};show();
- body.addEventListener('click',async e=>{const tgt=e.target.closest('[data-geo]');if(!tgt||k>=ids.length)return;
-  const pickId=tgt.dataset.geo,curId=ids[k],cur=GEO_CI_SPOTS[curId];
-  const marks=body.querySelectorAll(`[data-geo="${pickId}"]`);
-  if(pickId===curId){playSfx('ok',k+1);marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#1A9356');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',cur.col)},450)});
-   fb.textContent=`✅ Bravo ! ${cur.tip}`;k++;
-   if(k>=ids.length){const secs=Math.round((Date.now()-t0)/1000);const {rec,best}=gameRecord(kidKey('cap6:jeuGeoCI'),{secs,errs},(a,b)=>a.errs<b.errs||(a.errs===b.errs&&a.secs<b.secs));
-    const reps=ids.map(id=>({l:'G3',m:'geo',ok:errMap[id]?0:1,q:'Carte CI : '+GEO_CI_SPOTS[id].lab,r:errMap[id]?'erreur':'juste',c:GEO_CI_SPOTS[id].lab})),gN=ids.length,gOk=reps.filter(r=>r.ok===1).length,gCh=0.25,gGot=g43Stars(gOk,gN,3,24,gCh),gGood=gOk/gN>=0.6;window.__gStarsShown=Date.now();
-    if(gGood){playSfx('win');burstConfetti(80)}
-    qEl.textContent=gGood?'🏆 Carte maîtrisée !':'Carte terminée';progEl.textContent=`${secs} s`;{const m=body.querySelector('.map');if(m)m.remove()}/* v389-c50b B6 : écran de fin propre (sans consigne, pastille ni dernier conseil) */{const hd=body.querySelector('.zg-hud');if(hd)hd.style.display='none'}catEl.style.display='none';fb.textContent='';fb.style.display='none';
-    body.querySelector('.endBox').replaceChildren(g2Fin({title:g45Title(gOk,gN,'Bravo !','Sans faute ! 🌟'),lines:[`${gOk} repère${gOk>1?'s':''} sur ${gN} trouvé${gOk>1?'s':''} du premier coup, en ${secs} s.`,g45Learn(gOk,gN),rec&&gGood?'Nouveau record !':best&&gGood?`Ton record : ${Number(best.secs)||0} s, ${Number(best.errs)||0} erreur${Number(best.errs)>1?'s':''}.`:''],got:gGot,msg:g45Msg(gOk,gN,gGot,gCh,false),again:openGameGeoCI}));
-    await gameSave('JEU_GEOCI',reps,secs,99,gGot)}
-   else show()}
-  else{errs++;errMap[curId]=1;playSfx('ko');marks.forEach(m=>{if(m.tagName==='circle')m.setAttribute('fill','#555');setTimeout(()=>{if(m.tagName==='circle')m.setAttribute('fill',GEO_CI_SPOTS[pickId].col)},450)});
-   fb.textContent=`❌ Ce point correspond à : ${GEO_CI_SPOTS[pickId].lab}. Cherche encore ${cur.lab} !`;show()}})}
 /* les Tirs au but (conjugaison) : openGameConjSprint, v409, plus bas */
 /* ===== Flashcards recto-verso CEPE (formules, règles, dates, sciences, géo, EDHC) ===== */
 const FLASH_DECK=[
@@ -5912,7 +5884,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,bossCnt
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Cueille les lettres dans le manguier de Zézé.',openMotMystereZeze,'Mots'),
   coverCard('./images_train/couverture.webp','🚂 Jeux de mots : le train',(b=>b?`Le train des mots · ton record : ${b} sur 8`:'Accroche les wagons dans l’ordre et donne le départ.')(LS.get(kidKey('cap6:trainBest:'+curClasse()))||0),openGameTrain,'Mots et phrases'),
   coverCard('./images_awale/couverture.webp','🌰 L’awalé',(b=>b?`Ton record : ${b} graines gagnées`:'Réponds juste, sème et gagne les graines de l’autre.')(LS.get(kidKey('cap6:awaleBest:'+curClasse()))||0),openAwale,'Seul ou à deux'),
-  curClasse()==='CE1'?null:coverCard('./images_hg/g_cacao.jpg','🧭 Productions & Fleuves CI','Fleuves, Mont Nimba, Taï, cacao, coton, ports',openGameGeoCI,'Carte CI'),
+  curClasse()==='CE1'?null:coverCard('./images_gestes/couverture.webp','🧺 Les gestes du métier','Pêche, cultive, ouvre le barrage : fais le geste avec ton doigt.',openGestesMetier,'Nouveau'),
   coverCard('./images_conj/but.webp','⚽ Tirs au but',conjBest?`Conjugaison · ton record : ${conjBest} but${conjBest>1?'s':''} sur 10`:csFerme()?csFermeTxt():'Trouve la bonne forme du verbe et marque contre Zézé.',openGameConjSprint,'Conjugaison'),
   n>=4?coverCard('./images_hg/h_houphouet.jpg','📅 Jeu des dates','Chronologie de la Côte d’Ivoire (5 séries)',openGameDates,'Histoire'):null,
   coverCard('./images_paires/album.webp','🔗 Jeu des paires : la photo cachée','Relie les cartes et découvre quatre lieux du pays.',openGamePaires,'Leçons'),
@@ -8041,7 +8013,7 @@ const CM1_LESSONS=[
    ['Quelle végétation naturelle domine au Sud de la Côte d’Ivoire ?',['La forêt dense','La savane arborée','La steppe'],'Les pluies abondantes du Sud favorisent la forêt dense ; le Nord est couvert de savane.'],
    ['Laquelle de ces étendues d’eau est une lagune du littoral ivoirien ?',['La lagune Ébrié','Le fleuve Comoé','Le lac de Buyo'],'Les principales lagunes côtières sont Ébrié, Aby et Grand-Lahou.'],
    ['Kossou, Buyo et Taabo sont célèbres en Côte d’Ivoire pour être :',['Des lacs de barrage','Des montagnes de l’Ouest du pays','Des forêts classées du Nord'],'Les barrages de Kossou, Buyo et Taabo produisent de l’électricité et servent à la pêche.'],
-   ['Dans quelle direction générale coulent les grands fleuves de Côte d’Ivoire ?',['Du Nord vers le Sud','Du Sud vers le Nord','De l’Est vers l’Ouest'],'Ils prennent leur source au Nord et se jettent au Sud dans l’océan Atlantique (golfe de Guinée).']
+   ['Dans quelle direction générale coulent les grands fleuves de Côte d’Ivoire ?',['Du Nord vers le Sud','Du Sud vers le Nord','De l’Est vers l’Ouest'],'Le Cavally et le Sassandra viennent de Guinée, la Comoé vient du Burkina Faso. Le Bandama naît au Nord de la Côte d’Ivoire. Les quatre coulent vers le Sud, jusqu’à l’océan Atlantique.']
   ]},
  {id:'CM1_E1',m:'edhc',t:'CM1 · Citoyenneté, élections & Président',
   cours:['Un citoyen a des droits (éducation, santé, liberté, vote) et des devoirs (respecter les lois, payer l’impôt, protéger les biens publics).','Les élections permettent aux citoyens de choisir librement leurs dirigeants par un vote secret et équitable.','En Côte d’Ivoire, le Président de la République est élu au suffrage universel pour 5 ans : il est le chef de l’État, le chef du pouvoir exécutif et le chef suprême des armées.'],
@@ -18167,7 +18139,7 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 // F1 · jamais de « null » affiché : les enfants vides sont ignorés
 {for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){for(let i=0;i<a.length;i++){const x=a[i];if(x===null||x===undefined||x===false)return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}return o.apply(this,a)}}}}
 // F3 · étoiles des jeux plafonnées à 60 par jour
-{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
+{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,JEU_GESTES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
  const _sp=Store.put;Store.put=function(c,id,doc){try{/* v436-c56b B56-02 : le bonus du jour (étape 3 du chemin, une partie notée par jour) n’est pas coupé par le plafond des jeux */if(c==='entrainements'&&doc&&doc.lecon!=='DEFI_JOUR_ZEZE'&&(GAME_L[doc.lecon]||doc.game)&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GAME_L[e.lecon]||e.game)&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left&&Date.now()-(window.__gStarsShown||0)>3000)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
 // F4 + F10 · alertes parent : demandes de récompense et réussite faible
 {const _pa=parentAlerts;parentAlerts=function(){const out=_pa.apply(this,arguments);const add=[];
@@ -18612,7 +18584,7 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
 
 /* v199 · restes de la critique 28 */
 /* étoiles de jeux encore disponibles aujourd'hui (même règle que le plafond) */
-function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
+function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,JEU_GESTES:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
 /* questions ratées la veille : un repère 🔁 ; images : crédit replié */
 {const _vqR=viewQuiz;viewQuiz=function(){const w=_vqR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];
  if(q&&q.sr&&!w.querySelector('.q-sr')){const qt=w.querySelector('.qtext');if(qt)qt.before(h('p',{class:'q-sr small',style:'margin:0 0 4px;font-weight:700;color:var(--sky-ink,var(--ink))'},'🔁 ',gForm('Tu t’étais trompé','Tu t’étais trompée','Tu t’étais trompé·e'),' sur cette question : on la revoit.'))}
@@ -19484,7 +19456,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v440'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v441'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -26699,6 +26671,363 @@ function openPontLianes(){
  @media (max-height:430px){#pontView .bar{right:calc(46% + 6px);max-width:none}.pdl-ouvert .bar{right:8px!important}#pontView:not(.pdl-ouvert) .pdl-panneau{padding-top:8px;padding-bottom:8px}.pdl-c{font-size:1rem;margin-bottom:5px!important}#pontView .pdl-p{min-height:44px}.pdl-tas{gap:6px}.pdl-ligne>b{font-size:.95rem}.pdl-points{display:none}.pdl-fiche{bottom:6px;max-height:calc(100% - 62px);max-width:720px;padding:9px 13px}.pdl-defis{grid-template-columns:repeat(4,1fr);gap:7px;margin-top:4px}#pontView .pdl-defi{grid-template-columns:1fr;min-height:64px;padding:6px 8px;text-align:center}.pdl-ic{grid-row:auto;font-size:1.4rem}#pontView .pdl-fiche .go,#pontView .pdl-act .cl{min-height:44px;margin-top:5px!important}}
  `));
  body.replaceChildren(scene,panneau,voile,fiche);menu()}
+/* ===== v441 · « Les gestes du métier » : remplace Productions & Fleuves CI (choisi par Jean Paul, 27/12 : « Les gestes du métier ») =====
+   L'ancien jeu était une carte à points avec des QCM. Ici l'enfant fait le geste du métier avec son doigt : jeter le filet, dégager l'igname, ouvrir le barrage, cueillir le coton, remuer le cacao, trier le café, tracer un fleuve.
+   Les métiers sont faits par des adultes ; Zézé regarde et encourage. Images de Jean Paul (Gemini), carte du voyage de Zézé.
+   Une partie = 4 métiers. Un métier = une question, le geste, une autre question. Pas de chrono. Une question ratée revient la fois suivante.
+   Les anciens résultats (JEU_GEOCI) sont gardés. */
+const GDM_HASARD=.33;
+const GDM_Q={
+CE2:{
+pecheur:[
+['CE2_G2','Le pêcheur est seul dans sa pirogue, avec son filet. Quelle pêche fait-il ?','La pêche artisanale|La pêche industrielle|La pisciculture','La pêche artisanale se fait avec de petits moyens : la pirogue, le filet, la ligne.'],
+['CE2_G2','Avec quoi fait-on la pêche industrielle ?','De grands bateaux et des machines|Une pirogue et une ligne|Un étang et des petits poissons','La pêche industrielle prend beaucoup de poissons en mer, avec de grands bateaux.'],
+['CE2_G2','Où peut-on pêcher en Côte d’Ivoire ?','En mer, en lagune et dans les fleuves|Seulement en mer|Seulement dans les puits','On pêche en mer, dans les lagunes, dans les lacs et dans les fleuves.'],
+['CE2_G2','Le lac de Kossou est loin de la mer. Peut-on y pêcher ?','Oui, dans l’eau douce du lac|Non, on pêche seulement en mer|Non, il n’y a pas de poissons','On pêche aussi dans les lacs et dans les fleuves, loin de la mer.'],
+['CE2_G2','Comment s’appelle l’élevage des poissons dans un étang ?','La pisciculture|L’aviculture|L’artisanat','Le pisciculteur nourrit ses poissons, puis il les vend.'],
+['CE2_G2','Quelle est la différence entre le pêcheur et le pisciculteur ?','Le pisciculteur élève ses poissons|Le pisciculteur pêche en haute mer|Le pisciculteur élève des poules','Le pêcheur attrape des poissons sauvages. Le pisciculteur élève les siens dans un étang.'],
+['CE2_G2','Pourquoi fume-t-on le poisson ?','Pour le garder plus longtemps|Pour le faire grossir|Pour le remettre dans l’eau','Le poisson frais se gâte vite. Fumé, il peut voyager loin.'],
+['CE2_G2','Le pêcheur vend son poisson au marché de sa ville. Quel commerce fait-il ?','Du commerce intérieur|Du commerce extérieur|De l’artisanat','Le commerce intérieur se fait à l’intérieur du pays.'],
+['CE2_G2','L’élevage donne la viande et les œufs. Que donne la pêche ?','Du poisson|Du lait|Du cuir','La pêche donne le poisson. L’élevage donne la viande, le lait et les œufs.'],
+['CE2_G2','Que lance le pêcheur pour prendre plusieurs poissons à la fois ?','Un filet|Une houe|Un canari','Le filet attrape plusieurs poissons. La houe sert à cultiver la terre.']],
+igname:[
+['CE2_G2','Quelle sorte de culture est l’igname ?','Une culture vivrière|Une culture industrielle|Un élevage','L’igname, le manioc, le riz et la banane plantain nourrissent les familles.'],
+['CE2_G2','À quoi servent surtout les cultures vivrières ?','À nourrir les familles|À fabriquer des pneus|À fabriquer des tissus','« Vivrières » vient de « vivres », qui veut dire nourriture.'],
+['CE2_G2','Quel autre produit est une culture vivrière, comme l’igname ?','Le manioc|L’hévéa|Le coton','Le manioc se mange. L’hévéa et le coton sont surtout vendus aux usines.'],
+['CE2_G2','Dans quelle liste y a-t-il seulement des cultures vivrières ?','Riz, maïs, igname|Riz, cacao, igname|Maïs, hévéa, riz','Le cacao et l’hévéa sont des cultures industrielles.'],
+['CE2_G2','La famille garde des ignames et vend le reste. Pourquoi ?','Pour manger et gagner de l’argent|Pour fabriquer des pagnes|Pour nourrir les poissons','Les cultures vivrières nourrissent la famille. On peut aussi en vendre au marché.'],
+['CE2_G2','Une commerçante de Bouaké vend ses ignames à Abidjan. Quel commerce fait-elle ?','Du commerce intérieur|Du commerce extérieur|De l’élevage','Bouaké et Abidjan sont dans le même pays.'],
+['CE2_G2','Avec quoi fait-on l’attiéké ?','Avec du manioc|Avec du maïs|Avec du cacao','Le manioc est une culture vivrière, comme l’igname.'],
+['CE2_G2','Quel plat fait-on en pilant l’igname, la banane ou le manioc ?','Le foutou|L’attiéké|Le riz','On pile le produit cuit, puis on mange le foutou avec une sauce.'],
+['CE2_G2','La récolte d’ignames est très mauvaise. Que se passe-t-il au marché ?','L’igname est rare et chère|L’igname devient gratuite|Il y a trop d’ignames','Quand il y a peu de produits, le prix monte.'],
+['CE2_G2','Où cultive-t-on surtout le mil et le sorgho ?','Dans la savane du Nord|Au bord de la mer|Autour des lagunes','Le mil et le sorgho poussent bien au Nord, où il pleut moins.']],
+coton:[
+['CE2_G2','Quelle sorte de culture est le coton ?','Une culture industrielle|Une culture vivrière|Un élevage','Le coton est surtout vendu aux usines. On ne le mange pas.'],
+['CE2_G2','Que fabrique-t-on avec le coton ?','Du tissu|Du chocolat|Du caoutchouc','Avec le coton, on fait du fil, puis du tissu.'],
+['CE2_G2','Où cultive-t-on surtout le coton ?','Dans la savane du Nord|Au bord de la mer|Autour des lagunes','Au Nord, dans la savane, on cultive le coton, le mil et le sorgho.'],
+['CE2_G2','Quel artisan fabrique des pagnes avec du fil de coton ?','Le tisserand|Le forgeron|Le potier','Le tisserand tisse le fil. Le forgeron travaille le fer, et le potier l’argile.'],
+['CE2_G2','Dans une usine, des machines fabriquent beaucoup de tissu. Qu’est-ce que c’est ?','De l’industrie|De l’artisanat|De l’élevage','L’artisan travaille à la main. L’industrie utilise des machines.'],
+['CE2_G2','Pourquoi dit-on que le coton est une culture industrielle ?','Des usines le transforment|Il pousse dans une usine|On le mange sans le cuire','À l’usine, le coton devient du fil, puis du tissu.'],
+['CE2_G2','Du coton à la chemise : que fait-on juste avant de tisser ?','On fait du fil|On coud la chemise|On vend la chemise','On récolte le coton, on en fait du fil, on tisse, puis le tailleur coud.'],
+['CE2_G2','Dans quelle liste y a-t-il seulement des cultures industrielles ?','Cacao, coton, hévéa|Cacao, maïs, coton|Igname, café, hévéa','Le maïs et l’igname sont des cultures vivrières.'],
+['CE2_G2','Avec quelle plante fait-on le sucre à Ferkessédougou, au Nord ?','La canne à sucre|Le palmier à huile|Le cotonnier','On écrase la canne à sucre, puis l’usine fait du sucre avec son jus.'],
+['CE2_G2','Le tisserand travaille à la main dans son atelier. Que fait-il ?','De l’artisanat|De l’industrie|De l’agriculture','L’artisan fabrique des objets à la main, dans un petit atelier.']],
+cacao:[
+['CE2_G2','Quelle sorte de culture est le cacao ?','Une culture d’exportation|Une culture vivrière|Un élevage','Le cacao est surtout vendu à d’autres pays.'],
+['CE2_G2','Que fabrique-t-on avec les fèves de cacao ?','Du chocolat|Du tissu|Des pneus','L’usine transforme les fèves en chocolat.'],
+['CE2_G2','Que fait-on des fèves de cacao avant de les porter à l’usine ?','On les fait sécher|On les tisse|On les fait fumer','Les fèves sèchent au soleil. Le planteur les remue pour qu’elles sèchent partout.'],
+['CE2_G2','Par quel lieu le cacao part-il en bateau ?','Le port de San-Pédro|La gare de Bouaké|Le marché de Korhogo','Le cacao part surtout par les ports de San-Pédro et d’Abidjan.'],
+['CE2_G2','La Côte d’Ivoire vend son cacao à un autre pays. Que fait-elle ?','Elle exporte|Elle importe|Elle élève','Exporter, c’est vendre à l’étranger. Importer, c’est acheter à l’étranger.'],
+['CE2_G2','Vendre du cacao à un autre pays, quel commerce est-ce ?','Du commerce extérieur|Du commerce intérieur|De l’artisanat','Le commerce extérieur se fait avec les autres pays.'],
+['CE2_G2','Pourquoi cultive-t-on le cacao, le café et l’hévéa ?','Pour les vendre et gagner de l’argent|Pour nourrir les bœufs|Pour faire de l’ombre dans la cour','Ces cultures rapportent de l’argent aux planteurs et au pays.'],
+['CE2_G2','Quelle activité transforme le cacao en chocolat avec des machines ?','L’industrie|L’élevage|La pêche','L’industrie transforme les produits dans des usines.'],
+['CE2_G2','Que récolte le planteur d’hévéa ?','Du latex|Du cacao|Du manioc','Le latex est un liquide blanc. Il devient du caoutchouc à l’usine.'],
+['CE2_G2','Que fabrique l’usine avec les fruits du palmier à huile ?','De l’huile|Du tissu|Du chocolat','L’huile sert à la cuisine et au savon.']],
+cafe:[
+['CE2_G2','Quelle sorte de culture est le café ?','Une culture d’exportation|Une culture vivrière|Un élevage','Le café, le cacao et l’hévéa sont surtout vendus.'],
+['CE2_G2','Le café est-il une culture vivrière ?','Non, on le cultive surtout pour le vendre|Oui, il nourrit la famille chaque jour|Oui, on le donne aux bœufs','Les cultures vivrières nourrissent la famille. Le café rapporte de l’argent.'],
+['CE2_G2','Quelle culture vend-on surtout aux autres pays ?','Le café|Le gombo du jardin|L’aubergine du jardin','Le gombo et l’aubergine se mangent surtout à la maison.'],
+['CE2_G2','Le café part en bateau vers un autre pays. Que fait la Côte d’Ivoire ?','Elle exporte|Elle importe|Elle élève','Exporter, c’est vendre à un autre pays.'],
+['CE2_G2','Dans quelle liste y a-t-il seulement des cultures d’exportation ?','Café, cacao, hévéa|Café, manioc, riz|Igname, cacao, maïs','Le manioc, le riz, l’igname et le maïs sont des cultures vivrières.'],
+['CE2_G2','À l’usine, des machines transforment le café. Quelle activité est-ce ?','L’industrie|L’artisanat|La pêche','L’industrie utilise des machines et produit en grande quantité.'],
+['CE2_G2','On achète du café à la boutique du quartier. Quel commerce est-ce ?','Du commerce intérieur|Du commerce extérieur|De l’élevage','Le commerce intérieur se fait à l’intérieur du pays.'],
+['CE2_G2','Des planteurs de café se regroupent pour mieux vendre. Que forment-ils ?','Une coopérative|Une école|Une usine','Dans une coopérative, les travailleurs s’unissent pour mieux vendre.']]},
+CM1:{
+pecheur:[
+['CM1_G2','Le pêcheur est sur la Comoé. Dans quelle partie du pays est-il ?','À l’Est|À l’Ouest|Au Centre','La Comoé est le grand fleuve de l’Est.'],
+['CM1_G2','Il descend le Bandama jusqu’au bout. Où arrive-t-il ?','À l’océan Atlantique|Au mont Nimba|Au lac de Buyo','Les quatre grands fleuves se jettent au Sud, dans l’océan Atlantique.'],
+['CM1_G2','Dans quel sens coulent les grands fleuves de Côte d’Ivoire ?','Du Nord vers le Sud|Du Sud vers le Nord|De l’Est vers l’Ouest','Ils coulent du Nord vers le Sud, jusqu’à l’océan.'],
+['CM1_G2','Laquelle de ces eaux est une lagune ?','L’Ébrié|La Comoé|Le Cavally','Ébrié, Aby et Grand-Lahou sont des lagunes. La Comoé et le Cavally sont des fleuves.'],
+['CM1_G2','Où se trouvent les lagunes ?','Au Sud, près de la mer|Au Nord, dans la savane|À l’Ouest, dans les montagnes','Les lagunes sont tout au Sud, le long de la côte.'],
+['CM1_G2','Laquelle de ces eaux coule ?','Le Sassandra|La lagune Aby|Le lac de Buyo','Le Sassandra est un fleuve. Les lagunes et les lacs sont des eaux stagnantes.'],
+['CM1_G2','Le pêcheur est à la frontière du Liberia. Sur quel fleuve est-il ?','Le Cavally|Le Bandama|La Comoé','Le Cavally marque une grande partie de la frontière avec le Liberia.'],
+['CM1_G2','Où pousse la mangrove ?','Au bord des lagunes et de la mer|Dans les montagnes|Dans la savane du Nord','Dans la mangrove, les palétuviers poussent dans l’eau salée.']],
+igname:[
+['CM1_G1','Ce champ d’ignames est au Centre. Quel climat y règne ?','Le climat baouléen|Le climat attiéen|Le climat de montagne','Climat attiéen au Sud, baouléen au Centre, soudanais au Nord, de montagne à l’Ouest.'],
+['CM1_G1','Quel relief domine au Centre et au Nord ?','Des plateaux|De hautes montagnes|Des plaines côtières','Les plaines sont au Sud, les plateaux au Centre et au Nord, les montagnes à l’Ouest.'],
+['CM1_G1','Zézé part du Centre et va vers Man, à l’Ouest. Que voit-il ?','Des montagnes|Des lagunes|L’océan','Les montagnes sont à l’Ouest, avec la Dent de Man et le mont Nimba.'],
+['CM1_G2','Quel grand fleuve coule au Centre du pays ?','Le Bandama|Le Cavally|La Comoé','Le Cavally est à l’Ouest, la Comoé à l’Est, le Bandama au Centre.'],
+['CM1_G1','Quelle forme a la carte de la Côte d’Ivoire ?','Presque un carré|Un triangle|Une longue bande','La Côte d’Ivoire a une forme quasi carrée.'],
+['CM1_G1','Quelle est la hauteur du mont Nimba ?','1 752 mètres|175 mètres|17 520 mètres','Le mont Nimba est le point le plus haut du pays.']],
+barrage:[
+['CM1_G2','Sur quel fleuve se trouve le barrage de Kossou ?','Le Bandama|Le Cavally|La Comoé','Le barrage de Kossou retient l’eau du Bandama.'],
+['CM1_G2','Kossou, Buyo et Taabo : qu’est-ce que c’est ?','Des lacs de barrage|Des montagnes|Des lagunes','Ce sont des lacs formés par des barrages.'],
+['CM1_G2','À quoi sert un barrage hydroélectrique ?','À produire de l’électricité|À saler l’eau du fleuve|À arrêter la pluie','L’eau qui tombe donne de la force. Cette force produit de l’électricité.'],
+['CM1_G2','Sur quel fleuve se trouve le lac de Buyo ?','Le Sassandra|La Comoé|Le Bandama','Buyo est sur le Sassandra. Kossou et Taabo sont sur le Bandama.'],
+['CM1_G2','Sur quel fleuve se trouve le lac de Taabo ?','Le Bandama|Le Cavally|La Comoé','Kossou et Taabo sont tous les deux sur le Bandama.'],
+['CM1_G2','À part l’électricité, à quoi sert le lac de Kossou ?','À pêcher|À faire du sel|À cultiver du cacao','On pêche aussi dans les lacs de barrage.'],
+['CM1_G2','D’où vient l’eau du lac de Kossou ?','D’un fleuve, le Bandama|De l’océan Atlantique|De la lagune Aby','Le barrage retient l’eau du fleuve : c’est ainsi que le lac se forme.'],
+['CM1_G2','Un lac et une lagune : quel est leur point commun ?','Leur eau ne coule pas|Leur eau est glacée|Ils sont en montagne','Les lagunes et les lacs sont des eaux stagnantes. Les fleuves coulent.']],
+coton:[
+['CM1_G2','Le coton pousse dans la savane. Où est-elle ?','Au Centre et au Nord|Au Sud, près de la mer|Seulement à Abidjan','Au Sud, c’est la forêt dense. Au Centre et au Nord, c’est la savane.'],
+['CM1_G1','Quel climat règne au Nord, dans les champs de coton ?','Le climat soudanais|Le climat attiéen|Le climat de montagne','Le climat soudanais a une saison sèche et une saison des pluies.'],
+['CM1_G1','Combien de saisons y a-t-il au Nord ?','2 saisons|4 saisons|6 saisons','Au Nord : une saison sèche et une saison des pluies. Au Sud, il y a 4 saisons.'],
+['CM1_G2','Que voit-on dans la savane ?','Des herbes et des arbres espacés|Des arbres très serrés|Des palétuviers','Dans la savane, les arbres sont loin les uns des autres.'],
+['CM1_G1','Quel vent souffle au Nord pendant la saison sèche ?','L’harmattan|La mousson|Le cyclone','L’harmattan est un vent sec, chargé de poussière.'],
+['CM1_G2','Pourquoi n’y a-t-il pas de forêt dense au Nord ?','Il y pleut moins|Il y fait trop froid|La mer est trop près','La forêt dense a besoin de beaucoup de pluie.']],
+cacao:[
+['CM1_G2','Le cacao pousse surtout au Sud. Quelle végétation y trouve-t-on ?','La forêt dense|La savane|La steppe','Au Sud, il pleut beaucoup : c’est la forêt dense.'],
+['CM1_G1','Quel climat règne au Sud, dans les champs de cacao ?','Le climat attiéen|Le climat soudanais|Le climat de montagne','Le climat attiéen est chaud et très humide.'],
+['CM1_G1','Combien de saisons compte le climat attiéen, au Sud ?','4 saisons|2 saisons|3 saisons','Deux saisons des pluies et deux saisons sèches. Le planteur sèche ses fèves au soleil.'],
+['CM1_G1','Quel relief trouve-t-on au Sud, près de la mer ?','Des plaines|De hautes montagnes|Des volcans','Les plaines côtières sont au Sud.'],
+['CM1_G1','Quel océan borde la Côte d’Ivoire au Sud ?','L’océan Atlantique|L’océan Indien|L’océan Pacifique','La côte ivoirienne est sur le golfe de Guinée, dans l’Atlantique.'],
+['CM1_G2','Pourquoi la forêt dense pousse-t-elle au Sud ?','Il y pleut beaucoup|Il y fait froid|Il n’y pleut jamais','Les fortes pluies du Sud font pousser la forêt dense.']],
+fleuve:[
+['CM1_G2','Range les fleuves de l’Ouest vers l’Est.','Cavally, Sassandra, Bandama, Comoé|Comoé, Bandama, Cavally, Sassandra|Sassandra, Cavally, Comoé, Bandama','Cavally à l’Ouest, puis Sassandra, Bandama, et Comoé à l’Est.'],
+['CM1_G2','Dans quelle liste y a-t-il seulement des fleuves ?','Cavally, Bandama, Comoé|Cavally, Ébrié, Kossou|Bandama, Aby, Buyo','Ébrié et Aby sont des lagunes. Kossou et Buyo sont des lacs.'],
+['CM1_G2','Comment appelle-t-on les lagunes et les lacs ?','Des eaux stagnantes|Des fleuves|Des barrages','L’eau stagnante ne coule pas. L’eau d’un fleuve coule.']]},
+CM2:{
+pecheur:[
+['G4','Le pêcheur jette son filet dans un fleuve. Quelle pêche est-ce ?','La pêche fluviale|La pêche maritime|La pêche lagunaire','Fluviale : dans les fleuves. Maritime : en mer. Lagunaire : dans les lagunes.'],
+['G4','Un pêcheur travaille sur la lagune Ébrié. Quelle pêche fait-il ?','La pêche lagunaire|La pêche maritime|La pêche fluviale','« Lagunaire » vient de « lagune ».'],
+['G4','Pirogue, épervier et ligne : de quelle pêche s’agit-il ?','La pêche traditionnelle|La pêche moderne|La pisciculture','L’épervier est un filet rond que l’on jette. La pêche moderne utilise de grands bateaux.'],
+['G4','Comment s’appelle l’élevage de poissons dans des bassins ?','La pisciculture|L’aviculture|L’apiculture','« Pisci » veut dire poisson. « Avi » veut dire oiseau.'],
+['G4','Quel poisson débarque-t-on beaucoup au port d’Abidjan ?','Le thon|Le saumon|Le requin','Abidjan est un grand port thonier.'],
+['G4','Pourquoi la Côte d’Ivoire importe-t-elle du poisson ?','La pêche locale ne suffit pas|Elle vend tout son poisson|Personne ne pêche','Les besoins sont plus grands que la production du pays.'],
+['G4','Lequel est un problème de la pêche ivoirienne ?','La pêche illégale|Le manque d’eau dans la mer|Le manque de clients','Il y a aussi un manque de moyens modernes.'],
+['G6','L’usine met le thon en boîte. De quelle industrie s’agit-il ?','Agroalimentaire|Textile|Extractive','L’industrie agroalimentaire transforme les produits de l’agriculture et de la pêche.']],
+igname:[
+['G3','L’igname nourrit surtout la famille. Quelle culture est-ce ?','Une culture vivrière|Une culture d’exportation|Une culture industrielle','Igname, manioc, riz, maïs, banane plantain et mil sont des cultures vivrières.'],
+['G3','Laquelle de ces cultures n’est pas vivrière ?','L’anacarde|Le mil|Le manioc','L’anacarde donne la noix de cajou. Elle est surtout vendue à l’étranger.'],
+['G3','Quelle est la différence entre culture vivrière et culture d’exportation ?','L’une nourrit, l’autre est vendue à l’étranger|L’une est au Nord, l’autre au Sud|L’une se fait la nuit, l’autre le jour','La culture vivrière nourrit la population. La culture d’exportation rapporte des devises.'],
+['G7','L’igname se vend au marché d’Adjamé. Quel commerce est-ce ?','Le commerce intérieur|Le commerce extérieur|L’importation','Le commerce intérieur se fait dans le pays.'],
+['G7','Quelle céréale la Côte d’Ivoire importe-t-elle beaucoup ?','Le riz|Le mil|Le sorgho','La production de riz du pays ne suffit pas.'],
+['G2','Des villageois quittent leurs champs pour vivre en ville. Qu’est-ce que c’est ?','L’exode rural|Le recensement|Le commerce extérieur','« Rural » veut dire « de la campagne ».'],
+['G3','Quelle liste contient seulement des cultures vivrières ?','Igname, maïs, banane plantain|Igname, coton, riz|Manioc, hévéa, mil','Le coton et l’hévéa sont des cultures industrielles.']],
+barrage:[
+['G6','Sur quel fleuve se trouve le barrage de Kossou ?','Le Bandama|La Comoé|Le Cavally','Le barrage de Kossou a formé un grand lac sur le Bandama.'],
+['G6','Sur quel fleuve se trouve le barrage de Soubré ?','Le Sassandra|La Comoé|Le Bandama','Buyo et Soubré sont sur le Sassandra.'],
+['G6','Sur quel fleuve se trouve le barrage de Taabo ?','Le Bandama|Le Sassandra|Le Cavally','Kossou et Taabo sont sur le Bandama.'],
+['G6','À quoi sert un barrage hydroélectrique ?','À produire de l’électricité|À raffiner le pétrole|À saler l’eau du fleuve','La force de l’eau fait tourner des turbines.'],
+['G6','Que fait tourner l’eau du barrage pour produire l’électricité ?','Des turbines|Des tracteurs|Des bateaux','L’eau tombe avec force et fait tourner les turbines.'],
+['G6','Que font les centrales thermiques du pays ?','Elles produisent de l’électricité avec du gaz|Elles gardent l’eau des fleuves|Elles fabriquent du tissu','L’électricité vient des barrages et des centrales thermiques au gaz.'],
+['G6','Quelle liste contient seulement des barrages ivoiriens ?','Kossou, Buyo, Soubré|Kossou, Assouan, Taabo|Buyo, Bouaké, Man','Kossou, Taabo, Buyo et Soubré sont des barrages. Assouan est en Égypte.'],
+['G6','Que fait la SIR, à Abidjan ?','Elle raffine le pétrole|Elle construit des barrages|Elle plante des arbres','SIR : Société ivoirienne de raffinage.']],
+coton:[
+['G3','Dans quelle région cultive-t-on surtout le coton ?','Au Nord|Sur le littoral|Autour des lagunes','Le coton pousse bien dans la savane du Nord.'],
+['G6','Quelle industrie transforme le coton en fil et en tissu ?','L’industrie textile|L’industrie extractive|L’industrie agroalimentaire','On trouve des usines textiles à Bouaké et à Abidjan.'],
+['G3','Quelle autre culture trouve-t-on surtout au Nord, avec le coton ?','L’anacarde|Le cacao|L’hévéa','L’anacarde et le coton aiment la savane. Le cacao aime la zone forestière du Sud.'],
+['G4','Quels animaux élève-t-on surtout au Nord, près des champs de coton ?','Des bœufs, des moutons et des chèvres|Des thons et des crevettes|Des porcs et des escargots','La savane du Nord offre des pâturages.'],
+['G6','Le coton récolté n’est pas encore du tissu. Comment l’appelle-t-on ?','Une matière première|Un produit fini|Une importation','L’industrie transforme les matières premières en produits finis.'],
+['G3','À quoi servent surtout les cultures industrielles ?','À être transformées et vendues|À nourrir seulement la famille|À nourrir les poissons','Le coton, l’hévéa et le palmier à huile sont des cultures industrielles.'],
+['G4','Des troupeaux se déplacent pour trouver de l’herbe. Quel élevage est-ce ?','L’élevage extensif|L’élevage intensif|L’aviculture','L’élevage extensif se fait surtout dans la savane du Nord.']],
+cacao:[
+['G3','Quelle place la Côte d’Ivoire occupe-t-elle dans le monde pour le cacao ?','La 1re|La 5e|La 10e','Elle est le 1er producteur mondial de cacao.'],
+['G3','Dans quelle zone cultive-t-on surtout le cacao ?','La zone forestière du Sud|La savane du Nord|Le bord de la mer','Le cacao a besoin de beaucoup d’humidité.'],
+['G7','Quel est le premier produit exporté par la Côte d’Ivoire ?','Le cacao|Le café|Le coton','Le cacao est vendu dans le monde entier.'],
+['G7','Par quels ports le cacao part-il vers les autres pays ?','Abidjan et San-Pédro|Bouaké et Korhogo|Man et Daloa','Ce sont les deux grands ports du pays.'],
+['G6','Transformer le cacao en beurre de cacao : quelle industrie est-ce ?','Agroalimentaire|Textile|Extractive','Elle transforme un produit de l’agriculture.'],
+['G3','Pour quel autre produit la Côte d’Ivoire est-elle la 1re du monde ?','L’anacarde|Le café|Le riz','L’anacarde donne la noix de cajou.'],
+['G3','De quel arbre tire-t-on le latex ?','L’hévéa|Le cacaoyer|Le palmier à huile','Le latex devient du caoutchouc.'],
+['H5','Qui crée en 1944 un syndicat pour défendre les planteurs africains ?','Félix Houphouët-Boigny|Samory Touré|Louis-Gustave Binger','C’est le Syndicat agricole africain, le SAA.'],
+['G7','Le pays vend plus qu’il n’achète. Comment est sa balance commerciale ?','Excédentaire|Déficitaire|Nulle','La balance compare les exportations et les importations.']],
+cafe:[
+['G3','Quelle sorte de culture est le café ?','Une culture d’exportation|Une culture vivrière|Un élevage','Le café est surtout vendu à l’étranger.'],
+['G3','Dans quelle zone cultive-t-on surtout le café ?','La zone forestière du Sud|La savane du Nord|Le bord de la mer','Le café et le cacao poussent surtout dans la zone forestière.'],
+['G3','Quelle culture pousse surtout dans la même zone que le café ?','Le cacao|Le coton|L’anacarde','Le coton et l’anacarde poussent surtout au Nord, dans la savane.'],
+['G7','Vendre du café à un autre pays, comment cela s’appelle-t-il ?','Exporter|Importer|Emprunter','Exporter, c’est faire sortir du pays pour vendre.'],
+['G6','À l’usine, on transforme le café. Quelle industrie est-ce ?','Agroalimentaire|Textile|Extractive','L’industrie agroalimentaire transforme les produits agricoles.'],
+['G3','Que rapporte au pays le café vendu à l’étranger ?','Des devises|Des véhicules gratuits|Des forêts','Les devises, c’est l’argent des autres pays.'],
+['G7','Lequel de ces produits la Côte d’Ivoire exporte-t-elle ?','Le café|Le blé|Les véhicules neufs','La Côte d’Ivoire exporte du cacao, du café, de la noix de cajou, du pétrole.']],
+fleuve:[
+['G7','Quel port se trouve au Sud-Ouest du pays ?','San-Pédro|Abidjan|Grand-Bassam','San-Pédro est le 2e port du pays. Il exporte beaucoup de cacao.'],
+['G5','Où se trouve le parc national de Taï ?','Au Sud-Ouest|Au Nord-Est|Au Centre','Le parc de Taï protège une grande forêt.'],
+['G5','Qui s’occupe des forêts classées ?','La SODEFOR|La SODECI|La CIE','La SODECI distribue l’eau. La CIE distribue l’électricité.']]}};
+/* le métier du cartographe : tracer un fleuve. fleuve → [leçon, consigne, questions propres au fleuve] */
+const GDM_F={
+cavally:{n:'le Cavally',ou:'à l’Ouest',CM1:['CM1_G2','Trace le Cavally, du Nord jusqu’à l’océan.',[
+ ['CM1_G2','Avec quel pays le Cavally sert-il de frontière ?','Le Liberia|Le Ghana|Le Mali','Le Cavally marque une grande partie de la frontière avec le Liberia.'],
+ ['CM1_G2','Quel grand fleuve est le voisin du Cavally ?','Le Sassandra|Le Bandama|La Comoé','De l’Ouest vers l’Est : Cavally, Sassandra, Bandama, Comoé.']]]},
+sassandra:{n:'le Sassandra',ou:'entre l’Ouest et le Centre',CM1:['CM1_G2','Trace le Sassandra, du Nord jusqu’à l’océan.',[
+ ['CM1_G2','Quel lac de barrage se trouve sur le Sassandra ?','Buyo|Kossou|Taabo','Kossou et Taabo sont sur le Bandama.'],
+ ['CM1_G2','Entre quels fleuves coule le Sassandra ?','Le Cavally et le Bandama|Le Bandama et la Comoé|La Comoé et le Cavally','De l’Ouest vers l’Est : Cavally, Sassandra, Bandama, Comoé.']]],
+ CM2:['G6','Trace le Sassandra, le fleuve des barrages de Buyo et de Soubré.',[
+ ['G6','Et sur le Bandama, quels barrages trouve-t-on ?','Kossou et Taabo|Buyo et Soubré|Kossou et Soubré','Buyo et Soubré sont sur le Sassandra.']]]},
+bandama:{n:'le Bandama',ou:'au Centre',CM1:['CM1_G2','Trace le Bandama, du Nord jusqu’à l’océan.',[
+ ['CM1_G2','Quels lacs de barrage se trouvent sur le Bandama ?','Kossou et Taabo|Buyo et Aby|Ébrié et Aby','Buyo est sur le Sassandra. Ébrié et Aby sont des lagunes.'],
+ ['CM1_G2','Entre quels fleuves coule le Bandama ?','Le Sassandra et la Comoé|Le Cavally et le Sassandra|La Comoé et le Cavally','De l’Ouest vers l’Est : Cavally, Sassandra, Bandama, Comoé.']]],
+ CM2:['G6','Trace le Bandama, le fleuve des barrages de Kossou et de Taabo.',[
+ ['G6','Et sur le Sassandra, quels barrages trouve-t-on ?','Buyo et Soubré|Kossou et Taabo|Buyo et Kossou','Kossou et Taabo sont sur le Bandama.']]]},
+comoe:{n:'la Comoé',ou:'à l’Est',CM1:['CM1_G2','Trace la Comoé, du Nord jusqu’à l’océan.',[
+ ['CM1_G2','Quel grand fleuve est le voisin de la Comoé ?','Le Bandama|Le Sassandra|Le Cavally','De l’Ouest vers l’Est : Cavally, Sassandra, Bandama, Comoé.'],
+ ['CM1_G2','Quels sont les trois autres grands fleuves ?','Cavally, Sassandra, Bandama|Ébrié, Aby, Grand-Lahou|Kossou, Buyo, Taabo','Ébrié, Aby et Grand-Lahou sont des lagunes. Kossou, Buyo et Taabo sont des lacs.']]],
+ CM2:['G5','Trace la Comoé, le fleuve qui donne son nom à un parc national.',[
+ ['G5','À quoi sert un parc national, comme celui de la Comoé ?','À protéger la nature|À couper du bois|À cultiver le cacao','Taï et Comoé sont deux parcs nationaux. On n’y coupe pas les arbres.']]]}};
+/* tracés relevés sur la carte du voyage (900 x 909). Le haut du Cavally est approché ; le reste suit la frontière. */
+const GDM_T={cavally:'113,462 108,495 104,530 103,562 108,590 124,607 146,617 158,640 178,656 200,672 211,700 207,730 196,762 191,795 191,830 190,858',sassandra:'227,186 230,198 230,209 227,220 229,231 227,242 223,253 226,264 228,275 231,286 229,297 229,308 232,319 235,330 236,341 239,352 240,363 243,374 243,385 246,396 244,407 245,418 247,429 252,439 254,450 253,461 247,471 246,482 246,493 248,504 249,515 249,526 254,536 257,547 259,558 259,569 259,580 256,591 254,602 250,613 257,622 267,627 275,635 284,643 294,649 290,660 296,670 303,679 311,688 317,698 323,708 329,718 337,727 345,735 352,744 356,755 358,766 365,775 370,780',bandama:'424,159 435,161 446,163 457,167 466,173 473,182 473,193 470,204 465,215 462,226 457,237 452,248 455,259 452,270 454,281 447,291 447,302 440,312 440,323 438,334 448,340 458,345 466,353 465,364 457,373 448,380 443,390 437,400 434,411 432,422 432,433 432,444 425,453 422,464 427,474 429,485 434,496 442,504 450,512 452,523 445,532 450,542 458,551 460,562 468,570 472,581 473,592 480,601 488,609 496,618 507,621 516,629 521,639 528,649 535,658 534,669 535,680 538,691 531,700 531,712 534,723 527,733 527,745',comoe:'610,190 616,201 618,212 618,223 629,225 639,230 650,235 656,245 662,255 657,265 662,275 665,286 659,296 650,304 649,315 648,326 645,337 644,348 641,359 646,370 641,381 643,392 650,402 658,410 665,420 675,426 682,435 691,442 697,452 704,461 702,472 698,483 693,493 690,504 683,513 674,520 674,532 673,543 671,554 671,566 681,572 686,583 688,594 696,602 706,607 710,618 718,627 718,638 719,649 714,660 711,671 710,682 702,690 695,699 689,709 686,720 688,731 689,740'};
+/* g : le geste ; c : la consigne ; r : ce qu'on voit ensuite ; ar : largeur/hauteur de l'image ; z : les pieds de Zézé (x, y) et sa taille, en part de l'image ; haut : ce qui doit rester visible sous la barre ; zone : où se fait le geste */
+const GDM_M={
+fleuve:{t:'Cartographe',ic:'🗺️',g:'trace',c:'Pose ton doigt au départ du bon fleuve.',ar:900/909,av:'./images_voyage/carte.webp'},
+pecheur:{t:'Pêcheur',ic:'🎣',g:'lance',c:'Jette le filet : glisse ton doigt vers le bas.',r:'Le filet est plein de poissons !',ar:864/1302,haut:.106,lar:1.12,av:'./images_gestes/pecheur_avant.webp',ap:'./images_gestes/pecheur_apres.webp',main:[.62,.336],zone:[.5,.677,.49,.177],dev:'./images_gestes/pecheur_bord.webp',z:[.451,.394,.235]},
+igname:{t:'Planteur d’ignames',ic:'🍠',g:'gratte',c:'Écarte la terre avec ton doigt.',r:'Quelle belle igname !',ar:864/1302,haut:.22,lar:1.12,av:'./images_gestes/igname_avant.webp',ap:'./images_gestes/igname_apres.webp',zone:[.475,.681,.2,.093],bout:'terre',rayon:.09,z:[.17,.985,.26]},
+barrage:{t:'Technicien du barrage',ic:'⚡',g:'tourne',c:'Tourne le volant pour ouvrir les vannes.',r:'Les vannes sont ouvertes : l’eau passe !',ar:864/1302,haut:.18,lar:1.12,av:'./images_gestes/barrage_avant.webp',ap:'./images_gestes/barrage_apres.webp',zone:[.4988,.606,.1898],eau:[.21,.64],z:[.17,.985,.27]},
+coton:{t:'Planteuse de coton',ic:'☁️',g:'cueille',c:'Cueille le coton : touche chaque boule blanche.',r:'Le panier est plein de coton !',ar:864/1302,haut:.14,lar:1.1,av:'./images_gestes/coton_avant.webp',ap:'./images_gestes/coton_apres.webp',bolls:[[0.410,0.335],[0.274,0.399],[0.457,0.437],[0.265,0.508],[0.473,0.530],[0.366,0.620],[0.222,0.620],[0.491,0.641]],rayon:.076,panier:[.655,.425],tas:[.665,.438,.15,.42],z:[.12,.99,.29]},
+cacao:{t:'Planteur de cacao',ic:'🍫',g:'gratte',c:'Remue les fèves : passe ton doigt partout.',r:'Les fèves sèchent bien au soleil !',ar:864/1302,haut:.22,lar:1.12,av:'./images_gestes/cacao_avant.webp',ap:'./images_gestes/cacao_apres.webp',zone:[.44,.65,.36,.093],bout:'feve',rayon:.1,z:[.17,.985,.26]},
+cafe:{t:'Planteur de café',ic:'🫘',g:'cueille',c:'Glisse ton doigt sur les cerises rouges. Laisse les vertes.',r:'Le panier est plein de cerises mûres !',non:'Elle est encore verte. Cherche une cerise rouge.',bout:'cerise',ar:.75,haut:.26,lar:1.12,av:'./images_gestes/cafe_avant.webp',ap:'./images_gestes/cafe_apres.webp',bolls:[[0.252,0.483,0.056],[0.308,0.512,0.051],[0.391,0.518,0.049],[0.456,0.483,0.053],[0.475,0.564,0.051],[0.235,0.592,0.053],[0.399,0.675,0.058],[0.435,0.705,0.046],[0.292,0.705,0.049]],verts:[[0.295,0.597],[0.405,0.586],[0.220,0.693],[0.131,0.688],[0.461,0.731]],rayon:.052,panier:[.65,.765],tas:[.65,.785,.145,.36],z:[.1,.988,.26]}
+};
+function gdmListe(cl,m){return(GDM_Q[cl][m]||[]).map((x,i)=>({k:`${cl}-${m}${i}`,l:x[0],q:x[1],o:x[2].split('|'),e:x[3]}))}
+function gdmFleuve(cl,n){const x=GDM_F[n][cl];return{t:{k:`${cl}-t-${n}`,l:x[0],q:x[1]},s:x[2].map((y,i)=>({k:`${cl}-${n}${i}`,l:y[0],q:y[1],o:y[2].split('|'),e:y[3]}))}}
+/* deux questions d'une liste : une ratée d'abord, puis des leçons déjà vues, et pas celles des dernières parties */
+function gdmDeux(T,n,vues,rates,faits,f){let L=T.filter(x=>vues.has(x.l));if(L.length<4)L=T;const out=[],r=T.filter(x=>rates.includes(x.k));if(r.length)out.push(r[Math.floor(f()*r.length)]);
+ for(const ok of [x=>!faits.includes(x.k),()=>true])for(const x of zdMele(L,f)){if(out.length>=n)break;if(ok(x)&&!out.some(y=>y.k===x.k))out.push(x)}return zdMele(out,f)}
+/* la tournée : quatre métiers. Au CM1, le cartographe ouvre toujours la tournée : les fleuves sont sa leçon */
+function gdmTournee(cl,vues,rates,faits,derniers,f){const N=zdMele(Object.keys(GDM_Q[cl]),f),fl=Object.keys(GDM_F).filter(n=>GDM_F[n][cl]),rate=m=>rates.some(k=>gdmListe(cl,m).some(x=>x.k===k)||(m==='fleuve'&&fl.some(n=>k.startsWith(`${cl}-t-${n}`)||k.startsWith(`${cl}-${n}`)))),note=m=>(cl==='CM1'&&m==='fleuve'?-9:0)+(rate(m)?-.5:0)+(derniers.includes(m)?1:0);
+ return zdMele(N.sort((a,b)=>note(a)-note(b)).slice(0,4),f).sort((a,b)=>cl==='CM1'?(b==='fleuve')-(a==='fleuve'):0).map(m=>{if(m!=='fleuve')return{m,q:gdmDeux(gdmListe(cl,m),2,vues,rates,faits,f)};
+  const n=zdMele(fl,f).sort((a,b)=>(rates.includes(`${cl}-t-${b}`)-rates.includes(`${cl}-t-${a}`))||(faits.includes(`${cl}-t-${a}`)-faits.includes(`${cl}-t-${b}`)))[0],F=gdmFleuve(cl,n);return{m,n,q:[F.t,gdmDeux([...F.s,...(f()<.5?gdmListe(cl,m):[])],1,new Set(),rates,faits,f)[0]]}})}
+function openGestesMetier(){
+ markArcadePlay();playSfx('tap');
+ const cl=GDM_Q[curClasse()]?curClasse():'CM2',ce=cl==='CE2',f=Math.random,ov=gameOverlay('gestesView','🧺 Les gestes du métier','');
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter le jeu');bar.querySelector('b').className='sr-only';const sortir=quit.onclick;
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ const cleRat=kidKey('cap6:gestesRevoir'),cleFait=kidKey('cap6:gestesFaits'),cleBad=kidKey('cap6:gestesBadges'),cleDer=kidKey('cap6:gestesDerniers'),cleG=kidKey('cap6:gestesGuide'),liste=c=>{const a=LS.get(c);return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]};
+ let phase='menu',tour=[],na=0,nq=0,x=null,essais=0,reps=[],bons=0,rates=[],gagnes=[],parfait=true,t0=0,sauve=false,dit='',matiere=new Map(),G=null,M=GDM_M.igname,fin=null;
+ const loin=h('div',{class:'gdm-loin'}),avant=h('img',{class:'gdm-im',alt:'',draggable:'false'}),apres=h('img',{class:'gdm-im gdm-ap',alt:'',draggable:'false'}),toile=h('canvas',{class:'gdm-im gdm-toile'}),svg=h('div',{class:'gdm-svg'}),fx=h('div',{class:'gdm-fx'}),zz=h('div',{class:'gdm-zz','aria-hidden':'true'}),devant=h('img',{class:'gdm-im gdm-dev',alt:'',draggable:'false',hidden:''}),place=h('div',{class:'gdm-place'},avant,apres,toile,svg,zz,devant,fx),mot=h('div',{class:'gdm-mot'}),scene=h('div',{class:'gdm-scene'},loin,place,mot),panneau=h('div',{class:'gdm-panneau',tabindex:'-1'}),fiche=h('div',{class:'gdm-fiche',tabindex:'-1'}),voile=h('div',{class:'gdm-voile'});
+ const voix=(t,seule)=>{tais();try{const r=say(t,.9,1,seule?{noApi:true,seule:1}:{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+ const auto=(t,ms)=>{if(!ce)return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(ok)plusTard(()=>voix(t,1),ms)};
+ bar.append(h('button',{type:'button',class:'cl gdm-aider','aria-label':'Comment jouer ?',title:'Comment jouer ?',onclick:()=>rappel()},'?'),h('button',{type:'button',class:'cl gdm-lire','aria-label':'Écouter',onclick:()=>{playSfx('tap');voix(dit)}},'🔊'));
+ const ligne=()=>{let e=bar.querySelector('.gdm-ligne');if(!e){e=h('div',{class:'gdm-ligne',role:'img'});quit.after(e)}if(/menu|bilan/.test(phase)){e.setAttribute('aria-label','Les gestes du métier');e.replaceChildren(h('b',null,'Les gestes du métier'));return}
+  e.setAttribute('aria-label',`Métier ${na+1} sur ${tour.length} : ${M.t}`);e.replaceChildren(...tour.map((a,i)=>h('i',{class:i<na?'ok':i===na?'la':''},GDM_M[a.m].ic)))};
+ const parle=(t,c)=>{mot.className='gdm-mot'+(t?' la':'')+(c?' '+c:'');mot.textContent='';if(t)mot.append(h('span',null,nbspFr(t)))};
+ const montre=(c,...L)=>{panneau.className='gdm-panneau '+c;panneau.replaceChildren(...L.filter(Boolean));panneau.scrollTop=0;cale()};
+ const zeze=(pose,vif)=>{try{zz.replaceChildren(v353Zeze(pose,!!vif&&!calme()))}catch(e){}};
+ /* ---- la place de l'image et de Zézé ---- */
+ let P={x:0,y:0,w:360,h:480};
+ const cale=()=>{const R=scene.getBoundingClientRect(),W=R.width||360,H0=R.height||480,B=56,carte=M.g==='trace',H=ov.classList.contains('gdm-ouvert')&&innerHeight>innerWidth?Math.max(230,H0-fiche.offsetHeight+22):H0;let w,hh,X,Y,z;
+  if(carte){const bas=H>W*1.25?Math.min(200,H-B-W*.98):0;w=Math.min(W-14,(H-B-8-Math.max(0,bas))*M.ar);w=Math.max(w,200);hh=w/M.ar;X=(W-w)/2;Y=B;const zh=Math.max(112,Math.min(bas>120?bas-6:H*.29,210));z=[6,H-4,zh]}
+  else{w=Math.max(W,M.ar*(H-B+8));if(innerWidth>innerHeight)w=Math.min(w,(M.lar||1.35)*M.ar*H);hh=w/M.ar;X=(W-w)/2;Y=hh>=H?Math.min(0,Math.max(H-hh,B-M.haut*hh)):H-hh;const zh=M.z[2]*hh;z=[Math.max(-zh*.1,X+M.z[0]*w-zh*.44),Math.min(H-2,Y+M.z[1]*hh),zh]}
+  P={x:X,y:Y,w,h:hh};place.style.cssText=`left:${X}px;top:${Y}px;width:${w}px;height:${hh}px`;place.classList.toggle('carte',carte);zz.style.cssText=`left:${z[0]-X}px;top:${z[1]-Y}px;--zh:${z[2]}px`;mot.style.cssText=carte?`top:auto;bottom:14px;left:${Math.round(z[0]+z[2]*.86)}px`:'';if(G&&G.cale)G.cale()};
+ let guet=null;try{guet=new ResizeObserver(()=>cale());guet.observe(scene)}catch(e){}
+ const pt=ev=>[(ev.clientX-scene.getBoundingClientRect().left-P.x)/P.w,(ev.clientY-scene.getBoundingClientRect().top-P.y)/P.h];
+ /* ---- le doigt qui montre le geste ---- */
+ let ghost=null;const cache=()=>{if(ghost){ghost.remove();ghost=null}};
+ const montreGeste=()=>{cache();if(!G||G.fini||phase!=='geste')return;const K=G.chemin();if(!K||!K.length)return;ghost=h('span',{class:'gdm-doigt','aria-hidden':'true'},'👆');fx.append(ghost);const a=([px,py])=>({left:px*100+'%',top:py*100+'%'});Object.assign(ghost.style,a(K[0]));if(calme()||K.length<2)return;try{ghost.animate([{...a(K[0]),opacity:0},...K.map((k,i)=>({...a(k),opacity:1,offset:.12+.72*i/(K.length-1)})),{...a(K[K.length-1]),opacity:0}],{duration:G.duree||1900,iterations:Infinity})}catch(e){}};
+ let veille=0;const relance=ms=>{clearTimeout(veille);veille=plusTard(montreGeste,ms)};
+ /* ---- petits effets : terre, coton, gouttes ---- */
+ const vole=(c,px,py,dx,dy,ms,fait)=>{if(calme()){if(fait)fait();return}const e=h('i',{class:'gdm-bout '+c,style:`left:${px*100}%;top:${py*100}%`});fx.append(e);const fini=()=>{e.remove();if(fait)fait()};try{e.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-34}px)) scale(1.1)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.7)`,opacity:c==='coton'||c==='cerise'?1:0}],{duration:ms,easing:'ease-in'}).onfinish=fini}catch(z){fini()}};
+ /* ---- la toile : l'image d'avant, que le doigt enlève par endroits ---- */
+ const grattoir=()=>{const c=toile.getContext&&(()=>{try{return toile.getContext('2d')}catch(e){return null}})(),L=[];const trou=([px,py,r,n,k])=>{if(!c)return;const R=r*toile.width,g=c.createRadialGradient(0,0,R*(n||.55),0,0,R);c.save();c.translate(px*toile.width,py*toile.height);c.scale(1,k||1);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.globalCompositeOperation='destination-out';c.fillStyle=g;c.beginPath();c.arc(0,0,R,0,7);c.fill();c.restore();c.globalCompositeOperation='source-over'};
+  const dessine=()=>{if(!c)return;const d=Math.min(2,window.devicePixelRatio||1),W=Math.min(1100,Math.round(P.w*d))||10,H=Math.round(W/M.ar)||10;if(toile.width!==W||toile.height!==H||!toile._ok){toile.width=W;toile.height=H;try{if(avant.complete&&avant.naturalWidth){c.drawImage(avant,0,0,W,H);toile._ok=1}}catch(e){}L.forEach(trou)}place.classList.toggle('toile',!!toile._ok)};
+  toile._ok=0;dessine();if(!toile._ok)avant.addEventListener('load',()=>{if(G)dessine()},{once:true});return{dessine,ote:(px,py,r,n,k)=>{const t=[px,py,r,n,k];L.push(t);trou(t)}}};
+ /* ---- les gestes : chacun a chemin() (le doigt qui montre), bas/bouge/leve, et pas() pour le clavier ---- */
+ const GESTES={
+  gratte:()=>{const t=grattoir(),Z=M.zone,vu=new Set(),N=[];for(let i=0;i<9;i++)for(let j=0;j<7;j++){const u=(i+.5)/9*2-1,v=(j+.5)/7*2-1;if(u*u+v*v<=1)N.push([Z[0]+u*Z[2],Z[1]+v*Z[3]])}let a=null,k=0;
+   const ote=(px,py)=>{const r=M.rayon||.085;t.ote(px,py,r);N.forEach(([cx,cy],i)=>{if(Math.hypot(cx-px,(cy-py)/M.ar)<r*1.05)vu.add(i)});if(++k%4===0){vole(M.bout,px,py,(f()-.5)*110,40+f()*50,520);if(k%8===0)playSfx('tap')}avance(vu.size/N.length/(M.seuil||.8))};
+   const ligneA=(p,q)=>{const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.03));for(let i=1;i<=n;i++)ote(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n)};
+   return{cale:t.dessine,duree:2400,chemin:()=>[[-.7,-.45],[.6,-.35],[-.6,.05],[.6,.2],[-.3,.5]].map(([u,v])=>[Z[0]+u*Z[2],Z[1]+v*Z[3]]),bas:p=>{a=p;ote(...p)},bouge:p=>{if(a){ligneA(a,p);a=p}},leve:()=>{a=null},pas:()=>N.filter((_,i)=>!vu.has(i)).slice(0,Math.ceil(N.length/4)).forEach(p=>ote(...p)),fin:()=>place.classList.add('fondu')}},
+  cueille:()=>{const t=grattoir(),B=M.bolls,pris=new Set(),r=M.rayon||.06;let dernier=0,poses=0;const pasMur=()=>{const n=Date.now();if(n-dernier<900)return;dernier=n;playSfx('bad');parle(M.non,'non');live(M.non)};const prend=p=>{let q=-1,d=9;B.forEach((b,i)=>{const e=Math.hypot(b[0]-p[0],(b[1]-p[1])/M.ar);if(!pris.has(i)&&e<Math.max(r*1.35,24/P.w)&&e<d){d=e;q=i}});const vert=(M.verts||[]).find(b=>Math.hypot(b[0]-p[0],(b[1]-p[1])/M.ar)<Math.max(r,20/P.w));if(q<0){if(vert)pasMur();return}const V=(M.verts||[]).find(b=>Math.hypot(b[0]-p[0],(b[1]-p[1])/M.ar)<d);if(V)return pasMur();pris.add(q);const b=B[q];t.ote(b[0],b[1],b[2]||r,.88);plusTard(()=>{const v=Math.sqrt(Math.min(1,++poses/B.length)),Q=M.tas;t.ote(Q[0],Q[1],Q[2]*v,.8,Q[3])},calme()?0:520);playSfx('ok',Math.min(5,pris.size));vole(M.bout||'coton',b[0],b[1],(M.panier[0]-b[0])*P.w,(M.panier[1]-b[1])*P.h,560);parle(pris.size<B.length?`${pris.size} sur ${B.length}`:'','compte');avance(pris.size/B.length)};
+   return{cale:t.dessine,duree:1300,chemin:()=>{const i=B.findIndex((_,j)=>!pris.has(j));return i<0?null:[B[i],[B[i][0],B[i][1]-.015],B[i]]},bas:prend,bouge:prend,pas:()=>{for(let k=0;k<2;k++){const i=B.findIndex((_,j)=>!pris.has(j));if(i>=0)prend(B[i])}},fin:()=>place.classList.add('fondu')}},
+  lance:()=>{let a=null,rate=0,parti=false;const Z=M.zone;apres.style.opacity='1';const met=v=>{const e=v<1?1-Math.pow(1-v,3):1;apres.style.webkitMaskImage=apres.style.maskImage=`radial-gradient(ellipse ${Z[2]*e*100}% ${Z[3]*e*100}% at ${Z[0]*100}% ${(Z[1]-(1-e)*.16)*100}%,#000 88%,transparent 100%)`};met(0);
+   const jette=()=>{if(parti)return;parti=true;playSfx('tap');if(calme()){met(1);avance(1);return}const t=performance.now(),D=760,va=n=>{if(!ov.isConnected||!G)return;const v=Math.min(1,(n-t)/D);met(v);if(v<1)requestAnimationFrame(va);else{for(let i=0;i<9;i++)vole('goutte',Z[0]+(f()-.5)*Z[2]*1.5,Z[1]+(f()-.5)*Z[3],(f()-.5)*90,-10-f()*40,600);avance(1)}};requestAnimationFrame(va)};
+   return{duree:1500,chemin:()=>[[M.main[0],M.main[1]],[Z[0],Z[1]]],bas:p=>{a=p},bouge:p=>{if(a&&Math.hypot((p[0]-a[0])*P.w,(p[1]-a[1])*P.h)>58&&p[1]>a[1])jette()},leve:()=>{if(a&&!parti&&++rate>2)jette();else if(a&&!parti)relance(200);a=null},pas:jette,fin:()=>{apres.style.maskImage=apres.style.webkitMaskImage='';apres.style.opacity='1'}}},
+  tourne:()=>{let a=null,tot=0;const C=M.zone,roue=place.querySelector('.gdm-roue');apres.style.opacity='1';const ang=p=>Math.atan2((p[1]-C[1])/M.ar,p[0]-C[0]);
+   const met=()=>{const v=Math.min(1,Math.abs(tot)/(Math.PI*3)),y=M.eau[0]+(M.eau[1]-M.eau[0])*v;roue.style.transform=`rotate(${tot}rad)`;apres.style.webkitMaskImage=apres.style.maskImage=`linear-gradient(#000 ${y*100}%,transparent ${(y+.07)*100}%)`;avance(v)};met();
+   return{duree:2200,chemin:()=>[0,1,2,3,4,5,6,7,8].map(i=>{const t=-Math.PI/2+i*Math.PI/4;return[C[0]+Math.cos(t)*C[2]*.87,C[1]+Math.sin(t)*C[2]*.87*M.ar]}),bas:p=>{a=ang(p)},bouge:p=>{if(a===null)return;const b=ang(p);let d=b-a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;a=b;const av=Math.floor(Math.abs(tot)*1.6);tot+=d;if(Math.floor(Math.abs(tot)*1.6)>av)playSfx('tap');met()},leve:()=>{a=null},pas:()=>{tot+=Math.PI*.8;met()},fin:()=>{apres.style.maskImage=apres.style.webkitMaskImage=''}}},
+  trace:()=>{const n=tour[na].n,noms=Object.keys(GDM_T),L=noms.map(k=>GDM_T[k].split(' ').map(s=>s.split(',').map(Number))),V=L[noms.indexOf(n)],D=[0];V.forEach((p,i)=>{if(i)D.push(D[i-1]+Math.hypot(p[0]-V[i-1][0],p[1]-V[i-1][1]))});const tout=D[D.length-1],d=V.map((p,i)=>(i?'L':'M')+p.join(' ')).join('');let parti=false,s=0,tenu=false;
+   svg.innerHTML=`<svg viewBox="0 0 900 909"><path class="lit" d="${d}"/><path class="eau" d="${d}" stroke-dasharray="0 9999"/><path class="eau2" d="${d}" stroke-dasharray="0 9999"/><g class="deps">${L.map((l,i)=>`<g class="dep" data-n="${noms[i]}" role="button" tabindex="0" aria-label="Départ ${['tout à l’Ouest','à l’Ouest','au Centre','à l’Est'][i]}"><circle class="halo" cx="${l[0][0]}" cy="${l[0][1]}" r="42"/><circle cx="${l[0][0]}" cy="${l[0][1]}" r="27"/></g>`).join('')}</g><circle class="tete" r="27"/><text class="nom"></text></svg>`;
+   const q=c=>svg.querySelector(c),tete=q('.tete'),nom=q('.nom'),en=s=>{let i=1;while(i<D.length-1&&D[i]<s)i++;const t=Math.min(1,(s-D[i-1])/(D[i]-D[i-1]||1));return[V[i-1][0]+(V[i][0]-V[i-1][0])*t,V[i-1][1]+(V[i][1]-V[i-1][1])*t]};
+   const etiq=(k,c)=>{const i=noms.indexOf(k),[a,b]=k===n&&parti?en(tout*.55):L[i][0];nom.textContent=GDM_F[k].n;nom.setAttribute('class','nom '+c);const fait=k===n&&parti,g=a>560;nom.setAttribute('x',fait?a+(g?-30:30):Math.max(130,Math.min(770,a)));nom.setAttribute('y',fait?b:b-52);nom.setAttribute('text-anchor',fait?g?'end':'start':'middle')};
+   const met=()=>{const [a,b]=en(s);svg.querySelectorAll('.eau,.eau2').forEach(e=>e.setAttribute('stroke-dasharray',`${s} 9999`));tete.setAttribute('cx',a);tete.setAttribute('cy',b)};
+   const part=k=>{if(parti)return;const ok=k===n;note(x,ok,ok?GDM_F[n].n:GDM_F[k].n,GDM_F[n].n);if(!ok){playSfx('bad');essais++;etiq(k,'non');q(`[data-n="${k}"]`).classList.add('non');const m=`Ici, c’est ${GDM_F[k].n}. Cherche ${GDM_F[n].n}${essais>1?`, ${GDM_F[n].ou}`:''}.`;parle(m,'non');live(m);auto(m,200);if(essais>1)q(`[data-n="${n}"]`).classList.add('brille');zeze('courage',1);return}
+    parti=true;playSfx('ok',2);svg.firstChild.classList.add('parti');nom.textContent='';s=1;met();parle('Suis les pointillés jusqu’à l’océan.');live('Suis les pointillés jusqu’à l’océan.');relance(LS.get(cleG)?2600:300)};
+   svg.querySelectorAll('.dep').forEach(e=>e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();part(e.dataset.n)}}));
+   const suit=p=>{const X=p[0]*900,Y=p[1]*909;let m=s,ok=false;for(let u=s;u<=Math.min(tout,s+120);u+=6){const [a,b]=en(u);if(Math.hypot(a-X,b-Y)<Math.max(52,9000/P.w)){m=u;ok=true}}if(tout-s<34&&ok)m=tout;if(m>s){if(Math.floor(m/130)>Math.floor(s/130))playSfx('tap');s=m;met();avance(s/tout)}return ok};
+   return{duree:2600,chemin:()=>{if(!parti)return null;return[0,1,2,3,4].map(i=>{const [a,b]=en(Math.min(tout,s+i*60));return[a/900,b/909]})},bas:p=>{const X=p[0]*900,Y=p[1]*909;if(!parti){let k=null,m=Math.max(84,15000/P.w);L.forEach((l,i)=>{const e=Math.hypot(l[0][0]-X,l[0][1]-Y);if(e<m){m=e;k=noms[i]}});if(k){part(k);tenu=k===n}return}const [a,b]=en(s);tenu=Math.hypot(a-X,b-Y)<Math.max(110,20000/P.w);if(tenu)suit(p);else relance(150)},bouge:p=>{if(parti&&tenu)suit(p)},leve:()=>{tenu=false},pas:()=>{if(!parti)return;s=Math.min(tout,s+tout*.26);met();avance(s/tout)},fin:()=>{s=tout;met();svg.firstChild.classList.add('fini');etiq(n,'oui');const [a,b]=V[V.length-1];for(let i=0;i<7;i++)vole('goutte',a/900+(f()-.5)*.05,b/909,(f()-.5)*80,-8-f()*40,620)}}}
+ };
+ const avance=v=>{if(!G||G.fini||phase!=='geste')return;if(v>.02&&!G.debut){G.debut=1;if(M.g!=='cueille'&&M.g!=='trace')parle('')}jauge(v);if(v>=.999)gesteFini()};
+ const jauge=v=>{const e=panneau.querySelector('.gdm-jauge i');if(e)e.style.width=Math.min(100,v*100)+'%'};
+ let appui=false;const surScene=ev=>phase==='geste'&&G&&!G.fini;
+ scene.addEventListener('pointerdown',ev=>{if(!surScene(ev)||ev.button>0)return;appui=true;try{scene.setPointerCapture(ev.pointerId)}catch(e){}cache();clearTimeout(veille);G.bas(pt(ev));ev.preventDefault()});
+ scene.addEventListener('pointermove',ev=>{if(!appui||!surScene(ev)){return}const L=ev.getCoalescedEvents?ev.getCoalescedEvents():[];(L.length?L:[ev]).forEach(e=>{if(G&&!G.fini)G.bouge(pt(e))})});
+ const leve=()=>{if(!appui)return;appui=false;if(G&&!G.fini&&phase==='geste'){if(G.leve)G.leve();relance(2600)}};scene.addEventListener('pointerup',leve);scene.addEventListener('pointercancel',leve);
+ scene.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&surScene(ev)){ev.preventDefault();cache();G.pas()}});
+ /* ---- un métier ---- */
+ const note=(q,ok,r,c)=>{if(essais)return;reps.push({l:q.l,m:matiere.get(q.l)||'hg',ok:ok?1:0,q:q.q.slice(0,170),r,c});if(ok)bons++;else{parfait=false;rates.push({q:q.q,c})}const R=liste(cleRat);LS.set(cleRat,ok?R.filter(k=>k!==q.k):[...new Set([...R,q.k])].slice(-40))};
+ const decor=()=>{M=GDM_M[tour[na].m];G=null;place.className='gdm-place';toile._ok=0;fx.replaceChildren();svg.replaceChildren();place.querySelectorAll('.gdm-roue').forEach(e=>e.remove());apres.removeAttribute('style');const carte=M.g==='trace';avant.src=M.av;if(M.ap){apres.src=M.ap;apres.hidden=false}else{apres.hidden=true;apres.removeAttribute('src')}if(M.dev){devant.src=M.dev;devant.hidden=false}else devant.hidden=true;zz.classList.toggle('dedans',!!M.dev);loin.style.backgroundImage=`url('${carte?GDM_M.igname.av:M.av}')`;ov.style.setProperty('--gdm-im',loin.style.backgroundImage);place.classList.add('g-'+M.g);if(M.g==='tourne'){const C=M.zone;fx.before(h('div',{class:'gdm-roue',style:`left:${(C[0]-C[2])*100}%;top:${(C[1]-C[2]*M.ar)*100}%;width:${C[2]*200}%`}))}cale()};
+ const arret=()=>{rien();cache();phase='prep';nq=0;parfait=true;decor();ligne();zeze('calme');if(M.g==='trace'){x=tour[na].q[0];essais=0;phase='geste';lanceGeste('',x.q)}else demande()};
+ const demande=()=>{phase='question';/* le tracé s'efface : la carte ne donne pas la réponse */if(M.g==='trace')svg.replaceChildren();x=tour[na].q[nq];essais=0;parle('');const O=zdMele(x.o,f);
+  montre('e-q',h('h2',{class:'gdm-q'},h('small',null,M.t),nbspFr(x.q)),h('div',{class:'gdm-choix'},...O.map(o=>h('button',{type:'button',class:'gdm-c',onclick:e=>repond(o,e.currentTarget)},nbspFr(o)))));
+  dit=`${x.q} ${O.join(' ; ')}.`;live(dit);auto(x.q,350);panneau.focus({preventScroll:true});if(!LS.get(cleG)&&na===0&&nq===0)parle('Réponds, puis tu feras le geste du métier.')};
+ const repond=(o,b)=>{if(phase!=='question'||b.disabled)return;tais();const ok=o===x.o[0];note(x,ok,o,x.o[0]);
+  if(!ok){essais++;playSfx('bad');b.disabled=true;b.classList.add('non');zeze('courage',1);const reste=[...panneau.querySelectorAll('.gdm-c:not(:disabled)')],m=essais>1?'Regarde la réponse qui brille : c’est elle.':'Pas celle-là. Relis et essaie encore.';if(essais>1&&reste[0]){reste[0].classList.add('brille');reste[0].focus({preventScroll:true})}parle(m,'non');live(m);auto(m,200);return}
+  phase='juste';playSfx('ok',3);b.classList.add('oui');panneau.querySelectorAll('.gdm-c').forEach(e=>{e.disabled=true});parle('');plusTard(()=>nq===0?lanceGeste(x.e):suite(x.e),calme()?250:620)};
+ const vert=e=>h('p',{class:'gdm-exp'},nbspFr(e));
+ const lanceGeste=(e,titre)=>{phase='geste';G=GESTES[M.g]();G.fini=false;montre('e-geste',e?vert(e):null,h('h2',{class:'gdm-q'},titre?h('small',null,M.t):null,nbspFr(titre||M.c)),h('div',{class:'gdm-jauge','aria-hidden':'true'},h('i')));dit=(e?e+' ':'')+(titre?titre+' ':'')+M.c;live(dit);auto(dit,300);scene.setAttribute('tabindex','0');scene.setAttribute('role','application');scene.setAttribute('aria-label',M.c+' Au clavier : touche Entrée.');scene.focus({preventScroll:true});if(titre)parle(M.c);cale();relance(LS.get(cleG)?2600:500)};
+ const gesteFini=()=>{G.fini=true;appui=false;cache();clearTimeout(veille);LS.set(cleG,1);if(G.fin)G.fin();phase='bravo';scene.removeAttribute('tabindex');scene.removeAttribute('role');scene.removeAttribute('aria-label');playSfx('win');burstConfetti(26);zeze('joie',1);const t=M.g==='trace'?`Tu as tracé ${GDM_F[tour[na].n].n} jusqu’à l’océan !`:M.r;parle(t);dit=t;live(t);auto(t,500);nq=1;
+  const go=h('button',{type:'button',class:'gdm-go',onclick:()=>{if(phase!=='bravo')return;tais();playSfx('tap');demande()}},'Continuer');panneau.replaceChildren(go);panneau.className='gdm-panneau e-bravo';cale();go.focus({preventScroll:true})};
+ const suite=e=>{phase='suite';if(parfait){if(!gagnes.includes(tour[na].m))gagnes.push(tour[na].m)}zeze('joie',1);const der=na>=tour.length-1,go=h('button',{type:'button',class:'gdm-go',onclick:()=>{if(phase!=='suite')return;tais();playSfx('tap');na++;if(na<tour.length)arret();else resultat()}},der?'Voir mon résultat':'Métier suivant');montre('e-suite',vert(e),go);dit=e;live(e);auto(e,200);go.focus({preventScroll:true})};
+ /* ---- l'aide ---- */
+ const rappel=()=>{playSfx('tap');if(phase==='geste'){parle(M.c);live(M.c);voix(M.c);montreGeste();return}const t=phase==='question'?'Touche la bonne réponse. Après, tu feras le geste du métier avec ton doigt.':dit;if(phase==='question')parle(t);live(t);voix(t)};
+ /* ---- menu, bilan ---- */
+ const ouvre=(c,...L)=>{fiche.className='gdm-fiche '+c;fiche.replaceChildren(...L.filter(Boolean));ov.classList.add('gdm-ouvert');cale();fiche.scrollTop=0},ferme=()=>ov.classList.remove('gdm-ouvert');
+ const LISTE=Object.keys(GDM_Q[cl]);
+ const badges=(neufs,seul)=>{const B=liste(cleBad);return h('div',{class:'gdm-badges'+((seul||LISTE).length===4?' quatre':'')},...(seul||LISTE).map(m=>{const ok=B.includes(m);return h('span',{class:'gdm-b'+(ok?' ok':'')+(neufs&&neufs.includes(m)?' neuf':'')},h('i',{'aria-hidden':'true'},GDM_M[m].ic),h('b',null,GDM_M[m].t),h('small',null,ok?'Gagné !':'À gagner'))}))};
+ const net=()=>{rien();cache();tais();parle('');ferme();reps=[];bons=0;rates=[];gagnes=[];na=0;sauve=false};
+ const fond=()=>{tour=[{m:'pecheur'}];na=0;decor();montre('e-vide');zeze('calme')};
+ const menu=()=>{net();phase='menu';ligne();fond();const n=liste(cleBad).filter(m=>LISTE.includes(m)).length,go=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Commencer');
+  ouvre('menu',h('h2',null,'Apprends les gestes du métier'),h('p',null,'Réponds aux questions et fais le geste avec ton doigt.'),h('p',{class:'gdm-tc'},n===LISTE.length?'Tu as tous les badges !':`Tes badges : ${n} sur ${LISTE.length}`),badges(),go);dit='Apprends les gestes du métier. Réponds aux questions et fais le geste avec ton doigt.';live(dit);go.focus({preventScroll:true})};
+ const partie=()=>{net();t0=Date.now();let L=[];try{L=zdLecons()}catch(e){}matiere=new Map(L.map(l=>[l.id,l.m]));const F=liste(cleFait);tour=gdmTournee(cl,new Set(L.map(l=>l.id)),liste(cleRat),F,liste(cleDer),f);const K=tour.flatMap(a=>a.q.map(q=>q.k));LS.set(cleFait,[...F.filter(k=>!K.includes(k)),...K].slice(-(cl==='CE2'?24:28)));LS.set(cleDer,tour.map(a=>a.m));tour.forEach(a=>[GDM_M[a.m].av,GDM_M[a.m].ap].forEach(s=>{if(s){const i=new Image();i.src=s}}));arret()};
+ const etoiles=()=>g43Stars(bons,Math.max(1,reps.length),3,30,GDM_HASARD);
+ const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-gestes-'+Date.now().toString(36),{date:today(),lecon:'JEU_GESTES',game:1,score:bons,total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(-40),ts:Date.now()})}catch(e){}return g};
+ const resultat=async()=>{if(phase==='bilan')return;rien();phase='bilan';tais();const N=reps.length,bien=c45Fete(bons,N,GDM_HASARD),B=liste(cleBad),neufs=gagnes.filter(m=>!B.includes(m)),faits=tour.map(a=>a.m);if(neufs.length)LS.set(cleBad,[...B,...neufs]);const g=await enregistre();if(!ov.isConnected)return;try{render()}catch(e){}fond();ligne();if(bien){playSfx('win');burstConfetti(80);zeze('joie',1)}else playSfx('ok',2);
+  const ti=neufs.length?neufs.length>1?`${neufs.length} badges gagnés !`:`Badge gagné : ${GDM_M[neufs[0]].t} !`:'La tournée est finie !',re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie()}},'Nouvelle tournée');
+  ouvre('bilan',h('h2',null,ti),h('p',null,`${bons} bonne${bons>1?'s':''} réponse${bons>1?'s':''} sur ${N} du premier coup.`),badges(neufs,faits),neufs.length<faits.filter(m=>!B.includes(m)).length?h('p',{class:'gdm-pt'},'Un badge se gagne avec deux bonnes réponses du premier coup.'):null,h('p',{class:'gdm-tc'},g>0||bons?g45Msg(bons,N,g,GDM_HASARD,false):v348StarsMsg(0)),
+   rates.length?h('details',null,h('summary',null,rates.length>1?`Revoir mes ${rates.length} erreurs`:'Revoir mon erreur'),...rates.map(r=>h('div',{class:'gdm-err'},h('b',null,nbspFr(r.q)),h('span',null,nbspFr(r.c))))):null,re,g2FinBtn('Terminer'));dit=`${ti} ${bons} bonnes réponses sur ${N}.`;live(dit);re.focus({preventScroll:true})};
+ ov._stop=()=>{rien();clearTimeout(veille);tais();try{if(guet)guet.disconnect()}catch(e){}if(phase!=='bilan'&&reps.length&&!sauve){const g=etoiles(),k=reps.length;enregistre();try{toast(`🧺 Partie enregistrée : ${k} réponse${k>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
+ quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='bilan'&&phase!=='menu'&&reps.length&&!sauve){const ok=await uiConfirm(nbspFr('Quitter le jeu ?\nTes bonnes réponses sont gardées.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
+ ov.append(h('style',null,`
+ #gestesView{padding:0;overflow:hidden;background:#5B3A1C}
+ #gestesView .in{position:relative;max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}
+ #gestesView .bar{position:absolute;z-index:9;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));max-width:760px;margin:0 auto;box-sizing:border-box;padding:0;gap:7px;flex-wrap:nowrap;background:none;border:0;box-shadow:none}
+ #gestesView .bar .cl,.gdm-ligne{min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(40,22,8,.4)}
+ .gdm-ligne{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}#gestesView .gdm-ligne>b{font-family:var(--f-display);font-weight:900;font-size:min(1.08rem,4.1vw);white-space:nowrap}
+ .gdm-ligne>i{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;box-sizing:border-box;border:2.5px solid #C9A778;font-style:normal;font-size:1.05rem;line-height:1;filter:grayscale(1) opacity(.55)}.gdm-ligne .la{filter:none;border-color:#E0862B;background:#FFE9B8;transform:scale(1.12)}.gdm-ligne .ok{filter:none;border-color:#0B7A4B;background:#D9F3E3}
+ #gestesView .gdm-aider{font-weight:900;font-size:1.35rem;line-height:1;color:#0B5E9E}:root[data-theme="dark"] #gestesView .gdm-aider{color:#9BD4FF}
+ #gestesView .gbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:0}
+ .gdm-scene{position:relative;flex:1 1 0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;outline:0}
+ .gdm-loin{position:absolute;inset:-16px;background:50% 40%/cover;filter:blur(9px) brightness(.82)}
+ .gdm-place{position:absolute;overflow:hidden}.gdm-place.carte{overflow:visible}.gdm-place.carte>.gdm-im{border-radius:20px;box-shadow:0 0 0 5px #FFF6E0,0 8px 20px rgba(30,18,6,.55)}
+ .gdm-im{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}:root[data-theme="dark"] .gdm-place .gdm-im{filter:brightness(.8)}
+ .gdm-ap{opacity:0}.gdm-ap[hidden]{display:none}.gdm-toile{display:none}.gdm-place.toile .gdm-toile{display:block}.gdm-place.toile .gdm-ap{opacity:1}.gdm-place.toile>.gdm-im:first-child{visibility:hidden}.gdm-place.fondu .gdm-ap{opacity:1}.gdm-place.fondu .gdm-toile{opacity:0;transition:opacity .45s}
+ .gdm-roue{position:absolute;z-index:4;aspect-ratio:1;background:url('./images_gestes/volant.webp') 0 0/100% 100%;pointer-events:none;display:none}.gdm-place.g-tourne .gdm-roue{display:block}
+ .gdm-svg,.gdm-svg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.gdm-svg{pointer-events:none}
+ .gdm-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}.gdm-svg .lit{stroke:#fff;stroke-width:9;stroke-dasharray:1 21;opacity:0;filter:drop-shadow(0 2px 2px rgba(0,30,60,.8))}.gdm-svg .parti .lit{opacity:1}.gdm-svg .fini .lit{opacity:0}
+ .gdm-svg .eau{stroke:#0B5FA8;stroke-width:23;opacity:0}.gdm-svg .eau2{stroke:#4FC3F7;stroke-width:13;opacity:0}.gdm-svg .parti .eau,.gdm-svg .parti .eau2{opacity:1}
+ .gdm-svg .dep{outline:0}.gdm-svg .dep circle{fill:#1E88E5;stroke:#fff;stroke-width:6}.gdm-svg .dep .halo{fill:rgba(255,255,255,.45);stroke:none}.gdm-svg .dep.non circle:not(.halo){fill:#9AA3AB}.gdm-svg .dep.brille .halo,.gdm-svg .dep:focus-visible .halo{fill:#FFC21A;r:46px}.gdm-svg .parti .deps{display:none}
+ .gdm-svg .tete{fill:#FFD25E;stroke:#fff;stroke-width:6;display:none}.gdm-svg .parti .tete{display:block}.gdm-svg .fini .tete{display:none}
+ .gdm-svg .nom{font:900 46px var(--f-display,system-ui);fill:#0B3E70;stroke:#fff;stroke-width:11;paint-order:stroke;stroke-linejoin:round}.gdm-svg .nom.non{fill:#7A2E0B}
+ .gdm-fx{position:absolute;inset:0;pointer-events:none;z-index:5}.gdm-bout{position:absolute;border-radius:50%;pointer-events:none}.gdm-bout.terre{width:13px;height:11px;border-radius:48% 52% 60% 40%;background:#7B4322;box-shadow:inset -2px -2px 0 #5A2E15}.gdm-bout.feve{width:15px;height:10px;background:#6B3416;box-shadow:inset 2px 2px 0 #96562C}.gdm-bout.cerise{width:19px;height:21px;background:radial-gradient(circle at 34% 30%,#FF9C86 12%,#D3202A 40%,#9E1019)}.gdm-bout.goutte{width:11px;height:14px;border-radius:50% 50% 50% 50%/62% 62% 40% 40%;background:#D8F1FF;box-shadow:inset -2px -2px 0 #7CC4EE}.gdm-bout.coton{width:34px;height:30px;background:radial-gradient(circle at 34% 40%,#fff 32%,transparent 34%),radial-gradient(circle at 66% 38%,#fff 32%,transparent 34%),radial-gradient(circle at 50% 68%,#F3F1EA 34%,transparent 36%)}
+ .gdm-zz{position:absolute;z-index:3;transform:translateY(-100%);filter:drop-shadow(0 4px 4px rgba(30,18,6,.45));pointer-events:none;height:var(--zh)}.gdm-zz .v353{display:block}.gdm-dev{z-index:3}.gdm-dev[hidden]{display:none}
+ /* l'ombre sous les pieds : Zézé est posé par terre, il ne flotte pas */
+ .gdm-zz::before{content:'';position:absolute;z-index:-1;left:4%;right:4%;bottom:-3%;height:11%;border-radius:50%;background:radial-gradient(closest-side,rgba(22,10,2,.62),rgba(22,10,2,.4) 55%,transparent)}.gdm-zz.dedans::before{display:none}
+ .gdm-mot{position:absolute;z-index:6;left:10px;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 52px);display:flex;justify-content:center;visibility:hidden;pointer-events:none}.gdm-mot.la{visibility:visible}.gdm-mot span{max-width:520px;padding:6px 14px 7px;border-radius:15px;background:#FFFBF0;color:#2B1C0B;font-weight:800;font-size:1.06rem;line-height:1.22;text-align:center;text-wrap:balance;box-shadow:0 3px 10px rgba(30,18,6,.5)}.gdm-mot.non span{box-shadow:0 0 0 3px #E0862B,0 3px 10px rgba(30,18,6,.5)}.gdm-mot.compte span{font-size:1.4rem}
+ .gdm-doigt{position:absolute;font-size:46px;line-height:1;margin:-6px 0 0 -20px;filter:drop-shadow(0 3px 4px rgba(30,15,5,.6))}
+ .gdm-panneau{position:relative;z-index:6;flex:0 1 auto;max-height:60%;overflow:auto;box-sizing:border-box;padding:12px max(12px,calc(50% - 350px)) calc(13px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 -4px 16px rgba(40,22,8,.4);outline:0}.gdm-panneau.e-vide{display:none}
+ .gdm-q{margin:0 0 10px!important;font-weight:900;font-size:clamp(1.1rem,4.8vw,1.38rem);line-height:1.22;text-align:center;text-wrap:balance}.gdm-q small{display:block;margin-bottom:2px;font-size:.92rem;font-weight:800;color:#9A4F0C}:root[data-theme="dark"] .gdm-q small{color:#F0C27A}
+ .gdm-choix{display:grid;gap:8px}#gestesView .gdm-c{min-height:52px;margin:0;padding:7px 14px;border:2.5px solid #DDBE93;border-bottom-width:5px;border-radius:16px;background:#FFF8E9;color:#2B1C0B;font-weight:800;font-size:1.08rem;line-height:1.2;text-align:center;touch-action:manipulation;opacity:1;box-shadow:none}
+ #gestesView .gdm-c.non{background:#EFE7DC;border-color:#D8CCBC;color:#6E6255;text-decoration:line-through}#gestesView .gdm-c.oui{background:#0B7A4B;border-color:#075634;color:#fff}#gestesView .gdm-c.brille{border-color:#FFB300;box-shadow:0 0 0 4px rgba(255,179,0,.4)}
+ #gestesView .gdm-c:focus-visible,.gdm-go:focus-visible{outline:4px solid #FFB300;outline-offset:2px}
+ .gdm-exp{margin:0 auto 10px;max-width:560px;padding:9px 13px;border-radius:14px;background:#DDF5E6;color:#0B3B25;font-weight:700;font-size:1.05rem;line-height:1.33;text-align:center;text-wrap:pretty}
+ .gdm-jauge{height:13px;max-width:420px;margin:0 auto 2px;border-radius:99px;background:#EADCC6;overflow:hidden}.gdm-jauge i{display:block;height:100%;width:0;border-radius:99px;background:#F2A71B;transition:width .12s}.e-geste .gdm-q{margin-bottom:8px!important}
+ #gestesView .gdm-go{display:block;width:100%;max-width:440px;min-height:54px;margin:2px auto 3px;padding:6px 18px;border:0;border-radius:17px;background:#0B7A4B;color:#fff;box-shadow:0 4px 0 #075634;font-weight:900;font-size:1.16rem;touch-action:manipulation}
+ @media (prefers-reduced-motion:no-preference){.gdm-c.non{animation:gdmNon .3s}@keyframes gdmNon{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}.gdm-c.brille{animation:gdmVise .8s ease-in-out infinite alternate}@keyframes gdmVise{to{transform:scale(1.025)}}.gdm-svg .deps .halo{animation:gdmHalo 1s ease-in-out infinite alternate}@keyframes gdmHalo{to{opacity:.45}}}
+ .gdm-voile{position:absolute;inset:0;z-index:7;background:rgba(40,22,8,.25);opacity:0;pointer-events:none}.gdm-ouvert .gdm-voile{opacity:1;pointer-events:auto}.gdm-ouvert .gdm-panneau{display:none}
+ .gdm-fiche{position:absolute;z-index:8;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;max-height:calc(100% - 74px);overflow:auto;box-sizing:border-box;padding:15px 15px 14px;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 12px 30px rgba(40,22,8,.55);text-align:center;outline:0;visibility:hidden}.gdm-ouvert .gdm-fiche{visibility:visible}
+ .gdm-fiche h2{margin:0 0 5px;font-size:clamp(1.32rem,6vw,1.75rem);line-height:1.13;text-wrap:balance}.gdm-fiche p{margin:0 0 7px;font-weight:700;font-size:1.05rem;line-height:1.33;text-wrap:pretty}.gdm-tc{font-weight:900!important}.gdm-pt{font-size:.95rem!important}
+ .gdm-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:9px 0 4px}.gdm-b{flex:0 1 calc(33.3% - 6px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;box-sizing:border-box;padding:8px 5px;border-radius:16px;background:rgba(150,110,60,.13)}.gdm-b i{font-style:normal;font-size:1.75rem;line-height:1.1;filter:grayscale(1) opacity(.45)}.gdm-b b{font-weight:900;font-size:.9rem;line-height:1.12;text-wrap:balance}.gdm-b small{margin-top:auto;font-weight:700;font-size:.78rem;opacity:.85}.gdm-b.ok{background:#FFE9B8;color:#4A2A06;box-shadow:inset 0 0 0 2.5px #F2A71B}.gdm-b.ok i{filter:none}.gdm-b.neuf{background:#FFD25E}
+ .quatre .gdm-b{flex-basis:calc(50% - 4px);display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;padding:7px 10px}.quatre .gdm-b i{grid-row:1/3}.quatre .gdm-b b{align-self:end}.quatre .gdm-b small{margin:0;align-self:start}.gdm-b b,.gdm-b small{min-width:0;max-width:100%;font-size:min(.9rem,15px)}.gdm-b small{font-size:min(.78rem,13px)}
+ #gestesView .gdm-fiche .go{width:100%;max-width:none;min-height:54px;margin:10px 0 0!important;font-size:1.14rem}#gestesView .g2-fin{width:100%;min-height:46px;margin:9px 0 0}
+ .gdm-fiche summary{cursor:pointer;font-weight:900;min-height:42px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.gdm-err{display:grid;gap:2px;padding:8px 11px;margin-bottom:6px;border-radius:11px;background:rgba(232,128,15,.13);text-align:left;font-size:.98rem;line-height:1.3}
+ /* grand écran ou téléphone couché : la scène à gauche, la question à droite */
+ @media (min-width:760px) and (min-aspect-ratio:1/1),(min-aspect-ratio:13/10){#gestesView:not(.gdm-ouvert) .gbody{flex-direction:row}#gestesView:not(.gdm-ouvert) .bar{right:calc(min(44%,600px) + 8px)}#gestesView:not(.gdm-ouvert) .gdm-panneau{flex:0 0 min(44%,600px);max-height:none;padding:16px 22px;border-radius:0;background:linear-gradient(var(--gdm-f,rgba(255,250,240,.87)),var(--gdm-f,rgba(255,250,240,.87))),var(--gdm-im,none) 20% 30%/cover;display:flex;flex-direction:column;justify-content:safe center}.gdm-panneau>*{flex:none;width:100%;max-width:520px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}.gdm-panneau.e-vide{display:none!important}}
+ :root[data-theme="dark"] #gestesView{--gdm-f:rgba(30,20,10,.88)}
+ @media (min-width:1000px) and (min-height:600px){.gdm-q{font-size:1.65rem;margin-bottom:18px!important}.gdm-q small{font-size:1.1rem}.gdm-choix{gap:13px}#gestesView .gdm-c{min-height:66px;font-size:1.28rem}.gdm-exp{font-size:1.22rem;margin-bottom:18px}.gdm-mot span{font-size:1.2rem}.gdm-fiche{bottom:auto;top:50%;translate:0 -46%}}
+ @media (max-height:430px){#gestesView .bar{max-width:none}.gdm-ouvert .bar{right:8px!important}#gestesView:not(.gdm-ouvert) .gdm-panneau{padding:8px 12px}.gdm-q{font-size:1rem;margin-bottom:6px!important}#gestesView .gdm-c{min-height:44px;font-size:.98rem;padding:4px 10px}.gdm-choix{gap:6px}.gdm-ligne>i{width:27px;height:27px;font-size:.9rem}.gdm-exp{font-size:.95rem;padding:6px 10px}.gdm-fiche{bottom:6px;max-height:calc(100% - 62px);max-width:720px;padding:9px 13px}.gdm-b{flex:1 1 0!important;padding:4px 3px}.gdm-b i{font-size:1.2rem}.gdm-b b{font-size:.76rem}#gestesView .gdm-fiche .go{min-height:44px;margin-top:5px!important}}
+ `));
+ body.replaceChildren(scene,panneau,voile,fiche);try{['zeze_danse','zeze_encourage','zeze_bras','zeze_repos'].forEach(v354Prete)}catch(e){}menu()}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
