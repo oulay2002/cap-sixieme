@@ -1663,7 +1663,7 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
 });
 test("107. critique 51 : chaque image citée par la page est gardée pour le hors ligne dans sw.js (chemins fixes et chemins composés)", () => {
   const bloc = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable dans sw.js"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
-  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG")]);
+  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG"), /* critique 57 C2 : gardées après l'activation, selon la classe (CACHE_JEUX, test 140) */ ...bloc("GESTES_IMG"), ...bloc("COFFRE_IMG")]);
   /* gardés à la première visite, par choix (liste fermée : un nouveau fichier doit entrer dans sw.js ou ici, avec sa raison) */
   const aLaVisite = [
     /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
@@ -2350,5 +2350,47 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   const bloc = sw.slice(sw.indexOf("const IMG_REV = {"), sw.indexOf("};", sw.indexOf("const IMG_REV = {"))), L = fs.readdirSync(path.join(ROOT, "images_coffre")).filter((f) => !/^coffre_/.test(f));
   assert(L.length === 19, "19 images attendues : " + L.length);
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
+});
+test("140. critique 57 : les trois nouveaux jeux (code de transfert, leçons ouvertes d'abord, date ratée rejouée, étoiles d'une partie arrêtée, poids des images)", () => {
+  const nu = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
+  const mo = (l) => l.reduce((n, u) => n + fs.statSync(path.join(ROOT, u)).size, 0) / 1e6;
+  /* C2 · rien de ces deux jeux dans l'installation ni dans le pack ; plafonds de poids */
+  const H = nu("HOME_IMG"), G = nu("GESTES_IMG"), C = nu("COFFRE_IMG");
+  assert(![...H, ...nu("IMAGE_ASSETS"), ...nu("CORE_ASSETS")].some((u) => /images_(gestes|coffre)\//.test(u)), "images d'un jeu absent de certaines classes téléchargées d'office");
+  assert(mo(H) < 5.2, "HOME_IMG dépasse 5,2 Mo à l'installation : " + mo(H).toFixed(2)); assert(mo(G) < 1.3, "images_gestes : " + mo(G).toFixed(2) + " Mo"); assert(mo(C) < 0.7, "images_coffre : " + mo(C).toFixed(2) + " Mo");
+  for (const [d, l] of [["images_gestes", G], ["images_coffre", C]]) assert(fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.webp$/.test(f)).every((f) => l.includes(`./${d}/${f}`)), "image oubliée dans sw.js : " + d);
+  {
+    const ph = [...js.match(/const CDT_PH=\{([^\n]*)\};/)[1].matchAll(/([hg]_[a-z_]+):\[/g)].map((m) => m[1]);
+    const re = new RegExp(sw.match(/const COFFRE_PHOTOS = IMAGE_ASSETS\.filter\(\(u\) => \/(.*)\/\.test\(u\)\);/)[1]);
+    assert(ph.length === 10 && ph.every((n) => re.test("./images_hg/" + n + ".jpg") && sw.includes('"./images_hg/' + n + '.jpg"')), "photos du coffre gardées hors ligne : " + ph);
+  }
+  assert(sw.includes("event.data.type === 'CACHE_JEUX'") && sw.includes("jeuxUrls(event.data.jeux)") && js.split("jeux:c57eJeux()}").length === 3 && js.includes("{type:'CACHE_JEUX',jeux:J}"), "images des jeux gardées après l'activation et comptées");
+  { const F = (S) => new Function("S", js.slice(js.indexOf("function c57eJeux(){"), js.indexOf("let c57eFait=")) + ";return c57eJeux()")(S).join(); assert(F({ profil: { classe: "CE1" } }) === "" && F({ profil: { classe: "CM1" } }) === "gestes" && F({ profil: { classe: "CM2" } }) === "gestes,coffre" && F({ profil: { classe: "CE1" }, enfants: [{ classe: "CM2" }] }) === "gestes,coffre" && F({}) === "", "images demandées selon les classes du téléphone"); }
+  /* NJ-02, NJ-03 · leçons ouvertes d'abord, puis les plus proches */
+  const L = (n) => js.split("\n").find((l) => l.startsWith("function " + n + "(")); let g = 5; const f = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+  const a = js.indexOf("const PDL_HASARD="), b = js.indexOf("function openPontLianes(){", a), c = js.indexOf("const GDM_HASARD="), d = js.indexOf("function openGestesMetier(){", c), e = js.indexOf("const CDT_HASARD="), z = js.indexOf("function openCoffreTemps(){", e);
+  const M = new Function(L("zdMele") + L("r8") + L("nf") + js.slice(a, b) + js.slice(c, d) + js.slice(e, z) + ";return{pdlTous,pdlChoix,GDM_Q,GDM_F,GDM_M,gdmListe,gdmDeux,gdmTournee,gdmInfo,PDL_EX,PDL_MAT,gdmFleuve,CDT_D}")();
+  const T = M.pdlTous("CM2", "hg"), ls = [...new Set(T.map((x) => x.l))], v = new Set([ls[0]]), rg = (l) => ls.indexOf(l), nv = T.filter((x) => v.has(x.l)).length; assert(nv > 0 && nv < 6, "cas de test");
+  for (let r = 0; r < 100; r++) { const o = M.pdlChoix(T, v, [], [], f, rg); assert(o.length === 3 && new Set(o.map((x) => x.k)).size === 3 && o.filter((x) => v.has(x.l)).length === Math.min(3, nv) && Math.max(...o.map((x) => rg(x.l))) <= 6, "pont : la leçon ouverte d'abord, puis les plus proches"); }
+  { const seen = new Set(); let F = []; for (let r = 0; r < 4; r++) { const o = M.pdlChoix(T, v, [], F, f, rg).map((x) => x.k); o.forEach((k) => seen.add(k)); F = F.concat(o); } assert(seen.size >= 5, "les parties varient dès la rentrée"); }
+  for (const cl of ["CE2", "CM1", "CM2"]) for (const m of Object.keys(M.GDM_Q[cl])) { const Q = M.gdmListe(cl, m); if (Q.length < 3) continue; const l0 = Q[0].l, n0 = Q.filter((x) => x.l === l0).length; for (let r = 0; r < 20; r++) { const o = M.gdmDeux(Q, 2, new Set([l0]), [], [], f, () => 1); assert(o.length === 2 && o.filter((x) => x.l === l0).length === Math.min(2, n0), "gestes : leçon ouverte d'abord"); } for (const x of Q) assert(M.gdmInfo(x).includes(x.e), "l'information vient de l'explication"); }
+  assert(M.gdmInfo({ q: "Et où ?", o: ["Le port d'Abidjan"], e: "Il est grand." }) === "Où ? Le port d'Abidjan. Il est grand.", "l'information donne la réponse si l'explication ne la dit pas");
+  assert(js.includes("if(notee||(q.neuf&&!ok&&!essais))return;notee=true;") && js.includes("const joker=!ok&&!!ponts[np].neuf&&!ponts[np].jk;"), "leçon nouvelle : la première erreur ne compte pas");
+  /* NJ-07 · une date ratée revient une seule fois, sans note */
+  assert(js.includes("encore=aRevoir.shift()||null;if(encore)coffre();else resultat()") && js.includes("if(!guide&&!encore&&!essais){note(") && js.split("aRevoir.push(").length === 2, "date ratée rejouée avant le bilan");
+  /* NJ-15 · s'arrêter ne rapporte jamais plus que finir */
+  assert(js.split("g43Stars(bons,Math.max(1,prevu,reps.length),3,30,").length === 4 && !js.includes("g43Stars(bons,Math.max(1,reps.length),3,30,PDL"), "étoiles sur la partie entière");
+  { const S = new Function("gameStarsLeft", L("g43Factor") + L("g43Stars") + ";return g43Stars")(() => 60); for (let ok = 0; ok <= 18; ok++) for (let fin = ok; fin <= 18; fin++) assert(S(ok, 18, 3, 30, 0.33) <= S(fin, 18, 3, 30, 0.33), "arrêter " + ok); }
+  /* NJ-08, NJ-09, NJ-13, C3, C4 */
+  assert(/\['ci',\/gestes du métier\|/.test(js) && js.includes("njGains('gestes')||") && js.includes("njGains('coffre')||") && !js.includes("les boss vaincus") && !js.includes("Que vient-il juste après"), "filtre, tuiles et textes");
+  assert(M.CDT_D.find((x) => x[0] === 1904)[5] === "locomotive", "1904 : pas de train d'aujourd'hui");
+  /* NJ-01, C1 · code de transfert : aller-retour, union, identifiants inconnus refusés, ancien code accepté */
+  const i = js.indexOf("const NJ_CLES="), k = js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", i); assert(i > 0 && k > i, "transfert introuvable");
+  const tel = (LSo, base, long) => new Function("LS", "base", "ctx", "let c49Info=null;const kidKey=(x)=>x,g4Num=(v,m)=>{v=+v;return isFinite(v)?Math.max(0,Math.min(m,v)):0},render=()=>{},decodeUtf8B64=(x)=>JSON.parse(x.charAt(0)==='Z'?x.slice(1):x),c49Pack=(d)=>'Z'+JSON.stringify(d),encodeUtf8B64=(d)=>JSON.stringify(d);" + L("zdMele") + L("r8") + L("nf") + js.slice(a, b) + js.slice(c, d) + js.slice(e, z) + "let exportTransferCode=()=>base,importTransferCode=(x)=>decodeUtf8B64(x.slice(5));" + js.slice(i, k).replace("async function(){const d=await _im57.", "function(){const d=_im57.") + ";return{ex:()=>exportTransferCode(),im:(x)=>importTransferCode(x),info:()=>c49Info}")({ get: (x) => LSo[x], set: (x, y) => { LSo[x] = y; } }, base, long);
+  const plein = { "cap6:gestesBadges": ["pecheur", "coton"], "cap6:coffreObjets": ["d1960", "d1893"], "cap6:coffreRevoir": ["d1912"], "cap6:pontRevoir": [T[0].k], "cap6:gestesRevoir": ["CM2-pecheur1"], "cap6:coffreGuide": 1 };
+  for (const base of ['CAP6-{"p":1}', 'CAP6-Z{"p":1}']) { const code = tel({ ...plein }, base).ex(); assert(code.startsWith(base.slice(0, 6)) && code !== base, "même forme de code");
+    const ici = { "cap6:gestesBadges": ["cacao"], "cap6:coffreObjets": ["d1960", "d1999"] }; tel(ici, "").im(code); assert(ici["cap6:gestesBadges"].join() === "cacao,pecheur,coton" && ici["cap6:coffreObjets"].join() === "d1960,d1999,d1893" && ici["cap6:coffreRevoir"][0] === "d1912" && ici["cap6:pontRevoir"][0] === T[0].k && ici["cap6:gestesRevoir"][0] === "CM2-pecheur1" && ici["cap6:coffreGuide"] === 1 && !ici["cap6:pontGuide"], "tout arrive, rien n'est effacé"); }
+  { const ici = { "cap6:gestesBadges": ["cacao"] }; tel(ici, "").im('CAP6-{"p":1}'); tel(ici, "").im('CAP6-{"nj":{"b":"pirate <b> pecheur","o":"d1 d1960 x","g":99,"pr":5}}'); assert(ici["cap6:gestesBadges"].join() === "cacao,pecheur" && ici["cap6:coffreObjets"].join() === "d1960" && !ici["cap6:pontRevoir"], "ancien code accepté, identifiants inconnus refusés"); }
+  { const t = tel({ ...plein }, "CAP6-" + JSON.stringify({ x: "a".repeat(59980) })); assert(t.ex().length < 60000 && t.info() && t.info().reduit, "code plein : on le dit"); }
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
