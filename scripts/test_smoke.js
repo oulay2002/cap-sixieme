@@ -2304,4 +2304,27 @@ test("133. Les gestes du métier remplacent Productions & Fleuves CI : questions
   for (const m of Object.values(M.GDM_M)) for (const x of [m.av, m.ap, m.dev]) if (x) assert(fs.existsSync(path.join(ROOT, x)) && sw.includes(`"${x}"`), "image absente ou pas gardée hors ligne : " + x);
   for (const x of ["volant", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_gestes/${x}.webp`)) && sw.includes(`./images_gestes/${x}.webp`), x);
 });
+test("134. Le coffre du temps remplace le Jeu des dates : mêmes 33 dates, composées chiffre par chiffre, indices justes, objets rangés dans l’ordre, anciens résultats gardés (v442)", () => {
+  const i = js.indexOf("const CDT_HASARD="), k = js.indexOf("function openCoffreTemps(){", i); assert(i > 0 && k > i, "jeu introuvable");
+  const L = (n) => { const a = js.indexOf("function " + n + "("); assert(a > 0, n); return js.slice(a, js.indexOf("\n", a)) + "\n"; };
+  const M = new Function(L("zdMele") + js.slice(i, k) + ";return{CDT_HASARD,CDT_D,CDT_PH,CDT_OB,CDT_M,cdtListe,cdtTour,cdtDit,cdtPlace,cdtImage}")();
+  let g = 7; const f = () => (g = (g * 16807) % 2147483647) / 2147483647; const T = M.cdtListe();
+  const G = new Function(js.slice(js.indexOf("const GAME_DATES="), js.indexOf("\n", js.indexOf("const GAME_DATES="))) + ";return GAME_DATES")();
+  assert(T.length === G.length && G.every((d) => T.some((x) => x.a === d[0] && x.l === d[2])), "mêmes dates et mêmes leçons que la banque de l’appli");
+  assert(new Set(T.map((x) => x.a)).size === T.length && T.every((x, j) => !j || x.a > T[j - 1].a), "une année par coffre, dans l’ordre");
+  for (const x of T) { assert(x.a > 1000 && x.a < 2100 && /^En quelle année .* \?$/.test(x.q) && x.n.length <= 28 && x.e.length <= 120, "date mal formée : " + x.a); assert(!/\d{4}/.test(x.q) && !/\d{4}/.test(x.n), "la question ou le nom donne l’année : " + x.a);
+    const im = M.cdtImage(x.im); assert((M.CDT_PH[x.im] || M.CDT_OB[x.im]) && fs.existsSync(path.join(ROOT, im)) && sw.includes(`"${im}"`), "image absente ou pas gardée hors ligne : " + im);
+    for (const d of [1, -1, 10, 300]) { const m = M.cdtDit(x.a + d, x, 1); assert(m.includes(d > 0 ? "plus tôt" : "plus tard") && !m.includes(String(x.a)), "indice faux : " + m); } assert(M.cdtDit(x.a + 1, x, 2).includes(`Mets les roues sur ${x.a}`), "après deux erreurs, l’année est donnée"); }
+  assert(!M.cdtDit(2222, { a: 1934 }, 1).includes("verts") && M.cdtDit(1935, { a: 1934 }, 1).includes("verts"), "chiffres verts annoncés seulement s’il y en a");
+  for (let r = 0; r < 300; r++) { const t = M.cdtTour(T, 5, ["d1934"], ["d1934", "d1960"], "", f); assert(t.length === 5 && new Set(t.map((x) => x.k)).size === 5 && new Set(t.map((x) => x.im)).size === 5 && t.some((x) => x.a === 1934), "cinq coffres différents, et la date ratée revient"); assert(!M.cdtTour(T, 4, [], [], "d1960", f).some((x) => x.a === 1960), "le coffre guidé n’est pas repris"); }
+  const H1 = T.filter((x) => x.l === "H1"); assert(H1.length >= 4 && M.cdtTour(H1, 5, [], [], "", f).length === 5, "la première leçon suffit pour jouer");
+  const S = [1470, 1848, 1960].map((a) => ({ a })); assert(M.cdtPlace(S, 1400) === 0 && M.cdtPlace(S, 1900) === 2 && M.cdtPlace(S, 2000) === 3 && M.cdtPlace([], 1900) === 0, "place dans la vitrine");
+  const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(1, 9, M.CDT_HASARD) === 0 && F(9, 9, M.CDT_HASARD) === 1, "au hasard, aucune étoile");
+  const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_DATES'", "game:1", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "pointermove", "v353Zeze", "spinbutton", "ArrowUp", "case_(y)"]) assert(J.includes(x), "manque : " + x);
+  assert(js.match(/JEU_DATES:1/g).length === 2 && js.includes("|coffreRevoir|coffreFaits|coffreObjets|") && js.includes("['jeuDates',"), "étoiles et sauvegarde, anciens records gardés");
+  assert(!/openGameDates|function bestGame/.test(js) && js.includes("'🗝️ Le coffre du temps'"), "un lien va encore vers l'ancien jeu");
+  assert(M.CDT_M.coffre[0] - M.CDT_M.coffre[2] / 2 > M.CDT_M.z[0] + 0.3 * M.CDT_M.z[2], "Zézé ne cache pas le coffre");
+  for (const x of [M.CDT_M.ferme, M.CDT_M.ouvert, "./images_coffre/couverture.webp"]) assert(fs.existsSync(path.join(ROOT, x)) && sw.includes(`"${x}"`), x);
+  assert(js.includes("curClasse()==='CE2'?'Pêche, cueille, déterre l’igname"), "au CE2, la carte des gestes n’annonce pas de barrage");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
