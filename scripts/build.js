@@ -30,9 +30,11 @@ const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!scriptMatch) throw new Error("Bloc <script> introuvable dans cap-sixieme.html");
 const js = scriptMatch[1];
 new Function(js);
-const appJs = esbuild
+// v450 · le numéro de version est écrit en tête de app.js et de boot.js : le service worker le relit avant de garder un fichier
+const marque = `/*cap6 v${ver}*/`;
+const appJs = marque + (esbuild
   ? esbuild.transformSync(js, { loader: "js", minify: true, target: "es2020", legalComments: "none", charset: "utf8" }).code
-  : js;
+  : js);
 if (esbuild) new Function(appJs);
 new Function(sw);
 
@@ -115,7 +117,7 @@ function minifyCss(css) {
   return s.replace(/__CSSSTR_(\d+)__/g, (_, i) => strings[Number(i)]);
 }
 
-const bootJs = `function capFb(){var k='cap6fb';try{var t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000){var d=document.createElement('div');d.style.cssText='font:17px sans-serif;padding:28px;text-align:center;max-width:420px;margin:40px auto';var h2=document.createElement('h2');h2.textContent='Mise à jour incomplète';var p=document.createElement('p');p.textContent='Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.';var b=document.createElement('button');b.textContent='Réessayer';b.style.cssText='font:inherit;padding:10px 18px;border-radius:12px';b.onclick=function(){sessionStorage.removeItem(k);location.reload()};d.append(h2,p,b);document.body.textContent='';document.body.appendChild(d);return}sessionStorage.setItem(k,String(Date.now()))}catch(e){}location.replace('./cap-sixieme.html'+location.search+location.hash)}setTimeout(function(){if(!window.__capBooted)capFb()},150);`;
+const bootJs = marque + `function capFb(){var k='cap6fb';try{var t=+sessionStorage.getItem(k)||0;if(Date.now()-t<60000){var d=document.createElement('div');d.style.cssText='font:17px sans-serif;padding:28px;text-align:center;max-width:420px;margin:40px auto';var h2=document.createElement('h2');h2.textContent='Mise à jour incomplète';var p=document.createElement('p');p.textContent='Reconnecte-toi à Internet, puis rouvre Cap Sixième. Tes progrès sont bien gardés.';var b=document.createElement('button');b.textContent='Réessayer';b.style.cssText='font:inherit;padding:10px 18px;border-radius:12px';b.onclick=function(){sessionStorage.removeItem(k);location.reload()};d.append(h2,p,b);document.body.textContent='';document.body.appendChild(d);return}sessionStorage.setItem(k,String(Date.now()))}catch(e){}location.replace('./cap-sixieme.html'+location.search+location.hash)}setTimeout(function(){if(!window.__capBooted)capFb()},150);`;
 new Function(bootJs);
 fs.writeFileSync(path.join(distDir, "boot.js"), bootJs, "utf8");
 
