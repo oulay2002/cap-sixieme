@@ -2296,6 +2296,7 @@ test("133. Les gestes du métier remplacent Productions & Fleuves CI : questions
   assert(js.slice(k).includes("if(M.g==='trace')svg.replaceChildren()"), "le tracé et le nom du fleuve s’effacent avant la question");
   for (const m of [M.GDM_M.coton, M.GDM_M.cafe]) { assert(m.bolls.every(([x, y, r]) => y + (r || m.rayon) * m.ar * 0.6 < m.z[1] - m.z[2] || Math.abs(x - m.z[0]) > (0.44 * m.z[2]) / m.ar), m.t + " : Zézé cache ce qu’il faut cueillir"); assert(m.tas.length === 4, "le panier se remplit peu à peu"); }
   assert(Object.keys(M.GDM_F).every((n) => M.GDM_F[n].CM1) && !M.GDM_F.cavally.CM2, "les quatre fleuves au CM1");
+  assert(!/prennent leur source au Nord/.test(js) && js.includes("Le Cavally et le Sassandra viennent de Guinée, la Comoé vient du Burkina Faso."), "la leçon du CM1 dit où naît chaque fleuve");
   const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(33, 100, M.GDM_HASARD) === 0 && F(8, 8, M.GDM_HASARD) === 1, "au hasard, aucune étoile ; tout juste, toutes");
   const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_GESTES'", "game:1", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "pointermove", "v353Zeze", "Au clavier"]) assert(J.includes(x), "manque : " + x);
   assert(!/machette/i.test(js.slice(i, k) + J), "pas de machette dans ce jeu"); assert(!/openGameGeoCI|geoCiView|Productions & Fleuves CI',/.test(js), "un lien va encore vers l'ancien jeu");
