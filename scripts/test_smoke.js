@@ -2352,6 +2352,7 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
 });
 test("138. Critique 57 (A) : une série d’atelier = une partie avec ses fautes, dictée payée une fois par jour, phrases mélangées et indices de calcul vérifiés", () => {
+  assert(js.includes("oninput:()=>{ecrits[cle]=ta.value}") && js.includes("ta.value=ecrits[cle]||''"), "dictée parlante : le texte écrit reste quand on change de phrase");
   const i = js.indexOf("/* ── v446-c57a ──"), k = js.indexOf("{const _hf57=hintFor;", i); assert(i > 0 && k > i, "bloc introuvable");
   const L = (n) => { const a = js.indexOf("function " + n + "("); assert(a > 0, n); return js.slice(a, js.indexOf("\n", a)) + "\n"; };
   const S = { entr: [] }, mem = {}, Store = { put: (c, id, d) => { S.entr.push(Object.assign({ id }, d)); } }, LS = { get: (x) => mem[x] || null, set: (x, v) => { mem[x] = v; } }; let jour = "2027-01-11"; const dits = [];

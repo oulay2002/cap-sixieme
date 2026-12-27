@@ -11028,7 +11028,7 @@ function openDicteeParlante(){
  const ov=gameOverlay('dicteeVocOv','📝 Dictée parlante & Correction automatique','Écoute chaque phrase lentement, écris ta dictée puis corrige-la automatiquement mot par mot.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#dicteeVocOv .dw-ok{background:#DCFCE7;color:#14532D;padding:2px 5px;border-radius:6px;font-weight:700}#dicteeVocOv .dw-err{background:#FEE2E2;color:#991B1B;padding:2px 5px;border-radius:6px;font-weight:700;text-decoration:line-through}#dicteeVocOv .dw-fix{color:#0D7A4D;font-weight:800;margin-left:2px}#dicteeVocOv textarea{width:100%;min-height:110px;font:600 1rem/1.5 inherit;padding:10px 12px;border:2px solid var(--sky);border-radius:12px;box-sizing:border-box}</style>');
- let idx=0,phIdx=0,readPunct=true,resNode=null;
+ let idx=0,phIdx=0,readPunct=true,resNode=null;const ecrits={}; /* v446-c57a : « Phrase suivante » et « Ponctuation » gardent le texte déjà écrit */
  const speakPhrase=(txt)=>{
   let t=txt;
   if(readPunct)t=t.replace(/[.,?!]/g,m=>({'.':' point.',',':' virgule,','?':' point d’interrogation.','!':' point d’exclamation.'})[m]);
@@ -11039,7 +11039,7 @@ function openDicteeParlante(){
   if(idx>=list.length)idx=0;
   const d=list[idx];
   const fullText=d.ph.join(' ');
-  const ta=h('textarea',{placeholder:'Écris ici ce que tu entends (avec majuscules, accents et points)…'});
+  const cle=cl+'|'+idx,ta=h('textarea',{placeholder:'Écris ici ce que tu entends (avec majuscules, accents et points)…',oninput:()=>{ecrits[cle]=ta.value}});ta.value=ecrits[cle]||'';
   const out=h('div',{style:'margin-top:10px'});
   const norm=w=>w.replace(/[’‘`]/g,"'").replace(/[.,!?;:«»"()]/g,'').trim();
   const corriger=()=>{
