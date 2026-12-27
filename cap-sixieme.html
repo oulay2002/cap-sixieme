@@ -4215,7 +4215,7 @@ function backupRestoreLs(ls){c48Abime=0;c53Reste=0;if(!ls||typeof ls!=='object'|
 const C48_REGLAGE=/^(?:config|voixZeze|sgVoix|voiceName|voixPaquet|voixRefus|theme|mute|compact|comfort|full|slim|espace|aff|ecranCfg|rappelCfg|hideInst|autoListen|cepeChrono|cbExam|gslow|mode|lieu|mpin|pin|imgDL|imgLater|cbSeq|annonce|noelFerme|gameCat|mStartDone|onb|draft|rg|redac|redchk|ecole|maitre|cineDuJour)(?=$|[:\-])/;
 const C48_MOINS=/^(?:jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|:)/;
 const C48_TYPES=[[/^config$/,'objet'],[/^(?:jours|entrainements|aides|messages|redactions)(?=$|-)/,'objet'],
- [/^(?:badgesWon|zezeBosses|enqCarnet|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
+ [/^(?:badgesWon|zezeBosses|enqCarnet|pontRevoir|pontFaits|cine_done|collector|flashPaid|chk6e|dips|errok|lieuxvus|tournoiScores|classeSuivi|pbnr)(?=$|[:\-])|^recit:perso$/,'liste'],
  [/^(?:recit|tables|sous|div2|aserClasse|aserCampagnes|aff|ecranCfg|rappelCfg|redacGot|cepe7)$|^(?:zezeHugs|parentVoice|flash|jeuDates|jeuPaires|jeuVilles|jeuGeoCI)(?=$|[:\-])/,'objet'],
  [/(?:Best|Sprint|Streak)(?=$|:)|^(?:defiTables|jeuCalcul)(?=$|:)|^feuilletonLu(?:CE)?(?=$|-)/,'nombre']];
 const c48Map=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -5460,7 +5460,7 @@ const VF_BANK=[
  ['La pyramide à base carrée possède 5 faces.',true,'1 base carrée + 4 faces triangulaires = 5 faces.'],
  ['Le Conseil constitutionnel vérifie que les lois respectent la Constitution.',true,'Il valide aussi les résultats de l’élection présidentielle.']
 ];
-/* ===== v86 : Zézé Dash et les 4 grands défis ===== */
+/* ===== v86 : Zézé Dash ===== */
 function zezePickQ(subjFilter){
  const cl=curClasse();
  let pool=[];
@@ -5584,105 +5584,6 @@ function openZezeDash(){
       }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
      })),
     zgFb(fbOk,fbTxt)));
- };
- draw();
-}
-
-function openZezeBossArena(){
- markArcadePlay();playSfx('tap');
- const ov=gameOverlay('zezeBossOv',`🏆 Les 4 grands défis (${curClasse()})`,(['CE1','CE2'].includes(curClasse())?'Choisis un champion et réponds juste : chaque bonne réponse lui fait perdre des points de force. 3 bonnes réponses de suite = super coup ! Gagne les 4 médailles !':'Choisis un Boss et réponds juste : chaque bonne réponse lui enlève 15 PV, et 3 bonnes réponses de suite lancent un Coup Critique (−20 PV). Gagne les 4 médailles !')+' Combat gagné : +3 ⭐ par bonne réponse !');
- const body=ov.querySelector('.gbody');
- /* v389-c50b B7 : en CE1 et CE2, des descriptions propres (« Défi des maths ») au lieu de « champion Mathématiques » */
- const bCE=['CE1','CE2'].includes(curClasse());
- const BOSSES=[
-  {id:'maths',nom:'Roi Calculor',ico:'🦁',col:'#D97706',desc:(bCE?'Défi des maths':'Boss Mathématiques')+' · Calculs, mesures & problèmes'},
-  {id:'fr',nom:'Maître Ortho-Sorcier',ico:'🦉',col:'#7C3AED',desc:(bCE?'Défi du français':'Boss Français')+' · Accords, conjugaison & grammaire'},
-  {id:'hg',nom:'Gardien du Bandama',ico:'🐊',col:'#0D7A4D',desc:(bCE?'Défi d’histoire-géo et d’EDHC':'Boss Histoire-Géo & EDHC')+' · Côte d’Ivoire'},
-  {id:'sci',nom:'Docteur Savant',ico:'🧪',col:'#2563EB',desc:(bCE?'Défi des sciences':'Boss Sciences & Technologie')+' · Corps, nature & énergie'}
- ];
- const loadMedals=()=>{try{const a=LS.get(kidKey('cap6:zezeBosses'));return Array.isArray(a)?a:[]}catch(e){return[]}};
- const saveMedal=(id)=>{const a=loadMedals();if(!a.includes(id)){a.push(id);try{LS.set(kidKey('cap6:zezeBosses'),a)}catch(e){}}};
- let boss=null,zHp=100,bHp=100,streak=0,cur=null,picked=null,hitSide='',fb='',fbOk=true,locked=false,tNext=null,t0=Date.now(),breps=[];
- ov._stop=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
- /* v389-c50b B10 : pas deux fois la même question dans un combat */
- let bSeen=new Set();const bPick=()=>{let q=null;for(let k=0;k<12;k++){q=zezePickQ(boss.id);if(!bSeen.has(q.p))break}bSeen.add(q.p);return q};
- const bClr=()=>{if(tNext){clearTimeout(tNext);tNext=null}};
- const hpBar=(lab,val,col)=>h('div',{style:'width:100%'},
-  h('div',{class:'small',style:'font-weight:800;display:flex;justify-content:space-between;color:#F8FAFC;margin-bottom:4px'},h('span',null,lab),h('span',null,`${Math.max(0,val)} PV`)),
-  h('div',{class:'zg-bar-wrap',style:'background:rgba(255,255,255,.18)'},
-   h('div',{class:'zg-bar-fill',style:`width:${Math.max(0,val)}%;background:${col}`})));
- const draw=()=>{
-  const medals=loadMedals();
-  if(!boss){
-   body.replaceChildren(
-    h('div',{class:'zg-scene',style:"height:132px;background-image:url('./croquis/jeux/boss_arena.jpg');display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px"},
-     h('div',{style:'display:flex;align-items:center;gap:10px'},
-      zgZeze(56,'happy'),
-      h('div',{style:'color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.75)'},
-       h('div',{style:'font-size:.74rem;font-weight:900;letter-spacing:.1em;opacity:.92'},'ARÈNE LÉGENDAIRE DE LA SAVANE'),
-       h('div',{style:'font-size:1.05rem;font-weight:900'},`🏅 Médailles de Boss : ${medals.length} / 4`))),
-     medals.length===4?h('span',{class:'pill good'},'👑 GRAND MAÎTRE !'):h('span',{class:'pill warn'},'⚔️ Choisis')),
-    h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px'},
-     ...BOSSES.map(b=>h('button',{type:'button',class:'zg-stage',style:`text-align:left;cursor:pointer;border:2px solid ${b.col};padding:14px`,onclick:()=>{bClr();boss=b;zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];bSeen=new Set();cur=bPick();picked=null;hitSide='';fb='';locked=false;playSfx('combo');draw()}},
-      h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:6px'},
-       h('span',{style:'font-size:2.4rem;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))'},b.ico),
-       medals.includes(b.id)?h('span',{class:'pill good'},'🏅 Vaincu'):h('span',{class:'pill warn'},'⚔️ Défier')),
-      h('b',{style:`display:block;font-size:1.08rem;color:${b.col}`},b.nom),
-      h('div',{class:'small muted',style:'margin-top:3px'},b.desc)))));
-   return;
-  }
-  if(bHp<=0||zHp<=0){
-   const win=bHp<=0;
-   if(!breps._s){breps._s=1;breps._g=win?g45BossGot(breps):0;window.__gStarsShown=Date.now();try{gameSave('ZEZE_BOSS',breps.slice(),Math.max(1,Math.round((Date.now()-t0)/1000)),99,breps._g)}catch(e){}}
-   if(win){saveMedal(boss.id);playSfx('win');burstConfetti(60)}
-   else playSfx('bad');
-   body.replaceChildren(h('div',{class:'zg-stage',style:'text-align:center;padding:24px 18px'},
-    h('div',{style:'margin-bottom:8px'},zgZeze(84,win?'happy':'sad')),
-    h('h3',{style:'margin:4px 0;font-size:1.35rem'},win?`VICTOIRE ! ${boss.nom} est vaincu !`:`${boss.nom} a résisté cette fois !`),
-    h('p',{class:'small',style:'font-weight:700'},win?`🏅 Tu as remporté la médaille de ${boss.nom} !`:'Zézé a repris des forces : retente le combat !'),
-    h('p',{style:'margin:4px 0'},g45BossScore(breps)),
-    h('p',{class:'g2-stars',style:'font-weight:800;margin:6px 0 0'},g45BossMsg(win,breps)),
-    h('div',{class:'row g2-row',style:'justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap'},
-     h('button',{type:'button',class:'go',onclick:()=>{bClr();boss=null;draw()}},'⚔️ Choisir un autre Boss'),
-     h('button',{type:'button',class:'cl',onclick:()=>{bClr();zHp=100;bHp=100;streak=0;t0=Date.now();breps=[];bSeen=new Set();cur=bPick();picked=null;hitSide='';fb='';locked=false;draw()}},'🔁 Revanche'),g2FinBtn())));
-   return;
-  }
-  body.replaceChildren(
-   h('div',{class:'zg-arena',style:"background:linear-gradient(180deg,rgba(15,23,42,.38),rgba(15,23,42,.78)),url('./croquis/jeux/boss_arena.jpg') center/cover no-repeat"},
-    h('div',{class:hitSide==='z'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
-     zgZeze(66,hitSide==='z'?'sad':streak>=2?'happy':''),
-     hpBar('🐘 Zézé',zHp,'#22C55E')),
-    h('div',{style:'text-align:center'},
-     h('div',{style:'font-weight:900;font-size:1.3rem;color:#FBBF24;text-shadow:0 3px 10px rgba(0,0,0,.7)'},'VS'),
-     h('span',{class:'pill warn',style:'font-size:.74rem;margin-top:4px;display:inline-block'},streak>=2?'🔥 CRIT −20':'⚡ −15 PV')),
-    h('div',{class:hitSide==='b'?'zg-hit':'',style:'display:flex;flex-direction:column;align-items:center;gap:6px'},
-     h('span',{class:'zg-boss-ico'},boss.ico),
-     hpBar(boss.nom,bHp,boss.col))),
-   h('div',{class:'zg-stage'},
-    h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin-bottom:8px'},
-     h('span',{class:'pill info'},streak>=2?'🔥 Coup Critique prêt (−20 PV) !':'⚡ Attaque normale (−15 PV)'),
-     h('button',{type:'button',class:'cl',style:'padding:4px 10px;font-size:.82rem;min-height:44px',onclick:()=>{if(tNext){clearTimeout(tNext);tNext=null}boss=null;draw()}},'← Retour')),
-    h('p',{style:'font-weight:900;font-size:1.06rem;line-height:1.4;margin:4px 0 12px'},cur.p),
-    h('div',{style:'display:flex;flex-direction:column;gap:9px'},
-     ...cur.opts.map((op,i)=>{
-      const cls='zg-opt'+(picked!==null?(op===cur.a?' ok':(op===picked?' ko':'')):'');
-      return h('button',{type:'button',class:cls,disabled:locked,onclick:()=>{
-       if(locked)return;locked=true;picked=op;
-       if(op===cur.a){
-        const dmg=streak>=2?20:15;streak++;bHp-=dmg;breps.push({ok:1,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});hitSide='b';fbOk=true;playSfx('ok',streak);
-        floatPop(dmg===20?'🔥 COUP CRITIQUE −20 !':'⚡ ATTAQUE −15 !');
-        fb=`Super attaque de Zézé (−${dmg} PV) ! ${cur.e}`;
-        /* v389-c50b B2 : à la victoire, écran de fin tout de suite (pas de minuteur qui relance draw ni de boss nul) */
-        tNext=bHp<=0?null:setTimeout(()=>{tNext=null;if(!boss||bHp<=0||zHp<=0)return;cur=bPick();picked=null;hitSide='';locked=false;fb='';draw()},1100);
-       }else{
-        streak=0;zHp-=20;hitSide='z';fbOk=false;breps.push({ok:0,q:String(cur.p).slice(0,170),r:String(op),c:String(cur.a)});playSfx('bad');
-        fb=`${boss.nom} contre-attaque (−20 PV) ! Bonne réponse : ${cur.a}. ${cur.e}`;
-        tNext=null;
-       }
-       draw();
-      }},h('span',{class:'zg-let'},ZG_LETS[i]||String(i+1)),h('span',null,op));
-     })),
-    zgFb(fbOk,fb),(!fbOk&&fb&&locked&&zHp>0)?h('button',{type:'button',class:'btn block',style:'margin-top:10px',onclick:()=>{cur=bPick();picked=null;hitSide='';locked=false;fb='';draw()}},'Continuer'):null));
  };
  draw();
 }
@@ -6003,7 +5904,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,bossCnt
   coverCard('./images_gbaka/couverture.webp','🚐 Le gbaka',(b=>b?`Heure de pointe · ton record : ${b} passager${b>1?'s':''}`:'Vérifie les billets, corrige-les et fais monter tout le monde.')(LS.get(kidKey('cap6:gbakaBest:'+curClasse()))||0),openGbaka,'Nouveau'),
   coverCard('./croquis/jeux/zeze_dash.jpg',DASH_COURSE?'🐘 Zézé Dash : la grande course':'🐘 Zézé Dash : Savane',dashLibelle(dashBest),()=>openZezeDash(),'Course'),
   coverCard('./images_enquete/couverture.webp','🔎 L’enquête du village',(b=>b?`Ton carnet : ${b} coupable${b>1?'s':''} sur 8`:'Trouve les indices et démasque le coupable.')((c=>Array.isArray(c)?c.length:0)(LS.get(kidKey('cap6:enqCarnet')))),openEnquete,'Nouveau'),
-  coverCard('./worlds/savane.jpg','🏆 Les 4 grands défis',bossCnt?`${bossCnt} grand${bossCnt>1?'s':''} défi${bossCnt>1?'s':''} réussi${bossCnt>1?'s':''} sur 4`:'Un grand défi par matière : maths, français, histoire-géo, sciences.',openZezeBossArena,'4 défis'),
+  coverCard('./images_pont/couverture.webp','🌿 Le pont de lianes',bossCnt?`${bossCnt} médaille${bossCnt>1?'s':''} sur 4`:'Remets les planches dans l’ordre, et Zézé traverse.',openPontLianes,'Nouveau'),
   (()=>{let u=true;try{u=MARCHE_UNIQUE}catch(e){}/* critique 51 C7 · la tuile porte le nom du jeu qu'elle ouvre */return u})()?coverCard('./croquis/jeux/marche_adjame.jpg','🧺 Le Marché de Zézé','Sers les clients de Zézé : paie avec des pièces et des billets, rends la monnaie.',openMarcheZeze,'La monnaie'):coverCard('./croquis/jeux/marche_adjame.jpg','💰 Marché d’Adjamé','Paie et rends la monnaie avec des billets en FCFA.',openMarcheZeze,'La monnaie'),
   coverCard('./croquis/jeux/mot_mystere.jpg','🧩 Mot mystère','Cueille les lettres dans le manguier de Zézé.',openMotMystereZeze,'Mots'),
   coverCard('./images_train/couverture.webp','🚂 Jeux de mots : le train',(b=>b?`Le train des mots · ton record : ${b} sur 8`:'Accroche les wagons dans l’ordre et donne le départ.')(LS.get(kidKey('cap6:trainBest:'+curClasse()))||0),openGameTrain,'Mots et phrases'),
@@ -6019,7 +5920,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,bossCnt
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Le gbaka|Zézé Dash|L’enquête du village|grands défis/i],['calcul',/Marché|Défi Tables/i],['mots',/Mot mystère|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/Productions|Jeu des dates|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
+ const CAT_OF=[['action',/Le gbaka|Zézé Dash|L’enquête du village|pont de lianes/i],['calcul',/Marché|Défi Tables/i],['mots',/Mot mystère|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/Productions|Jeu des dates|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
@@ -18263,7 +18164,7 @@ try{for(const id in COURS_KID){const l=LBY[id];if(l&&!l.coursOff&&Array.isArray(
 // F1 · jamais de « null » affiché : les enfants vides sont ignorés
 {for(const P of [Element.prototype,DocumentFragment.prototype]){for(const k of ['append','prepend','replaceChildren']){const o=P[k];if(typeof o!=='function')continue;P[k]=function(...a){for(let i=0;i<a.length;i++){const x=a[i];if(x===null||x===undefined||x===false)return o.apply(this,a.filter(x=>x!==null&&x!==undefined&&x!==false))}return o.apply(this,a)}}}}
 // F3 · étoiles des jeux plafonnées à 60 par jour
-{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
+{const GAME_L={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const CAP=60;
  const _sp=Store.put;Store.put=function(c,id,doc){try{/* v436-c56b B56-02 : le bonus du jour (étape 3 du chemin, une partie notée par jour) n’est pas coupé par le plafond des jeux */if(c==='entrainements'&&doc&&doc.lecon!=='DEFI_JOUR_ZEZE'&&(GAME_L[doc.lecon]||doc.game)&&+doc.xp>0){const d=doc.date||today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GAME_L[e.lecon]||e.game)&&e._id!==id&&e.id!==id).reduce((a,e)=>a+(+e.xp||0),0);const left=Math.max(0,CAP-used);if(doc.xp>left){doc=Object.assign({},doc,{xp:left,xpCap:1});if(!left&&Date.now()-(window.__gStarsShown||0)>3000)setTimeout(()=>{try{toast('Bravo pour ce jeu ! Tu as déjà gagné toutes les étoiles de jeux d’aujourd’hui : reviens demain ⭐')}catch(e){}},400)}}}catch(e){}return _sp.call(this,c,id,doc)}}
 // F4 + F10 · alertes parent : demandes de récompense et réussite faible
 {const _pa=parentAlerts;parentAlerts=function(){const out=_pa.apply(this,arguments);const add=[];
@@ -18464,8 +18365,6 @@ function ceEcrireCard(){const b=(em,t,sub,fn)=>h('button',{type:'button',class:'
 {const _ts2=trainSecs;trainSecs=function(){const a=_ts2.apply(this,arguments);try{if(['CE1','CE2'].includes(curClasse())){const sc=a.find(x=>x[0]==='ecrire');if(sc){sc[3]='Des phrases et des dictées';sc[5]=[ceEcrireCard]}}}catch(e){}return a}}
 /* v187 · l'album des trésors rejoint les récompenses (Badges) */
 {const _vb3=viewBadges;viewBadges=function(){const w=_vb3.apply(this,arguments);try{const c=collectorCard();if(c&&w){const d=[...w.querySelectorAll('details')].find(x=>/Plus de récompenses/.test((x.querySelector('summary')||{}).textContent||''));(d||w).append(c)}}catch(e){}return w}}
-/* v187 · « Les 4 grands défis » en CE : pas de vocabulaire de jeu vidéo */
-{const _zb=openZezeBossArena;openZezeBossArena=function(){const r=_zb.apply(this,arguments);try{if(['CE1','CE2'].includes(curClasse())){const ov=document.getElementById('zezeBossOv');if(ov){const RP=[[/\bPV\b/g,'points'],[/Coup Critique/g,'Super coup'],[/\bCRIT\b/g,'SUPER'],[/\bBoss\b/g,'champion']];const fix=root=>{const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const L=[];while(tw.nextNode())L.push(tw.currentNode);L.forEach(n=>{let t=n.data;RP.forEach(([re,v])=>{t=t.replace(re,v)});if(t!==n.data)n.data=t})};fix(ov);new MutationObserver(()=>fix(ov)).observe(ov,{childList:true,subtree:true,characterData:false})}}}catch(e){}return r}}
 /* v187 · mode classe projeté : explications et boutons lisibles du fond de la classe */
 {const st=document.createElement('style');st.textContent='@media (min-width:900px){.cl-ov .fb,.cl-ov .fb p{font-size:1.4rem;line-height:1.4}.cl-ov .cl-teambtn{font-size:1.25rem}}';document.head.append(st)}
 /* v187 · nombres en lettres jusqu’à 999 999 */
@@ -18710,7 +18609,7 @@ function patHint(raw,low){const B='(\\?|_{2,}|\\[\\s*\\?\\s*\\]|…|\\.\\.\\.)';
 
 /* v199 · restes de la critique 28 */
 /* étoiles de jeux encore disponibles aujourd'hui (même règle que le plafond) */
-function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
+function gameStarsLeft(){try{const GL={DUEL_2J:1,VRAI_FAUX:1,BLITZ_60:1,DEFI_TABLES:1,JEU_CONJ:1,JEU_DATES:1,JEU_PAIRES:1,TRAIN_MOTS:1,JEU_AWALE:1,JEU_GBAKA:1,JEU_ENQUETE:1,JEU_PONT:1,LECTURE_FLUIDE:1,DICTEE_AUDIO:1,INVENTE:1,EXPLIQUE:1};const d=today();const used=(S.entr||[]).filter(e=>e&&e.date===d&&(GL[e.lecon]||e.game)).reduce((a,e)=>a+(+e.xp||0),0);return Math.max(0,60-used)}catch(e){return 60}}
 /* questions ratées la veille : un repère 🔁 ; images : crédit replié */
 {const _vqR=viewQuiz;viewQuiz=function(){const w=_vqR.apply(this,arguments);try{const Q=S.quiz,q=Q&&Q.qs[Q.i];
  if(q&&q.sr&&!w.querySelector('.q-sr')){const qt=w.querySelector('.qtext');if(qt)qt.before(h('p',{class:'q-sr small',style:'margin:0 0 4px;font-weight:700;color:var(--sky-ink,var(--ink))'},'🔁 ',gForm('Tu t’étais trompé','Tu t’étais trompée','Tu t’étais trompé·e'),' sur cette question : on la revoit.'))}
@@ -19582,7 +19481,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v438'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v440'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -22146,11 +22045,6 @@ function g45Msg(right,total,got,chance,timed){got=+got||0;right=+right||0;const 
 /* « Bravo » seulement si la plupart des réponses sont justes */
 function g45Title(ok,total,good,perfect){const a=total>0?ok/total:0;return total>0&&ok>=total?perfect:a>=0.6?good:'Partie terminée'}
 function g45Learn(ok,total){return total>0&&ok/total<0.6?(ok===0?'0 bonne réponse : rejoue pour apprendre !':'Rejoue pour apprendre : tu vas progresser !'):''}
-/* B1 · Les 4 grands défis : étoiles seulement si le combat est gagné (3 par bonne réponse, 30 au plus) */
-function g45BossGot(reps){const ok=(reps||[]).filter(r=>r&&r.ok===1).length;let left=60;try{left=gameStarsLeft()}catch(e){}return Math.max(0,Math.min(30,ok*3,left))}
-function g45BossScore(reps){const ok=(reps||[]).filter(r=>r&&r.ok===1).length,n=(reps||[]).length;return `${ok} bonne${ok>1?'s':''} réponse${ok>1?'s':''} sur ${n}.`}
-function g45BossMsg(win,reps){const got=+(reps&&reps._g)||0;if(win)return got>0?v348StarsMsg(got)+' pour ta victoire !':v348StarsMsg(0,0);
- let left=1;try{left=gameStarsLeft()}catch(e){}return left>0?'Pas d’étoile cette fois : il faut gagner le combat. Tente la revanche !':v348StarsMsg(0,0)}
 /* B5 · Le bonus de Zézé (CM2, 6e) : l’étape 3 est validée avec 3 bonnes réponses sur 5 (le premier essai ou « S’entraîner encore » le même jour) */
 function g45BonusBest(){let b=0;try{b=+(LS.get(kidKey('cap6:bonusBest:'+today()))||0)||0}catch(e){}
  try{const d=today();(S.entr||[]).forEach(e=>{if(e&&e.date===d&&e.lecon==='DEFI_JOUR_ZEZE'&&+e.score>b)b=+e.score})}catch(e){}return b}
@@ -26361,6 +26255,378 @@ g3Doute=function(V){try{const X=g3VusStrict(V);return X.tous.length<4||X.forts.l
   G.ret={consigne:false,bareme:{sujet:0,organisation:0,vocabulaire:0,langue:0},points_forts:[],a_ameliorer:[msg],erreurs:[],phrases:[],encouragement:'Ta rédaction a 0/10 pour la raison ci-dessus. Relis-la, puis réessaie.',source:'local'};G.res.exp=msg}}
  if(G&&G.ret&&G.wc<60){const A=G.ret,am=(A.a_ameliorer||[]);if(am.includes('Vérifie que tu parles bien du sujet')){A.a_ameliorer=am.filter(x=>x!=='Vérifie que tu parles bien du sujet');if(/^Relis la consigne et vérifie/.test(A.encouragement||''))A.encouragement='Ton texte est trop court : écris au moins 60 mots, environ 8 lignes.';const R=A.a_ameliorer.filter(Boolean);G.res.exp=R.length?R.slice(0,2).map(x=>/[.!?…]$/.test(x)?x:x+'.').join(' '):G.res.exp}}
 }catch(e){}return G}}
+/* ===== v440 · « Le pont de lianes » : remplace Les 4 grands défis (choisi par Jean Paul, 27/12 : « Le pont de lianes ») =====
+   Les 4 grands défis étaient des QCM avec des barres de force. Ici l'enfant remet des planches dans l'ordre : nombres, phrases, étapes, dates, trajets.
+   Zézé attend sur l'autre rive. Quand les planches sont posées, il traverse vers l'enfant et grandit en marchant. Images de Jean Paul (Gemini).
+   Un défi = une matière = 3 ponts, sans chrono. Une erreur : la planche revient ; à la 2e, la bonne planche brille. Un pont raté revient en premier la fois suivante.
+   Chaque pont vient d'une leçon de la classe, vue si possible. Les 4 médailles déjà gagnées (cap6:zezeBosses) et les anciens résultats (ZEZE_BOSS) sont gardés. */
+const PDL_HASARD=.33;
+const PDL_EX={
+CE1:{
+fr:[
+['CE1_F2','Range les mots dans l’ordre alphabétique.','ananas|banane|citron|mangue','Regarde la première lettre : a, b, c, m.'],
+['CE1_F2','Range les mots dans l’ordre alphabétique.','école|fête|lampe|tasse','Regarde la première lettre : e, f, l, t. L’accent ne compte pas.'],
+['CE1_F2','Range les mots dans l’ordre alphabétique.','lion|mouton|poule|singe|tortue','Regarde la première lettre : l, m, p, s, t.'],
+['CE1_F2','Tous ces mots commencent par b. Range-les dans l’ordre alphabétique.','balle|bébé|bijou|bol','La première lettre est la même : regarde la deuxième. a, e, i, o.'],
+['CE1_F1','Remets les syllabes dans l’ordre. C’est un animal qui vit dans la rivière.','cro|co|di|le','On lit : crocodile.'],
+['CE1_F1','Remets les syllabes dans l’ordre. C’est un très gros animal qui aime l’eau.','hip|po|po|ta|me','On lit : hippopotame.'],
+['CE1_F1','Remets les syllabes dans l’ordre. Il sert à parler à quelqu’un qui est loin.','té|lé|pho|ne','On lit : téléphone. Les lettres ph font le son [f].'],
+['CE1_F1','Remets les syllabes dans l’ordre. C’est un ami de ta classe.','ca|ma|ra|de','On lit : camarade.'],
+['CE1_F4','Remets la phrase dans l’ordre.','Awa|mange|une mangue|mûre.','Awa mange une mangue mûre. La phrase commence par une majuscule et finit par un point.'],
+['CE1_F4','Remets la phrase dans l’ordre.','Yao|ne|dort|pas.','Yao ne dort pas. Le verbe est entre « ne » et « pas ».'],
+['CE1_F4','Remets la phrase dans l’ordre.','Le chien|de Koffi|garde|la maison.','Le chien de Koffi garde la maison. On dit d’abord qui fait l’action.'],
+['CE1_F3','Remets la question dans l’ordre.','Où|vas-tu|avec|ton ballon ?','Où vas-tu avec ton ballon ? « Où » parle d’un lieu.'],
+['CE1_F5','Le verbe être au présent : mets chaque mot à sa place.','suis|es|est|sommes|êtes|sont','Je suis, tu es, il est, nous sommes, vous êtes, ils sont.','je|tu|il|nous|vous|ils'],
+['CE1_F5','Le verbe avoir au présent : mets chaque mot à sa place.','ai|as|a|avons|avez|ont','J’ai, tu as, il a, nous avons, vous avez, ils ont.','j’|tu|il|nous|vous|ils'],
+['CE1_F1','Remets l’histoire dans l’ordre.','Awa puise de l’eau au puits.|Elle verse l’eau dans la marmite.|L’eau chauffe sur le feu.|Maman met le riz dans l’eau chaude.|Toute la famille mange le riz.','Il faut l’eau, puis le feu, puis le riz, et on mange à la fin.'],
+['CE1_F1','Remets l’histoire dans l’ordre.','Yao se réveille.|Il se lave et s’habille.|Il marche vers l’école.|Il entre dans la classe.|Le maître commence la leçon.','C’est le matin de Yao, du réveil à la leçon.']],
+hg:[
+['CE1_H1','Range les jours, en partant du lundi.','lundi|mardi|mercredi|jeudi|vendredi','La semaine a 7 jours : après vendredi viennent samedi et dimanche.'],
+['CE1_H1','Range les jours, en partant du mercredi.','mercredi|jeudi|vendredi|samedi|dimanche','Après mercredi vient jeudi, puis vendredi, samedi et dimanche.'],
+['CE1_H1','Range les moments de la journée, en partant du matin.','le matin|midi|l’après-midi|le soir|la nuit','Le soleil se lève le matin, et la nuit vient après le soir.'],
+['CE1_H1','Range du passé vers le futur.','avant-hier|hier|aujourd’hui|demain|après-demain','Hier, c’est le passé. Aujourd’hui, c’est le présent. Demain, c’est le futur.'],
+['CE1_H1','Range la famille, du plus âgé au plus jeune.','mon grand-père|mon père|mon grand frère|moi|mon petit frère','Ton grand frère est né avant toi, et ton petit frère après toi.'],
+['CE1_H1','Range de la durée la plus courte à la plus longue.','une minute|une heure|un jour|une semaine|un mois','Un jour dure 24 heures, et une semaine dure 7 jours.'],
+['CE1_G1','Remets la journée du soleil dans l’ordre.','Le soleil se lève à l’Est.|À midi, il est haut dans le ciel.|Il se couche à l’Ouest.|La nuit tombe.','Le soleil se lève à l’Est et se couche à l’Ouest.'],
+['CE1_E1','Remets l’histoire dans l’ordre.','Un bébé naît.|Ses parents déclarent la naissance.|Il reçoit un acte de naissance.|Plus tard, il entre à l’école.|Il apprend à lire.','Tout enfant a droit à un acte de naissance et à l’école.'],
+['CE1_E2','Tu traverses la route : remets les gestes dans l’ordre.','Je m’arrête au bord de la route.|Je regarde des deux côtés.|Aucune voiture ne vient.|Je traverse sans courir.|J’arrive de l’autre côté.','On s’arrête et on regarde toujours avant de traverser.'],
+['CE1_E2','Protège les aliments : remets les gestes dans l’ordre.','Je lave les fruits.|Un adulte les coupe.|Je mets les morceaux dans un plat.|Je couvre le plat.','On couvre les aliments à la fin, contre les mouches.'],
+['CE1_E2','Ne gaspille pas l’eau : remets les gestes dans l’ordre.','J’ouvre le robinet.|Je remplis mon gobelet.|Je ferme le robinet.|Je bois l’eau.','On ferme le robinet avant de boire, pour ne pas gaspiller l’eau.'],
+['CE1_E2','Chez le coiffeur : remets l’histoire dans l’ordre.','Le client entre.|Il s’assoit.|Le coiffeur coupe ses cheveux.|Il admire sa nouvelle coupe.|Il s’en va content.','Le métier de coiffeur est utile : il rend les gens propres et beaux.']],
+sci:[
+['CE1_S1','De la graine au fruit : remets les étapes dans l’ordre.','Je mets la graine en terre.|La graine germe.|La petite plante grandit.|La fleur s’ouvre.|La fleur devient un fruit.','La graine germe, la plante grandit, fleurit, puis donne des fruits.'],
+['CE1_S1','La vie du manguier : remets les étapes dans l’ordre, en partant de la graine.','une graine|un jeune manguier|un grand manguier|des fleurs|des mangues','Les fleurs viennent avant les mangues.'],
+['CE1_S3','Le filtre à eau de la leçon : le charbon est entre le sable et le gravier. Range les couches, du fond vers le haut.','le tissu propre|le sable fin|le charbon de bois|le gravier','Le tissu est au fond. Par-dessus : le sable fin, le charbon, puis le gravier.'],
+['CE1_S3','Dans le filtre de la leçon, le gravier est tout en haut et le charbon juste dessous. Que rencontre l’eau, du haut vers le bas ?','le gravier|le charbon de bois|le sable fin|le tissu propre','L’eau passe d’abord par le gravier et finit par le tissu.'],
+['CE1_S3','Fabrique et utilise un filtre : remets les étapes dans l’ordre.','Un adulte coupe une bouteille.|Je mets un tissu au fond.|J’ajoute les autres couches.|Je verse l’eau du marigot.|Un adulte fait bouillir l’eau filtrée.','L’eau filtrée peut encore cacher des microbes : un adulte la fait bouillir.'],
+['CE1_S2','L’eau du marigot devient bonne à boire : remets les étapes dans l’ordre.','L’eau du marigot est boueuse.|On la filtre.|Un adulte la fait bouillir.|Elle refroidit.|On la boit.','Filtrer rend l’eau claire. Bouillir tue les microbes.'],
+['CE1_S4','Range les parties du corps, de haut en bas.','la tête|le cou|le ventre|les genoux|les pieds','Le corps a une tête, un tronc et des membres.'],
+['CE1_S4','Range ces parties, de l’épaule vers la main.','l’épaule|le coude|le poignet|les doigts','Les bras sont des membres. Ils se plient au coude et au poignet.'],
+['CE1_S2','Je me lave les mains : remets les gestes dans l’ordre.','Je mouille mes mains.|Je mets du savon.|Je frotte bien.|Je rince.|Je sèche mes mains.','Le savon et le frottement enlèvent les microbes. On rince après.'],
+['CE1_S2','Je mange une mangue : remets les gestes dans l’ordre.','Je cueille une mangue mûre.|Je la lave à l’eau potable.|Je l’épluche.|Je la mange.|Je jette le noyau.','On lave le fruit avant de l’éplucher et de le manger.'],
+['CE1_S4','Je plante un petit arbre : remets les gestes dans l’ordre.','Je creuse un trou.|Je pose le petit arbre.|Je remets la terre autour.|J’arrose.','Les racines doivent être dans la terre pour boire l’eau.'],
+['CE1_S2','Je gonfle un pneu de vélo : remets les étapes dans l’ordre.','Le pneu est plat.|Je fixe la pompe.|Je pompe de l’air.|Le pneu est bien gonflé.|Je range la pompe.','L’air remplit le pneu et le gonfle.']]
+},
+CE2:{
+fr:[
+['CE2_F1','Range les mots comme dans le dictionnaire.','garçon|gâteau|genou|girafe','La première lettre est la même. Regarde la deuxième, puis la troisième : gar, gat, gen, gir.'],
+['CE2_F1','Range les mots comme dans le dictionnaire.','craie|cuisine|dent|dentiste|dictée','« dent » vient avant « dentiste » : le mot le plus court passe d’abord.'],
+['CE2_F1','Range les mots comme dans le dictionnaire.','maïs|manioc|maquis|marché','Regarde la troisième lettre : i, n, q, r.'],
+['CE2_F1','Range les mots comme dans le dictionnaire.','page|pagne|papa|pays|peau','« page » et « pagne » commencent pareil : regarde la quatrième lettre. « peau » est le dernier, car e vient après a.'],
+['CE2_F3','Remets la phrase dans l’ordre.','Quelle|belle|mangue|tu as !','Quelle belle mangue tu as ! Cette phrase montre une émotion.'],
+['CE2_F3','Remets la phrase dans l’ordre.','La petite fille|de la maison bleue|porte|un pagne|neuf.','La petite fille de la maison bleue porte un pagne neuf.'],
+['CE2_F3','Remets la phrase dans l’ordre.','Les élèves|ne|font|plus de bruit.','Les élèves ne font plus de bruit. Le verbe est entre « ne » et « plus ».'],
+['CE2_F3','Le maître parle : remets sa phrase dans l’ordre.','Ferme|la porte|de la classe,|s’il te plaît.','Ferme la porte de la classe, s’il te plaît. Dans un ordre, le sujet n’est pas écrit.'],
+['CE2_F4','Remets la phrase dans l’ordre.','Awa|donne|une mangue|à sa maman.','Awa donne une mangue à sa maman.'],
+['CE2_F4','Remets la phrase dans l’ordre.','Koffi|prend son livre|et|le|range.','Koffi prend son livre et le range. « le » remplace « son livre ».'],
+['CE2_F4','Remets la phrase dans l’ordre.','Aya|joue|avec|sa sœur|dans la cour.','Aya joue avec sa sœur dans la cour. « avec » relie les mots.'],
+['CE2_F5','Le verbe aller au présent : mets chaque mot à sa place.','vais|vas|va|allons|allez|vont','Je vais, tu vas, il va, nous allons, vous allez, ils vont.','je|tu|il|nous|vous|ils'],
+['CE2_F5','Le verbe faire au présent : mets chaque mot à sa place.','fais|fais|fait|faisons|faites|font','Je fais, tu fais, il fait, nous faisons, vous faites, ils font.','je|tu|il|nous|vous|ils'],
+['CE2_F5','Le verbe dire au présent : mets chaque mot à sa place.','dis|dis|dit|disons|dites|disent','Je dis, tu dis, il dit, nous disons, vous dites, ils disent.','je|tu|il|nous|vous|ils'],
+['CE2_F5','Le verbe être au futur : mets chaque mot à sa place.','serai|seras|sera|serons|serez|seront','Je serai, tu seras, il sera, nous serons, vous serez, ils seront.','je|tu|il|nous|vous|ils'],
+['CE2_F6','La coopérative de l’école : remets l’histoire dans l’ordre.','Les élèves sèment du gombo.|Le gombo pousse.|Ils récoltent le gombo.|Ils le vendent au marché.|Ils comptent l’argent gagné.','On sème, on récolte, puis on vend.'],
+['CE2_F6','Remets l’histoire dans l’ordre.','Binta a de la fièvre.|Maman l’emmène au centre de santé.|L’infirmier l’examine.|Il lui donne un médicament.|Binta guérit.','L’infirmier examine Binta avant de donner le médicament.']],
+hg:[
+['CE2_H1','Range les mois de l’année, en partant de janvier.','janvier|février|mars|avril|mai','Une année a 12 mois. Elle commence en janvier.'],
+['CE2_H1','Range les mois, en partant d’août.','août|septembre|octobre|novembre|décembre','Décembre est le dernier mois de l’année.'],
+['CE2_H1','Range de la durée la plus courte à la plus longue.','un jour|une semaine|un mois|un an|un siècle','Un siècle dure 100 ans.'],
+['CE2_H1','La frise : range les années, de la plus ancienne à la plus récente.','1893|1900|1946|1960|1975','L’indépendance de la Côte d’Ivoire, c’est le 7 août 1960.'],
+['CE2_G1','Range du plus petit lieu au plus grand.','ma table|ma classe|mon école|ma ville|la Côte d’Ivoire','Un plan montre un petit lieu. Une carte montre un grand espace.'],
+['CE2_G2','Du cacao au chocolat : remets les étapes dans l’ordre.','On récolte les cabosses.|On fait sécher les fèves.|On porte les fèves à l’usine.|L’usine fabrique le chocolat.|On vend le chocolat.','L’usine transforme une matière première, le cacao, en produit fini, le chocolat.'],
+['CE2_G2','Du coton à la chemise : remets les étapes dans l’ordre.','On récolte le coton.|On en fait du fil.|On tisse le fil.|Le tailleur coud la chemise.','Le coton devient du fil, le fil devient du tissu.'],
+['CE2_G2','La pêche en pirogue : remets les étapes dans l’ordre.','Le pêcheur part en pirogue.|Il jette son filet.|Il remonte les poissons.|Il revient au bord de l’eau.|On vend le poisson au marché.','La pêche en pirogue est une pêche artisanale.'],
+['CE2_G2','La culture de l’igname : remets les étapes dans l’ordre.','On prépare la terre.|On plante l’igname.|L’igname pousse.|On la récolte.|La famille la mange.','L’igname est une culture vivrière : elle nourrit la famille.'],
+['CE2_G2','Le travail du potier : remets les étapes dans l’ordre.','Le potier prépare l’argile.|Il façonne le pot.|Il laisse sécher le pot.|Il cuit le pot au feu.','Le potier est un artisan : il travaille à la main.'],
+['CE2_E1','On élit le chef de classe : remets les étapes dans l’ordre.','Les candidats se présentent.|Chaque élève écrit un nom.|Il met son papier dans l’urne.|On compte les voix.|On annonce le chef de classe.','En votant, chacun participe aux décisions.'],
+['CE2_E2','Au carrefour : remets les gestes dans l’ordre.','J’arrive au carrefour.|Je m’arrête au bord de la route.|L’agent me fait signe de passer.|Je traverse sans courir.','On obéit toujours aux signes de l’agent de circulation.'],
+['CE2_G1','La maquette de la classe : remets les étapes dans l’ordre.','On observe la classe.|On découpe les murs en carton.|On colle les murs.|On place les petites tables dedans.','Une maquette est une petite reproduction d’un lieu.']],
+sci:[
+['CE2_S2','Le chemin des aliments dans le corps : remets-le dans l’ordre.','la bouche|l’œsophage|l’estomac|les intestins','Les aliments passent par la bouche, l’œsophage, l’estomac, puis les intestins.'],
+['CE2_S2','Le chemin de l’air dans le corps : remets-le dans l’ordre.','L’air entre par le nez.|Il descend dans la trachée.|Il arrive dans les poumons.|Il remonte et ressort.','L’air entre par le nez, passe par la trachée et va dans les poumons.'],
+['CE2_S2','Range ces parties du corps, de haut en bas.','la hanche|le genou|la cheville|les orteils','La hanche, le genou et la cheville sont des articulations.'],
+['CE2_S1','On plante un arbre : remets les étapes dans l’ordre.','On creuse un trou.|On y pose le jeune arbre.|On remet la terre.|On arrose.|Plus tard, l’arbre donne de l’ombre.','Planter des arbres protège la nature.'],
+['CE2_S1','Le feu de brousse : remets les faits dans l’ordre.','On allume un feu dans l’herbe sèche.|Le vent pousse les flammes vers la forêt.|La forêt brûle.|Les animaux n’ont plus d’abri.','Les feux de brousse abîment la nature.'],
+['CE2_S1','La rivière polluée : remets les faits dans l’ordre.','On jette des ordures dans la rivière.|L’eau devient sale.|Les poissons meurent.|Les pêcheurs rentrent sans poisson.','Gardons les points d’eau propres.'],
+['CE2_S1','La cour propre : remets les gestes dans l’ordre.','Je ramasse les papiers de la cour.|Je les mets dans la poubelle.|Je ferme la poubelle.|Je me lave les mains.','On se lave les mains après avoir touché les ordures.'],
+['CE2_S3','Le paludisme : remets les faits dans l’ordre.','L’eau stagne dans la cour.|Les moustiques y pondent.|Un moustique pique Yao.|Yao a de la fièvre.|Le médecin le soigne.','Le moustique donne le paludisme : dors sous une moustiquaire imprégnée.'],
+['CE2_S3','Contre la diarrhée, je me lave les mains : remets les gestes dans l’ordre.','Je mouille mes mains.|Je mets du savon.|Je frotte bien.|Je rince.|Je sèche mes mains.','Se laver les mains avec du savon protège contre la diarrhée.'],
+['CE2_S3','Le vaccin : remets les faits dans l’ordre.','Le bébé reçoit le vaccin.|Son corps apprend à se défendre.|Plus tard, le microbe arrive.|L’enfant ne tombe pas malade.','Le vaccin empêche de tomber malade. Le médicament soigne quand on est malade.'],
+['CE2_S3','Je prends la température : remets les gestes dans l’ordre.','Je place le thermomètre.|J’attends un moment.|Je lis la température.|Je nettoie et je range.','Quand on va bien, le corps est à environ 37 °C.'],
+['CE2_S3','Je pèse un objet avec la balance de Roberval : remets les étapes dans l’ordre.','Je pose l’objet sur un plateau.|J’ajoute des masses de l’autre côté.|Les deux plateaux s’équilibrent.|J’additionne les masses.','La balance de Roberval mesure la masse d’un objet.']]
+},
+CM1:{
+fr:[
+['CM1_F2','Remets la phrase dans l’ordre.','Koffi|donne|un livre|à Awa.','Koffi donne un livre à Awa. « un livre » est le COD, « à Awa » est le COS.'],
+['CM1_F2','Remets la phrase dans l’ordre.','L’élève|qui lit sous le manguier|est|mon frère.','L’élève qui lit sous le manguier est mon frère. « qui lit sous le manguier » précise le nom.'],
+['CM1_F2','Remets la phrase dans l’ordre.','Le pagne|que maman|a acheté|est|très beau.','Le pagne que maman a acheté est très beau.'],
+['CM1_F1','Remets la phrase dans l’ordre.','Je veux|jouer|mais|je ne peux pas.','Je veux jouer mais je ne peux pas. « mais » relie deux idées.'],
+['CM1_F1','Remets la phrase dans l’ordre.','Awa|s’est levée|très tôt|ce matin.','Awa s’est levée très tôt ce matin. « s’est » vient du verbe se lever.'],
+['CM1_F4','Remets la phrase dans l’ordre.','Dans la cour|jouent|les enfants|du quartier.','Dans la cour jouent les enfants du quartier. Le sujet est après le verbe.'],
+['CM1_F4','Remets la phrase dans l’ordre.','Les robes|neuves|de Fanta|sont|jolies.','Les robes neuves de Fanta sont jolies. Les adjectifs s’accordent avec « robes ».'],
+['CM1_F4','Remets la phrase dans l’ordre.','Awa et Fanta|sont|parties|au marché.','Awa et Fanta sont parties au marché. Avec être, le participe passé s’accorde avec le sujet.'],
+['CM1_F3','Le verbe chanter au conditionnel présent : mets chaque mot à sa place.','chanterais|chanterais|chanterait|chanterions|chanteriez|chanteraient','Radical du futur et terminaisons de l’imparfait : -ais, -ais, -ait, -ions, -iez, -aient.','je|tu|il|nous|vous|ils'],
+['CM1_F3','Le verbe se lever au présent : mets chaque mot à sa place.','me lève|te lèves|se lève|nous levons|vous levez|se lèvent','Je me lève, tu te lèves, il se lève, nous nous levons, vous vous levez, ils se lèvent.','je|tu|il|nous|vous|ils'],
+['CM1_F5','Le verbe chanter au passé simple : mets chaque mot à sa place.','chantai|chantas|chanta|chantâmes|chantâtes|chantèrent','Je chantai, tu chantas, il chanta, nous chantâmes, vous chantâtes, ils chantèrent.','je|tu|il|nous|vous|ils'],
+['CM1_F5','Le verbe finir à l’imparfait : mets chaque mot à sa place.','finissais|finissais|finissait|finissions|finissiez|finissaient','Les terminaisons sont -ais, -ais, -ait, -ions, -iez, -aient.','je|tu|il|nous|vous|ils'],
+['CM1_F5','Remets le récit dans l’ordre.','Il faisait très chaud.|Soudain, le ciel devint noir.|Une grosse pluie tomba.|La pluie s’arrêta.|Les enfants jouèrent dans les flaques.','L’imparfait plante le décor. Le passé simple raconte les actions.'],
+['CM1_F5','Remets le récit dans l’ordre.','Yao marchait vers le champ.|Soudain, il entendit un cri.|Il chercha d’où venait ce cri.|Il découvrit un petit chien blessé.|Il le porta chez lui.','L’imparfait plante le décor. « Soudain » annonce la première action.'],
+['CM1_F5','Remets le récit dans l’ordre.','Chaque matin, Aya vendait des beignets.|Un jour, elle perdit son argent.|Elle le chercha partout.|Un garçon lui rapporta les pièces.|Aya lui offrit un beignet.','L’habitude est à l’imparfait. « Un jour » lance l’histoire.']],
+hg:[
+['CM1_H1','Range les siècles, du plus ancien au plus récent.','XVIIe siècle|XVIIIe siècle|XIXe siècle|XXe siècle|XXIe siècle','17, 18, 19, 20, 21. 2026 est au XXIe siècle.'],
+['CM1_H2','Range les faits, du plus ancien au plus récent.','Sékou Ouattara fonde le royaume de Kong.|Kong tombe face à Samory Touré.|La Côte d’Ivoire est indépendante.|Nous vivons au XXIe siècle.','Le royaume est fondé au début du XVIIIe siècle et décline en 1897. L’indépendance est en 1960.'],
+['CM1_H2','La reine Abla Pokou part de l’actuel Ghana, selon la tradition : remets le récit dans l’ordre.','Pokou s’en va avec son peuple.|Ils font un long voyage.|Ils arrivent en Côte d’Ivoire.|Le peuple prend le nom de Baoulé.','Selon la tradition, cela se passe au XVIIIe siècle.'],
+['CM1_G1','Range du plus bas au plus haut.','une plage du Sud|un plateau du Centre|la Dent de Man|le mont Nimba','Plaines au Sud, plateaux au Centre et au Nord, montagnes à l’Ouest. Le mont Nimba a 1 752 m.'],
+['CM1_G2','Tu voyages du Sud vers le Nord. Que rencontres-tu ?','l’océan Atlantique|les lagunes|la forêt dense|la savane','La forêt dense est au Sud, où il pleut beaucoup. La savane est au Centre et au Nord.'],
+['CM1_G2','Range les quatre grands fleuves, de l’Ouest vers l’Est.','le Cavally|le Sassandra|le Bandama|la Comoé','Le Cavally est à l’Ouest, la Comoé est à l’Est.'],
+['CM1_G2','Le barrage donne de l’électricité : remets les étapes dans l’ordre.','Le lac du barrage se remplit.|L’eau tombe avec force.|Elle fait tourner des machines.|Les machines font de l’électricité.|La lampe s’allume à la maison.','Kossou, Buyo et Taabo sont des barrages hydroélectriques.'],
+['CM1_E1','Le jour du vote : remets les étapes dans l’ordre.','Le citoyen entre dans l’isoloir.|Il glisse son bulletin dans l’urne.|Le vote est terminé.|On compte les voix.|On annonce le résultat.','Le vote est secret : on choisit dans l’isoloir.'],
+['CM1_E2','Au carrefour : remets les étapes dans l’ordre, en partant du feu vert.','Le feu des voitures est vert.|Il passe à l’orange.|Il passe au rouge.|Les voitures sont arrêtées.|Les piétons traversent.','On traverse seulement quand les voitures sont arrêtées au feu rouge.'],
+['CM1_E3','Je renouvelle l’eau stockée : remets les gestes dans l’ordre.','Je vide la vieille eau du bidon.|Je le lave au savon.|Je le rince bien.|Je le remplis d’eau potable.|Je le referme.','On renouvelle l’eau stockée au moins une fois par semaine.'],
+['CM1_E3','Le maçon construit une maison : remets les étapes dans l’ordre.','Il creuse les fondations.|Il coule le béton dedans.|Il monte les murs.|On pose le toit.|La famille s’installe.','La maçonnerie est un métier utile.'],
+['CM1_E3','Il y a de la fumée : remets les gestes dans l’ordre.','Je vois de la fumée.|Je me baisse.|Je sors vite.|Dehors, j’appelle les secours.','Sors vite en te baissant : la fumée prive le corps d’oxygène.']],
+sci:[
+['CM1_S2','Un animal ovipare, la poule : remets les étapes dans l’ordre.','La poule pond un œuf.|Elle couve l’œuf.|L’œuf éclot.|Le poussin grandit.','Les ovipares pondent des œufs.'],
+['CM1_S2','Un animal vivipare, la chèvre : remets les étapes dans l’ordre.','La chèvre porte son petit.|Elle met bas son chevreau.|Le chevreau boit le lait.|Devenu grand, il mange de l’herbe.','Les vivipares portent leur petit dans le ventre : c’est la gestation. Puis ils le mettent bas.'],
+['CM1_S2','Les poissons : remets les étapes dans l’ordre, en partant de la ponte.','La femelle pond des œufs.|Les œufs éclosent.|Les petits alevins nagent.|Ils deviennent de grands poissons.','Les œufs de poisson donnent des alevins.'],
+['CM1_S2','Le marcottage : remets les étapes dans l’ordre.','Je courbe une tige vers le sol.|Je la couvre de terre.|La tige fait des racines.|Je la coupe de la plante mère.|La nouvelle plante vit seule.','On attend les racines avant de couper la tige.'],
+['CM1_S2','Le bouturage du manioc : remets les étapes dans l’ordre.','Je coupe une tige de manioc.|Je la plante en terre.|Elle fait des racines.|Un nouveau plant grandit.|Je récolte le manioc du nouveau plant.','Le bouturage se fait avec un morceau de tige, sans graine.'],
+['CM1_S2','Le greffage : remets les étapes dans l’ordre.','Je prépare greffon et porte-greffe.|Je pose le greffon sur le porte-greffe.|Je les attache bien.|Ils se soudent et grandissent.','Le greffage unit un greffon à un porte-greffe.'],
+['CM1_S3','On chauffe de la glace : remets les états et les changements dans l’ordre.','la glace|la fusion|l’eau liquide|la vaporisation|la vapeur d’eau','Fusion : du solide au liquide. Vaporisation : du liquide au gaz.'],
+['CM1_S3','On refroidit de la vapeur : remets les états et les changements dans l’ordre.','la vapeur d’eau|la condensation|l’eau liquide|la solidification|la glace','Condensation : du gaz au liquide. Solidification : du liquide au solide.'],
+['CM1_S3','Je nettoie de l’eau boueuse : remets les étapes dans l’ordre.','L’eau est boueuse.|Je la laisse reposer.|La boue tombe au fond.|Je filtre l’eau du dessus.|L’eau est plus claire, mais pas potable.','C’est une décantation, puis une filtration. Un adulte doit encore la faire bouillir.'],
+['CM1_S3','Je retrouve le sel de l’eau salée : remets les étapes dans l’ordre.','Je mélange du sel et de l’eau.|Je mets l’eau salée au soleil.|L’eau s’évapore.|Le sel reste au fond.','L’eau salée est un mélange homogène : on sépare le sel par évaporation.'],
+['CM1_S4','Range les âges de la vie.','le bébé|l’enfant|l’adolescent|l’adulte|la personne âgée','La puberté est le passage de l’enfance à l’adolescence.'],
+['CM1_S4','Je pèse avec la balance de Roberval : remets les étapes dans l’ordre.','Je pose l’objet sur un plateau.|J’ajoute des masses marquées sur l’autre.|L’aiguille revient au milieu.|J’additionne les masses marquées.','Quand l’aiguille est au milieu, la balance est en équilibre.'],
+['CM1_S1','La forêt abîmée : remets les faits dans l’ordre.','On coupe trop d’arbres.|Les animaux perdent leur abri.|Ils quittent la forêt.|La forêt n’a plus ni arbres ni animaux.','Un écosystème réunit des êtres vivants et leur milieu.']]
+},
+CM2:{
+fr:[
+['F2','Le verbe prendre au présent : mets chaque mot à sa place.','prends|prends|prend|prenons|prenez|prennent','Je prends, tu prends, il prend, nous prenons, vous prenez, ils prennent.','je|tu|il|nous|vous|ils'],
+['F5','Le verbe aller au conditionnel présent : mets chaque mot à sa place.','irais|irais|irait|irions|iriez|iraient','J’irais, tu irais, il irait, nous irions, vous iriez, ils iraient.','j’|tu|il|nous|vous|ils'],
+['F9','Le verbe finir au passé simple : mets chaque mot à sa place.','finis|finis|finit|finîmes|finîtes|finirent','Je finis, tu finis, il finit, nous finîmes, vous finîtes, ils finirent.','je|tu|il|nous|vous|ils'],
+['F17','Le verbe faire au subjonctif présent : mets chaque mot à sa place.','fasse|fasses|fasse|fassions|fassiez|fassent','Que je fasse, que tu fasses, qu’il fasse, que nous fassions, que vous fassiez, qu’ils fassent.','que je|que tu|qu’il|que nous|que vous|qu’ils'],
+['F11','Remets la phrase à la voix passive dans l’ordre.','La souris|est mangée|par|le chat.','La souris est mangée par le chat. À la voix passive, le sujet subit l’action.'],
+['F11','Remets la phrase dans l’ordre.','Les mangues|que|j’ai|mangées|étaient mûres.','Les mangues que j’ai mangées étaient mûres. Le COD est avant le verbe : le participe s’accorde.'],
+['F16','Remets la phrase dans l’ordre.','Quand|il pleut,|je|reste|à la maison.','Quand il pleut, je reste à la maison. « Quand il pleut » dit le temps.'],
+['F17','Remets la phrase dans l’ordre.','Il reste|au lit|parce qu’|il|est malade.','Il reste au lit parce qu’il est malade. « parce que » annonce la cause.'],
+['F18','Remets la phrase dans l’ordre.','Je travaille|pour que|mes parents|soient|fiers de moi.','Je travaille pour que mes parents soient fiers de moi. « pour que » annonce le but.'],
+['F10','Remets la phrase au discours indirect dans l’ordre.','Yao|dit|qu’il|viendra|demain.','Yao dit qu’il viendra demain. Au discours indirect, il n’y a pas de guillemets.'],
+['F12','Remets la question dans l’ordre.','Où|vont|les élèves|de la classe ?','Où vont les élèves de la classe ? Le sujet est après le verbe.'],
+['F14','Remets la phrase dans l’ordre.','Le livre|que|je lis|est|passionnant.','Le livre que je lis est passionnant. « que je lis » est une subordonnée relative.'],
+['F15','Remets la phrase dans l’ordre.','Je pense|que|tu|as|raison.','Je pense que tu as raison. La complétive commence par « que ».'],
+['F9','Remets le récit dans l’ordre.','Un village n’avait plus d’eau.|Un jour, on trouva une source.|On creusa un puits à cet endroit.|L’eau jaillit enfin.|Tout le village fit la fête.','Le début est à l’imparfait. « Un jour » lance l’histoire.'],
+['F9','Remets le récit dans l’ordre.','Un matin, le pont s’écroula.|Les habitants se réunirent.|Ils décidèrent d’en bâtir un autre.|Ils travaillèrent un mois entier.|Enfin, ils traversèrent la rivière.','Le passé simple raconte les actions, l’une après l’autre.']],
+hg:[
+['H1','Les premiers contacts : range du plus ancien au plus récent.','Les Portugais longent la côte.|Des missionnaires arrivent à Assinie.|Aniaba part en France.|On construit le fort Saint-Louis.|Bouët-Willaumez signe des traités.','Vers 1470, puis 1637, 1687, 1701 et 1842-1843.'],
+['H3','Range les capitales, de la première à celle d’aujourd’hui.','Grand-Bassam|Bingerville|Abidjan|Yamoussoukro','1893, 1900, 1934, puis Yamoussoukro depuis 1983.'],
+['H3','La conquête : range du plus ancien au plus récent.','Binger explore l’intérieur du pays.|La Côte d’Ivoire devient une colonie.|Samory Touré est arrêté.|Angoulvant devient gouverneur.','De 1887 à 1889, puis 1893, 1898 et 1908.'],
+['H4','La colonie : range du plus grand territoire au plus petit.','l’AOF|la colonie|le cercle|la subdivision|le canton|le village','L’AOF était dirigée depuis Dakar. La colonie était divisée en cercles.'],
+['H5','Vers l’indépendance : range du plus ancien au plus récent.','Création du Syndicat agricole africain|Fin du travail forcé|Création du RDA à Bamako|Marche des femmes sur Grand-Bassam|Indépendance','1944, avril 1946, octobre 1946, décembre 1949, puis le 7 août 1960.'],
+['H5','Vers l’indépendance : range du plus ancien au plus récent.','La loi-cadre|Proclamation de la République|Indépendance|Retour du multipartisme','1956, 4 décembre 1958, 7 août 1960, puis 30 avril 1990.'],
+['H6','Range les présidents, du premier à celui d’aujourd’hui.','Félix Houphouët-Boigny|Henri Konan Bédié|Robert Guéï|Laurent Gbagbo|Alassane Ouattara','Alassane Ouattara est au pouvoir depuis 2011.'],
+['H6','Depuis 1960 : range du plus ancien au plus récent.','Indépendance|Retour du multipartisme|Mort d’Houphouët-Boigny|Constitution de la IIIe République','1960, 30 avril 1990, 7 décembre 1993, puis 2016.'],
+['G5','De l’arbre au meuble : remets les étapes dans l’ordre.','On coupe l’arbre.|On transporte le tronc.|La scierie en fait des planches.|Le menuisier fabrique un meuble.|On vend le meuble.','Le bois est coupé, transporté, puis transformé dans une scierie.'],
+['G6','L’huile de palme : remets les étapes dans l’ordre.','On récolte les régimes de palme.|On les porte à l’usine.|L’usine en tire l’huile.|On met l’huile en bouteilles.|On vend l’huile au marché.','L’industrie agroalimentaire transforme une matière première en produit fini.'],
+['G7','Le cacao exporté : remets les étapes dans l’ordre.','Le planteur récolte le cacao.|Un camion le porte à San-Pédro.|On le charge sur un bateau.|Le bateau prend la mer.|Le cacao arrive à l’étranger.','Exporter, c’est vendre à d’autres pays. San-Pédro est un port.'],
+['E1','À quoi sert l’impôt ? Remets les étapes dans l’ordre.','Les citoyens paient l’impôt.|L’État reçoit cet argent.|L’État construit une école.|Les enfants y étudient.','L’impôt sert à construire et à entretenir les écoles, les hôpitaux et les routes.'],
+['E7','Tu traverses à une intersection : remets les gestes dans l’ordre.','Je m’arrête au bord du trottoir.|Je regarde à gauche.|Je regarde à droite.|Je regarde encore à gauche.|Je traverse sans courir.','On regarde à gauche, à droite, puis encore à gauche.'],
+['E9','Le lampadaire du quartier : remets les étapes dans l’ordre.','Le lampadaire tombe en panne.|Un habitant prévient la mairie.|La mairie envoie un réparateur.|La lumière revient.','Un équipement public appartient à tous : on signale les pannes.'],
+['E11','Un métier : remets les étapes dans l’ordre.','Moussa veut devenir menuisier.|Il apprend chez un patron.|Il ouvre son propre atelier.|Il forme un jeune apprenti.','On apprend un métier à l’école, dans un centre de formation ou chez un patron.']],
+sci:[
+['S1','Remets la chaîne alimentaire dans l’ordre, en partant du végétal.','l’herbe|le criquet|la poule|l’aigle','L’herbe est mangée par le criquet, qui est mangé par la poule. Le premier maillon est un végétal.'],
+['S1','Remets la chaîne alimentaire dans l’ordre, en partant du végétal.','le mil|la souris|le serpent|l’aigle','La flèche veut dire « est mangé par ». Le mil est le producteur.'],
+['S2','L’équilibre rompu : remets les faits dans l’ordre.','On abat la forêt.|Les herbivores n’ont plus rien à manger.|Les herbivores disparaissent.|Les carnivores ont faim à leur tour.','Si un niveau de la pyramide disparaît, l’équilibre naturel est rompu.'],
+['S4','Le trajet des aliments : remets-le dans l’ordre.','la bouche|l’œsophage|l’estomac|l’intestin grêle|le gros intestin|l’anus','Les nutriments passent dans le sang à travers la paroi de l’intestin grêle.'],
+['S5','Le trajet de l’air : remets-le dans l’ordre.','les fosses nasales|la trachée|les bronches|les alvéoles des poumons','Dans les alvéoles, le sang prend le dioxygène.'],
+['S6','Le trajet du sang, en partant du cœur : remets-le dans l’ordre.','le cœur|les artères|les capillaires|les veines','Les artères partent du cœur, et les veines ramènent le sang au cœur.'],
+['S7','Attrape le ballon : remets les étapes dans l’ordre.','L’œil voit le ballon.|Un nerf prévient le cerveau.|Le cerveau donne un ordre.|Un nerf porte l’ordre aux muscles.|La main attrape le ballon.','Les nerfs transportent les messages entre les sens, le cerveau et les muscles.'],
+['S8','Le paludisme : remets les faits dans l’ordre.','L’eau stagne près de la maison.|Les moustiques s’y multiplient.|Un anophèle femelle pique Aya.|Aya a de la fièvre.|Elle est soignée au centre de santé.','Supprime les eaux stagnantes et dors sous une moustiquaire imprégnée.'],
+['S9','L’organisme se défend : remets les étapes dans l’ordre.','Une épine blesse la peau.|Des microbes entrent.|Les globules blancs les mangent.|La plaie guérit.','Les globules blancs mangent les microbes : c’est la phagocytose.'],
+['S9','Le vaccin : remets les étapes dans l’ordre.','L’enfant reçoit le vaccin.|Son corps fabrique des anticorps.|Plus tard, le vrai microbe arrive.|Les anticorps l’arrêtent.','Le vaccin prévient, le sérum soigne.'],
+['S10','Le circuit électrique : remets les étapes dans l’ordre.','Je monte le circuit, encore ouvert.|Je ferme l’interrupteur.|Le courant passe.|Alors, l’ampoule brille.','Le courant passe seulement quand le circuit est fermé.'],
+['S11','Le courant arrive à la maison : remets son trajet dans l’ordre.','le compteur|le disjoncteur|la prise|la lampe branchée','Le disjoncteur et les fusibles protègent l’installation.'],
+['S12','Je fabrique une balance : remets les étapes dans l’ordre.','Je marque le milieu d’une règle.|Un adulte y met un clou : c’est l’axe.|J’accroche un plateau à chaque bout.|Je vérifie l’équilibre à vide.|Je pèse mon premier objet.','Le point d’appui doit être exactement au milieu du fléau.'],
+['S13','La double pesée : remets les étapes dans l’ordre.','Je pose l’objet sur un plateau.|J’équilibre avec du sable de l’autre côté.|J’enlève l’objet.|Je mets des masses à sa place.|J’additionne ces masses.','La double pesée est exacte même si la balance a un petit défaut.']]
+}};
+/* les ponts de nombres et de mesures : tirés à chaque partie, jamais deux planches égales. Chaque fabrique rend {l,c,o,e} */
+const PDL_G=(()=>{const N=(f,a,b)=>a+Math.floor(f()*(b-a+1)),UP='du plus petit au plus grand',DN='du plus grand au plus petit',P0=a=>a;
+ /* k valeurs différentes rendues par fab, rangées */
+ const tri=(f,k,fab,ecrit,bas)=>{const M=new Map();for(let t=0;t<900&&M.size<k;t++){const x=fab(M.size),v=Array.isArray(x)?x[1]:x,s=Array.isArray(x)?x[0]:ecrit(x);if(![...M.values()].includes(s)&&![...M.keys()].some(y=>Math.abs(y-v)<1e-9))M.set(v,s)}const o=[...M].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return bas?o.reverse():o};
+ const nombres=(l,a,b,k,e,pas)=>f=>{const bas=f()<.35,p=pas||1,b0=N(f,a,b),s=String(b0).length,o=tri(f,k,i=>{if(i===0)return Math.round(b0/p)*p;if(i<3&&f()<.5){/* des nombres qui se ressemblent : mêmes chiffres, autre ordre */const c=zdMele([...String(Math.round(b0/p))],f).join('');const v=+c*p;return v>=a&&v<=b&&String(v).length===s?v:Math.round(N(f,a,b)/p)*p}return Math.round(N(f,a,b)/p)*p},nf,bas);return{l,c:`Range les nombres, ${bas?DN:UP}.`,o,e}};
+ const suite=(l,S,max,k)=>f=>{const s=S[N(f,0,S.length-1)],d=N(f,1,Math.max(1,Math.floor(max/s)-k-1))*s,bas=f()<.4,o=Array.from({length:k},(_,i)=>nf(d+i*s));if(bas)o.reverse();return{l,c:bas?`Compte à l’envers de ${nf(s)} en ${nf(s)}, en partant de ${o[0]}.`:`Compte de ${nf(s)} en ${nf(s)}, en partant de ${o[0]}.`,o,e:bas?`À chaque pas, on enlève ${nf(s)}.`:`À chaque pas, on ajoute ${nf(s)}.`}};
+ const mesures=(l,quoi,L,k,e)=>f=>{const bas=f()<.35;return{l,c:`Range les ${quoi}, de la plus ${bas?'grande à la plus petite':'petite à la plus grande'}.`,o:tri(f,k,()=>L[N(f,0,L.length-1)],P0,bas),e}};
+ const calculs=(l,fab,k,e)=>f=>({l,c:'Calcule, puis range les résultats, du plus petit au plus grand.',o:tri(f,k,()=>fab(f),P0),e});
+ const fr=(l,D,k,e,max)=>f=>{const d=D[N(f,0,D.length-1)],bas=f()<.35;return{l,c:`Range les fractions, de la plus ${bas?'grande à la plus petite':'petite à la plus grande'}.`,o:tri(f,k,()=>{const n=N(f,1,max?d+3:d);return[n+'/'+d,n/d]},P0,bas),e}};
+ const dit=o=>e=>o;
+ const LONG=[['5 mm',.005],['1 cm',.01],['5 cm',.05],['1 dm',.1],['30 cm',.3],['5 dm',.5],['1 m',1],['150 cm',1.5],['20 m',20],['500 m',500],['1 km',1000],['3 km',3000]],MAS=[['5 g',5],['50 g',50],['1 hg',100],['250 g',250],['500 g',500],['1 kg',1000],['1 500 g',1500],['5 kg',5000],['50 kg',50000]],CAP=[['1 cL',1],['5 cL',5],['1 dL',10],['5 dL',50],['75 cL',75],['1 L',100],['150 cL',150],['5 L',500],['1 daL',1000],['1 hL',10000]],DUR=[['30 secondes',30],['1 minute',60],['90 secondes',90],['30 minutes',1800],['1 heure',3600],['90 minutes',5400],['1 jour',86400],['30 heures',108000],['1 semaine',604800],['10 jours',864000]];
+ return{
+ CE1:[nombres('CE1_M01',10,99,5,'Regarde d’abord les dizaines, puis les unités.'),nombres('CE1_M03',100,500,5,'Regarde d’abord les centaines, puis les dizaines, puis les unités.'),nombres('CE1_M1',1000,9999,4,'Compare les chiffres un par un, en partant de la gauche.'),
+  suite('CE1_M2',[2,5,10,25,50,100],900,5),f=>({l:'CE1_M8',c:'Range l’argent, de la plus petite somme à la plus grande.',o:tri(f,5,()=>{const v=[5,10,25,50,100,200,500,1000,2000,5000,10000][N(f,0,10)];return[nf(v)+' F',v]},P0),e:'Regarde le nombre écrit sur la pièce ou le billet, pas sa taille.'}),
+  f=>({l:'CE1_M8',c:'Range les heures de la journée, de la première à la dernière.',o:tri(f,5,()=>{const H=N(f,6,21),m=[0,0,15,30,45][N(f,0,4)];return[`${H} h${m?' '+m:''}`,H*60+m]},P0),e:'L’après-midi, 3 h devient 15 h.'}),
+  mesures('CE1_M8','longueurs',[['5 cm',5],['1 dm',10],['20 cm',20],['3 dm',30],['50 cm',50],['1 m',100],['2 m',200]],4,'1 m = 10 dm = 100 cm, et 1 dm = 10 cm.'),
+  calculs('CE1_M4',f=>{const a=N(f,2,5),b=N(f,2,9);return[`${a} × ${b}`,a*b]},4,'Trouve chaque résultat avec tes tables, puis compare.'),calculs('CE1_M3',f=>{const a=N(f,1,8)*10,b=N(f,1,9);return f()<.5?[`${a} + ${b}`,a+b]:[`${a+10} − ${b}`,a+10-b]},4,'Calcule chaque opération avant de comparer.'),calculs('CE1_M02',f=>{const d=N(f,1,8)*10,u=N(f,1,9);return f()<.5?[`${d} + ${u}`,d+u]:[`${d-10||10} + ${(d-10?10:d-10)+u}`,(d-10||10)+(d-10?10:d-10)+u]},4,'40 + 6 = 46, et 36 + 10 = 46 aussi : recompose chaque nombre.')],
+ CE2:[nombres('CE2_M1',10000,99999,5,'Compare les chiffres un par un, en partant de la gauche.'),nombres('CE2_M1',100000,990000,5,'Compare d’abord les milliers, puis les centaines.',1000),suite('CE2_M1',[250,500,1000,2000,5000,10000],100000,5),calculs('CE2_M2',f=>{const a=N(f,3,9),b=N(f,4,12);return[`${a} × ${b}`,a*b]},4,'Calcule chaque produit avant de comparer.'),calculs('CE2_M2',f=>{const d=N(f,2,9),q=N(f,2,10);return[`${d*q} ÷ ${d}`,q]},4,'Diviser, c’est le contraire de multiplier.'),
+  fr('CE2_M3',[5,6,8,10],5,'Les parts ont la même taille : plus on en prend, plus la fraction est grande.'),mesures('CE2_M6','longueurs',LONG,5,'1 km = 1 000 m, 1 m = 10 dm = 100 cm, 1 cm = 10 mm.'),mesures('CE2_M6','masses',MAS,5,'1 kg = 1 000 g et 1 hg = 100 g.'),mesures('CE2_M6','capacités',CAP,5,'1 L = 10 dL = 100 cL, 1 daL = 10 L et 1 hL = 100 L.'),mesures('CE2_M6','durées',DUR,5,'1 minute = 60 secondes, 1 heure = 60 minutes, 1 jour = 24 heures.')],
+ CM1:[nombres('CM1_M1',1000000,99000000,4,'Compare d’abord les millions, puis les mille, puis les unités.',1000),f=>{const e=N(f,1,30),bas=f()<.35;return{l:'CM1_M1',c:`Range les nombres décimaux, ${bas?DN:UP}.`,o:tri(f,5,i=>{const d=i%3===0?N(f,1,9)/10:i%3===1?N(f,11,99)/100:N(f,101,999)/1000;return +(e+d).toFixed(3)},nf,bas),e:'La partie entière est la même : compare les dixièmes, puis les centièmes, puis les millièmes.'}},
+  fr('CM1_M6',[4,5,6,8],5,'Même dénominateur : on compare les numérateurs. Au-dessus du dénominateur, la fraction dépasse 1.',1),mesures('CM1_M5','longueurs',LONG,5,'1 km = 1 000 m et 1 m = 100 cm.'),mesures('CM1_M5','masses',MAS.concat([['1 tonne',1e6],['200 kg',2e5]]),5,'1 tonne = 1 000 kg et 1 kg = 1 000 g.'),mesures('CM1_M5','capacités',[['5 mL',.5],['1 cL',1],['250 mL',25],['50 cL',50],['1 L',100],['1 500 mL',150],['5 L',500]],5,'1 L = 100 cL = 1 000 mL.'),mesures('CM1_M3','durées',DUR.concat([['1 siècle',3.15e9],['20 ans',6.3e8]]),5,'1 jour = 24 h, 1 h = 60 min, 1 min = 60 s et 1 siècle = 100 ans.'),
+  calculs('CM1_M4',f=>{const v=N(f,11,99)/10,k=[10,100][N(f,0,1)],m=f()<.5;return m?[`${nf(v)} × ${k}`,v*k]:[`${nf(v*10)} ÷ 10`,v]},4,'Multiplier par 10 décale la virgule d’un rang vers la droite. Diviser la décale vers la gauche.'),calculs('CM1_M2',f=>{const t=[10,20,25,50][N(f,0,3)],v=N(f,1,12)*1000;return[`${t} % de ${nf(v)} F`,v*t/100]},4,'Multiplie par le pourcentage, puis divise par 100.')],
+ CM2:[fr('M1',[5,7,8,9],5,'Même dénominateur : on compare les numérateurs.',1),calculs('M1',f=>{const d=[2,3,4,5][N(f,0,3)],n=N(f,1,d-1),q=N(f,2,12)*10;return[`${n}/${d} de ${nf(q*d)} F`,q*n]},4,'Divise par le dénominateur, puis multiplie par le numérateur.'),f=>{const e=N(f,1,60),bas=f()<.35;return{l:'M2',c:`Range les nombres décimaux, ${bas?DN:UP}.`,o:tri(f,5,i=>{const d=i%3===0?N(f,1,9)/10:i%3===1?N(f,1,99)/100:N(f,1,999)/1000;return +(e+d).toFixed(3)},nf,bas),e:'La partie entière est la même : compare les dixièmes, puis les centièmes, puis les millièmes.'}},
+  calculs('M2',f=>{const v=N(f,2,20)*20,k=N(f,0,3);return[[`${v} × 0,5`,v/2],[`${v} × 0,25`,v/4],[`${v} ÷ 0,5`,v*2],[`${v} ÷ 0,25`,v*4]][k]},4,'× 0,5 : la moitié. × 0,25 : le quart. ÷ 0,5 : le double. ÷ 0,25 : quatre fois plus.'),calculs('M4',f=>{const t=[5,10,20,25,50][N(f,0,4)],v=N(f,2,20)*500;return[`${t} % de ${nf(v)} F`,v*t/100]},4,'Multiplie par le taux, puis divise par 100.'),
+  mesures('M10','masses',[['50 g',50],['1 hg',100],['750 g',750],['1 kg',1000],['25 hg',2500],['50 kg',5e4],['1 quintal',1e5],['3 quintaux',3e5],['1 tonne',1e6],['1 200 kg',1.2e6]],5,'1 tonne = 10 quintaux = 1 000 kg, et 1 quintal = 100 kg.'),mesures('M11','capacités',CAP.concat([['5 mL',.5],['250 mL',25]]),5,'1 L = 10 dL = 100 cL = 1 000 mL, et 1 hL = 100 L.'),mesures('M12','aires',[['1 cm²',1e-4],['1 dm²',.01],['50 dm²',.5],['1 m²',1],['20 m²',20],['1 are',100],['50 ares',5000],['1 hectare',1e4],['1 km²',1e6]],5,'1 m² = 100 dm², 1 are = 100 m² et 1 hectare = 10 000 m².')]}})();
+/* les ponts de maths écrits : les étapes d'une méthode */
+const PDL_M={CE1:[['CE1_M3','Pose une addition : remets les étapes dans l’ordre.','J’écris les nombres en colonnes.|J’additionne les unités.|J’additionne les dizaines.|J’additionne les centaines.','On commence toujours par la colonne des unités, tout à droite.'],['CE1_M5','Résous un problème : remets les étapes dans l’ordre.','Je lis le problème.|Je fais un dessin en barres.|Je choisis l’opération.|Je calcule.|J’écris la réponse.','Le dessin aide à choisir la bonne opération.'],['CE1_M7','Trace un rectangle : remets les étapes dans l’ordre.','Je trace un angle droit.|Je mesure les deux premiers côtés.|Je trace les deux autres côtés.|Je vérifie avec l’équerre.','À la fin, on vérifie les 4 angles droits.']],
+ CE2:[['CE2_M4','Résous un problème : remets les étapes dans l’ordre.','Je lis le problème.|Je garde les informations utiles.|Je fais un schéma.|Je calcule.|J’écris la phrase-réponse.','On choisit les informations utiles avant de calculer.'],['CE2_M2','Calcule 21 × 12 : remets les étapes dans l’ordre.','Je sépare 12 en 2 et 10.|21 × 2 = 42 et 21 × 10 = 210|42 + 210 = 252|J’écris : 21 × 12 = 252.','Multiplier par 12, c’est multiplier par 2, puis par 10, et additionner.'],['CE2_M4','La vendeuse de pagnes : remets l’histoire dans l’ordre.','Elle achète un pagne à 3 000 F.|Elle paie 500 F de transport.|Le pagne lui revient à 3 500 F.|Elle le revend 5 000 F.|Elle gagne 1 500 F.','Prix de revient = prix d’achat + frais. Ici, elle fait un bénéfice.']],
+ CM1:[['CM1_M10','Les 4 gestes de la division : remets-les dans l’ordre.','Je cherche combien de fois.|Je multiplie.|Je soustrais.|J’abaisse le chiffre suivant.','On répète ces 4 gestes jusqu’au dernier chiffre.'],['CM1_M9','Multiplie par 47 comme dans la leçon : remets les étapes dans l’ordre.','Je multiplie par 7.|À la ligne suivante, j’écris un 0.|Je multiplie par 4.|J’additionne les deux lignes.','47, c’est 7 + 40. Le 0 montre qu’on multiplie par des dizaines.'],['CM1_M2','Yao, vendeur de riz : remets l’histoire dans l’ordre.','Yao achète un sac à 15 000 F.|Il paie 1 000 F de transport.|Le sac lui revient à 16 000 F.|Il le revend 18 000 F.|Il gagne 2 000 F.','Bénéfice = prix de vente − prix de revient.'],['CM1_M8','Vérifie une soustraction : remets les étapes dans l’ordre.','Je pose la soustraction.|Je trouve la différence.|J’ajoute le nombre du bas.|Je retrouve le nombre du haut.','Résultat + nombre du bas = nombre du haut.']],
+ CM2:[['M15','Complète une facture : remets les étapes dans l’ordre.','Je calcule le prix de chaque article.|J’additionne : c’est le total.|Je calcule la TVA sur ce total.|J’ajoute la TVA au total.','Somme à payer = total + TVA.'],['M16','Calcule un prix avec remise : remets les étapes dans l’ordre.','Je multiplie le prix par le taux.|Je divise par 100 : c’est la remise.|Je soustrais la remise du prix.|J’écris le prix réel.','Remise = prix × taux ÷ 100. Puis on l’enlève du prix.'],['M6','Awa reçoit 500 F de plus qu’Aya : remets les étapes du partage dans l’ordre.','J’enlève 500 F du total.|Je partage le reste en deux.|J’ai trouvé la part d’Aya.|J’ajoute 500 F pour la part d’Awa.','On enlève d’abord ce qu’Awa a en plus, pour faire deux parts égales.'],['M7','Construis un triangle dont tu connais les 3 côtés : remets les étapes dans l’ordre.','Je trace un côté à la règle.|Je trace un arc depuis un bout.|Je trace un arc depuis l’autre bout.|Je joins les deux bouts au point trouvé.','Le troisième sommet est là où les deux arcs se croisent.'],['M13','Calcule le grillage d’un jardin avec une porte : remets les étapes dans l’ordre.','Je mesure la longueur et la largeur.|Je les additionne.|Je multiplie par 2.|J’enlève la largeur de la porte.','Périmètre du rectangle = (longueur + largeur) × 2.']]};
+const PDL_MAT=[['maths','Maths','🔢','#B4540A'],['fr','Français','📖','#6D28D9'],['hg','Histoire-géo et EDHC','🌍','#0B6B43'],['sci','Sciences','🌱','#1D4ED8']];
+/* tous les ponts d'une matière ; k : son nom, pour retrouver un pont raté */
+function pdlTous(cl,mat){const c=PDL_EX[cl]?cl:'CM2',lire=(x,k)=>({k,l:x[0],fait:()=>({l:x[0],c:x[1],o:x[2].split('|'),e:x[3],r:x[4]?x[4].split('|'):null})});
+ if(mat==='maths')return[...PDL_G[c].map((g,i)=>({k:`${c}-g${i}`,l:g(()=>.5).l,g:1,fait:f=>g(f)})),...PDL_M[c].map((x,i)=>lire(x,`${c}-m${i}`))];
+ return PDL_EX[c][mat].map((x,i)=>lire(x,`${c}-${mat}${i}`))}
+/* trois ponts : d'abord un pont raté, puis des leçons déjà vues, trois leçons différentes si possible, et pas ceux des deux dernières parties */
+function pdlChoix(T,vues,rates,faits,f){let L=T.filter(x=>vues.has(x.l));if(L.length<6)L=T;const out=[],pris=x=>out.some(y=>y.k===x.k);
+ const r=T.filter(x=>rates.includes(x.k));if(r.length)out.push(r[Math.floor(f()*r.length)]);
+ for(const ok of [x=>!faits.includes(x.k)&&!out.some(y=>y.l===x.l)&&!(x.g&&out.filter(y=>y.g).length>1),x=>!faits.includes(x.k),()=>true])for(const x of zdMele(L,f)){if(out.length>=3)break;if(!pris(x)&&ok(x))out.push(x)}
+ return out}
+/* les planches mélangées : jamais déjà dans l'ordre */
+function pdlMele(o,f){let m=o.slice();for(let t=0;t<30;t++){m=zdMele(o,f);if(m.some((x,i)=>x!==o[i])&&m[0]!==o[0])return m}return m}
+/* la place des planches sur l'image du pont (756 x 1000) : x gauche, largeur, y, hauteur, en pour cent */
+function pdlPlace(i,n){const h=530/n,y=345+h*(i+.5),t=(y-345)/530,a=186-t*104,b=572+t*96,m=30+t*18;return{g:(a-m)/7.56,l:(b-a+2*m)/7.56,y:y/10,h:Math.min(98,h*.94)/10}}
+function openPontLianes(){
+ markArcadePlay();playSfx('tap');
+ const cl=curClasse(),ce=cl==='CE1'||cl==='CE2',f=Math.random,ov=gameOverlay('pontView','🌿 Le pont de lianes','');
+ const bar=ov.querySelector('.bar'),body=ov.querySelector('.gbody'),inn=ov.querySelector('.in');[...inn.children].forEach(e=>{if(e!==bar&&e!==body)e.remove()});
+ const quit=bar.querySelector('[data-close]');quit.textContent='✕';quit.setAttribute('aria-label','Quitter le pont');bar.querySelector('b').className='sr-only';const sortir=quit.onclick;
+ const calme=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}};
+ const live=t=>{try{const l=ov.querySelector(':scope>[aria-live]');if(l){l.textContent='';setTimeout(()=>{l.textContent=t},30)}}catch(e){}};
+ let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
+ const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ const cleMed=kidKey('cap6:zezeBosses'),cleRat=kidKey('cap6:pontRevoir'),cleFait=kidKey('cap6:pontFaits'),cleG=kidKey('cap6:pontGuide'),liste=c=>{const a=LS.get(c);return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]};
+ let phase='menu',mat=null,ponts=[],np=0,x=null,ordre=[],reserve=[],pose=0,essais=0,err=0,reps=[],bons=0,rates=[],t0=0,sauve=false,dit='',matiere=new Map(),anim=null;
+ const place=h('div',{class:'pdl-place'}),rang=h('div',{class:'pdl-rang'}),zz=h('div',{class:'pdl-zz','aria-hidden':'true'}),mot=h('div',{class:'pdl-mot'}),scene=h('div',{class:'pdl-scene'},h('div',{class:'pdl-loin'}),place),panneau=h('div',{class:'pdl-panneau',tabindex:'-1'}),fiche=h('div',{class:'pdl-fiche',tabindex:'-1'}),voile=h('div',{class:'pdl-voile'});
+ place.append(h('div',{class:'pdl-decor'}),rang,zz,mot);
+ {const [dos,dev]=v354Habits(v354Tete([152,11,0,106,82,183,84]));zz.innerHTML=`<span class="pdl-corps">${dos}<i class="pdl-film"></i>${dev}</span>`}
+ const voix=t=>{tais();try{const r=say(t,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+ const auto=(t,ms)=>{if(!ce)return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(ok)plusTard(()=>voix(t),ms)};
+ bar.append(h('button',{type:'button',class:'cl pdl-aider','aria-label':'Comment jouer ?',title:'Comment jouer ?',onclick:()=>rappel()},'?'),h('button',{type:'button',class:'cl pdl-lire','aria-label':'Écouter',onclick:()=>{playSfx('tap');voix(dit)}},'🔊'));
+ const ligne=()=>{let e=bar.querySelector('.pdl-ligne');if(!e){e=h('div',{class:'pdl-ligne',role:'img'});quit.after(e)}if(/menu|bilan/.test(phase)){e.setAttribute('aria-label','Le pont de lianes');e.replaceChildren(h('b',null,'Le pont de lianes'));return}
+  e.setAttribute('aria-label',`Pont ${np+1} sur 3`);e.replaceChildren(h('b',null,`Pont ${np+1} sur 3`),h('span',{class:'pdl-points'},...[0,1,2].map(i=>h('i',{class:i<np||(i===np&&phase==='fini')?'ok':i===np?'la':''}))))};
+ const parle=(t,c)=>{mot.className='pdl-mot'+(t?' la':'')+(c?' '+c:'');mot.textContent='';if(t)mot.append(h('span',null,nbspFr(t)))};
+ const montre=(c,...L)=>{panneau.className='pdl-panneau '+c;panneau.replaceChildren(...L.filter(Boolean));panneau.scrollTop=0};
+ const taille=t=>t.length<=9?'t1':t.length<=17?'t2':t.length<=30?'t3':'t4';
+ const texte=t=>nbspFr(t).replace(/(\d) (?=(?:h|min|s|km|m|dm|cm|mm|kg|hg|g|L|cL|dL|mL|daL|hL|F|%)(?![a-zà-ÿ]))/g,'$1\u00A0');
+ /* ---- Zézé : debout, il marche, il saute ---- */
+ const LOIN=[30.5,1],PRES=[97,1.72];
+ const zeze=(p,m)=>{if(anim){try{anim.cancel()}catch(e){}anim=null}zz.classList.toggle('marche',!!m);zz.style.top=p[0]+'%';zz.style.setProperty('--z',p[1])};
+ const saute=e=>{if(calme())return;try{zz.firstChild.animate([{transform:'none'},{transform:'translateY(-11%) scale(1.02,.99)',offset:.4},{transform:'none'},{transform:'translateY(-4%)',offset:.8},{transform:'none'}],{duration:e||520,easing:'ease-out'})}catch(z){}};
+ /* ---- le guidage : un doigt, la première fois ; « ? » redit la règle ---- */
+ const doigt=e=>{ov.querySelectorAll('.pdl-doigt').forEach(y=>y.remove());ov.querySelectorAll('.pdl-la').forEach(y=>y.classList.remove('pdl-la'));if(!e)return;e.classList.add('pdl-la');const o=body.getBoundingClientRect(),r=e.getBoundingClientRect(),d=h('span',{class:'pdl-doigt','aria-hidden':'true'},'👆');d.style.left=r.left-o.left+r.width*.72+'px';d.style.top=r.top-o.top+r.height*.55+'px';body.append(d)};
+ const bonne=()=>panneau.querySelector(`.pdl-p[data-i="${reserve.findIndex((t,i)=>t===ordre[pose]&&!panneau.querySelector(`.pdl-p[data-i="${i}"]`).classList.contains('prise'))}"]`);
+ const REGLE='Touche la planche qui vient en premier, ou glisse-la sur le pont. On part de Zézé.';
+ const rappel=()=>{playSfx('tap');if(phase==='pose'){const t=pose?`Cherche la planche qui vient juste après « ${ordre[pose-1]} ».`:REGLE;parle(t);live(t);voix(t);return}const b=ov.querySelector('.pdl-ouvert .go,.pdl-panneau .pdl-go');if(b)doigt(b);voix(dit)};
+ /* ---- un pont ---- */
+ const debut=()=>{rien();doigt();phase='pose';x=ponts[np].fait(f);ordre=x.o;reserve=pdlMele(ordre,f);pose=essais=err=0;ligne();zeze(LOIN);parle('');
+  rang.replaceChildren(...ordre.map((_,i)=>{const p=pdlPlace(i,ordre.length);return h('div',{class:'pdl-trou',style:`left:${p.g}%;width:${p.l}%;top:${p.y}%;height:${p.h}%`},h('b',null,x.r?x.r[i]:String(i+1)))}));vise();
+  const long=Math.max(...ordre.map(t=>t.length));
+  montre('e-pose',h('h2',{class:'pdl-c'},texte(x.c)),h('div',{class:'pdl-tas'+(long<=9?' trois':'')},...reserve.map((t,i)=>planche(t,i))));
+  dit=`${x.c} Les planches : ${reserve.map(t=>t.replace(/[.\s]+$/,'')).join(' ; ')}.`;live(dit);auto(x.c,350);panneau.focus({preventScroll:true});
+  if(!LS.get(cleG)){parle(REGLE);plusTard(()=>{if(phase==='pose'&&!pose)doigt(bonne())},calme()?0:700)}};
+ const vise=()=>[...rang.children].forEach((e,i)=>{if(e.classList.contains('pdl-trou'))e.classList.toggle('vise',i===pose&&phase==='pose')});
+ const planche=(t,i)=>{const b=h('button',{type:'button',class:`pdl-p ${taille(t)}`,'data-i':String(i)},h('span',null,texte(t)));let d=null;
+  /* glisser : la planche suit le doigt ; lâchée sur le pont, elle se pose ; ailleurs, elle revient */
+  b.addEventListener('pointerdown',ev=>{if(phase!=='pose'||b.classList.contains('prise')||ev.button>0)return;d={x:ev.clientX,y:ev.clientY,g:0};try{b.setPointerCapture(ev.pointerId)}catch(e){}});
+  b.addEventListener('pointermove',ev=>{if(!d)return;const dx=ev.clientX-d.x,dy=ev.clientY-d.y;if(!d.g&&Math.hypot(dx,dy)<9)return;if(!d.g){d.g=1;doigt();b.classList.add('glisse');panneau.classList.add('e-glisse')}b.style.transform=`translate(${dx}px,${dy}px) rotate(-1.5deg)`;const R=scene.getBoundingClientRect(),v=rang.children[pose];if(v)v.classList.toggle('dessus',ev.clientX>R.left&&ev.clientX<R.right&&ev.clientY>R.top&&ev.clientY<R.bottom+14)});
+  const fin=(ev,lache)=>{if(!d)return;const g=d.g;d=null;panneau.classList.remove('e-glisse');rang.querySelectorAll('.dessus').forEach(e=>e.classList.remove('dessus'));if(!g)return;const r=b.getBoundingClientRect(),R=scene.getBoundingClientRect(),ok=lache&&ev.clientX>R.left&&ev.clientX<R.right&&ev.clientY>R.top&&ev.clientY<R.bottom+14;b.classList.remove('glisse');b.style.transform='';b.dataset.g='1';setTimeout(()=>{delete b.dataset.g},60);if(ok)propose(i,b,r);else vole(b,r,b.getBoundingClientRect(),220)};
+  b.addEventListener('pointerup',ev=>fin(ev,true));b.addEventListener('pointercancel',ev=>fin(ev,false));
+  b.onclick=()=>{if(b.dataset.g)return;propose(i,b,b.getBoundingClientRect())};return b};
+ /* un élément part du rectangle « de » et arrive à sa place */
+ const vole=(e,de,a,ms)=>{if(calme())return;try{e.animate([{transform:`translate(${de.left+de.width/2-a.left-a.width/2}px,${de.top+de.height/2-a.top-a.height/2}px) scale(${de.width/a.width},${de.height/a.height})`},{transform:'none'}],{duration:ms||340,easing:'cubic-bezier(.25,.8,.3,1)'})}catch(z){}};
+ const propose=(i,b,de)=>{if(phase!=='pose'||b.classList.contains('prise'))return;tais();doigt();const t=reserve[i],ok=t===ordre[pose],reste=ordre.length-pose,trou=rang.children[pose];
+  if(!essais&&reste>1&&new Set(ordre.slice(pose)).size>1){reps.push({l:x.l,m:matiere.get(x.l)||mat,ok:ok?1:0,q:`${x.c} ${pose?`Après « ${ordre[pose-1]} » ?`:'En premier ?'}`.slice(0,170),r:t,c:ordre[pose]});if(ok)bons++}
+  if(!ok){essais++;err++;playSfx('bad');const g=h('div',{class:`pdl-pl fausse ${taille(t)}`,style:trou.getAttribute('style')},h('span',null,texte(t)));rang.append(g);b.classList.add('partie');vole(g,de,g.getBoundingClientRect(),240);
+   const m=essais>1?'Regarde la planche qui brille : c’est elle.':x.r?`Avec « ${x.r[pose]} », c’est une autre planche.`:pose?ordre[pose-1].length>24?'Pas encore celle-là. Relis la dernière planche posée : et juste après ?':`Pas encore celle-là. Que vient-il juste après « ${ordre[pose-1]} » ?`:'Pas celle-là. Quelle planche vient en tout premier ?';parle(m,'non');live(m);auto(m,350);phase='tombe';
+   plusTard(()=>{const r=g.getBoundingClientRect();g.remove();b.classList.remove('partie');vole(b,r,b.getBoundingClientRect(),300);phase='pose';if(essais>1){const e=bonne();if(e){e.classList.add('pdl-la');e.focus({preventScroll:true})}}},calme()?500:760);return}
+  if(!LS.get(cleG))LS.set(cleG,1);essais=0;b.classList.add('prise');b.disabled=true;const p=h('div',{class:`pdl-pl ${taille((x.r?x.r[pose]+' ':'')+t)}`,style:trou.getAttribute('style')},h('span',null,x.r?h('i',null,x.r[pose]+(/’$/.test(x.r[pose])?'':' ')):null,texte(t)));trou.replaceWith(p);vole(p,de,p.getBoundingClientRect(),330);pose++;playSfx('ok',Math.min(5,pose));saute(420);vise();
+  if(pose<ordre.length){parle(pose===1&&np===0?'Oui ! Et ensuite ?':'');const n=[...panneau.querySelectorAll('.pdl-p:not(.prise)')];if(n[0])n[0].focus({preventScroll:true});return}
+  traverse()};
+ /* le pont est fini : Zézé traverse, planche après planche, vers l'enfant */
+ const traverse=()=>{phase='marche';parle('');const R=liste(cleRat),k=ponts[np].k;if(!ponts[np].g)LS.set(cleRat,err>1?[...new Set([...R,k])].slice(-40):R.filter(y=>y!==k));if(err>1)rates.push({c:x.c,o:ordre,r:x.r});
+  panneau.replaceChildren(h('h2',{class:'pdl-c'},err?'Le pont tient !':'Pont parfait !'),ordre.join('').length<=58?h('p',{class:'pdl-ordre'},...ordre.flatMap((t,i)=>i?[h('i',{'aria-hidden':'true'},'→'),h('span',null,texte(t))]:[h('span',null,texte(t))])):'',h('p',{class:'pdl-exp'},texte(x.e)));panneau.className='pdl-panneau e-fini';dit=x.e;live((err?'Le pont tient ! ':'Pont parfait ! ')+x.e);
+  const D=calme()?0:900+ordre.length*430;auto(x.e,D?700:200);
+  const arrive=()=>{if(phase!=='marche')return;phase='fini';zeze(PRES);ligne();playSfx('win');burstConfetti(err?24:46);saute(720);const go=h('button',{type:'button',class:'pdl-go',onclick:()=>{if(phase!=='fini')return;tais();playSfx('tap');np++;if(np<3)debut();else resultat()}},np<2?'Pont suivant':'Voir mon résultat');panneau.append(go);go.focus({preventScroll:true})};
+  if(!D)return arrive();plusTard(()=>{zeze(PRES,true);try{anim=zz.animate([{top:LOIN[0]+'%','--z':LOIN[1],transform:`translate(-50%,-100%) scale(${LOIN[1]})`},{top:PRES[0]+'%',transform:`translate(-50%,-100%) scale(${PRES[1]})`}],{duration:D,easing:'linear'})}catch(e){}plusTard(arrive,D)},420)};
+ /* ---- menu, bilan ---- */
+ const ouvre=(c,...L)=>{fiche.className='pdl-fiche '+c;fiche.replaceChildren(...L.filter(Boolean));ov.classList.add('pdl-ouvert');fiche.scrollTop=0},ferme=()=>ov.classList.remove('pdl-ouvert');
+ const defis=neuf=>{const m=liste(cleMed);return h('div',{class:'pdl-defis'},...PDL_MAT.map(M=>h('button',{type:'button',class:'pdl-defi'+(M[0]===neuf?' neuf':''),style:`--c:${M[3]}`,onclick:()=>{playSfx('tap');partie(M[0])}},h('span',{class:'pdl-ic','aria-hidden':'true'},M[2]),h('b',null,M[1]),h('small',null,m.includes(M[0])?'🏅 Médaille gagnée':'3 ponts à finir'))))};
+ const net=()=>{rien();doigt();tais();parle('');ferme();reps=[];bons=0;rates=[];np=0;sauve=false;rang.replaceChildren()};
+ const vide=()=>{rang.replaceChildren(...[0,1,2,3,4].map(i=>{const p=pdlPlace(i,5);return h('div',{class:'pdl-pl nue',style:`left:${p.g}%;width:${p.l}%;top:${p.y}%;height:${p.h}%`})}))};
+ const menu=()=>{net();phase='menu';ligne();zeze(LOIN);vide();montre('e-vide');const n=liste(cleMed).filter(y=>PDL_MAT.some(M=>M[0]===y)).length;
+  ouvre('menu',h('h2',null,'Aide Zézé à traverser la rivière'),h('p',null,'Remets les planches dans l’ordre, et Zézé vient vers toi.'),h('p',{class:'pdl-tc'},n?n===4?'Tu as les 4 médailles !':`Tes médailles : ${n} sur 4`:'4 défis, 4 médailles à gagner'),defis());dit='Aide Zézé à traverser la rivière. Remets les planches dans l’ordre, et Zézé vient vers toi. Choisis un défi.';live(dit);fiche.focus({preventScroll:true})};
+ const partie=m=>{net();mat=m;t0=Date.now();let L=[];try{L=zdLecons()}catch(e){}matiere=new Map(L.map(l=>[l.id,l.m]));const T=pdlTous(cl,m),F=liste(cleFait);ponts=pdlChoix(T,new Set(L.map(l=>l.id)),liste(cleRat),F,f);LS.set(cleFait,[...F.filter(k=>!ponts.some(p=>p.k===k)),...ponts.map(p=>p.k)].slice(-24));debut()};
+ const etoiles=()=>g43Stars(bons,Math.max(1,reps.length),3,30,PDL_HASARD);
+ const enregistre=async()=>{if(sauve||!reps.length)return 0;sauve=true;const g=etoiles();window.__gStarsShown=Date.now();try{await Store.put('entrainements',today()+'-pont-'+Date.now().toString(36),{date:today(),lecon:'JEU_PONT',game:1,score:bons,total:reps.length,duree:Math.max(1,Math.round((Date.now()-t0)/1000)),xp:g,reponses:reps.slice(-40),ts:Date.now()})}catch(e){}return g};
+ const resultat=async()=>{if(phase==='bilan')return;rien();phase='bilan';tais();ligne();parle('');zeze(LOIN);vide();const N=reps.length,bien=c45Fete(bons,N,PDL_HASARD),M=PDL_MAT.find(y=>y[0]===mat),m=liste(cleMed),neuf=bien&&!m.includes(mat);if(neuf)LS.set(cleMed,[...m,mat]);const g=await enregistre();if(!ov.isConnected)return;try{render()}catch(e){}if(bien){playSfx('win');burstConfetti(80)}else playSfx('ok',2);saute(700);
+  const faut=Math.ceil(.6*N-1e-9),ti=neuf?`Médaille gagnée : ${M[1]} !`:'Zézé a traversé les 3 ponts !',re=h('button',{type:'button',class:'go',onclick:()=>{playSfx('tap');partie(mat)}},'3 nouveaux ponts');
+  ouvre('bilan',neuf?h('div',{class:'pdl-medaille','aria-hidden':'true'},'🏅'):null,h('h2',null,ti),h('p',null,`${bons} planche${bons>1?'s':''} sur ${N} juste${bons>1?'s':''} du premier coup.${bien||m.includes(mat)?'':` Il en faut ${faut} pour la médaille.`}`),h('p',{class:'pdl-st'},g>0||bons?g45Msg(bons,N,g,PDL_HASARD,false):v348StarsMsg(0)),
+   rates.length?h('details',null,h('summary',null,rates.length>1?`Revoir mes ${rates.length} ponts difficiles`:'Revoir le pont difficile'),...rates.map(r=>h('div',{class:'pdl-err'},h('b',null,texte(r.c)),h('ol',null,...r.o.map((t,i)=>h('li',null,(r.r?r.r[i]+(/’$/.test(r.r[i])?'':' '):'')+t)))))):null,h('div',{class:'pdl-act'},re,h('button',{type:'button',class:'cl',onclick:()=>{playSfx('tap');menu()}},'Autre défi')),g2FinBtn('Terminer'));dit=`${ti} ${bons} planches sur ${N} justes du premier coup.`;live(dit);re.focus({preventScroll:true})}
+ ov._stop=()=>{rien();tais();if(phase!=='bilan'&&reps.length&&!sauve){const g=etoiles(),k=reps.length;enregistre();try{toast(`🌿 Pont enregistré : ${k} réponse${k>1?'s':''}${g>0?`, +${g} ⭐`:''}`)}catch(e){}}};
+ quit.onclick=async ev=>{if(document.getElementById('capConfirmOv'))return;if(phase!=='bilan'&&phase!=='menu'&&reps.length&&!sauve){const ok=await uiConfirm(nbspFr('Quitter le pont ?\nTes bonnes réponses sont gardées.'),'Quitter','Continuer',{focusCancel:true});if(!ok){backGuard();return}}sortir.call(quit,ev)};
+ ov.append(h('style',null,`
+ #pontView{padding:0;overflow:hidden;background:#2F5B4A}
+ #pontView .in{position:relative;max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}
+ #pontView .bar{position:absolute;z-index:9;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));max-width:760px;margin:0 auto;box-sizing:border-box;padding:0;gap:7px;flex-wrap:nowrap;background:none;border:0;box-shadow:none}
+ #pontView .bar .cl,.pdl-ligne{min-width:44px;min-height:44px;box-sizing:border-box;padding:4px 10px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 2px 6px rgba(10,30,20,.35)}
+ .pdl-ligne{flex:1;display:flex;align-items:center;justify-content:center;gap:12px}.pdl-ligne>b{font-family:var(--f-display);font-weight:900;font-size:1.12rem;white-space:nowrap}
+ .pdl-points{display:flex;gap:6px}.pdl-points i{width:15px;height:15px;border-radius:50%;box-sizing:border-box;border:2.5px solid #A9793F}.pdl-points .ok{background:#0B7A4B;border-color:#0B7A4B}.pdl-points .la{background:#FFD25E}
+ #pontView .pdl-aider{font-weight:900;font-size:1.35rem;line-height:1;color:#0B5E9E}:root[data-theme="dark"] #pontView .pdl-aider{color:#9BD4FF}
+ #pontView .gbody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:0}
+ .pdl-scene{position:relative;flex:1 1 0;min-height:0;overflow:hidden;box-sizing:border-box;padding-top:calc(max(8px,env(safe-area-inset-top)) + 46px);display:grid;place-items:end center;container-type:size}
+ .pdl-loin{position:absolute;inset:-14px;background:url('./images_pont/decor.webp') 50% 30%/cover;filter:blur(7px) brightness(.8)}
+ .pdl-place{position:relative;height:min(100cqh,155cqw);width:min(100cqw,112cqh);container-type:size;box-shadow:0 0 22px rgba(10,30,20,.5)}
+ .pdl-decor{position:absolute;inset:0;background:url('./images_pont/decor.webp') 0 0/100% 100%}:root[data-theme="dark"] .pdl-decor{filter:brightness(.68) saturate(.92)}
+ .pdl-rang{position:absolute;inset:0}
+ .pdl-trou,.pdl-pl{position:absolute;transform:translateY(-50%);translate:0 0;box-sizing:border-box;margin-top:0}
+ .pdl-trou{transform:none;margin-top:calc(var(--mh,0px))}
+ .pdl-trou{display:grid;place-items:center;border-top:3px solid rgba(94,62,28,.75);border-bottom:3px solid rgba(94,62,28,.75);translate:0 -50%}
+ .pdl-trou b{padding:1px 12px;border-radius:999px;background:rgba(20,40,32,.6);color:#fff;font-weight:900;font-size:clamp(.85rem,4cqw,1.2rem);line-height:1.35}
+ .pdl-trou.vise{border:3.5px dashed #FFE48A;border-radius:12px;background:rgba(255,226,130,.3);box-shadow:0 0 18px rgba(255,220,110,.75)}.pdl-trou.vise b{background:#FFD25E;color:#2B1C0B}.pdl-trou.dessus{background:rgba(255,226,130,.62)}
+ .pdl-pl{transform:none;translate:0 -50%;display:grid;place-items:center;background:url('./images_pont/planche.webp') 0 0/100% 100% no-repeat;filter:drop-shadow(0 5px 4px rgba(10,25,20,.5));padding:0 12.5%;text-align:center;color:#2B1C0B}
+ .pdl-pl span,.pdl-p span{font-weight:900;line-height:1.06;text-wrap:balance}.pdl-pl i{font-style:normal;color:#8A4A06}
+ .pdl-pl.t1{font-size:clamp(1rem,min(6.4cqw,5cqh),2rem)}.pdl-pl.t2{font-size:clamp(.92rem,min(5.2cqw,4.6cqh),1.7rem)}.pdl-pl.t3{font-size:clamp(.76rem,min(4.45cqw,3.95cqh),1.45rem)}.pdl-pl.t4{font-size:clamp(.72rem,min(4.05cqw,3.75cqh),1.32rem)}
+ .pdl-pl.fausse{z-index:3}
+ .pdl-zz{position:absolute;z-index:4;left:50%;top:30.5%;height:30%;aspect-ratio:350/400;transform:translate(-50%,-100%) scale(var(--z,1));transform-origin:50% 100%;filter:drop-shadow(0 4px 4px rgba(20,20,10,.45));pointer-events:none}
+ .pdl-corps{position:relative;display:block;width:100%;height:100%;transform-origin:50% 100%}.pdl-corps svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.pdl-film{position:absolute;inset:0;background:url('./images_pont/zeze.webp') 50% 0/300% 100% no-repeat}
+ .pdl-zz.marche .pdl-film{animation:pdlPas .74s infinite}@keyframes pdlPas{0%,24.9%{background-position:0 0}25%,49.9%{background-position:50% 0}50%,74.9%{background-position:100% 0}75%,100%{background-position:50% 0}}
+ .pdl-zz.marche .pdl-corps{animation:pdlBal .74s ease-in-out infinite}@keyframes pdlBal{0%,50%,100%{transform:translateY(0)}12%{transform:translateY(-2.2%) rotate(-1.6deg)}62%{transform:translateY(-2.2%) rotate(1.6deg)}}
+ .pdl-mot{position:absolute;z-index:5;left:2%;right:2%;bottom:1%;display:flex;justify-content:center;visibility:hidden}.pdl-mot.la{visibility:visible}.pdl-mot span{max-width:520px;padding:6px 14px 7px;border-radius:15px;background:#FFFBF0;color:#2B1C0B;font-weight:800;font-size:clamp(.98rem,4.1cqw,1.2rem);line-height:1.2;text-align:center;text-wrap:balance;box-shadow:0 3px 10px rgba(10,25,20,.5)}.pdl-mot.non span{box-shadow:0 0 0 3px #E0862B,0 3px 10px rgba(10,25,20,.5)}
+ /* le panneau : la consigne et le tas de planches */
+ .pdl-panneau{position:relative;z-index:6;flex:0 1 auto;max-height:56%;overflow:auto;box-sizing:border-box;padding:10px max(10px,calc(50% - 350px)) calc(11px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 -4px 16px rgba(10,30,20,.38);outline:0}.pdl-panneau.e-vide{display:none}.pdl-panneau.e-glisse{overflow:visible;z-index:8}
+ .pdl-c{margin:0 0 8px!important;font-weight:900;font-size:clamp(1.06rem,4.7vw,1.36rem);line-height:1.2;text-align:center;text-wrap:balance}
+ .pdl-tas{display:grid;grid-template-columns:1fr 1fr;gap:8px 8px}.pdl-tas.trois{grid-template-columns:repeat(3,1fr)}
+ #pontView .pdl-p{position:relative;min-width:0;min-height:50px;margin:0;padding:5px 11.5%;border:0;border-radius:9px;background:url('./images_pont/planche.webp') 0 0/100% 100% no-repeat;box-shadow:none;filter:drop-shadow(0 3px 2px rgba(50,30,10,.38));color:#2B1C0B;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;opacity:1}
+ #pontView .pdl-p.t1{font-size:1.22rem}#pontView .pdl-p.t2{font-size:1.08rem}#pontView .pdl-p.t3{font-size:.95rem}#pontView .pdl-p.t4{font-size:.88rem}.trois .pdl-p{padding:5px 13%!important}#pontView .trois .pdl-p.t1{font-size:1.1rem}#pontView .trois .pdl-p.t2{font-size:1rem}.pdl-ouvert .pdl-place{align-self:start}
+ #pontView .pdl-p.glisse{z-index:20;cursor:grabbing;filter:drop-shadow(0 12px 9px rgba(50,30,10,.45))}#pontView .pdl-p.prise,#pontView .pdl-p.partie{visibility:hidden}
+ #pontView .pdl-p:focus-visible,.pdl-go:focus-visible,.pdl-defi:focus-visible{outline:4px solid #FFB300;outline-offset:2px}
+ #pontView .pdl-la{outline:4px solid #FFB300;outline-offset:2px;border-radius:12px}.pdl-doigt{position:absolute;z-index:12;font-size:44px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(30,15,5,.6))}
+ @media (prefers-reduced-motion:no-preference){#pontView .pdl-p.pdl-la{animation:pdlVise .9s ease-in-out infinite alternate}@keyframes pdlVise{to{transform:scale(1.05)}}.pdl-doigt{animation:pdlDoigt .9s ease-in-out infinite alternate}@keyframes pdlDoigt{to{transform:translateY(-14px)}}}
+ .pdl-ordre{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px;margin:0 auto 8px;max-width:600px;font-weight:800;font-size:1.12rem;line-height:1.3}.pdl-ordre>i{font-style:normal;color:#8A5A1E}:root[data-theme="dark"] .pdl-ordre>i{color:#F0C27A}
+ .pdl-exp{margin:0 auto;max-width:560px;padding:9px 13px;border-radius:14px;background:#DDF5E6;color:#0B3B25;font-weight:700;font-size:1.06rem;line-height:1.35;text-align:center;text-wrap:pretty}
+ #pontView .pdl-go{display:block;width:100%;max-width:440px;min-height:54px;margin:11px auto 3px;padding:6px 18px;border:0;border-radius:17px;background:#0B7A4B;color:#fff;box-shadow:0 4px 0 #075634;font-weight:900;font-size:1.16rem;touch-action:manipulation}.pdl-panneau.e-fini{min-height:176px}
+ /* le menu et le bilan */
+ .pdl-voile{position:absolute;inset:0;z-index:7;background:rgba(10,30,22,.2);opacity:0;pointer-events:none}.pdl-ouvert .pdl-voile{opacity:1;pointer-events:auto}.pdl-ouvert .pdl-panneau{display:none}
+ .pdl-fiche{position:absolute;z-index:8;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;max-height:calc(100% - 74px);overflow:auto;box-sizing:border-box;padding:15px 15px 14px;border-radius:22px;background:var(--surface,#fff);color:var(--ink,#13251B);box-shadow:0 12px 30px rgba(10,30,20,.55);text-align:center;outline:0;visibility:hidden}.pdl-ouvert .pdl-fiche{visibility:visible}
+ .pdl-fiche h2{margin:0 0 5px;font-size:clamp(1.32rem,6vw,1.75rem);line-height:1.13;text-wrap:balance}.pdl-fiche p{margin:0 0 7px;font-weight:700;font-size:1.05rem;line-height:1.33;text-wrap:pretty}.pdl-tc,.pdl-st{font-weight:900!important}
+ .pdl-defis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#pontView .pdl-defi{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;min-height:78px;margin:0;padding:9px 11px;border:0;border-radius:17px;background:var(--c);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.32),0 4px 0 var(--c);text-align:left;touch-action:manipulation}
+ .pdl-ic{grid-row:1/3;font-size:1.9rem;line-height:1}.pdl-defi b{align-self:end;font-weight:900;font-size:1.1rem;line-height:1.13}.pdl-defi small{align-self:start;margin-top:2px;font-weight:800;font-size:.84rem;line-height:1.2;color:#fff}
+ .pdl-medaille{font-size:3.6rem;line-height:1.05}#pontView .pdl-fiche .go,#pontView .pdl-act .cl{width:100%;max-width:none;min-height:54px;margin:10px 0 0!important;font-size:1.12rem}.pdl-act{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}#pontView .g2-fin{width:100%;min-height:46px;margin:9px 0 0}
+ .pdl-fiche summary{cursor:pointer;font-weight:900;min-height:42px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}.pdl-err{padding:8px 11px;margin-bottom:6px;border-radius:11px;background:rgba(232,128,15,.13);text-align:left;font-size:.98rem}.pdl-err ol{margin:4px 0 0;padding-left:24px;font-weight:700;line-height:1.35}
+ /* grand écran ou téléphone couché : le pont à gauche, les planches à droite */
+ @media (min-width:760px) and (min-aspect-ratio:1/1),(min-aspect-ratio:13/10){#pontView:not(.pdl-ouvert) .gbody{flex-direction:row}#pontView:not(.pdl-ouvert) .bar{right:calc(min(46%,660px) + 8px)}#pontView:not(.pdl-ouvert) .pdl-panneau{flex:0 0 min(46%,660px);max-height:none;padding:16px 20px;border-radius:0;background:linear-gradient(var(--pdl-f,rgba(255,253,246,.84)),var(--pdl-f,rgba(255,253,246,.84))),url('./images_pont/decor.webp') 0 0/430% auto;display:flex;flex-direction:column;justify-content:safe center}.pdl-panneau>*{flex:none;width:100%;max-width:600px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}#pontView .pdl-panneau .pdl-go{max-width:440px}.pdl-panneau.e-vide{display:none!important}}
+ :root[data-theme="dark"] #pontView{--pdl-f:rgba(16,32,24,.88)}
+ @media (min-width:1000px) and (min-height:600px){.pdl-c{font-size:1.6rem;margin-bottom:16px!important}#pontView .pdl-p{min-height:68px}#pontView .pdl-p.t1{font-size:1.6rem}#pontView .pdl-p.t2{font-size:1.36rem}#pontView .pdl-p.t3{font-size:1.18rem}#pontView .pdl-p.t4{font-size:1.1rem}.pdl-tas{gap:13px}.pdl-exp{font-size:1.2rem}.pdl-fiche{bottom:auto;top:50%;translate:0 -46%}}
+ @media (max-height:430px){#pontView .bar{right:calc(46% + 6px);max-width:none}.pdl-ouvert .bar{right:8px!important}#pontView:not(.pdl-ouvert) .pdl-panneau{padding-top:8px;padding-bottom:8px}.pdl-c{font-size:1rem;margin-bottom:5px!important}#pontView .pdl-p{min-height:44px}.pdl-tas{gap:6px}.pdl-ligne>b{font-size:.95rem}.pdl-points{display:none}.pdl-fiche{bottom:6px;max-height:calc(100% - 62px);max-width:720px;padding:9px 13px}.pdl-defis{grid-template-columns:repeat(4,1fr);gap:7px;margin-top:4px}#pontView .pdl-defi{grid-template-columns:1fr;min-height:64px;padding:6px 8px;text-align:center}.pdl-ic{grid-row:auto;font-size:1.4rem}#pontView .pdl-fiche .go,#pontView .pdl-act .cl{min-height:44px;margin-top:5px!important}}
+ `));
+ body.replaceChildren(scene,panneau,voile,fiche);menu()}
 try{ccApplyStored()}catch(e){}
 boot();window.__capBooted=1;ccBootOk();setTimeout(()=>{ccSync().catch(()=>{})},4000);
 })();
