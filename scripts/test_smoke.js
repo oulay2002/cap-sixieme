@@ -2518,9 +2518,31 @@ test("142. Marché du jour : au CE1, CE2 et CM1, seule la première partie du jo
     /* limite de 60 déjà atteinte : la première partie est payée quand même, en partie normale ou en défi */
     for (const ch of [false, true]) { J = jour(cl); J.autre(60); assert.strictEqual(J.left(), 0); assert.deepStrictEqual(J.marche(ch, 10, 10), [10, 10], cl + " : hors de la limite"); assert.deepStrictEqual(J.marche(ch, 10, 10), [0, 0]); }
     /* une partie sans étoile n'use pas la partie payée */
-    J = jour(cl); assert.deepStrictEqual(J.marche(false, 0, 5), [0, 0]); assert(/au moins une bonne réponse/.test(J.msg(0))); assert.deepStrictEqual(J.marche(false, 4, 5), [8, 8]);
+    J = jour(cl); assert.deepStrictEqual(J.marche(false, 0, 5), [0, 0]); assert(/il faut plus de bonnes réponses/.test(J.msg(0))); assert.deepStrictEqual(J.marche(false, 4, 5), [8, 8]);
   }
   const J = jour("CM2"); let s = 0; for (let k = 0; k < 9; k++) s += J.marche(false, 5, 5)[1];
   assert.strictEqual(s, 60, "CM2 : chaque partie paie, dans la limite de 60"); assert.strictEqual(J.left(), 0);
+});
+test("143. Marché du jour : un code de transfert avec d'autres parties des mêmes jours passés n'enlève aucune étoile (v448)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const bloc = js.slice(js.indexOf("function mzUne(){"), js.indexOf("function openMarcheUnique(){"));
+  const cap = (() => { const f = "return _sp.call(this,c,id,doc)}}", i = js.indexOf("{const GAME_L={DUEL_2J:1"); return js.slice(i, js.indexOf(f, i) + f.length); })();
+  /* la vraie fonction d'import, jouée sans attente */
+  const imp = (() => { const i = js.indexOf("async function importTransferCode(raw){"); return js.slice(i, js.indexOf("\nfunction transfertCard(", i)).replace(/\basync /g, "").replace(/\bawait /g, ""); })();
+  const tel = (cl) => new Function("cl", "const window={__gStarsShown:Date.now()},toast=()=>{},setTimeout=()=>{},today=()=>'2027-01-11',curClasse=()=>cl,render=()=>{},g4Expand=d=>d,cleanImported=x=>({...x}),S={entr:[]},Store={put(c,id,doc){if(c==='entrainements')S.entr=S.entr.filter(e=>e.id!==id).concat({...doc,id})}};"
+    + cap + "\n" + [ligne("function encodeUtf8B64("), ligne("function decodeUtf8B64("), ligne("function trUnReps("), ligne("function gameStarsLeft("), ligne("function g43Factor("), ligne("function g43Stars("), ligne("function v348StarsMsg(")].join("\n") + "\n" + bloc + "\n" + imp
+    + "\nreturn{S,pose:(id,doc)=>{S.entr.push({...doc,id})},recoit:e=>importTransferCode('CAP6-'+encodeUtf8B64({v:1,e})),total:()=>S.entr.reduce((a,e)=>a+e.xp,0)}")(cl);
+  const P = (date, xp, ts) => ({ date, lecon: "JEU_MARCHE", score: 5, total: 5, xp, ts });
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) {
+    const T = tel(cl), J = ["2027-01-04", "2027-01-05", "2027-01-07"];
+    J.forEach((d, i) => T.pose(d + "-jeu_marche-a", { ...P(d, 9, i + 1), game: 1 }));
+    T.recoit(J.flatMap((d, i) => [P(d, 10, 100 + i), P(d, 8, 200 + i)]));
+    assert.strictEqual(T.S.entr.length, 9, cl + " : toutes les parties sont là");
+    assert.strictEqual(T.total(), 27 + 54, cl + " : aucune étoile ne disparaît");
+    assert(T.S.entr.every((e) => e.xp > 0 && !e.xpCap), cl + " : aucune partie passée remise à 0");
+  }
+  /* pour le jour même, la règle reste : une seule partie payée */
+  const T = tel("CE1"); T.pose("a", { ...P("2027-01-11", 10, 1), game: 1 }); T.recoit([P("2027-01-11", 10, 2)]);
+  assert.strictEqual(T.total(), 10, "le jour même : une seule partie payée");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);

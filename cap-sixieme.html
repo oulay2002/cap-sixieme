@@ -24010,9 +24010,10 @@ const mzCotes=()=>[['ban','bananier_plantain'],['jar','jarres'],['pou','poules']
 function mzUne(){return['CE1','CE2','CM1'].includes(curClasse())}
 function mzPaye(d,id){d=d||today();return(S.entr||[]).some(e=>e&&e.date===d&&e.lecon==='JEU_MARCHE'&&+e.xp>0&&(id==null||e.id!==id&&e._id!==id))}
 function mzGain(chrono,servis,n,etoiles,paye){return paye?0:Math.max(0,Math.min(10,chrono?Math.round(servis*g43Factor(servis,n,1/3)):etoiles))}
-function mzMsg(got){if(!mzUne())return v348StarsMsg(got);return got>0?v348StarsMsg(got)+'. Prochaines étoiles du marché : demain !':mzPaye()?'Étoiles du marché déjà gagnées aujourd’hui. Joue pour ton record !':'Pas d’étoile cette fois : il faut au moins une bonne réponse.'}
-/* la même règle à l'enregistrement : aucune autre voie ne peut payer deux fois ; hc = hors de la limite de 60 */
-{const _spM=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&doc.lecon==='JEU_MARCHE'&&+doc.xp>0&&mzUne())doc=Object.assign({},doc,mzPaye(doc.date,id)?{xp:0,xpCap:1}:{xp:Math.min(10,+doc.xp),hc:1})}catch(e){}return _spM.call(this,c,id,doc)}}
+function mzMsg(got){if(!mzUne())return v348StarsMsg(got);return got>0?v348StarsMsg(got)+'. Prochaines étoiles du marché : demain !':mzPaye()?'Étoiles du marché déjà gagnées aujourd’hui. Joue pour ton record !':'Pas d’étoile cette fois : il faut plus de bonnes réponses.'}
+/* la même règle à l'enregistrement : aucune autre voie ne peut payer deux fois ; hc = hors de la limite de 60.
+   Seulement pour les parties du jour : celles des jours passés, reçues par un code de transfert, gardent leurs étoiles */
+{const _spM=Store.put;Store.put=function(c,id,doc){try{if(c==='entrainements'&&doc&&doc.lecon==='JEU_MARCHE'&&+doc.xp>0&&(doc.date||today())===today()&&mzUne())doc=Object.assign({},doc,mzPaye(doc.date,id)?{xp:0,xpCap:1}:{xp:Math.min(10,+doc.xp),hc:1})}catch(e){}return _spM.call(this,c,id,doc)}}
 function openMarcheUnique(){
  const N=mzOuvert(),NB=5,cl=curClasse(),petit=cl==='CE1'||cl==='CE2';
  const ov=gameOverlay('marcheOv','🧺 Le Marché de Zézé','');markArcadePlay();
