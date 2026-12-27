@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v437';
+const CACHE_NAME = 'cap6-offline-v446';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=437", "./boot.js?v=437"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=446", "./boot.js?v=446"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -121,7 +121,6 @@ const IMAGE_ASSETS = [
   "./croquis/fleur_coupe.jpg",
   "./croquis/grospoisson.jpg",
   "./croquis/herbe.jpg",
-  "./croquis/jeux/boss_arena.jpg",
   "./croquis/jeux/marche_adjame.jpg",
   "./croquis/jeux/mot_mystere.jpg",
   "./croquis/jeux/zeze_dash.jpg",
@@ -410,6 +409,10 @@ const HOME_IMG = [
   "./images_enquete/tortue.webp",
   "./images_enquete/margouillat.webp",
   "./images_enquete/livre.webp",
+  "./images_pont/decor.webp",
+  "./images_pont/planche.webp",
+  "./images_pont/zeze.webp",
+  "./images_pont/couverture.webp",
   "./images_gbaka/rue.webp",
   "./images_gbaka/caisse.webp",
   "./images_gbaka/porte.webp",
@@ -472,6 +475,54 @@ const HOME_IMG = [
   "./images_quiz/pont.webp",
   "./images_quiz/lianes.webp"
 ];
+/* critique 57 C2 · images de deux jeux que toutes les classes n'ont pas (environ 1,2 et 0,5 Mo) : ni dans l'installation, ni dans le pack.
+   La page les demande après l'activation, selon les classes des enfants du téléphone (message CACHE_JEUX). Ouvrir le jeu en ligne les garde aussi. */
+const GESTES_IMG = [
+  "./images_gestes/pecheur_avant.webp",
+  "./images_gestes/pecheur_apres.webp",
+  "./images_gestes/pecheur_bord.webp",
+  "./images_gestes/igname_avant.webp",
+  "./images_gestes/igname_apres.webp",
+  "./images_gestes/barrage_avant.webp",
+  "./images_gestes/barrage_apres.webp",
+  "./images_gestes/volant.webp",
+  "./images_gestes/coton_avant.webp",
+  "./images_gestes/coton_apres.webp",
+  "./images_gestes/cacao_avant.webp",
+  "./images_gestes/cacao_apres.webp",
+  "./images_gestes/couverture.webp",
+  "./images_gestes/cafe_avant.webp",
+  "./images_gestes/cafe_apres.webp"
+];
+const COFFRE_IMG = [
+  "./images_coffre/coffre_ferme.webp",
+  "./images_coffre/coffre_ouvert.webp",
+  "./images_coffre/couverture.webp",
+  "./images_coffre/voilier.webp",
+  "./images_coffre/chapeau_plume.webp",
+  "./images_coffre/fort.webp",
+  "./images_coffre/parchemin.webp",
+  "./images_coffre/chaine.webp",
+  "./images_coffre/boussole.webp",
+  "./images_coffre/casque.webp",
+  "./images_coffre/tampon.webp",
+  "./images_coffre/tambour.webp",
+  "./images_coffre/locomotive.webp",
+  "./images_coffre/chapeau_paille.webp",
+  "./images_coffre/foulard.webp",
+  "./images_coffre/cargo.webp",
+  "./images_coffre/lanterne.webp",
+  "./images_coffre/drapeau.webp",
+  "./images_coffre/urne.webp",
+  "./images_coffre/livre.webp",
+  "./images_coffre/echarpe.webp"
+];
+/* les photos de leçon que le coffre montre dans sa vitrine : sans elles, 10 objets restaient vides hors ligne */
+const COFFRE_PHOTOS = IMAGE_ASSETS.filter((u) => /\/images_hg\/(h_(assinie|bassam|binger|samory|bingerville|houphouet|assemblee)|g_(abidjan|yamoussoukro|population))\.jpg$/.test(u));
+const JEUX_IMG = { gestes: GESTES_IMG, coffre: COFFRE_IMG.concat(COFFRE_PHOTOS) };
+const jeuxUrls = (j) => (Array.isArray(j) ? j : []).flatMap((k) => (Object.prototype.hasOwnProperty.call(JEUX_IMG, k) ? JEUX_IMG[k] : []));
+const JEUX_TOUT = new Set(GESTES_IMG.concat(COFFRE_IMG));
+let _jeuxOk = new Set(); /* jeux demandés par la page : seules leurs images sont mises à jour (un téléphone de CE1 ne les retélécharge pas) */
 /* v351 · C7 : une image corrigée garde son adresse ; son numéro ici change, et les téléphones remplacent leur ancienne copie.
    Quand on modifie une image déjà publiée : ajouter (ou augmenter) son numéro dans IMG_REV. */
 const IMG_REV = {
@@ -504,7 +555,40 @@ const IMG_REV = {
   "./images_quiz/zeze_encourage.webp": 424,
   "./images_quiz/zeze_course.webp": 424,
   /* v432 · l’apprenti à la portière, plus au volant */
-  "./images_gbaka/couverture.webp": 432
+  "./images_gbaka/couverture.webp": 432,
+  /* v445 · objets du coffre redécoupés : plus de liseré clair ni de blanc oublié */
+  "./images_coffre/boussole.webp": 445,
+  "./images_coffre/cargo.webp": 445,
+  "./images_coffre/casque.webp": 445,
+  "./images_coffre/chaine.webp": 445,
+  "./images_coffre/chapeau_paille.webp": 445,
+  "./images_coffre/chapeau_plume.webp": 445,
+  "./images_coffre/couverture.webp": 445,
+  "./images_coffre/drapeau.webp": 445,
+  "./images_coffre/echarpe.webp": 445,
+  "./images_coffre/fort.webp": 445,
+  "./images_coffre/foulard.webp": 445,
+  "./images_coffre/lanterne.webp": 445,
+  "./images_coffre/livre.webp": 445,
+  "./images_coffre/locomotive.webp": 445,
+  "./images_coffre/parchemin.webp": 445,
+  "./images_coffre/tambour.webp": 445,
+  "./images_coffre/tampon.webp": 445,
+  "./images_coffre/urne.webp": 445,
+  "./images_coffre/voilier.webp": 445,
+  /* critique 57 C2 · images des gestes allégées (720 px de large) */
+  "./images_gestes/pecheur_avant.webp": 446,
+  "./images_gestes/pecheur_apres.webp": 446,
+  "./images_gestes/igname_avant.webp": 446,
+  "./images_gestes/igname_apres.webp": 446,
+  "./images_gestes/barrage_avant.webp": 446,
+  "./images_gestes/barrage_apres.webp": 446,
+  "./images_gestes/coton_avant.webp": 446,
+  "./images_gestes/coton_apres.webp": 446,
+  "./images_gestes/cacao_avant.webp": 446,
+  "./images_gestes/cacao_apres.webp": 446,
+  "./images_gestes/cafe_avant.webp": 446,
+  "./images_gestes/cafe_apres.webp": 446
 };
 const IMG_REV_KEY = './__cap6_img_rev';
 const revPath = (u) => { try { return new URL(u, self.location.href).pathname; } catch (e) { return ''; } };
@@ -521,6 +605,7 @@ function refreshImgRevs(force) {
     let changed = false;
     for (const u of Object.keys(IMG_REV)) {
       if (done[u] === IMG_REV[u]) continue;
+      if (JEUX_TOUT.has(u) && !_jeuxOk.has(u)) continue;
       if (await c.match(u, { ignoreSearch: true })) {
         /* l'ancienne copie reste tant que la nouvelle n'est pas arrivée (hors ligne : rien ne casse, on réessaie plus tard) */
         let net = null;
@@ -686,6 +771,20 @@ self.addEventListener('message', (event) => {
     event.waitUntil(refreshImgRevs(true).then(() => cacheStatic([...new Set(IMAGE_ASSETS.concat(HOME_IMG))])).catch(() => null));
     return;
   }
+  /* critique 57 C2 · images des jeux de la classe, gardées en arrière-plan ; ce qui est déjà là n'est pas repris */
+  if (event.data && event.data.type === 'CACHE_JEUX') {
+    const urls = jeuxUrls(event.data.jeux), port = event.ports && event.ports[0];
+    event.waitUntil((async () => {
+      _jeuxOk = new Set(urls);
+      if (_revP) await _revP;
+      await refreshImgRevs(true);
+      const c = await caches.open(STATIC_IMG_CACHE);
+      const missing = await reuseOld(c, urls);
+      const got = missing.length ? await cacheBatch(c, missing, false, 3) : 0;
+      if (port) port.postMessage({ cached: urls.length - missing.length + got, total: urls.length });
+    })().catch(() => { if (port) port.postMessage({ cached: 0, total: urls.length }); }));
+    return;
+  }
   /* critique 46 C4 · sons des dictées de Zézé (audio/voix, 287 fichiers, environ 4,4 Mo) : la page envoie la liste (VOIX_PACK)
      quand le téléphone est en ligne ; ils sont gardés en arrière-plan (3 à la fois), jamais pendant l'installation. */
   if (event.data && event.data.type === 'CACHE_VOIX') {
@@ -711,6 +810,7 @@ self.addEventListener('message', (event) => {
       /* critique 47 C3 · la page peut joindre les sons des dictées (audio/voix) : « Marche sans Internet » seulement s’ils sont là */
       const voix = (Array.isArray(event.data.voix) ? event.data.voix : []).filter((u) => typeof u === 'string' && /^\.\/audio\/voix\/[0-9a-f-]{8,24}\.mp3$/.test(u)).slice(0, 1000);
       const list = [...new Set(CORE_ASSETS.concat(IMAGE_ASSETS, HOME_IMG, OPTIONAL_HTML, voix))]; /* critique 51 C1 : les images de l'accueil et des jeux comptent aussi */
+      for (const u of jeuxUrls(event.data.jeux)) if (!list.includes(u)) list.push(u); /* critique 57 C2 : les images des jeux de la classe aussi */
       const port = event.ports && event.ports[0];
       if (port) port.postMessage({ cached: list.filter(isIn).length, total: list.length });
     })());

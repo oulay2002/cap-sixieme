@@ -1663,7 +1663,7 @@ test("106. Marché de Zézé : un seul jeu, montants des leçons vues, toujours 
 });
 test("107. critique 51 : chaque image citée par la page est gardée pour le hors ligne dans sw.js (chemins fixes et chemins composés)", () => {
   const bloc = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable dans sw.js"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
-  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG")]);
+  const garde = new Set([...bloc("CORE_ASSETS"), ...bloc("IMAGE_ASSETS"), ...bloc("HOME_IMG"), /* critique 57 C2 : gardées après l'activation, selon la classe (CACHE_JEUX, test 140) */ ...bloc("GESTES_IMG"), ...bloc("COFFRE_IMG")]);
   /* gardés à la première visite, par choix (liste fermée : un nouveau fichier doit entrer dans sw.js ou ici, avec sa raison) */
   const aLaVisite = [
     /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
@@ -2114,7 +2114,7 @@ test("126. Jeux : arrêter ne rapporte jamais plus que finir (Tirs au but, Zéz�
   assert(js.includes("Une course finie rapporte plus d’étoiles.") && js.includes("Va jusqu’au bout des ${csSur()} tirs"), "messages d’une partie arrêtée");
   /* B56-02 : le bonus du jour sort du plafond, les autres jeux gardent le leur */
   assert(js.includes("doc.lecon!=='DEFI_JOUR_ZEZE'&&(GAME_L[doc.lecon]||doc.game)") && js.includes("already={score:n,dots,got:n>=3?n*8:0,c:0};"), "bonus hors plafond");
-  assert(/function gameStarsLeft\(\)\{try\{const GL=\{DUEL_2J:1/.test(js) && !/function gameStarsLeft[^\n]*DEFI_JOUR_ZEZE/.test(js), "plafond des autres jeux inchangé");
+  assert(/function gameStarsLeft\(\)\{try\{const GL=\{DUEL_2J:1/.test(js) && !/const GL=\{[^}]*DEFI_JOUR_ZEZE/.test(js) && /function gameStarsLeft[^\n]*Math\.max\(0,60-used\)/.test(js), "plafond des autres jeux inchangé");
   /* B56-03 */
   assert(!js.includes("pour valider l’étape 3 : touche « S’entraîner encore ».`") && js.includes("Il faut 3 bonnes réponses sur 5 dans un même panier pour valider l’étape 3"), "plus de « Encore 1 bonne réponse »");
   assert(js.includes("bonusAFinir=true;dailyDone=false") && js.includes("'🎁 BONUS À FINIR'"), "tuile : FAIT seulement si l’étape est validée");
@@ -2350,5 +2350,111 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   const bloc = sw.slice(sw.indexOf("const IMG_REV = {"), sw.indexOf("};", sw.indexOf("const IMG_REV = {"))), L = fs.readdirSync(path.join(ROOT, "images_coffre")).filter((f) => !/^coffre_/.test(f));
   assert(L.length === 19, "19 images attendues : " + L.length);
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
+});
+test("138. Critique 57 (A) : une série d’atelier = une partie avec ses fautes, dictée payée une fois par jour, phrases mélangées et indices de calcul vérifiés", () => {
+  assert(js.includes("oninput:()=>{ecrits[cle]=ta.value}") && js.includes("ta.value=ecrits[cle]||''"), "dictée parlante : le texte écrit reste quand on change de phrase");
+  const i = js.indexOf("/* ── v446-c57a ──"), k = js.indexOf("{const _hf57=hintFor;", i); assert(i > 0 && k > i, "bloc introuvable");
+  const L = (n) => { const a = js.indexOf("function " + n + "("); assert(a > 0, n); return js.slice(a, js.indexOf("\n", a)) + "\n"; };
+  const S = { entr: [] }, mem = {}, Store = { put: (c, id, d) => { S.entr.push(Object.assign({ id }, d)); } }, LS = { get: (x) => mem[x] || null, set: (x, v) => { mem[x] = v; } }; let jour = "2027-01-11"; const dits = [];
+  const err = js.slice(js.indexOf("const PNAPAS_ERREURS=["), js.indexOf("];", js.indexOf("const PNAPAS_ERREURS=[")) + 2), at = js.slice(js.indexOf("function atStats("), js.indexOf("const MEDAL_ICO"));
+  const M = new Function("S", "Store", "LS", "today", "toast", "window", "stripHtml", err + L("g43Factor") + L("g43Stars") + L("v348StarsMsg") + "async " + L("gameSave") + "const kidKey=x=>x,gameStarsLeft=()=>Math.max(0,60-S.entr.filter(e=>e.date===today()).reduce((a,e)=>a+(+e.xp||0),0));" + at + js.slice(i, k) + ";return{c57aSerie,c57aDictee,c57aDicteeVue,c57aErreurs,c57aTirs,c57aIndice,atStats,PNAPAS_ERREURS}")(S, Store, LS, () => jour, (t) => dits.push(t), { addEventListener() {}, removeEventListener() {} }, (x) => String(x).replace(/<[^>]+>/g, ""));
+  const joue = (lecon, N, per, reps, ch) => { const ov = {}, P = M.c57aSerie(ov, lecon, N, per); reps.forEach((r) => P.note(r, ch)); ov._stop(); ov._stop(); return S.entr[S.entr.length - 1]; };
+  /* anciennes médailles gardées ; une réponse juste puis arrêt ne donne ni 100 % ni médaille d'or */
+  S.entr.push({ lecon: "HORLOGE_FCFA", date: "2026-10-01", score: 1, total: 1 }, { lecon: "HORLOGE_FCFA", date: "2026-10-02", score: 1, total: 1 }); assert(M.atStats("HORLOGE_FCFA").medal === "or", "la médaille déjà gagnée reste");
+  for (let q = 0; q < 3; q++) joue("OPS_POSEES", 5, 5, [true], .05); assert(M.atStats("OPS_POSEES").n === 3 && M.atStats("OPS_POSEES").medal === "bronze" && S.entr[S.entr.length - 1].reponses.length === 1, "série arrêtée comptée sur 5, enregistrée une fois");
+  jour = "2027-01-12"; const e = joue("BASE10_LAB", 5, 4, [true, false, true, false, false], .05); assert(e.score === 2 && e.total === 5 && e.reponses.filter((r) => !r.ok).length === 3, "les fautes sont enregistrées");
+  jour = "2027-01-13"; for (let n = 1; n <= 10; n++) { jour = "2027-02-" + String(n).padStart(2, "0"); const a = joue("X", 10, 4, Array(n).fill(true), 1 / 3).xp; jour = "2027-03-" + String(n).padStart(2, "0"); const b = joue("X", 10, 4, Array(n).fill(true).concat(Array(10 - n).fill(false)), 1 / 3).xp; assert(a <= b, "arrêter rapporte plus que finir : " + n); }
+  assert(!/gameSave\('(?:OPS_POSEES|HORLOGE_FCFA|BASE10_LAB)'/.test(js), "plus de partie par bonne réponse"); assert(["OPS_POSEES',5,5", "HORLOGE_FCFA',10,4", "BASE10_LAB',5,4"].every((x) => js.includes("c57aSerie(ov,'" + x + ")")), "les trois ateliers comptent en séries");
+  assert(js.includes("${essais<2?'':` (Réponse complète : ${ans})`}"), "la réponse complète attend le 2e essai raté");
+  /* dictée */
+  jour = "2027-04-01"; const d = { cl: "CE1", t: "A" }, d2 = { cl: "CE1", t: "B" }, nb = () => S.entr.filter((x) => x.lecon === "DICTEE_VOC").length;
+  assert(/\+14 ⭐/.test(M.c57aDictee(d, 7)) && nb() === 1, "première correction payée"); assert(/déjà comptée/.test(M.c57aDictee(d, 10)) && nb() === 1, "même dictée : une seule fois"); M.c57aDicteeVue(d2); assert(/regardé le modèle/.test(M.c57aDictee(d2, 10)) && nb() === 1, "modèle vu : pas d’étoile");
+  jour = "2027-04-02"; assert(/\+20 ⭐/.test(M.c57aDictee(d2, 10)) && nb() === 2, "le lendemain, la dictée compte de nouveau");
+  /* corriger une phrase */
+  const pos = [0, 0, 0]; for (let q = 0; q < 200; q++) { const T = M.c57aErreurs(); assert(T.length === M.PNAPAS_ERREURS.length, "10 phrases"); T.forEach((x) => { const o = M.PNAPAS_ERREURS.find((y) => y.bad === x.bad); assert(x.opts[x.ok] === o.opts[o.ok], "bonne réponse perdue : " + x.bad); pos[x.ok]++; }); } assert(pos.every((n) => n > 500), "places de la bonne réponse : " + pos);
+  assert(js.includes("if(!errFin){errFin=c48Fin('PNAPAS_LECT'") && js.includes("let triIdx=0,selS=-1,selV=-1,selC=-1;"), "partie enregistrée une fois ; triangle ouvert sans choix");
+  /* tirs au but, petits plus, progrès */
+  jour = "2027-04-03"; assert(/pas encore d’étoile/.test(M.c57aTirs(0)) && /tu gagnes 9 ⭐/.test(M.c57aTirs(9)), "l’arrêt dit ce qu’il rapporte"); assert(!js.includes("Défis, révisions et leçons du jour") && !js.includes("'Pas encore de réponses dans cette matière.'"), "contradictions retirées");
+  /* indices : la bonne opération, vérifiée avec la réponse */
+  const I = (p, a) => M.c57aIndice({ m: "maths", p, a, type: "qcm" }) || "";
+  for (const [p, a, re] of [["Mariam a 18 bonbons. Aya en a 11 de plus. Combien en a Aya ?", "29 bonbons", /Aya en a plus que Mariam : il faut ajouter/], ["Aya a 67 bonbons. Mariam en a 18 de moins. Combien en a Mariam ?", "49 bonbons", /moins qu’Aya : il faut enlever/], ["Piège ! Mariam a 36 mangues, c’est 16 de plus que Koffi. Combien en a Koffi ?", "20 mangues", /enlever/], ["Piège ! Mariam a 78 billes, c’est 14 de moins que Koffi. Combien en a Koffi ?", "92 billes", /ajouter/], ["Yao a 60 bonbons. Il en donne 30. Combien lui en reste-t-il ?", "30 bonbons", /enlever/], ["Awa a 21 mangues. Elle fait des tas de 3. Combien de tas ?", "7 tas", /3 fois combien font 21/], ["Quelle décomposition correspond au nombre 8 324 ?", "8 000 + 300 + 20 + 4", /milliers/]]) assert(re.test(I(p, a)), p + " → " + I(p, a));
+  assert(I("Mariam a 18 bonbons. Aya en a 11 de plus. Combien en a Aya ?", "30 bonbons") === "", "aucun indice si le calcul ne tombe pas juste");
+  assert(/contraire/.test(M.c57aIndice({ m: "edhc", p: "Que permet le feu VERT au conducteur ?", a: "Passer" })), "feu vert");
+});
+test("139. Critique 57 · CM2 et jeux : fiche de l’épreuve, défis honnêtes, Jeu de l’oie à la date, ✕ sans perte, bonus hors des 60 ⭐ (v446-c57b)", () => {
+  assert(js.includes("return {l:le.id,m:le.m,"), "oie : la réponse est rangée dans sa vraie leçon et sa matière");
+  const fn = (n) => { const i = js.indexOf("function " + n + "("); assert(i > 0, "fonction absente : " + n); return js.slice(i, js.indexOf("\n", i)); };
+  /* B57-01 : le bulletin reste pour les 4 épreuves du CEPE blanc, la fiche pour le reste */
+  assert(js.includes("onclick:()=>CB.some(c=>c.id===d.lecon)?openBulletinCepe():openFicheEpreuve(d)"), "bouton de la fiche");
+  const ti = js.indexOf("function cepeTitre("), titre = new Function("CB", "ANNALES", "G3_EP", js.slice(ti, js.indexOf("function ficheEpreuveHTML(")) + ";return cepeTitre")([{ id: "CEPEB_M", t: "Mathématiques" }], [{ id: "A1", t: "Sujet 1" }], [{ k: "edhc", lec: "SUJETEDHC_", bank: () => [{ id: "SE1", t: "L’impôt" }] }]);
+  assert.deepStrictEqual(["SUJETEDHC_SE1", "CEPEE", "ANNALE_A1", "CEPEB_M"].map(titre), ["EDHC · L’impôt", "Mini-CEPE d’éveil", "Annale · Sujet 1", "CEPE blanc · Mathématiques"]);
+  /* B57-05 : le bonus ne prend rien dans les 60 étoiles, les autres jeux partagent toujours le même plafond */
+  const reste = (E) => new Function("S", "today", fn("gameStarsLeft") + ";return gameStarsLeft()")({ entr: E.map(([lecon, xp]) => ({ date: "j", game: 1, lecon, xp })) }, () => "j");
+  assert.strictEqual(reste([["DEFI_JOUR_ZEZE", 40]]), 60); assert.strictEqual(reste([["DEFI_JOUR_ZEZE", 40], ["JEU_OIE", 20]]), 40);
+  for (const l of ["JEU_AWALE", "JEU_GBAKA", "JEU_ENQUETE"]) assert.strictEqual(reste([[l, 25], ["DEFI_JOUR_ZEZE", 40], ["JEU_OIE", 20]]), 15, l);
+  const si = js.indexOf("{const GAME_L={"), Store = { put: (c, id, d) => d }; new Function("Store", "S", "today", "setTimeout", "window", js.slice(si, js.indexOf("\n// F4 + F10", si)))(Store, { entr: [{ date: "j", game: 1, lecon: "DEFI_JOUR_ZEZE", xp: 40 }, { date: "j", game: 1, lecon: "JEU_GBAKA", xp: 40 }] }, () => "j", () => 0, {});
+  assert.strictEqual(Store.put("entrainements", "x", { date: "j", lecon: "JEU_AWALE", game: 1, xp: 30 }).xp, 20, "l’enregistrement suit la même règle");
+  /* B57-04 : arrêter le Jeu de l’oie ne rapporte jamais plus que le finir */
+  const O = new Function("gameStarsLeft", fn("g43Factor") + "\n" + fn("g43Stars") + "\n" + fn("c57bOie") + ";return{g43Stars,c57bOie}")(() => 60);
+  for (let k = 0; k <= 12; k++) for (let e = 0; e <= 8; e++) for (let r = 1; r <= 29; r += 2) { const stop = O.c57bOie(k, k + e, r, 0.33); for (let j = 0; j <= r; j++) for (const c of [0.02, 0.33, 0.5]) assert(stop <= O.g43Stars(k + j, k + e + r, 2, 20, c), `oie ${k}/${k + e}, reste ${r}`); }
+  assert(js.split("c57bQuitter(ov,{encours:").length === 4, "trois jeux demandent avant de quitter"); assert(js.includes("if(await partir())openCroises(j)"), "changer de grille ne perd rien");
+  /* B57-03 et B57-14 */
+  const oie = (ouv, cl) => new Function("curClasse", "classLessons", "classLessonsToDate", "today", "esc", fn("oieQuestion").replace(/const P=plan[^]*$/, "}") + ";return oieQuestion")(() => cl, () => [{ m: "maths", q: [["futur", ["a"], ""]] }], () => ouv, () => "j", (x) => x);
+  const Rd = { n: 0, pick(L) { return L[this.n++ % L.length]; }, shuffle: (L) => L }, L1 = [{ m: "maths", q: [["un", ["a"], ""], ["deux", ["a"], ""]] }];
+  for (const m of ["maths", "fr", "sci", "hg", "edhc"]) assert(["un", "deux"].includes(oie(L1, "CE1")(m, Rd).p), "leçon pas encore ouverte : " + m);
+  assert.strictEqual(oie(L1, "CE1")("maths", Rd, new Set(["un"])).p, "deux", "pas deux fois la même question"); assert.strictEqual(oie([], "CM1")("maths", Rd).p, "futur", "jamais de partie vide");
+  assert(!fn("oieBoard").includes(">M</text>") && js.includes("L=L||zdLecons()"), "pion ; Zézé Dash reste dans les leçons ouvertes");
+  /* B57-02, B57-06, B57-09 */
+  const A = new Function("curClasse", "AMI_MODES", "buildDefiQs", ["hashStr", "amiEmpreinte", "amiMemes", "amiClasse", "amiGraine", "defiShortCode", "parseDefiShortCode"].map((n) => { const i = js.indexOf("function " + n + "("); return js.slice(i, js.indexOf("\n", i)); }).join("\n") + ";return{amiEmpreinte,amiMemes,amiClasse,amiGraine,defiShortCode,parseDefiShortCode}")(() => "CE1", { MIX: 1, MATHS: 1, FR: 1, EVEIL: 1 }, (m, s, c) => [{ p: m + s + c }]);
+  for (let i = 1; i < 3000; i++) { const g = A.amiGraine(i * 104729), c = A.defiShortCode("MIX", g, "CM2"); assert(/^CM2-MIX-[2-9A-HJ-NP-Z]{4}$/.test(c) && A.parseDefiShortCode(c).s === g, "code ambigu : " + c); }
+  assert.deepStrictEqual(["MIX-4K0P", "MIX-4KOP", "CE1-FR-1A2B"].map((c) => { const p = A.parseDefiShortCode(c); return [p.s, p.c]; }), [[212569, "CM2"], [213433, "CM2"], [59699, "CE1"]], "les anciens codes donnent le même défi"); assert.strictEqual(A.parseDefiShortCode("CEPE-2026"), null);
+  const D = { m: "MIX", s: 77, c: "CM2", sc: 5 }; assert.strictEqual(A.amiMemes({ ...D, h: A.amiEmpreinte("MIX", 77, "CM2") }), true); assert.strictEqual(A.amiMemes({ ...D, h: "-" }), false); assert.strictEqual(A.amiMemes(D), null, "ancien lien avec un score : on ne promet rien");
+  assert(A.amiClasse("CM2").dur && A.amiClasse("CE1") === null, "avertissement de classe");
+  assert(js.includes("duel=!r.defi.memes?") && !js.includes("Relève le même défi ici"), "pas de gagnant sur des questions différentes");
+  /* B57-08, 10 à 13 : textes */
+  for (const x of ["de 20 à 140", "Les mêmes 8 questions pour toute la famille", "trouvé${ok>1?'s':''} sans aide."]) assert(!js.includes(x), "ancien texte : " + x);
+  assert(js.includes("note20>=14?'Bien joué, tu as une bonne note !'") && js.includes("const isCepe=/^(CEPE|ANNALE_|SUJET)/"), "phrase selon la mention, sujet partagé avec sa note");
+});
+test("140. critique 57 : les trois nouveaux jeux (code de transfert, leçons ouvertes d'abord, date ratée rejouée, étoiles d'une partie arrêtée, poids des images)", () => {
+  const nu = (n) => { const m = sw.match(new RegExp("const " + n + "\\s*=\\s*\\[([\\s\\S]*?)\\];")); assert(m, n + " introuvable"); return [...m[1].matchAll(/"(\.\/[^"]+)"/g)].map((x) => x[1]); };
+  const mo = (l) => l.reduce((n, u) => n + fs.statSync(path.join(ROOT, u)).size, 0) / 1e6;
+  /* C2 · rien de ces deux jeux dans l'installation ni dans le pack ; plafonds de poids */
+  const H = nu("HOME_IMG"), G = nu("GESTES_IMG"), C = nu("COFFRE_IMG");
+  assert(![...H, ...nu("IMAGE_ASSETS"), ...nu("CORE_ASSETS")].some((u) => /images_(gestes|coffre)\//.test(u)), "images d'un jeu absent de certaines classes téléchargées d'office");
+  assert(mo(H) < 5.2, "HOME_IMG dépasse 5,2 Mo à l'installation : " + mo(H).toFixed(2)); assert(mo(G) < 1.3, "images_gestes : " + mo(G).toFixed(2) + " Mo"); assert(mo(C) < 0.7, "images_coffre : " + mo(C).toFixed(2) + " Mo");
+  for (const [d, l] of [["images_gestes", G], ["images_coffre", C]]) assert(fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.webp$/.test(f)).every((f) => l.includes(`./${d}/${f}`)), "image oubliée dans sw.js : " + d);
+  {
+    const ph = [...js.match(/const CDT_PH=\{([^\n]*)\};/)[1].matchAll(/([hg]_[a-z_]+):\[/g)].map((m) => m[1]);
+    const re = new RegExp(sw.match(/const COFFRE_PHOTOS = IMAGE_ASSETS\.filter\(\(u\) => \/(.*)\/\.test\(u\)\);/)[1]);
+    assert(ph.length === 10 && ph.every((n) => re.test("./images_hg/" + n + ".jpg") && sw.includes('"./images_hg/' + n + '.jpg"')), "photos du coffre gardées hors ligne : " + ph);
+  }
+  assert(sw.includes("event.data.type === 'CACHE_JEUX'") && sw.includes("jeuxUrls(event.data.jeux)") && js.split("jeux:c57eJeux()}").length === 3 && js.includes("{type:'CACHE_JEUX',jeux:J}"), "images des jeux gardées après l'activation et comptées");
+  { const F = (S) => new Function("S", js.slice(js.indexOf("function c57eJeux(){"), js.indexOf("let c57eFait=")) + ";return c57eJeux()")(S).join(); assert(F({ profil: { classe: "CE1" } }) === "" && F({ profil: { classe: "CM1" } }) === "gestes" && F({ profil: { classe: "CM2" } }) === "gestes,coffre" && F({ profil: { classe: "CE1" }, enfants: [{ classe: "CM2" }] }) === "gestes,coffre" && F({}) === "", "images demandées selon les classes du téléphone"); }
+  /* NJ-02, NJ-03 · leçons ouvertes d'abord, puis les plus proches */
+  const L = (n) => js.split("\n").find((l) => l.startsWith("function " + n + "(")); let g = 5; const f = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+  const a = js.indexOf("const PDL_HASARD="), b = js.indexOf("function openPontLianes(){", a), c = js.indexOf("const GDM_HASARD="), d = js.indexOf("function openGestesMetier(){", c), e = js.indexOf("const CDT_HASARD="), z = js.indexOf("function openCoffreTemps(){", e);
+  const M = new Function(L("zdMele") + L("r8") + L("nf") + js.slice(a, b) + js.slice(c, d) + js.slice(e, z) + ";return{pdlTous,pdlChoix,GDM_Q,GDM_F,GDM_M,gdmListe,gdmDeux,gdmTournee,gdmInfo,PDL_EX,PDL_MAT,gdmFleuve,CDT_D}")();
+  const T = M.pdlTous("CM2", "hg"), ls = [...new Set(T.map((x) => x.l))], v = new Set([ls[0]]), rg = (l) => ls.indexOf(l), nv = T.filter((x) => v.has(x.l)).length; assert(nv > 0 && nv < 6, "cas de test");
+  for (let r = 0; r < 100; r++) { const o = M.pdlChoix(T, v, [], [], f, rg); assert(o.length === 3 && new Set(o.map((x) => x.k)).size === 3 && o.filter((x) => v.has(x.l)).length === Math.min(3, nv) && Math.max(...o.map((x) => rg(x.l))) <= 6, "pont : la leçon ouverte d'abord, puis les plus proches"); }
+  { const seen = new Set(); let F = []; for (let r = 0; r < 4; r++) { const o = M.pdlChoix(T, v, [], F, f, rg).map((x) => x.k); o.forEach((k) => seen.add(k)); F = F.concat(o); } assert(seen.size >= 5, "les parties varient dès la rentrée"); }
+  for (const cl of ["CE2", "CM1", "CM2"]) for (const m of Object.keys(M.GDM_Q[cl])) { const Q = M.gdmListe(cl, m); if (Q.length < 3) continue; const l0 = Q[0].l, n0 = Q.filter((x) => x.l === l0).length; for (let r = 0; r < 20; r++) { const o = M.gdmDeux(Q, 2, new Set([l0]), [], [], f, () => 1); assert(o.length === 2 && o.filter((x) => x.l === l0).length === Math.min(2, n0), "gestes : leçon ouverte d'abord"); } for (const x of Q) assert(M.gdmInfo(x).includes(x.e), "l'information vient de l'explication"); }
+  assert(M.gdmInfo({ q: "Et où ?", o: ["Le port d'Abidjan"], e: "Il est grand." }) === "Où ? Le port d'Abidjan. Il est grand.", "l'information donne la réponse si l'explication ne la dit pas");
+  assert(js.includes("if(notee||(q.neuf&&!ok&&!essais))return;notee=true;") && js.includes("const joker=!ok&&!!ponts[np].neuf&&!ponts[np].jk;"), "leçon nouvelle : la première erreur ne compte pas");
+  /* NJ-07 · une date ratée revient une seule fois, sans note */
+  assert(js.includes("encore=aRevoir.shift()||null;if(encore)coffre();else resultat()") && js.includes("if(!guide&&!encore&&!essais){note(") && js.split("aRevoir.push(").length === 2, "date ratée rejouée avant le bilan");
+  /* NJ-15 · s'arrêter ne rapporte jamais plus que finir */
+  assert(js.split("g43Stars(bons,Math.max(1,prevu,reps.length),3,30,").length === 4 && !js.includes("g43Stars(bons,Math.max(1,reps.length),3,30,PDL"), "étoiles sur la partie entière");
+  { const S = new Function("gameStarsLeft", L("g43Factor") + L("g43Stars") + ";return g43Stars")(() => 60); for (let ok = 0; ok <= 18; ok++) for (let fin = ok; fin <= 18; fin++) assert(S(ok, 18, 3, 30, 0.33) <= S(fin, 18, 3, 30, 0.33), "arrêter " + ok); }
+  /* NJ-08, NJ-09, NJ-13, C3, C4 */
+  assert(/\['ci',\/gestes du métier\|/.test(js) && js.includes("njGains('gestes')||") && js.includes("njGains('coffre')||") && !js.includes("les boss vaincus") && !js.includes("Que vient-il juste après"), "filtre, tuiles et textes");
+  assert(M.CDT_D.find((x) => x[0] === 1904)[5] === "locomotive", "1904 : pas de train d'aujourd'hui");
+  /* NJ-01, C1 · code de transfert : aller-retour, union, identifiants inconnus refusés, ancien code accepté */
+  const i = js.indexOf("const NJ_CLES="), k = js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", i); assert(i > 0 && k > i, "transfert introuvable");
+  const tel = (LSo, base, long) => new Function("LS", "base", "ctx", "let c49Info=null;const kidKey=(x)=>x,g4Num=(v,m)=>{v=+v;return isFinite(v)?Math.max(0,Math.min(m,v)):0},render=()=>{},decodeUtf8B64=(x)=>JSON.parse(x.charAt(0)==='Z'?x.slice(1):x),c49Pack=(d)=>'Z'+JSON.stringify(d),encodeUtf8B64=(d)=>JSON.stringify(d);" + L("zdMele") + L("r8") + L("nf") + js.slice(a, b) + js.slice(c, d) + js.slice(e, z) + "let exportTransferCode=()=>base,importTransferCode=(x)=>decodeUtf8B64(x.slice(5));" + js.slice(i, k).replace("async function(){const d=await _im57.", "function(){const d=_im57.") + ";return{ex:()=>exportTransferCode(),im:(x)=>importTransferCode(x),info:()=>c49Info}")({ get: (x) => LSo[x], set: (x, y) => { LSo[x] = y; } }, base, long);
+  const plein = { "cap6:gestesBadges": ["pecheur", "coton"], "cap6:coffreObjets": ["d1960", "d1893"], "cap6:coffreRevoir": ["d1912"], "cap6:pontRevoir": [T[0].k], "cap6:gestesRevoir": ["CM2-pecheur1"], "cap6:coffreGuide": 1 };
+  for (const base of ['CAP6-{"p":1}', 'CAP6-Z{"p":1}']) { const code = tel({ ...plein }, base).ex(); assert(code.startsWith(base.slice(0, 6)) && code !== base, "même forme de code");
+    const ici = { "cap6:gestesBadges": ["cacao"], "cap6:coffreObjets": ["d1960", "d1999"] }; tel(ici, "").im(code); assert(ici["cap6:gestesBadges"].join() === "cacao,pecheur,coton" && ici["cap6:coffreObjets"].join() === "d1960,d1999,d1893" && ici["cap6:coffreRevoir"][0] === "d1912" && ici["cap6:pontRevoir"][0] === T[0].k && ici["cap6:gestesRevoir"][0] === "CM2-pecheur1" && ici["cap6:coffreGuide"] === 1 && !ici["cap6:pontGuide"], "tout arrive, rien n'est effacé"); }
+  { const ici = { "cap6:gestesBadges": ["cacao"] }; tel(ici, "").im('CAP6-{"p":1}'); tel(ici, "").im('CAP6-{"nj":{"b":"pirate <b> pecheur","o":"d1 d1960 x","g":99,"pr":5}}'); assert(ici["cap6:gestesBadges"].join() === "cacao,pecheur" && ici["cap6:coffreObjets"].join() === "d1960" && !ici["cap6:pontRevoir"], "ancien code accepté, identifiants inconnus refusés"); }
+  { const t = tel({ ...plein }, "CAP6-" + JSON.stringify({ x: "a".repeat(59980) })); assert(t.ex().length < 60000 && t.info() && t.info().reduit, "code plein : on le dit"); }
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
