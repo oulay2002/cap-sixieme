@@ -425,6 +425,8 @@ const HOME_IMG = [
   "./images_gestes/cacao_avant.webp",
   "./images_gestes/cacao_apres.webp",
   "./images_gestes/couverture.webp",
+  "./images_gestes/cafe_avant.webp",
+  "./images_gestes/cafe_apres.webp",
   "./images_gbaka/rue.webp",
   "./images_gbaka/caisse.webp",
   "./images_gbaka/porte.webp",
