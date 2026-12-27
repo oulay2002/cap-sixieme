@@ -2338,4 +2338,12 @@ test("135. Le coffre du temps : une roue tapée vite ne saute aucun chiffre, et 
   assert(J.includes("va(but+d,150)") && J.includes("a={y:ev.clientY,v:but,d:but}"), "un geste repart du chiffre choisi, pas d’une image en cours de route");
   assert(J.includes("guet.observe(fiche)") && J.includes("visibility:hidden"), "Zézé se place selon la fiche");
 });
+test("136. Le coffre du temps : au départ, les roues ne montrent jamais la bonne année (v444)", () => {
+  const k = js.indexOf("function openCoffreTemps(){"), J = js.slice(k), i = J.indexOf("su=/00$/.test(an)||"), code = J.slice(i, J.indexOf("roues=[0,1,2,3].map(roue)", i)); assert(i > 0, "départ des roues introuvable");
+  const f = new Function("an", "guide", "connu", "let fixe,V;const x={k:'d'},cleObj=1,cleRat=2,liste=(c)=>c===1&&connu?['d']:[]," + code + ";return V.join('')");
+  const M = new Function(js.slice(js.indexOf("const GAME_DATES="), js.indexOf("\n", js.indexOf("const GAME_DATES="))) + ";return GAME_DATES")();
+  for (const d of M) for (const su of [true, false]) { const a = String(d[0]); assert(f(a, false, su) !== a, "la réponse est déjà sur les roues : " + a); }
+  assert(f("1960", true, false) === "1940", "le coffre guidé ne change pas");
+  assert(J.includes("dernier=guide?'':V.join('')") && J.includes("Tourne d’abord les roues."), "ouvrir sans toucher les roues ne compte pas comme une erreur");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
