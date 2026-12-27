@@ -27104,14 +27104,14 @@ function openCoffreTemps(){
  /* ---- un coffre ---- */
  const garde=(c,k,oui)=>{const L=liste(c).filter(y=>y!==k);LS.set(c,oui?[...L,k]:L)};
  const coffre=()=>{rien();cache();phase='roues';x=tour[na];essais=0;dernier='';guide=!!x.guide;place.classList.remove('ouvert');vit.className='cdt-vit';vit.replaceChildren();scene.classList.remove('vitrine');fx.replaceChildren();zeze('calme');ligne();
-  const colle=t=>nbspFr(t).replace(/-(?=(?:t-)?(?:ils?|elles?|on)\b)/g,'\u2060-\u2060').replace(/\u2060t-/g,'\u2060t\u2060-\u2060');const an=String(x.a),su=/00$/.test(an)||liste(cleObj).includes(x.k)&&!liste(cleRat).includes(x.k);fixe=[0,1,2,3].map(i=>guide?i!==2:!su&&i<2);V=[...an].map((c,i)=>fixe[i]?+c:guide?4:0);roues=[0,1,2,3].map(roue);affichePlaque();
+  const colle=t=>nbspFr(t).replace(/-(?=(?:t-)?(?:ils?|elles?|on)\b)/g,'\u2060-\u2060').replace(/\u2060t-/g,'\u2060t\u2060-\u2060');const an=String(x.a),su=/00$/.test(an)||liste(cleObj).includes(x.k)&&!liste(cleRat).includes(x.k);fixe=[0,1,2,3].map(i=>guide?i!==2:!su&&i<2);V=[...an].map((c,i)=>fixe[i]?+c:guide?4:0);dernier=guide?'':V.join('');roues=[0,1,2,3].map(roue);affichePlaque();
   const dq=guide?'La Côte d’Ivoire est indépendante depuis 1960. Tourne les roues pour écrire 1960.':x.q;
   montre('e-q',h('h2',{class:'cdt-q'},colle(dq)),h('div',{class:'cdt-roues',role:'group','aria-label':'L’année'},...roues.map(r=>r.el)),h('button',{type:'button',class:'cdt-go cdt-ouvre',onclick:()=>essaie()},'Ouvrir le coffre'));
   dit=dq;live(dq+(guide?'':' '+(su?'Quatre chiffres à trouver.':'Les deux premiers chiffres sont donnés.')));parle('');panneau.focus({preventScroll:true});relance(guide?500:9000)};
  const note=(ok,q,r,c)=>{reps.push({l:x.l,m:x.l[0]==='G'?'geo':'histoire',ok:ok?1:0,q:q.slice(0,170),r,c});if(ok)bons++};
  const essaie=()=>{if(phase!=='roues')return;tais();cache();const v=+V.join(''),ok=v===x.a;
   if(guide&&!ok){playSfx('bad');parle('Tourne la troisième roue jusqu’au 6.');relance(200);return}
-  if(!ok&&V.join('')===dernier){parle('Change d’abord une roue.','non');live('Change d’abord une roue.');return}
+  if(!ok&&V.join('')===dernier){const m=essais?'Change d’abord une roue.':'Tourne d’abord les roues.';parle(m,'non');live(m);return}
   if(!guide&&!essais){note(ok,x.q,String(v),String(x.a));garde(cleRat,x.k,!ok);if(!ok)rates.push({q:x.q,c:x.a})}
   if(!ok){essais++;dernier=V.join('');playSfx('bad');[...String(x.a)].forEach((c,i)=>{if(!fixe[i]&&V[i]===+c)roues[i].bloque()});const m=cdtDit(v,x,essais);parle(m,'non');live(m);dit=x.q+' '+m;zeze('courage',1);const g=panneau.querySelector('.cdt-roues');if(!calme())try{g.animate([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:260})}catch(e){}const n=roues.findIndex((r,i)=>!fixe[i]);if(n>=0)roues[n].el.focus({preventScroll:true});return}
   ouvre()};

@@ -2344,5 +2344,6 @@ test("136. Le coffre du temps : au départ, les roues ne montrent jamais la bonn
   const M = new Function(js.slice(js.indexOf("const GAME_DATES="), js.indexOf("\n", js.indexOf("const GAME_DATES="))) + ";return GAME_DATES")();
   for (const d of M) for (const su of [true, false]) { const a = String(d[0]); assert(f(a, false, su) !== a, "la réponse est déjà sur les roues : " + a); }
   assert(f("1960", true, false) === "1940", "le coffre guidé ne change pas");
+  assert(J.includes("dernier=guide?'':V.join('')") && J.includes("Tourne d’abord les roues."), "ouvrir sans toucher les roues ne compte pas comme une erreur");
 });
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
