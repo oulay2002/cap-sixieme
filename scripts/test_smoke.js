@@ -2247,6 +2247,7 @@ test("132. Le pont de lianes remplace Les 4 grands défis : ordres uniques et re
   for (const c of [4, 5, 6]) for (let j = 1; j < c; j++) { const a = M.pdlPlace(j - 1, c), b = M.pdlPlace(j, c); assert(b.y - a.y >= b.h * .99 && b.l > a.l && a.g > 0 && b.g + b.l < 100, "planches qui se couvrent ou qui sortent du pont"); }
   const F = new Function(js.slice(js.indexOf("function g43Factor("), js.indexOf("function g43Stars(")) + ";return g43Factor")(); assert(F(33, 100, M.PDL_HASARD) === 0 && F(12, 12, M.PDL_HASARD) === 1, "au hasard, aucune étoile ; tout juste, toutes");
   const J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k)); for (const x of ["lecon:'JEU_PONT'", "game:1", "'Comment jouer ?'", "👆", "prefers-reduced-motion", "cap6:zezeBosses", "pointermove", "essais>1"]) assert(J.includes(x), "manque : " + x);
+  assert(js.includes("&&!(arguments[3]||{}).seule)toast(") && J.includes("voix(t,1)"), "une lecture automatique refusée par le téléphone ne doit rien poser sur les planches");
   assert(!/openZezeBossArena|zezeBossOv|grands défis',/.test(js), "un lien va encore vers Les 4 grands défis"); assert(js.match(/JEU_PONT:1/g).length === 2 && js.includes("|pontRevoir|pontFaits|"), "étoiles et sauvegarde");
   for (const x of ["decor", "planche", "zeze", "couverture"]) assert(fs.existsSync(path.join(ROOT, `images_pont/${x}.webp`)) && sw.includes(`./images_pont/${x}.webp`), "image absente ou pas gardée hors ligne : " + x);
 });
