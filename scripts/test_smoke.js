@@ -2327,4 +2327,15 @@ test("134. Le coffre du temps remplace le Jeu des dates : mêmes 33 dates, compo
   for (const x of [M.CDT_M.ferme, M.CDT_M.ouvert, "./images_coffre/couverture.webp"]) assert(fs.existsSync(path.join(ROOT, x)) && sw.includes(`"${x}"`), x);
   assert(js.includes("curClasse()==='CE2'?'Pêche, cueille, déterre l’igname"), "au CE2, la carte des gestes n’annonce pas de barrage");
 });
+test("135. Le coffre du temps : une roue tapée vite ne saute aucun chiffre, et Zézé n’est jamais coupé par la fiche (v443)", () => {
+  const k = js.indexOf("function openCoffreTemps(){"), J = js.slice(k, js.indexOf("try{ccApplyStored()}catch(e){}\nboot()", k));
+  const i = J.indexOf("const va=(vers,ms)=>"), code = J.slice(i, J.indexOf("\n", i)); assert(i > 0, "roue introuvable");
+  // une image d'écran datée d'avant le geste (téléphone lent) ne doit ni faire reculer ni faire sauter la roue
+  for (const retard of [0, 16, 120, 400]) { const vus = []; let file = null, fini = null;
+    const R = new Function("cancelAnimationFrame", "requestAnimationFrame", "calme", "vu", "fin", "let v=0,but=0,anim=0;const V=[0],i=0,el={isConnected:true,setAttribute(){}},affichePlaque=()=>{},dessin=()=>vu(v),pose=()=>{fin(v)};" + code + ";return{va,lit:()=>[but,V[0]]}")(() => { file = null; }, (f) => { file = f; return 1; }, () => false, (v) => vus.push(v), (v) => { fini = v; });
+    R.va(-1, 150); assert(R.lit()[0] === -1 && R.lit()[1] === 9, "le chiffre choisi compte tout de suite"); let n = performance.now() - retard; for (let q = 0; q < 60 && file; q++) { const f = file; file = null; f(n); n += 16; }
+    assert(fini === -1 && vus.every((v) => v <= 0 && v >= -1), "la roue sort de son cran : " + vus.slice(0, 4)); }
+  assert(J.includes("va(but+d,150)") && J.includes("a={y:ev.clientY,v:but,d:but}"), "un geste repart du chiffre choisi, pas d’une image en cours de route");
+  assert(J.includes("guet.observe(fiche)") && J.includes("visibility:hidden"), "Zézé se place selon la fiche");
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
