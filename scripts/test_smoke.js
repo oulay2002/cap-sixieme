@@ -2351,4 +2351,32 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   assert(L.length === 19, "19 images attendues : " + L.length);
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
 });
+test("142. Marché du jour : au CE1, CE2 et CM1, seule la première partie du jour rapporte des étoiles, hors de la limite de 60 ; au CM2, rien ne change (v448)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const bloc = js.slice(js.indexOf("function mzUne(){"), js.indexOf("function openMarcheUnique(){"));
+  const plafond = (() => { const i = js.indexOf("{const GAME_L={DUEL_2J:1"); const k = js.indexOf("return _sp.call(this,c,id,doc)}}", i); return js.slice(i, k + "return _sp.call(this,c,id,doc)}}".length); })();
+  /* les vraies règles de l'application : limite de 60, calcul des étoiles, enregistrement */
+  const jour = (cl) => new Function("cl", "let jour='2027-01-11';const window={__gStarsShown:Date.now()},toast=()=>{},setTimeout=()=>{},today=()=>jour,curClasse=()=>cl,S={entr:[]},Store={put(c,id,doc){S.entr=S.entr.filter(e=>e.id!==id).concat({...doc,id})}};"
+    + plafond + "\n" + [ligne("function gameStarsLeft("), ligne("function g43Factor("), ligne("function g43Stars("), ligne("function v348StarsMsg(")].join("\n") + "\n" + bloc
+    + "\nlet n=0,chrono=false,servis=0,reps=[],etoiles=0;" + ligne(" const gains=()=>{if(mzUne())") + "\nreturn{S,left:gameStarsLeft,msg:mzMsg,demain:()=>{jour='2027-01-12'},"
+    + "marche(ch,bons,total){chrono=ch;servis=bons;reps=Array(total);etoiles=bons*2;const got=gains();const id='m'+(++n);Store.put('entrainements',id,{date:jour,lecon:'JEU_MARCHE',game:1,xp:got});return[got,S.entr.find(e=>e.id===id).xp]},"
+    + "force(xp){const id='f'+(++n);Store.put('entrainements',id,{date:jour,lecon:'JEU_MARCHE',game:1,xp});return S.entr.find(e=>e.id===id).xp},"
+    + "autre(xp){const id='a'+(++n);Store.put('entrainements',id,{date:jour,lecon:'JEU_CONJ',game:1,xp});return S.entr.find(e=>e.id===id).xp}}")(cl);
+  for (const cl of ["CE1", "CE2", "CM1"]) {
+    let J = jour(cl);
+    assert.deepStrictEqual(J.marche(false, 5, 5), [10, 10], cl + " : première partie payée");
+    for (let k = 0; k < 8; k++) assert.deepStrictEqual(J.marche(k % 2 === 1, 5, 5), [0, 0], cl + " : partie rejouée ou défi 60 s payés");
+    assert.strictEqual(J.force(10), 0, cl + " : l'enregistrement refuse aussi un deuxième paiement");
+    assert(/déjà gagnées aujourd’hui/.test(J.msg(0)), "message honnête");
+    /* la partie payée ne prend rien aux autres jeux, qui gardent leur limite de 60 */
+    assert.strictEqual(J.left(), 60); assert.strictEqual(J.autre(50), 50); assert.strictEqual(J.autre(50), 10); assert.strictEqual(J.autre(5), 0);
+    J.demain(); assert.deepStrictEqual(J.marche(false, 5, 5), [10, 10], cl + " : le lendemain, payée de nouveau");
+    /* limite de 60 déjà atteinte : la première partie est payée quand même, en partie normale ou en défi */
+    for (const ch of [false, true]) { J = jour(cl); J.autre(60); assert.strictEqual(J.left(), 0); assert.deepStrictEqual(J.marche(ch, 10, 10), [10, 10], cl + " : hors de la limite"); assert.deepStrictEqual(J.marche(ch, 10, 10), [0, 0]); }
+    /* une partie sans étoile n'use pas la partie payée */
+    J = jour(cl); assert.deepStrictEqual(J.marche(false, 0, 5), [0, 0]); assert(/au moins une bonne réponse/.test(J.msg(0))); assert.deepStrictEqual(J.marche(false, 4, 5), [8, 8]);
+  }
+  const J = jour("CM2"); let s = 0; for (let k = 0; k < 9; k++) s += J.marche(false, 5, 5)[1];
+  assert.strictEqual(s, 60, "CM2 : chaque partie paie, dans la limite de 60"); assert.strictEqual(J.left(), 0);
+});
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
