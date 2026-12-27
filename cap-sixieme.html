@@ -19418,7 +19418,7 @@ async function cloudSignOut(){
  cloudClearSess();cloudResetMetaKeepPrefs()
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
-function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v442'}catch(e){return 'v311'}}
+function cloudAppVersion(){try{const m=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v443'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -27070,13 +27070,14 @@ function openCoffreTemps(){
  const objet=(x,c)=>h('span',{class:'cdt-o '+(CDT_PH[x.im]?'photo':'')+(c?' '+c:'')},h('img',{src:cdtImage(x.im),alt:'',draggable:'false',class:x.k==='d2016'?'autre':''}));
  /* ---- la place de l'image, de la plaque et de Zézé ---- */
  let P={x:0,y:0,w:360,h:480};
- const cale=()=>{const R=scene.getBoundingClientRect(),W=R.width||360,H0=R.height||480,B=56,H=ov.classList.contains('cdt-ouvert')&&innerHeight>innerWidth?Math.max(230,H0-fiche.offsetHeight+22):H0;let w=Math.max(W,CO.ar*(H-B+8));if(innerWidth>innerHeight)w=Math.min(w,1.2*CO.ar*H);
+ const cale=()=>{const R=scene.getBoundingClientRect(),W=R.width||360,H0=R.height||480,B=56,ouv=ov.classList.contains('cdt-ouvert'),FR=ouv?fiche.getBoundingClientRect():null,Ft=FR?FR.top-R.top:0,H=ouv&&innerHeight>innerWidth?Math.max(230,Ft+4):H0;let w=Math.max(W,CO.ar*(H-B+8));if(innerWidth>innerHeight)w=Math.min(w,1.2*CO.ar*H);
   /* tout le coffre reste visible sur un écran étroit : l'image glisse vers la gauche si besoin */
   const hh=w/CO.ar,C=CO.coffre,X=w<=W?(W-w)/2:Math.max(W-w,Math.min(0,Math.min((W-w)/2,W-10-(C[0]+C[2]/2)*w))),bas=(C[1]+C[3]/2)*hh+Math.min(70,H*.12),Y=hh<=H?H-hh:Math.max(H-hh,Math.min(0,H-bas)),zh=Math.min(CO.z[2]*hh,H*.46),libre=X+(C[0]-C[2]/2)*w,zx=Math.max(zh*.4,Math.min(X+CO.z[0]*w,libre-zh*.36)),pieds=Math.min(H-6,Y+CO.z[1]*hh);
   P={x:X,y:Y,w,h:hh};place.style.cssText=`left:${X}px;top:${Y}px;width:${w}px;height:${hh}px`;const Q=CO.plaque;plaque.style.cssText=`left:${(Q[0]-Q[2]/2)*100}%;top:${(Q[1]-Q[3]/2)*100}%;width:${Q[2]*100}%;height:${Q[3]*100}%;font-size:${Q[2]*w*.33}px;transform:rotate(${Q[4]}deg) skewX(${-Q[4]*.3}deg)`;
   noms();if(vit.classList.contains('la')){const v=vit.querySelector('.cdt-meuble'),r=v?v.offsetTop+v.offsetHeight:H*.5,z2=Math.max(70,Math.min(H-r-4,H*.36,190));zz.style.cssText=`left:${Math.max(6,Math.min(W*.06,60))}px;top:${H-6}px;--zh:${z2}px`}
+  else if(ouv){const haut=Math.min(zh,Ft-B-12),cote=Math.min(zh,(FR.left-R.left-14)/.9),z=Math.max(haut,cote),g=cote>=haut;zz.style.cssText=`left:${g?Math.max(6,Math.min(zx-z*.44,FR.left-R.left-8-z*.9)):Math.max(10,zx-z*.44)}px;top:${g?pieds:Math.min(pieds,Ft-5)}px;--zh:${Math.max(0,z)}px${z<74?';visibility:hidden':''}`}
   else zz.style.cssText=`left:${zx-zh*.44}px;top:${pieds}px;--zh:${zh}px`};
- let guet=null;try{guet=new ResizeObserver(()=>cale());guet.observe(scene)}catch(e){}
+ let guet=null;try{guet=new ResizeObserver(()=>cale());guet.observe(scene);guet.observe(fiche)}catch(e){}
  /* ---- le doigt qui montre ---- */
  let ghost=null,veille=0;const cache=()=>{clearTimeout(veille);if(ghost){ghost.remove();ghost=null}};
  const doigt=(ou,de,vers)=>{cache();ghost=h('span',{class:'cdt-doigt','aria-hidden':'true'},'👆');ou.append(ghost);const a=([px,py])=>({left:px+'px',top:py+'px'});Object.assign(ghost.style,a(de));if(calme())return;try{ghost.animate([{...a(de),opacity:0},{...a(de),opacity:1,offset:.15},{...a(vers),opacity:1,offset:.8},{...a(vers),opacity:0}],{duration:1700,iterations:Infinity})}catch(e){}};
@@ -27086,19 +27087,19 @@ function openCoffreTemps(){
  /* ---- les quatre roues ---- */
  let roues=[];
  const affichePlaque=()=>plaque.replaceChildren(...V.map(v=>h('i',null,String(v))));
- const roue=i=>{let v=V[i],a=null,bouge=false,anim=0;const bande=h('span',{class:'cdt-bande'}),D=[-2,-1,0,1,2].map(()=>h('i'));bande.append(...D);
+ const roue=i=>{let v=V[i],but=v,a=null,bouge=false,anim=0;const bande=h('span',{class:'cdt-bande'}),D=[-2,-1,0,1,2].map(()=>h('i'));bande.append(...D);
   const el=h('div',{class:'cdt-roue'+(fixe[i]?' fixe':''),role:'spinbutton',tabindex:fixe[i]?'-1':'0','aria-label':`Chiffre ${i+1} de l’année`,'aria-valuemin':'0','aria-valuemax':'9'},h('b',{class:'cdt-f','aria-hidden':'true'},'▲'),h('span',{class:'cdt-fen'},bande),h('b',{class:'cdt-f','aria-hidden':'true'},'▼'));
   /* le chiffre du dessus est le suivant : on tire la roue vers le bas pour avancer */
   const dessin=()=>{const n=Math.round(v),r=v-n;D.forEach((e,j)=>{const o=2-j;e.textContent=((n+o)%10+10)%10;const y=-(o-r);e.style.transform=`translateY(${y*100}%) scale(${(1-Math.min(.42,Math.abs(y)*.26)).toFixed(3)})`;e.style.opacity=Math.max(.12,1-Math.abs(y)*.62).toFixed(2)})};
-  const pose=()=>{V[i]=((Math.round(v)%10)+10)%10;v=V[i];el.setAttribute('aria-valuenow',String(V[i]));affichePlaque();dessin()};
-  const va=(vers,ms)=>{cancelAnimationFrame(anim);const de=v,t=performance.now();if(calme()||!ms){v=vers;pose();return}const pas=n=>{const u=Math.min(1,(n-t)/ms);v=de+(vers-de)*(1-Math.pow(1-u,3));dessin();if(u<1&&el.isConnected)anim=requestAnimationFrame(pas);else{v=vers;pose()}};V[i]=((Math.round(vers)%10)+10)%10;affichePlaque();el.setAttribute('aria-valuenow',String(V[i]));anim=requestAnimationFrame(pas)};
-  const cran=d=>{if(fixe[i]||phase!=='roues')return;cache();playSfx('tap');va(Math.round(v)+d,150);apres()};
+  const pose=()=>{V[i]=((Math.round(v)%10)+10)%10;v=but=V[i];el.setAttribute('aria-valuenow',String(V[i]));affichePlaque();dessin()};
+  const va=(vers,ms)=>{cancelAnimationFrame(anim);const de=v;let t=0;but=vers;if(calme()||!ms){v=vers;pose();return}const pas=n=>{t=t||n;const u=Math.max(0,Math.min(1,(n-t)/ms));v=de+(vers-de)*(1-Math.pow(1-u,3));dessin();if(u<1&&el.isConnected)anim=requestAnimationFrame(pas);else{v=vers;pose()}};V[i]=((Math.round(vers)%10)+10)%10;affichePlaque();el.setAttribute('aria-valuenow',String(V[i]));anim=requestAnimationFrame(pas)};
+  const cran=d=>{if(fixe[i]||phase!=='roues')return;cache();playSfx('tap');va(but+d,150);apres()};
   const haut=()=>(el.querySelector('.cdt-fen').offsetHeight||120)*.42;
-  el.addEventListener('pointerdown',ev=>{if(fixe[i]||phase!=='roues'||ev.button>0)return;cache();cancelAnimationFrame(anim);a={y:ev.clientY,v:Math.round(v),d:Math.round(v)};v=a.v;bouge=false;try{el.setPointerCapture(ev.pointerId)}catch(e){}el.classList.add('tenue')});
+  el.addEventListener('pointerdown',ev=>{if(fixe[i]||phase!=='roues'||ev.button>0)return;cache();cancelAnimationFrame(anim);a={y:ev.clientY,v:but,d:but};v=but;dessin();bouge=false;try{el.setPointerCapture(ev.pointerId)}catch(e){}el.classList.add('tenue')});
   el.addEventListener('pointermove',ev=>{if(!a)return;const d=(ev.clientY-a.y)/haut();if(!bouge&&Math.abs(ev.clientY-a.y)<7)return;bouge=true;v=a.v+d;const n=Math.round(v);if(n!==a.d){a.d=n;playSfx('tap')}dessin()});
   const fin=ev=>{if(!a)return;const b=a;a=null;el.classList.remove('tenue');if(bouge){va(Math.round(v),120);apres();return}if(ev.type==='pointercancel')return;const r=el.getBoundingClientRect();cran((b.y-r.top)<r.height/2?1:-1)};el.addEventListener('pointerup',fin);el.addEventListener('pointercancel',fin);
-  el.addEventListener('keydown',ev=>{if(phase!=='roues')return;const k=ev.key,vois=d=>{for(let j=i+d;j>=0&&j<4;j+=d)if(!fixe[j]){roues[j].el.focus();return}if(d>0){const b=panneau.querySelector('.cdt-ouvre');if(b)b.focus()}};if(k==='ArrowUp')cran(1);else if(k==='ArrowDown')cran(-1);else if(/^\d$/.test(k)&&!fixe[i]){cache();playSfx('tap');v=+k;pose();apres();vois(1)}else if(k==='ArrowRight')vois(1);else if(k==='ArrowLeft')vois(-1);else if(k==='Enter')essaie();else return;ev.preventDefault()});
-  pose();return{el,bloque:()=>{fixe[i]=true;el.classList.add('fixe');el.tabIndex=-1;v=V[i];dessin()}}};
+  el.addEventListener('keydown',ev=>{if(phase!=='roues')return;const k=ev.key,vois=d=>{for(let j=i+d;j>=0&&j<4;j+=d)if(!fixe[j]){roues[j].el.focus();return}if(d>0){const b=panneau.querySelector('.cdt-ouvre');if(b)b.focus()}};if(k==='ArrowUp')cran(1);else if(k==='ArrowDown')cran(-1);else if(/^\d$/.test(k)&&!fixe[i]){cache();playSfx('tap');cancelAnimationFrame(anim);v=+k;pose();apres();vois(1)}else if(k==='ArrowRight')vois(1);else if(k==='ArrowLeft')vois(-1);else if(k==='Enter')essaie();else return;ev.preventDefault()});
+  pose();return{el,bloque:()=>{cancelAnimationFrame(anim);but=V[i];fixe[i]=true;el.classList.add('fixe');el.tabIndex=-1;v=V[i];dessin()}}};
  const apres=()=>{const o=panneau.querySelector('.cdt-ouvre');if(!o)return;if(guide&&V.join('')===String(x.a)){o.classList.add('brille');parle('Et maintenant, ouvre !')}else relance(guide?1500:9000)};
  /* ---- un coffre ---- */
  const garde=(c,k,oui)=>{const L=liste(c).filter(y=>y!==k);LS.set(c,oui?[...L,k]:L)};
