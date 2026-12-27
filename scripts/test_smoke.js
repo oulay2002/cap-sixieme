@@ -2483,7 +2483,7 @@ test("141. Rédaction (critique 57) : l’incise d’un dialogue garde sa minusc
   assert(!M.portrait("Il explique la leçon et il corrige les cahiers."), "sans description, le conseil reste");
   /* 5 · mots mélangés : 0 même avec beaucoup de verbes ; jamais pour un texte maladroit, écrit au son ou coupé à chaque ligne */
   const junk = new Function(seg("function g3Words(", "{const _sr=submitRedac") + ";return g3RedacJunk")();
-  assert(js.includes("return g3Melange(t)?DES:''"), "g3Melange sur tous les textes");
+  assert(js.includes("return g3Melange(t)&&g3Melange(g3Lu(t))?DES:''"), "g3Melange sur tous les textes");
   const bon = "Trop regarder la tablette est dangereux pour les enfants. D'abord, la lumière de l'écran fatigue les yeux et donne mal à la tête. Ensuite, l'enfant qui joue la nuit dort mal et il somnole en classe. Ses notes baissent. De plus, il ne parle plus avec sa famille et il ne fait plus de sport, donc il grossit. Je conseille de ne pas dépasser une heure par jour et de ranger l'appareil avant de dormir.";
   assert(/bon ordre/.test(junk("cela mal peut tablette faire passes te Mon du tu ta sur ami cher de et trop temps. longtemps donne yeux l'écran et D'abord regarder mal tête fatigue la à les. Ensuite fatigué tu classe joues tard le matin soir en tu le dors tu et es si. tes Tu ni tes leçons baissent temps alors faire le devoirs de plus n'as d'apprendre notes tes. tu avec ne plus En joues camarades les plus dehors. Je week-end le une te de conseille jouer seulement heure. plus Ta importantes santé sont école et ton.")), "mots mélangés acceptés");
   let g = 5, n = 0; const f = () => (g = (g * 16807) % 2147483647) / 2147483647;
@@ -2617,6 +2617,23 @@ test("145. Mise à jour : la version est écrite dans app.js et boot.js, et « M
   const i = js.indexOf("function cloudAppVersion("), l = js.slice(i, js.indexOf("\n", i));
   const v = new Function("document", l + ";return[cloudAppVersion(),cloudAppVersion(1)]")({ querySelector: () => ({ src: "https://x.app/app.js?v=999" }) });
   assert.deepStrictEqual(v, ["v999", "v" + V]);
+});
+test("147. Rédaction : un texte honnête avec des mots écrits au son, ou « à » pour « a », n'a plus 0 ; les mots mélangés et les listes restent à 0 (v451)", () => {
+  const i = js.indexOf("function g3Words("), k = js.indexOf("{const _sr=submitRedac", i);
+  const { junk, mel, lu } = new Function(js.slice(i, k) + ";return{junk:g3RedacJunk,mel:g3Melange,lu:g3Lu}")();
+  const fete = "Le jour de la fête, je suis venu avec mais parents et mon frère. Il y avait de la musique et des ballons. Mon ami Ali dansait avec sont pagne rouge. Soudain il a glissé et il est tombé sur les dans. Il pleurait beaucoup. La maîtresse a lavé la bouche avec de l'eau. Après il a souri et on a mangé des gâteaux. Le directeur a donné des prix. Je suis rentré à la maison très content.";
+  assert.strictEqual(mel(fete), true, "le texte montre bien le défaut"); assert.strictEqual(junk(fete), "", "trois mots écrits au son : pas de 0");
+  for (const t of [
+    "Le jour de la fête, la cour était pleine. Le directeur à parlé. La chorale à chanté. Un garçon à récité un poème. Mon ami Koffi à dansé avec sa soeur. Soudain le vent à soufflé et la bâche à volé. Une maman à crié. Le maître à couru. Tout le monde à aidé. Après la musique à repris. La fête à duré jusqu'au soir.",
+    "Hier l'eau à manquer. Maman à ouvrir le robinet. Papa à chercher un bidon. Le voisin à prêter son puits. Ma soeur à porter le seau. Mon frère à renverser son eau. Maman à crier. Le soir, la pluie à tomber et l'eau à couler. Toute la famille à danser.",
+    "Pour être propre il faut se laver les mains et les dans. Le matin je brosse les dans avec du savon. Après manger il faut laver les mains et les dans encore. Si tu ne laves pas les mains tu as mal au ventre. Si tu manges trop de bonbons tu as mal aux dans et les dans sont noires. Prends de l'eau propre et frotte bien. N'oublie pas les doigts.",
+    "Hier l'au a manqué dans mon quartier. Le matin maman a ouvert le robinet mais l'au ne coulait pas. Papa a dit que l'au est coupé. J'ai pris le seau et je suis allé au puits avec ma soeur. Il y avait beaucoup de femmes. J'ai porté l'au sur ma tête. C'était lourd. Le soir l'au est revenu et maman était contente. Maintenant je ne gaspille pas l'au."
+  ]) assert.strictEqual(junk(t), "", "0 injuste : " + t.slice(0, 50));
+  /* toujours 0 : des objets avec « à », des verbes en liste, et de vrais mots mélangés (tirage fixe) */
+  for (const t of ["Une machine à laver. Un fer à repasser. Une salle à manger. Une brosse à dents. Une chambre à coucher. Une planche à découper.", "La machine à laver. Le fer à repasser. La salle à manger. La planche à couper. Le verre à boire. Le moulin à café.", "manger boire courir sauter danser chanter parler crier dormir lire écrire jouer marcher porter laver"]) assert(/manque des verbes/.test(junk(t)), t);
+  const juste = lu(fete); let g = 7, zero = 0; const rnd = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 100; n++) { const w = fete.replace(/[.,]/g, "").split(" "); for (let a = w.length - 1; a > 0; a--) { const b = Math.floor(rnd() * (a + 1)); [w[a], w[b]] = [w[b], w[a]]; } if (junk(w.map((x, a) => (a % 9 === 8 ? x + "." : x)).join(" "))) zero++; }
+  assert(zero >= 75, "mots mélangés à 0 : " + zero + " sur 100"); assert(/avec mes parents/.test(juste) && /avec son pagne/.test(juste) && /les dents/.test(juste)); assert.strictEqual(lu("Il court dans sont de la et mais les"), "Il court dans sont de la et mais les");
 });
 testsMaj().then(() => {
   passed++;

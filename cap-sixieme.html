@@ -19491,7 +19491,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v450'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v451'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21511,13 +21511,28 @@ function g3Melange(t){
   if(P.test(x)?L.test(y)&&!/^(qui|que|qu|il|elle|a|se|ne|n|s|plus|très|je|tu|pas|on|ont|est)$/.test(y)||/^(de|d|à|dans|sur|sous|avec|chez|vers|par)$/.test(x)&&/^(je|tu|on|ils|est|sont|ont|pas)$/.test(y)||P.test(y)&&!/^(chez|sous|sur|à)$/.test(y)&&!(x==='à'&&/^(par|d|de)$/.test(y))&&!(/^(pour|sans|de|par|avec|dans|sur|sous|chez|vers)$/.test(x)&&/^(d|de)$/.test(y))&&!(/^(pour|sans|de|par)$/.test(x)&&y==='dans')
    :A.test(y)&&!(x==='l'&&/^une?$/.test(y))||P.test(y)&&!(/^une?$/.test(x)&&/^(de|d|à|par|sur)$/.test(y))&&!(x==='les'&&/^(à|de|d)$/.test(y))||L.test(y)&&!(/^les?$/.test(x)&&y==='plus')&&!(x==='l'&&/^(on|a|est|ont)$/.test(y))&&!(/^une?$/.test(x)&&/^(très|plus|qui|est|a|et)$/.test(y)))n++}}
  return n>=4&&n-fin>=2&&n/tot>=.2}
+/* v451, D58-01 : un mot écrit au son (« avec sont pagne », « avec mais parents », « les dans », « l'au », « de puis ») n'est pas un mot déplacé. On le lit comme le mot voulu avant de juger l'ordre des mots.
+   Le texte de l'enfant ne change pas, et ses fautes restent comptées ailleurs. */
+const G3_SON=(()=>{const D='(?<![a-zà-ÿœ])',F='(?![a-zà-ÿœ])',PRE='(dans|avec|sur|sous|pour|par|chez|vers|de|à|sans)',
+ /* le mot suivant doit être un vrai mot, pas encore un petit mot : « avec sont de » reste un mélange */
+ MOT="(?=\\s+(?!(?:le|la|les|un|une|des|du|de|d|au|aux|à|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|et|ou|mais|se|ne|qui|que|qu|puis|il|elle|ils|elles|je|j|tu|on|est|sont|ont|a|dans|sur|sous|avec|sans|pour|par|chez|vers|très|plus|pas)(?![a-zà-ÿœ]))[a-zà-ÿœ]{2,})";
+ return[[PRE+'\\s+sont'+MOT,'$1 son'],[PRE+'\\s+mais'+MOT,'$1 mes'],[PRE+"\\s+c['’ ]?est"+MOT,'$1 ses'],["([ld])['’ ]\\s*au",'$1 eau'],['(les|mes|tes|ses|des|aux)\\s+dans','$1 dents'],['de\\s+puis','depuis'],['sans\\s+(va|vas|vont|vais)',"s'en $1"],['(maman|papa|il|elle|je|moi|on|car|monde)\\s+par','$1 part'],['au\\s+(est|tu|il|elle|sont)','où $1']].map(([a,b])=>[new RegExp(D+a+F,'gi'),b])})();
+function g3Lu(t){return G3_SON.reduce((x,[a,b])=>x.replace(a,b),String(t||''))}
+/* v451, D58-02 : « Le directeur à parlé », « La fête à duré » : ce « à » est le verbe avoir mal écrit. Compté comme un verbe seulement quand la copie allait avoir 0 faute de verbes.
+   Avec un infinitif (« Maman à ouvrir le robinet »), seulement en début de phrase après son sujet : « une machine à laver » n'est pas un verbe. */
+function g3AvoirA(t){const PP=/^(couru|repris|pris|appris|compris|mis|promis|permis|fini|dit|fait|vu|bu|lu|eu|été|offert|ouvert|couvert|découvert|souffert|voulu|pu|dû|su|reçu|perdu|vendu|rendu|répondu|attendu|entendu|descendu|battu|cru|plu|tenu|applaudi|grandi|rempli|choisi|réussi|servi|dormi|senti|sorti|parti|venu|souri|ri|suivi|rougi|guéri|puni|nourri|bondi|surgi|écrit|conduit|construit|cuit|peint|éteint|rejoint)e?s?$/,INF=/^(ouvrir|courir|finir|prendre|mettre|dire|faire|voir|boire|lire|offrir|vendre|rendre|répondre|attendre|entendre|sortir|partir|venir|écrire|remplir|choisir|dormir|servir)$/,
+ OBJ=/^(machines?|fers?|salles?|chambres?|planches?|brosses?|moulins?|sacs?|boîtes?|maisons?|verres?|cuillères?|aiguilles?|riz|pâte|poudre|crème|papier|temps|envie|chose)$/;
+ let n=0;for(const ph of String(t||'').split(/[.!?…;:\n«»(),]+/)){const b=g3Words(ph);for(let i=1;i<b.length-1;i++){if(b[i]!=='à'||b[i-1]==='tout')continue;const y=b[i+1],m=/^(.{2,})(é|er)(e?s?)$/.exec(y);
+  if(PP.test(y)||m&&m[2]==='é'&&G3_VER.has(m[1])){n++;continue}
+  if((INF.test(y)||m&&m[2]==='er'&&!m[3]&&G3_VER.has(m[1]))&&i<=4&&!/^(une?|des|du|de|d)$/.test(b[0])&&!OBJ.test(b[i-1])&&!b.slice(0,i).some(g3Verbe))n++}}
+ return n}
 function g3RedacJunk(t){const DES='Les mots de ton texte ne sont pas dans le bon ordre. Relis chaque phrase à voix haute, puis écris de vraies phrases (un sujet, un verbe, des idées).',w=g3Words(t);if(w.length<10)return '';
  if(new Set(w).size/w.length<0.3)return 'Tu répètes toujours les mêmes mots : ce n’est pas encore une rédaction. Écris de vraies phrases avec tes idées (qui ? quoi ? où ? quand ?).';
  const V=/^(est|sont|suis|es|sommes|êtes|était|étaient|étais|sera|seront|serai|a|ai|as|avons|avez|ont|avait|avaient|avais|aura|va|vais|vas|allons|allez|vont|fait|fais|font|faisons|dit|dis|disent|peut|peux|peuvent|veut|veux|veulent|doit|dois|doivent|faut|voit|vois|voient|met|mets|prend|prends|prennent|vient|viens|viennent|sait|sais|part|pars|sort|dort|court|lit|écrit|boit|reçoit|croit|crois|je|j|tu|il|elle|nous|vous|ils|elles|on)$/;
  const E=/(ait|aient|ions|iez|ons|ez|ent|era|erai|eront|èrent|irent)$/;
- const nV=w.filter(x=>V.test(x)||(x.length>=5&&E.test(x))).length,seuil=Math.max(2,Math.floor(w.length/30));if(nV<seuil){if(nV+g3Verbes(t,x=>V.test(x)||(x.length>=5&&E.test(x)))<seuil)return 'Il manque des verbes : une rédaction est faite de phrases (un sujet, un verbe, des idées). Écris de vraies phrases.';
+ const nV=w.filter(x=>V.test(x)||(x.length>=5&&E.test(x))).length,seuil=Math.max(2,Math.floor(w.length/30));if(nV<seuil){if(nV+g3Verbes(t,x=>V.test(x)||(x.length>=5&&E.test(x)))+g3AvoirA(t)<seuil)return 'Il manque des verbes : une rédaction est faite de phrases (un sujet, un verbe, des idées). Écris de vraies phrases.';
   if(g3Desordre(t)>Math.max(1,w.length/25))return DES}
- return g3Melange(t)?DES:''}
+ /* les deux doivent le dire : cette lecture ne peut que retirer un 0 */return g3Melange(t)&&g3Melange(g3Lu(t))?DES:''}
 /* l'atelier dit la même chose que le CEPE blanc : quand le texte a de vraies phrases, c'est peut-être l'application qui ne connaît pas les verbes */
 function g3RedacDit(why,t){return /manque des verbes/.test(why)&&(String(t).match(/[.!?…](\s|$)/g)||[]).length>=3?'L’application n’a pas trouvé assez de verbes qu’elle connaît dans ton texte. Vérifie que chaque phrase a un verbe (il crie, elle vend, nous marchons…). Si c’est bien le cas, fais relire ta rédaction par un adulte.':why}
 {const _sr=submitRedac;submitRedac=async function(su,key,text){try{const why=g3RedacJunk(text);if(why){S.redacErr=g3RedacDit(why,text);render();return}}catch(e){}return _sr.apply(this,arguments)}}
