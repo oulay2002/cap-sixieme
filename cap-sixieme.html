@@ -2881,8 +2881,10 @@ function redacGenreCheck(genre,raw){
  /* v429 : aucun contrôle pour ce genre : on ne dit plus « vérifié », l'élève relit lui-même ; ok reste vrai pour que la note ne change pas */
  return{ok:true,nv:true,label:'À toi de vérifier : '+genre};
 }
-/* v457 · D58-03 : des répliques avec le tiret du clavier (« - » ou « – », collé ou non) : au moins deux lignes, avec une phrase finie, pour ne pas prendre une liste (« - du riz ») */
-function rdTirets(t){return(String(t).match(/^[ \t]*[-–][ \t]*[a-zà-öø-ÿœ0-9«"][^\n]*[.!?…]/gim)||[]).length>=2}
+/* v457 · D58-03 : des répliques avec le tiret du clavier (« - » ou « – », collé ou non) : au moins deux lignes, avec une phrase finie.
+   Une ligne de liste ne compte pas : après le tiret, un article ou un nombre en minuscules (« -du riz blanc. »), sans « ! » ni « ? ». */
+const RD_LISTE=/^[ \t]*[-–][ \t]*(?:(?:du|de la|des|une?|les?|la|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?![a-zà-öø-ÿœ])|(?:de )?l[’']|\d)/;
+function rdTirets(t){return(String(t).match(/^[ \t]*[-–][ \t]*[a-zà-öø-ÿœ0-9«"][^\n]*[.!?…]/gim)||[]).filter(l=>/[!?]/.test(l)||!RD_LISTE.test(l)).length>=2}
 function redacInspect(su,raw){
  const txt=String(raw||'').trim();
  const words=txt.split(/\s+/).filter(Boolean);
