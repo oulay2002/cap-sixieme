@@ -2614,13 +2614,13 @@ test("151. Sujet sur feuille, tournoi, ateliers : ce qui est écrit est gardé (
 });
 /* v450 · le vrai service worker (install + fetch), avec un réseau et des caches simulés */
 async function essaiMaj(nom, sert) {
-  const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/, "r()"), ex = {}, C = new Map(), appels = [];
+  const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/g, "r()"), ex = {}, C = new Map(), appels = [], place = { n: 99 };
   const cle = (u) => new URL(u.url || u, "https://x.app/").href;
-  const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { m.set(cle(u), await r.text()); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [], delete: async () => true }; };
+  const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { const x = await r.text(); if (/app\.js/.test(cle(u)) && !m.has(cle(u)) && [...C.values()].flatMap((q) => [...q.keys()]).filter((q) => /app\.js/.test(q)).length >= place.n) throw new Error('QuotaExceededError'); m.set(cle(u), x); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [...m.keys()].map((url) => ({ url })), delete: async (u) => m.delete(cle(u)) }; };
   const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n), match: async (u) => { for (const m of C.values()) if (m.has(cle(u))) return new Response(m.get(cle(u))); } };
   const http = new Map(), bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
-  let essais = {};
-  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
+  let essais = {}, avantApp = async () => {};
+  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } if (f === "app.js") await avantApp(); const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
   class Req { constructor(u, o) { this.url = cle(u); this.cache = (o || {}).cache || "default"; this.method = "GET"; this.mode = "no-cors"; this.headers = new Headers(); } }
   const self = { addEventListener: (n, f) => { ex[n] = f; }, location: { href: "https://x.app/sw.js", origin: "https://x.app" }, skipWaiting: async () => { self.saute = 1; }, clients: { claim: async () => {} }, registration: {} };
   new Function("self", "caches", "fetch", "Request", src)(self, caches, reseau, Req);
@@ -2630,9 +2630,10 @@ async function essaiMaj(nom, sert) {
   const demande = async (f) => { let p; ex.fetch({ request: new Req("./" + f), respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); await new Promise((r) => setTimeout(r, 5)); return t; };
   /* ouverture de l'application : la version de la page montrée */
   const navigue = async (net) => { let p; const r = new Req("./index.html"); r.mode = "navigate"; http.page = net; ex.fetch({ request: r, respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); return +(/app\.js\?v=(\d+)/.exec(t) || [])[1]; };
-  return { http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
+  return { pendant: (f) => { avantApp = f; }, C, ouvre, place, http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
 }
 async function testsMaj() {
+  let suivante = 0;
   let T = await essaiMaj("normal", () => undefined);
   assert.strictEqual(await T.installe(), true, "cas normal : installé du premier coup");
   assert.deepStrictEqual(T.appels.slice().sort(), ["app.js:default", "boot.js:default", "index.html:reload"], "cas normal : chaque fichier demandé une seule fois");
@@ -2654,6 +2655,17 @@ async function testsMaj() {
   let panne = true; T = await essaiMaj("fetch", (g, n, V, b) => (panne ? b(g, V - 1) : undefined)); const a = "app.js?v=" + T.V;
   assert((await T.demande(a)).includes(String(T.V - 1)), "l'application s'ouvre quand même"); assert.strictEqual(T.garde(a), undefined, "l'ancien code n'est pas gardé");
   panne = false; assert((await T.demande(a)).includes("v" + T.V)); assert(T.garde(a).includes("v" + T.V), "le bon code est gardé");
+  /* 160 · critique 58 C5 : téléphone presque plein, la place d'un seul app.js en plus de l'ancien */
+  T = await essaiMaj("place", (g, n, V, b) => (g === "app.js" && suivante ? b(g, V + 1) : undefined)); const avant = "cap6-offline-v" + (T.V - 1), app = "./app.js?v=" + T.V, noms = (k) => [...T.C.get(k).keys()].filter((u) => /app\.js|boot\.js/.test(u)).length;
+  T.place.n = 3; await T.ouvre(avant).put(app, new Response(T.bonne(app, T.V))); await T.ouvre(avant).put("./app.js?v=" + (T.V - 5), new Response("vieux")); T.C.set("cap6-offline-v" + (T.V - 3), new Map([["https://x.app/thumb.png", "reste"]])); T.place.n = 2;
+  assert.strictEqual(await T.installe(), true, "place d'un seul app.js : installé"); complet(T); assert.strictEqual(noms(avant), 2, "l'ancienne version ne garde que son code"); assert(T.vieuxComplet(), "l'ancienne version reste complète");
+  assert(!T.appels.some((x) => x.startsWith("app.js")), "app.js est repris, pas retéléchargé"); assert(!T.C.has("cap6-offline-v" + (T.V - 3)), "le reste d'une installation ratée est retiré");
+  /* le code d'une version suivante s'ouvre mais n'est plus gardé ici */
+  suivante = 1; assert((await T.demande("app.js?v=" + (T.V + 1))).includes("v" + (T.V + 1))); assert.strictEqual(T.garde("app.js?v=" + (T.V + 1)), undefined); assert(T.garde("app.js?v=" + T.V));
+  /* l'ancienne version écrit sa copie pendant l'installation */
+  suivante = 0; T = await essaiMaj("course", () => undefined); T.place.n = 2; const vu = T.ouvre(avant); let ecrit = 0; T.pendant(async () => { if (!ecrit++) await vu.put(app, new Response(T.bonne(app, T.V))); }); assert.strictEqual(await T.installe(), true, "copie écrite pendant l'installation : retirée, installé au deuxième essai"); complet(T);
+  /* vraiment pas de place : rien ne change et rien ne reste ; dès qu'il y a de la place, la version s'installe */
+  T = await essaiMaj("plein", () => undefined); T.place.n = 1; assert.strictEqual(await T.installe(), false); assert(!T.self.saute && T.vieuxComplet(), "l'ancienne version reste complète"); assert(!T.C.has("cap6-offline-v" + T.V), "aucun reste"); T.place.n = 2; assert.strictEqual(await T.installe(), true); complet(T);
 }
 test("145. Mise à jour : la version est écrite dans app.js et boot.js, et « Mettre à jour » suit la version du code reçu (v450)", () => {
   const V = sw.match(/cap6-offline-v(\d+)/)[1];
@@ -2877,7 +2889,7 @@ test("159. Transfert (critique 58) : un aller-retour ne compte pas deux fois les
   assert(A.code(0).ex.every((x) => x.length === 8), "une leçon n'a pas de marque : le code ne grossit pas");
 });
 testsMaj().then(testsGarde).then(() => {
-  passed += 2;
-  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
+  passed += 3;
+  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146 / 148. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148 / 160. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
