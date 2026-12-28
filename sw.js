@@ -437,7 +437,7 @@ const HOME_IMG = [
   "./images_croises/couverture.webp",
   "./images_oie/couverture.webp",
   "./images_oie/oie.webp",
-  "./images_oie/village.webp",
+  "./images_oie/village_entree.webp",
   "./images_conj/cour.webp",
   "./images_conj/ballon.webp",
   "./images_conj/but.webp",
