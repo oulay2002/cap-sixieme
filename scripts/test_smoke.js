@@ -2352,7 +2352,7 @@ test("137. Le coffre du temps : les objets redécoupés remplacent l’ancienne 
   for (const f of L) { const m = bloc.match(new RegExp(`"\\./images_coffre/${f.replace(".", "\\.")}": (\\d+)`)); assert(m && +m[1] >= 445, "ancienne image gardée sur le téléphone : " + f); }
 });
 test("138. Critique 57 (A) : une série d’atelier = une partie avec ses fautes, dictée payée une fois par jour, phrases mélangées et indices de calcul vérifiés", () => {
-  assert(js.includes("oninput:()=>{ecrits[cle]=ta.value}") && js.includes("ta.value=ecrits[cle]||''"), "dictée parlante : le texte écrit reste quand on change de phrase");
+  assert(js.includes("oninput:()=>{ecrits[cle]=ta.value;") && js.includes("ta.value=ecrits[cle]||''"), "dictée parlante : le texte écrit reste quand on change de phrase");
   const i = js.indexOf("/* ── v446-c57a ──"), k = js.indexOf("{const _hf57=hintFor;", i); assert(i > 0 && k > i, "bloc introuvable");
   const L = (n) => { const a = js.indexOf("function " + n + "("); assert(a > 0, n); return js.slice(a, js.indexOf("\n", a)) + "\n"; };
   const S = { entr: [] }, mem = {}, Store = { put: (c, id, d) => { S.entr.push(Object.assign({ id }, d)); } }, LS = { get: (x) => mem[x] || null, set: (x, v) => { mem[x] = v; } }; let jour = "2027-01-11"; const dits = [];
@@ -2566,9 +2566,51 @@ test("144. Transfert : les codes de deux téléphones s'ajoutent, aucune séance
   let T = tel(); const deux = { e: [L("M1", 10, 0)[0], L("M1", 10, 0)[0]] }; T.recoit(deux); T.recoit(deux); assert.strictEqual(T.S.entr.length, 2);
   /* séances déjà reçues avec une version d'avant (rangées -tr-0, -tr-1…) : le même code ne les ajoute pas une deuxième fois */
   T = tel(); T.S.entr = A.e.map((x, i) => ({ ...x, id: x.date + "-tr-" + i })); T.recoit(A); assert.strictEqual(T.S.entr.length, 6); T.recoit(B); assert.strictEqual(T.S.entr.length, 12);
-  /* code d'un autre enfant, accepté : sa séance du jour et son report remplacent, comme avant */
-  T = tel(); T.recoit(A); T.recoit({ ...B, p: { prenom: "Koffi" } });
-  assert.strictEqual(T.S.jours.find((x) => x.date === D[0]).fini, false); assert.strictEqual(T.S.profil.trReport.xp, 30);
+  /* v453 : le code d'un autre enfant va dans le profil de cet enfant (test 150) */
+});
+test("149. Épreuves : chaque épreuve en pause a sa place, une autre épreuve ne l'efface pas (v453)", () => {
+  const i = js.indexOf("const EX_CLE="), j = js.indexOf("\nfunction saveDraft()", i); assert(i > 0 && j > i);
+  const essai = (KID, M) => { const localStorage = { get length() { return M.size; }, key: (n) => [...M.keys()][n] };
+    const LS = { get: (k) => (M.has(k) ? JSON.parse(M.get(k)) : null), set: (k, v) => { M.set(k, JSON.stringify(v)); return true; }, del: (k) => M.delete(k) };
+    return new Function("KID", "LS", "localStorage", "const kidKey=k=>KID?k+'@'+KID:k;" + js.slice(i, j) + ";return{exGarde,exOte,exBrouillons}")(KID, LS, localStorage); };
+  const M = new Map(), Q = (lecon, n, start) => ({ lecon, start, qs: [1, 2, 3], res: Array(n).fill(1) }), L = (e) => e.exBrouillons().map((d) => d.lecon + d.res.length);
+  M.set("cap6:draft:cepe", JSON.stringify(Q("VIEUX", 1, 1)));
+  const A = essai("", M), B = essai("e1", M), un = Q("EDHC", 2, 3), deux = Q("EVEIL", 1, 2);
+  A.exGarde(un); A.exGarde(deux); B.exGarde(Q("FRERE", 1, 9)); un.res.push(1); un.qs.push(4); A.exGarde(un);
+  assert.deepStrictEqual(L(A), ["EDHC3", "EVEIL1", "VIEUX1"], "les trois épreuves sont gardées, la plus récente d'abord");
+  assert.deepStrictEqual(L(B), ["FRERE1"], "un autre enfant ne voit que les siennes"); assert(!M.has("cap6:draft:cepe"));
+  A.exOte(un.dk); assert.deepStrictEqual(L(A), ["EVEIL1", "VIEUX1"], "finir une épreuve n'enlève qu'elle");
+  assert(!js.includes("kidKey('cap6:draft:cepe')"), "plus aucune place commune"); assert(js.includes("exOte(r.dk)") && js.includes("S.result.dk=Q.dk"));
+});
+test("150. Transfert : rien du téléphone n'est perdu, deux enfants ne sont jamais mélangés (v453)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const imp = (() => { const i = js.indexOf("async function importTransferCode(raw){"); return js.slice(i, js.indexOf("\nfunction transfertCard(", i)).replace(/\basync /g, "").replace(/\bawait /g, ""); })();
+  const tel = (prenom, classe) => new Function("prenom", "classe", "const G=new Map(),KID='',Q=[],render=()=>{},applyWorld=()=>{},g4Expand=d=>d,cleanImported=x=>({...x}),cleanAvatarImport=x=>({...x}),zezeHugKey=()=>'h',uiConfirm=m=>{Q.push(m);return true},g6de=x=>x,onbMaj=x=>x,LS={get:k=>G.get(k),set:(k,v)=>{G.set(k,v);return true},del:k=>G.delete(k)},kidSwitch=id=>{throw new Error('vers '+id)},S={entr:[],jours:[],enfants:[],avatar:{},profil:{prenom,classe},mainProfil:{prenom}},K={entrainements:'entr',jours:'jours'},Store={put(c,id,doc){if(K[c])S[K[c]]=S[K[c]].filter(e=>e.id!==id).concat({...doc,id})}};"
+    + [ligne("function encodeUtf8B64("), ligne("function decodeUtf8B64("), ligne("function trUnReps(")].join("\n") + "\n" + imp
+    + "\nreturn{S,G,Q,trRecomp,trJourMieux,recoit:o=>importTransferCode('CAP6-'+encodeUtf8B64({v:1,...o}))}")(prenom, classe);
+  const E = { date: "2027-01-04", lecon: "M1", score: 5, total: 5, xp: 10, ts: 5 }, code = { p: { prenom: "Awa", classe: "CM1", ecole: "EPP" }, a: { bg: "b2", achats: ["b2"] }, e: [E], h: { total: 5, today: 1, date: "2027-01-04" } };
+  /* même enfant, téléphone déjà utilisé */
+  let T = tel("Awa", "CM2"); T.S.entr = [{ ...E, id: "x", ts: 9 }]; T.S.avatar = { bg: "b1", achats: ["b1"] }; T.G.set("h", { total: 30, today: 0, date: "2027-01-02" }); T.recoit(code);
+  assert.deepStrictEqual([T.S.profil.classe, T.S.profil.ecole, T.S.avatar.bg, T.S.avatar.achats, T.G.get("h").total, T.S.entr.length], ["CM2", "EPP", "b1", ["b1", "b2"], 30, 2]);
+  /* téléphone neuf : tout arrive */
+  T = tel("Awa", "CE1"); T.recoit(code); assert.deepStrictEqual([T.S.profil.classe, T.S.avatar.bg, T.S.avatar.achats, T.G.get("h").total], ["CM1", "b2", ["b2"], 5]);
+  /* récompenses réunies ; une demande déjà traitée ne revient pas en attente */
+  const d = (id, statut) => ({ id, statut }), r = T.trRecomp({ list: [{ id: "a", cout: 1 }], demandes: [d("1", "accordee"), d("2", "demande"), d("3", "refusee")] }, { list: [{ id: "a", cout: 9 }, { id: "b" }], demandes: [d("1", "demande"), d("2", "accordee"), d("3", "demande"), d("4", "demande")] });
+  assert.deepStrictEqual(r.list, [{ id: "a", cout: 1 }, { id: "b" }]); assert.deepStrictEqual(r.demandes.map((x) => x.statut), ["accordee", "accordee", "refusee", "demande"]);
+  /* C3 : à égalité d'étoiles, la séance complète n'est pas remplacée par son résumé */
+  const J = (xp, q) => ({ fini: true, xp, reponses: [{ q }] });
+  assert.strictEqual(T.trJourMieux(J(10, "q"), J(10, "")), true); assert.strictEqual(T.trJourMieux(J(10, ""), J(10, "q")), false); assert.strictEqual(T.trJourMieux(J(10, "q"), J(20, "")), false);
+  /* C4 : autre enfant → son propre profil ; celui du téléphone ne bouge pas */
+  T = tel("Awa", "CM2"); T.S.entr = [{ ...E, id: "x" }]; const avant = JSON.stringify([T.S.profil, T.S.entr, T.S.jours, T.S.avatar]);
+  assert.throws(() => T.recoit({ ...code, p: { prenom: "Koffi", classe: "CE2" } }), /vers e/); assert.strictEqual(JSON.stringify([T.S.profil, T.S.entr, T.S.jours, T.S.avatar]), avant);
+  assert.deepStrictEqual([T.S.enfants[0].prenom, T.S.enfants[0].classe, T.G.get("cap6:trAttente").id === T.S.enfants[0].id, T.Q.length], ["Koffi", "CE2", true, 1]);
+  assert(/prenom:info\.prenom,trReport:null/.test(js), "les étoiles d'avant le code ne passent pas à l'autre enfant");
+});
+test("151. Sujet sur feuille, tournoi, ateliers : ce qui est écrit est gardé (v453)", () => {
+  const corps = (n) => { const i = js.indexOf("function " + n + "("); assert(i > 0, n); return js.slice(i, js.indexOf("\nfunction ", i + 20)); };
+  const so = corps("openSujetOfficiel"); assert(so.includes("ov.addEventListener('input',garder)") && so.includes("ov.addEventListener('change',garder)") && /const close=async\(\)=>\{garder\(\)/.test(so)); assert(/saved=true;brEcrit\(BR,\{\}\);saveBtn/.test(so), "effacé une fois la note enregistrée");
+  const to = corps("openTournoi"); assert(/playState\.i\+\+;garder\(\)/.test(to) && to.includes("Reprendre ma partie") && /done=true;brEcrit\('tour',\{\}\)/.test(to));
+  for (const [n, k] of [["openDicteeParlante", "atl:dictee"], ["openInvente", "atl:invente"], ["openExplique", "atl:explique"]]) { const c = corps(n); assert(c.includes("brLit('" + k + "')") && c.includes("brEcrit('" + k + "'"), n); }
 });
 /* v450 · le vrai service worker (install + fetch), avec un réseau et des caches simulés */
 async function essaiMaj(nom, sert) {

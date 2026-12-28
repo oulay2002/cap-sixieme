@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SoVxnQJch8ziDhGYGcn/kLcNEt21MOCArZ+zWBY/h+g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OPRnJZ50dHpzAgzgr6lohnSJnSeGIKvOrfQ07qje0VY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: https://*.supabase.co https://eu.i.posthog.com https://us.i.posthog.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D7A4D">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5900,7 +5900,7 @@ function flashRevCard(){const flDeck=curFlashDeck(),flRev=flDeck.filter(c=>flash
 function kidApplyConfig(list){S.famille=list.find(d=>d.id==='famille')||null;S.avatar=list.find(d=>d.id===(KID?'avatar-'+KID:'avatar'))||null;const main=list.find(d=>d.id==='profil')||null;S.mainProfil=main;const en=list.find(d=>d.id==='enfants');S.enfants=(en&&Array.isArray(en.list))?en.list:[];
  if(!KID){S.profil=main;S.recomp=list.find(d=>d.id==='recompenses')||null;return}
  const info=S.enfants.find(e=>e.id===KID);if(!info){try{localStorage.removeItem('cap6:enfant')}catch(e){}S.profil=main;S.recomp=list.find(d=>d.id==='recompenses')||null;return}
- const kp=list.find(d=>d.id==='profil-'+KID);S.profil=main?Object.assign({},main,{prenom:info.prenom,genre:'',ovM:'',ovF:'',ovE:'',ovS:'',ovH:''},kp||{},{prenom:(kp&&kp.prenom)||info.prenom,genre:(kp&&kp.genre)||info.genre||'',classe:(kp&&kp.classe)||info.classe||main.classe},main.pin?{pin:main.pin,salt:main.salt}:{}):null;
+ const kp=list.find(d=>d.id==='profil-'+KID);S.profil=main?Object.assign({},main,{prenom:info.prenom,trReport:null/* v453 · C4 : les étoiles d'avant le code restent à l'enfant du code */,genre:'',ovM:'',ovF:'',ovE:'',ovS:'',ovH:''},kp||{},{prenom:(kp&&kp.prenom)||info.prenom,genre:(kp&&kp.genre)||info.genre||'',classe:(kp&&kp.classe)||info.classe||main.classe},main.pin?{pin:main.pin,salt:main.salt}:{}):null;
  S.recomp=list.find(d=>d.id==='recompenses-'+KID)||null}
 function v348Nom(){try{return prenom()||'ton enfant'}catch(e){return 'ton enfant'}}
 function kidSwitch(id){try{if(id)localStorage.setItem('cap6:enfant',id);else localStorage.removeItem('cap6:enfant')}catch(e){}try{history.replaceState(null,'',location.pathname+'#aujourdhui')}catch(e){}location.reload()}
@@ -7729,17 +7729,20 @@ async function importTransferCode(raw){
  if(!m)throw new Error('bad_code');
  const d=g4Expand(decodeUtf8B64(m[1]));if(!d||d.v!==1)throw new Error('bad_ver');
  const autre=trAutre(d);
- {const np=d.p&&String(d.p.prenom||'').trim(),cp=S.profil&&String(S.profil.prenom||'').trim();if(np&&cp&&np.toLowerCase()!==cp.toLowerCase()&&(S.jours||[]).some(j=>j.fini)&&!(await uiConfirm(`Ce code est celui ${g6de(np)}. Il va remplacer la progression ${g6de(cp)} sur ce téléphone. Continuer ?`,'Continuer')))throw new Error('cancel')}
+ /* v453 · critique 58 C4 : le code d'un autre enfant n'est jamais mélangé aux séances de celui-ci */
+ if(autre&&trOccupe()){await trAutreEnfant(d,m[0]);return d}
+ const occupe=!autre&&trOccupe();
  if(d.p&&typeof d.p==='object'){const p=cleanImported(d.p,0)||{};delete p.pin;delete p.salt;if(p.prenom)p.prenom=onbMaj(String(p.prenom)).slice(0,30);
   /* critique 50 C1 · le report des étoiles et de la série part avec le profil, dans la même écriture */
   if(d.s&&typeof d.s==='object'){const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));p.trReport=trReportMieux(autre?null:S.profil&&S.profil.trReport,{xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''})}
-  S.profil=Object.assign({},S.profil||{},p);await Store.put('config','profil',S.profil)}
- if(d.a&&typeof d.a==='object'){S.avatar=Object.assign({},S.avatar||{},cleanAvatarImport(d.a));await Store.put('config','avatar',S.avatar);applyWorld()}
+  /* v453 · critique 58 C2 : un téléphone où l'enfant a déjà travaillé garde sa classe et ses réglages ; le code complète ce qui manque */
+  S.profil=Object.assign({},S.profil||{},p,occupe?trPleins(S.profil):null,{trReport:p.trReport||(S.profil&&S.profil.trReport)||null});await Store.put('config','profil',S.profil)}
+ if(d.a&&typeof d.a==='object'){const ici=S.avatar||{},re=cleanAvatarImport(d.a),L=x=>Array.isArray(x)?x:[];S.avatar=Object.assign({},ici,re,occupe?trPleins(ici):null,{achats:[...new Set((autre?[]:L(ici.achats)).concat(L(re.achats)))]});await Store.put('config','avatar',S.avatar);applyWorld()}
  const keepR=x=>{const c=cleanImported(x,0);if(c)c.reponses=trUnReps(x&&x.r);if(c)delete c.r;return c};
  if(Array.isArray(d.j))d.j=d.j.map(keepR).filter(Boolean);if(Array.isArray(d.e))d.e=d.e.map(keepR).filter(Boolean);
  if(Array.isArray(d.j)){const ici=new Map((S.jours||[]).map(x=>[x&&x.date,x]));for(const x of d.j){if(x&&x.date&&(autre||!trJourMieux(ici.get(x.date),x)))await Store.put('jours',x.date,Object.assign({reponses:[]},x))}}
  if(Array.isArray(d.e)){const nom=trNoms();for(const x of d.e){const id=x&&x.date&&nom(x);if(id)await Store.put('entrainements',id,Object.assign({reponses:[]},x))}}
- if(d.h&&typeof d.h==='object'){const hh={total:Math.max(0,Math.floor(+d.h.total||0)),today:Math.max(0,Math.floor(+d.h.today||0)),date:/^\d{4}-\d{2}-\d{2}$/.test(String(d.h.date||''))?d.h.date:''};try{LS.set(zezeHugKey(),hh)}catch(e){}}
+ if(d.h&&typeof d.h==='object'){const hh={total:Math.max(0,Math.floor(+d.h.total||0)),today:Math.max(0,Math.floor(+d.h.today||0)),date:/^\d{4}-\d{2}-\d{2}$/.test(String(d.h.date||''))?d.h.date:''};try{const ici=autre?null:LS.get(zezeHugKey());if(ici&&typeof ici==='object'){hh.total=Math.max(hh.total,+ici.total||0);if(String(ici.date||'')>hh.date){hh.date=ici.date;hh.today=+ici.today||0}else if(ici.date===hh.date)hh.today=Math.max(hh.today,+ici.today||0)}LS.set(zezeHugKey(),hh)}catch(e){}}
  render();
  return d;
 }
@@ -7753,8 +7756,30 @@ function trNoms(){const vus=new Set(),anc=new Map(),pris=new Map(),cle=x=>[x.dat
   else{/* séance sans heure déjà reçue par une version d'avant */const k=cle(x),n=anc.get(k)||0;if(n&&(+x.xp||+x.total)){anc.set(k,n-1);return''}
    let g=5381;const s=JSON.stringify([k,x.reponses||[]]);for(let i=0;i<s.length;i++)g=(g*33^s.charCodeAt(i))>>>0;b='h'+g.toString(36)}
   const id=x.date+'-tr-'+b,n=(pris.get(id)||0)+1;pris.set(id,n);return n>1?id+'-'+n:id}}
-/* séance du jour faite sur les deux téléphones : on garde la terminée, sinon celle qui a le plus d'étoiles */
-function trJourMieux(ici,recu){return!!(ici&&ici.fini&&(!recu.fini||(+ici.xp||0)>(+recu.xp||0)))}
+/* séance du jour faite sur les deux téléphones : on garde la terminée, sinon celle qui a le plus d'étoiles.
+   v453 · critique 58 C3 : à égalité d'étoiles, celle qui a le plus de réponses écrites ; une séance résumée par un code
+   n'efface plus la séance complète, donc les erreurs déjà corrigées ne reviennent pas. */
+function trJourMieux(ici,recu){if(!ici||!ici.fini)return false;if(!recu.fini)return true;const a=+ici.xp||0,b=+recu.xp||0;if(a!==b)return a>b;const n=x=>(Array.isArray(x.reponses)?x.reponses:[]).filter(r=>r&&r.q).length;return n(ici)>=n(recu)}
+/* v453 · C2 : l'enfant a-t-il déjà travaillé sur ce téléphone ? */
+function trOccupe(){return!!((S.jours||[]).length||(S.entr||[]).length||(S.profil&&S.profil.trReport&&+S.profil.trReport.xp))}
+function trPleins(o){const r={};for(const k of Object.keys(o||{}))if(k!=='id'&&o[k]!=null&&o[k]!=='')r[k]=o[k];return r}
+/* v453 · C2 : récompenses des deux téléphones réunies ; une demande déjà traitée par le parent ne redevient pas « en attente » */
+function trRecomp(ici,recu){const L=x=>(Array.isArray(x)?x:[]).filter(y=>y&&typeof y==='object'),rang=x=>x.statut==='accordee'?2:x.statut&&x.statut!=='demande'?1:0;
+ const unir=(a,b,mieux)=>{const m=new Map();L(a).concat(L(b)).forEach(x=>{const k=String(x.id||x.nom),y=m.get(k);if(!y||mieux(x,y))m.set(k,x)});return[...m.values()]};
+ const i=ici||{},r=recu||{};return{list:unir(i.list,r.list,()=>false),demandes:unir(i.demandes,r.demandes,(x,y)=>rang(x)>rang(y))}}
+/* v453 · C4 : le code d'un autre enfant va dans son propre profil. Rien n'est mélangé, rien n'est effacé :
+   le code est gardé le temps de passer au profil de cet enfant, puis il est restauré tout seul. */
+const TR_ATTENTE='cap6:trAttente';
+async function trAutreEnfant(d,code){const np=onbMaj(String(d.p.prenom).replace(/[<>"`]/g,'').trim()).slice(0,30),cp=String(S.profil&&S.profil.prenom||'').trim(),meme=x=>String(x||'').trim().toLowerCase()===np.toLowerCase();
+ let k=[{id:'',prenom:S.mainProfil&&S.mainProfil.prenom}].concat(S.enfants||[]).find(x=>x&&x.id!==(KID||'')&&meme(x.prenom));
+ if(!await uiConfirm(`Ce code est celui ${g6de(np)}. Sur ce téléphone, c’est le profil ${g6de(cp)}.\n\nLa progression ${g6de(np)} sera mise dans ${k?'son profil':'un nouveau profil, à côté de celui '+g6de(cp)}. Celle ${g6de(cp)} ne change pas.\n\nSi c’est le même enfant, touchez Annuler et écrivez le même prénom sur les deux téléphones.`,k?'Ouvrir son profil':'Ajouter ce profil'))throw new Error('cancel');
+ if(!k){const g=d.p.genre==='F'?'F':/^[GM]$/.test(d.p.genre||'')?'G':'';k={id:'e'+Date.now().toString(36),prenom:np,genre:g,classe:['CE1','CE2','CM1','CM2'].includes(d.p.classe)?d.p.classe:'CM2'};
+  const list=(S.enfants||[]).concat([k]);if(await Store.put('config','enfants',{list})===false)throw new Error('plein');S.enfants=list}
+ if(!LS.set(TR_ATTENTE,{id:k.id,code}))throw new Error('plein');
+ kidSwitch(k.id);await new Promise(()=>{})}
+async function trReprise(){const a=LS.get(TR_ATTENTE);if(!a||typeof a.code!=='string')return;LS.del(TR_ATTENTE);if((a.id||'')!==(KID||''))return;
+ for(let t=0;t<60&&!['config','jours','entrainements'].every(c=>S.loaded&&S.loaded.has&&S.loaded.has(c));t++)await new Promise(r=>setTimeout(r,150));
+ try{await importTransferCode(a.code);g4ImportDone()}catch(e){try{toast('La restauration n’a pas pu se faire. Collez le code encore une fois dans l’espace Parent.')}catch(x){}}}
 /* étoiles et séries d'avant le code : le meilleur des deux reports (jamais la somme : le même code peut être reçu deux fois) */
 function trReportMieux(a,b){if(!a||typeof a!=='object')return b;const c=(+a.cur||0)>(+b.cur||0)?a:b;return{xp:Math.max(+a.xp||0,b.xp),best:Math.max(+a.best||0,b.best),cur:+c.cur||0,from:c.from||''}}
 function transfertCard(){
@@ -7772,9 +7797,10 @@ function transfertCard(){
   h('b',{class:'small'},'📥 Restaurer sur un nouveau téléphone :'),
   inBox,
   h('div',{class:'row'},
-   h('button',{type:'button',class:'btn small',onclick:async()=>{if(!inBox.value.trim()){toast('Colle d’abord un code CAP6-…');return}if(!await parentGate('Les données de ce code vont remplacer une partie de celles de ce téléphone.'))return;try{const d=await importTransferCode(inBox.value);playSfx('win');burstConfetti(70);toast(`Profil ${d.p&&d.p.prenom?deN(d.p.prenom):'de l’élève'} restauré ! 🎉`)}catch(e){toast(e&&e.message==='cancel'?'Restauration annulée.':'Code invalide ou incomplet.')}}},'✅ Restaurer ce profil')));
+   h('button',{type:'button',class:'btn small',onclick:async()=>{if(!inBox.value.trim()){toast('Colle d’abord un code CAP6-…');return}if(!await parentGate('Les séances et les étoiles de ce code vont s’ajouter à celles de ce téléphone.'))return;try{const d=await importTransferCode(inBox.value);playSfx('win');burstConfetti(70);toast(`Profil ${d.p&&d.p.prenom?deN(d.p.prenom):'de l’élève'} restauré ! 🎉`)}catch(e){toast(e&&e.message==='cancel'?'Restauration annulée.':e&&e.message==='plein'?'La mémoire du téléphone est pleine : rien n’a été changé.':'Code invalide ou incomplet.')}}},'✅ Restaurer ce profil')));
 }
 try{if(location.hash&&location.hash.startsWith('#restore=CAP6-')){const _rc=location.hash.slice(9);setTimeout(async()=>{for(let t=0;t<20&&!(S.loaded&&S.loaded.has&&S.loaded.has('config'));t++)await new Promise(r=>setTimeout(r,150));const ok=await parentGate('Un lien de restauration Cap Sixième a été ouvert. N’acceptez que si ce lien vient de vous ou de votre famille.');if(ok){importTransferCode(_rc).then(()=>{history.replaceState(null,'',location.pathname);toast('Sauvegarde restaurée ! 🎉')}).catch(e=>toast(e&&e.message==='cancel'?'Restauration annulée.':'Lien de sauvegarde invalide.'))}else history.replaceState(null,'',location.pathname)},900)}}catch(e){}
+try{setTimeout(trReprise,300)}catch(e){}
 
 /* ===== Programme officiel CM1 (MENA Côte d’Ivoire — 27 leçons, 5 disciplines) ===== */
 const CM1_LESSONS=[
@@ -8347,9 +8373,16 @@ function openTournoi(prefillCode){
  const body=ov.querySelector('.gbody');
  let activeCode=prefillCode||tourCodeMake(tourCl(),'ALL');/* v384-c48a B4 : le code part sur la classe de l’enfant (6e : CM2) */
  let playState=null;
- const startRun=codeStr=>{
+ /* v453 · B58-03 : une partie quittée est gardée à sa question ; le temps passé ailleurs ne compte pas */
+ const enCours=()=>playState&&!playState.done;
+ const garder=()=>{if(enCours()&&playState.i>0)brEcrit('tour',{code:playState.info.code,i:playState.i,ok:playState.ok,rep:playState.rep,ms:Date.now()-playState.t0})};
+ const partie=()=>{const b=brLit('tour');return b.code&&b.i>0&&b.i<10&&Array.isArray(b.rep)&&tourParseCode(b.code)?b:null};
+ const reprendre=()=>{const b=partie();if(!b)return;const info=tourParseCode(b.code),qs=tourBuildQs(info);if(qs.length<=b.i){brEcrit('tour',{});draw();return}activeCode=info.code;playState={info,qs,i:b.i,ok:+b.ok||0,t0:Date.now()-Math.max(0,+b.ms||0),done:false,secs:0,picked:null,rep:b.rep};draw()};
+ {const x=ov.querySelector('.bar [data-close]'),fermer=x.onclick;x.onclick=ev=>{const g=enCours()&&playState.i>0;garder();const r=fermer.call(x,ev);if(g)try{toast(`Ta partie est gardée : rouvre le tournoi pour la reprendre à la question ${playState.i+1} sur ${playState.qs.length}.`)}catch(e){}return r}}
+ const startRun=async codeStr=>{
   const info=tourParseCode(codeStr);
   if(!info){toast('Code invalide (ex. TOUR-CM2-ALL-4829).');return}
+  {const b=partie();if(b){if(b.code===info.code){reprendre();return}if(!await uiConfirm(`Tu as une partie en pause (${b.code}, question ${b.i+1} sur 10). Si tu joues un autre code, elle sera perdue.`,'Jouer l’autre code','Garder ma partie',{focusCancel:true}))return;brEcrit('tour',{})}}
   activeCode=info.code;
   const qs=tourBuildQs(info);
   if(!qs.length){toast('Impossible de générer les questions.');return}
@@ -8412,7 +8445,9 @@ function openTournoi(prefillCode){
     h('button',{type:'button',class:'cl',style:'padding:2px 8px;min-height:44px',onclick:()=>{const k=tourKey(r);tourSave(tourLoad().filter(x=>x.id!==r.id&&tourKey(x)!==k));draw()}},'✕'))))
    :h('p',{class:'small muted',style:'margin-top:6px'},'Aucun score encore enregistré. Lance le tournoi ou importe les scores WhatsApp des élèves !');
   const waPod=()=>`🏆 *Podium du Tournoi Cap Sixième 🇨🇮*\n`+scores.slice(0,5).map((r,i)=>`${med(r,i)} *${r.nom}* — *${r.score}/10* (${r.secs<999?r.secs+' s':'—'})`).join('\n');
+  const pause=partie();
   body.replaceChildren(
+   pause?h('div',{class:'card soft',style:'margin-bottom:10px;border:2px solid var(--orange)'},h('b',null,'⏸️ Ta partie t’attend'),h('p',{class:'small',style:'margin:4px 0 8px'},`${pause.code} · question ${pause.i+1} sur 10 · score : ${+pause.ok||0}`),h('button',{type:'button',class:'go',onclick:reprendre},'Reprendre ma partie')):'',
    h('div',{class:'card soft',style:'margin-bottom:10px'},
     h('b',{class:'small'},'1️⃣ Créer ou rejoindre un Tournoi (10 questions identiques pour toute la classe)'),
     h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},
@@ -8434,9 +8469,9 @@ function openTournoi(prefillCode){
  const answer=(ok,v)=>{
   if(ok)playState.ok++;try{playState.rep[playState.i]={ok:!!ok,v}}catch(e){}
   playSfx(ok?'good':'tap');
-  playState.i++;
+  playState.i++;garder();
   if(playState.i>=playState.qs.length){
-   playState.done=true;playState.secs=Math.max(1,Math.round((Date.now()-playState.t0)/1000));
+   playState.done=true;brEcrit('tour',{});playState.secs=Math.max(1,Math.round((Date.now()-playState.t0)/1000));
    {const me={id:Date.now().toString(36),code:playState.info.code,nom:prenom(),score:playState.ok,secs:playState.secs};
     /* v384-c48a B5 : un code déjà joué ne rapporte plus d’étoile (les réponses sont connues) ; les étoiles sont annoncées */
     playState.deja=tourLoad().some(x=>tourKey(x)===tourKey(me));playState.best=tourAdd(me);
@@ -11063,7 +11098,8 @@ function openDicteeParlante(){
  const ov=gameOverlay('dicteeVocOv','📝 Dictée parlante & Correction automatique','Écoute chaque phrase lentement, écris ta dictée puis corrige-la automatiquement mot par mot.');
  const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#dicteeVocOv .dw-ok{background:#DCFCE7;color:#14532D;padding:2px 5px;border-radius:6px;font-weight:700}#dicteeVocOv .dw-err{background:#FEE2E2;color:#991B1B;padding:2px 5px;border-radius:6px;font-weight:700;text-decoration:line-through}#dicteeVocOv .dw-fix{color:#0D7A4D;font-weight:800;margin-left:2px}#dicteeVocOv textarea{width:100%;min-height:110px;font:600 1rem/1.5 inherit;padding:10px 12px;border:2px solid var(--sky);border-radius:12px;box-sizing:border-box}</style>');
- let idx=0,phIdx=0,readPunct=true,resNode=null;const ecrits={}; /* v446-c57a : « Phrase suivante » et « Ponctuation » gardent le texte déjà écrit */
+ let idx=0,phIdx=0,readPunct=true,resNode=null;const br=brLit('atl:dictee'),ecrits=br.t&&typeof br.t==='object'?br.t:{};const faites=new Set(),garder=()=>{const t={};for(const k in ecrits)if(ecrits[k]&&!faites.has(k))t[k]=ecrits[k];brEcrit('atl:dictee',Object.keys(t).length?{t,cl,idx}:{})};
+ if(ecrits[br.cl+'|'+br.idx]&&DICTEES_VOC.some(d=>d.cl===br.cl)){cl=br.cl;idx=+br.idx||0} /* v446-c57a : « Phrase suivante » et « Ponctuation » gardent le texte déjà écrit */
  const speakPhrase=(txt)=>{
   let t=txt;
   if(readPunct)t=t.replace(/[.,?!]/g,m=>({'.':' point.',',':' virgule,','?':' point d’interrogation.','!':' point d’exclamation.'})[m]);
@@ -11074,7 +11110,7 @@ function openDicteeParlante(){
   if(idx>=list.length)idx=0;
   const d=list[idx];
   const fullText=d.ph.join(' ');
-  const cle=cl+'|'+idx,ta=h('textarea',{placeholder:'Écris ici ce que tu entends (avec majuscules, accents et points)…',oninput:()=>{ecrits[cle]=ta.value}});ta.value=ecrits[cle]||'';
+  const cle=cl+'|'+idx,ta=h('textarea',{placeholder:'Écris ici ce que tu entends (avec majuscules, accents et points)…',oninput:()=>{ecrits[cle]=ta.value;faites.delete(cle);garder()}});ta.value=ecrits[cle]||'';
   const out=h('div',{style:'margin-top:10px'});
   const norm=w=>w.replace(/[’‘`]/g,"'").replace(/[.,!?;:«»"()]/g,'').trim();
   const corriger=()=>{
@@ -11095,7 +11131,7 @@ function openDicteeParlante(){
     else{frag.append(h('span',null,h('span',{class:'dw-err'},uw),h('span',{class:'dw-fix'},`→ ${rw}`)))}
    });
    const fautes=(refW.length-okCount)+extra*0.5;const note=Math.max(0,Math.min(10,Math.round(10-fautes)));
-   const etoiles=c57aDictee(d,note);
+   const etoiles=c57aDictee(d,note);faites.add(cle);garder();
    if(note>=8){playSfx('win');burstConfetti(45)}else if(note>=5)playSfx('ok',1);else playSfx('bad');
    out.replaceChildren(
     h('div',{class:'card soft'},
@@ -11760,10 +11796,12 @@ function invSituations(){const pn=prenom();return[
  {t:'Le gâteau d’anniversaire',d:['Fanta coupe un gâteau en 12 parts égales.','Elle en donne les 3/4 à ses amis.','Il y a 9 amis à la fête.']},
  {t:'La citerne d’eau',d:['Une citerne contient 2 400 litres d’eau.','Chaque jour, la famille utilise 150 litres.','On remplit aussi des seaux de 12 litres.']},
  {t:'La papeterie',d:['Un cahier coûte 450 F et un stylo 125 F.',`${pn} achète 4 cahiers et 6 stylos.`,`${pn} a 3 000 F dans sa tirelire.`]}]}
-function openInvente(){const R=newRng();const list=invSituations();let si=R.int(0,list.length-1);const ov=gameOverlay('inventeView','✍️ Invente ton problème','Aujourd’hui, c’est toi l’auteur ! Lis la situation, invente une question, puis résous ton propre problème.');const body=ov.querySelector('.gbody');
+function openInvente(){const R=newRng();const list=invSituations();let si=R.int(0,list.length-1);const br=brLit('atl:invente'),T=br.t&&typeof br.t==='object'?br.t:{};{const k=list.findIndex(x=>x.t===br.s&&T[x.t]);if(k>=0)si=k}const ov=gameOverlay('inventeView','✍️ Invente ton problème','Aujourd’hui, c’est toi l’auteur ! Lis la situation, invente une question, puis résous ton propre problème.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#inventeView textarea{width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:10px;border-radius:10px;border:2px solid var(--line,#ddd);margin-top:4px}#inventeView .sit{background:var(--sky-soft,#DCEEF8);border-radius:12px;padding:12px;margin:8px 0}#inventeView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#inventeView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#inventeView .ok{background:var(--good-soft,#DDF3E6);border-radius:12px;padding:10px;margin-top:8px}#inventeView label{font-weight:700;display:block;margin-top:12px}</style>');
  const draw=()=>{const s=list[si];let pic='';try{pic=hgPicFor({type:'num',m:'maths',p:esc(s.t+' '+s.d.join(' ')),at:'',ch:[]})||''}catch(e){}
   const qa=h('textarea',{rows:3,maxlength:400,placeholder:'Exemple : Combien… ?'}),sol=h('textarea',{rows:4,maxlength:600,placeholder:'Écris tes calculs puis ta phrase-réponse.'}),out=h('div');
+  {const e=T[s.t]||{};qa.value=String(e.q||'');sol.value=String(e.r||'')}
+  const garder=()=>{if(qa.value.trim()||sol.value.trim())T[s.t]={q:qa.value,r:sol.value};else delete T[s.t];brEcrit('atl:invente',Object.keys(T).length?{t:T,s:s.t}:{})};qa.oninput=sol.oninput=garder;
   const check=async()=>{const qv=qa.value.trim(),sv=sol.value.trim();const pb=[];if(!qv)pb.push('Écris d’abord ta question.');else{if(!qv.includes('?'))pb.push('Une question se termine par un point d’interrogation « ? ».');if(!/(combien|quel|quelle|quels|quelles|à quelle heure|quand|calcule)/i.test(qv))pb.push('Commence ta question par « Combien… », « Quel… » ou « À quelle heure… » : on doit trouver un nombre.')}
    if(!sv)pb.push('Résous aussi ton problème : écris tes calculs et ta phrase-réponse.');else if(!/\d/.test(sv))pb.push('Ta solution doit contenir des calculs avec des nombres.');
    if(pb.length){out.replaceChildren(h('div',{class:'tip'},h('b',null,'Avant de faire vérifier : '),h('ul',{style:'margin:4px 0 0'},pb.map(x=>h('li',null,x)))));return}
@@ -11775,7 +11813,7 @@ function openInvente(){const R=newRng();const list=invSituations();let si=R.int(
      h('p',{style:'margin:6px 0 0'},h('b',null,res.ok?'✅ Ta solution est juste ! ':'🔎 Ta solution : '),res.ok?'':res.indice||'Vérifie tes calculs.'),res.bravo?h('p',{style:'margin:6px 0 0'},res.bravo):null),
      okAll?null:h('p',{class:'small muted'},'Corrige ta question ou ta solution, puis fais vérifier à nouveau.'));
    else out.replaceChildren(h('div',{class:'meth'},h('b',null,'Ton problème est bien présenté. '),'Montre-le à ton parent pour qu’il vérifie ta solution.'));
-   try{await Store.put('entrainements',today()+'-invente-'+Date.now().toString(36),{date:today(),lecon:'INVENTE',score:okAll?1:0,total:1,duree:0,xp:okAll?5:2,reponses:[{l:'PB',m:'maths',ok:okAll?1:0,q:('Problème inventé ('+s.t+') : '+qv).slice(0,170),r:sv.slice(0,200),c:''}],ts:Date.now()})}catch(e){}};
+   try{await Store.put('entrainements',today()+'-invente-'+Date.now().toString(36),{date:today(),lecon:'INVENTE',score:okAll?1:0,total:1,duree:0,xp:okAll?5:2,reponses:[{l:'PB',m:'maths',ok:okAll?1:0,q:('Problème inventé ('+s.t+') : '+qv).slice(0,170),r:sv.slice(0,200),c:''}],ts:Date.now()});if(okAll!==false){delete T[s.t];brEcrit('atl:invente',Object.keys(T).length?{t:T,s:s.t}:{})}}catch(e){}};
   body.replaceChildren(h('div',{class:'sit'},h('b',{style:'font-size:1.1rem'},s.t),pic?h('div',{class:'hgpic',html:pic}):null,h('ul',{style:'margin:6px 0 0'},s.d.map(x=>h('li',null,x)))),
    h('div',{class:'meth'},'💡 Une bonne question de problème : elle commence par « Combien… » ou « Quel… », elle utilise des données de la situation, et on peut y répondre par un calcul.'),
    h('label',null,'1. Ta question'),qa,h('label',null,'2. Ta solution (calculs et phrase-réponse)'),sol,
@@ -12191,12 +12229,13 @@ function openHorloge(){const R=newRng();const types=R.shuffle(['lire','lire','re
 
 /* ===== Explique avec tes mots : l'élève reformule une leçon, le maître dit ce qui est juste et ce qui manque ===== */
 function explLessons(){try{const cl=curClasse();if(cl!=='CM2'&&cl!=='6e'){const L=classLessonsToDate(cl,today()).filter(l=>l&&Array.isArray(l.cours)&&l.cours.length);if(L.length)return L}}catch(e){}const P=plan(today());return[...seen(MATHS,P.m),...seen(FR,P.f),...seen(SCI,P.sc),...seen(HG,P.hg),...seen(EDHC,P.c)].filter(l=>l&&Array.isArray(l.cours)&&l.cours.length)}
-function openExplique(id){const all=explLessons();if(!all.length){toast('Pas encore de leçon à expliquer.');return}const R=newRng();let L=all.find(l=>l.id===id)||R.pick(all.slice(-12));
+function openExplique(id){const all=explLessons();if(!all.length){toast('Pas encore de leçon à expliquer.');return}const R=newRng();const br=brLit('atl:explique'),T=br.t&&typeof br.t==='object'?br.t:{};let L=all.find(l=>l.id===id)||all.find(l=>l.id===br.l&&T[l.id])||R.pick(all.slice(-12));
  const ov=gameOverlay('expliqueView','💬 Explique avec tes mots','Expliquer une leçon, c’est la meilleure façon de vérifier qu’on l’a comprise. Écris (ou dis) 3 à 5 phrases, comme si tu l’expliquais à un camarade.');const body=ov.querySelector('.gbody');
  body.insertAdjacentHTML('beforebegin','<style>#expliqueView textarea{width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:10px;border-radius:10px;border:2px solid var(--line,#ddd);margin-top:6px}#expliqueView select{font:inherit;padding:6px;border-radius:8px;max-width:100%}#expliqueView .ok{background:var(--good-soft,#DDF3E6);border-radius:12px;padding:10px;margin-top:8px}#expliqueView .tip{background:var(--warn-soft,#FBF0CF);border-radius:12px;padding:10px;margin-top:8px}#expliqueView .meth{background:var(--surface-2,#EAF1E8);border-radius:12px;padding:10px;margin-top:8px}#expliqueView .ask{display:flex;gap:6px;margin-top:6px}#expliqueView .ask input{flex:1;padding:8px;border-radius:10px;border:2px solid var(--line,#ddd);font:inherit}</style>');
  const draw=()=>{const sel=h('select',{'aria-label':'Leçon'},all.map(l=>h('option',{value:l.id,selected:l.id===L.id?true:null},`${SUBJ[l.m]||''} · ${l.t}`)));sel.onchange=()=>{L=all.find(l=>l.id===sel.value)||L;draw()};
-  const ta=h('textarea',{rows:6,maxlength:1200,placeholder:'Dans cette leçon, j’ai appris que…'});const out=h('div');let mic=null;
-  if(S.dict){mic=h('button',{class:'cl',onclick:()=>{if(S.rec&&S.rec.on){S.dict.stop().catch(()=>{});return}S.rec={on:true,tx:'',t0:0,t1:0,tc:Date.now()};S.recDone=()=>{ta.value=(ta.value+' '+String(S.rec&&S.rec.tx||'')).trim();mic.textContent='🎤 Dicter';S.recDone=null};
+  const ta=h('textarea',{rows:6,maxlength:1200,placeholder:'Dans cette leçon, j’ai appris que…'});const out=h('div');let mic=null;const lid=L.id;ta.value=String(T[lid]||'');
+  const garder=()=>{if(ta.value.trim())T[lid]=ta.value;else delete T[lid];brEcrit('atl:explique',Object.keys(T).length?{t:T,l:lid}:{})};ta.oninput=garder;
+  if(S.dict){mic=h('button',{class:'cl',onclick:()=>{if(S.rec&&S.rec.on){S.dict.stop().catch(()=>{});return}S.rec={on:true,tx:'',t0:0,t1:0,tc:Date.now()};S.recDone=()=>{ta.value=(ta.value+' '+String(S.rec&&S.rec.tx||'')).trim();garder();mic.textContent='🎤 Dicter';S.recDone=null};
    S.dict.start({language:'fr'}).catch(()=>{S.rec.on=false;mic.textContent='🎤 Dicter';out.replaceChildren(h('div',{class:'tip'},'Le micro ne marche pas ici : écris ton explication.'))});mic.textContent='⏹️ J’ai fini de parler'}},'🎤 Dicter')}
   const send=async()=>{const txt=ta.value.trim();if(txt.split(/\s+/).length<12){out.replaceChildren(h('div',{class:'tip'},'Écris un peu plus : au moins 2 ou 3 phrases.'));return}
    if(!S.sample){const cbs=L.cours.map(c=>h('label',{style:'display:flex;gap:8px;margin:6px 0;align-items:flex-start'},h('input',{type:'checkbox'}),h('span',null,c)));
@@ -12212,7 +12251,7 @@ function openExplique(id){const all=explLessons();if(!all.length){toast('Pas enc
     A(r.juste).length?h('div',{class:'ok'},h('b',null,'✅ Ce que tu as bien expliqué'),h('ul',{style:'margin:4px 0 0'},A(r.juste).map(x=>h('li',null,x)))):null,
     A(r.manque).length?h('div',{class:'tip'},h('b',null,'➕ Ce qui manque'),h('ul',{style:'margin:4px 0 0'},A(r.manque).map(x=>h('li',null,x)))):null,
     A(r.erreurs).length?h('div',{class:'tip'},h('b',null,'⚠️ À corriger'),h('ul',{style:'margin:4px 0 0'},A(r.erreurs).map(x=>h('li',null,x)))):null,qbox)};
-  const saveE=async(txt,et)=>{try{await Store.put('entrainements',today()+'-explique-'+Date.now().toString(36),{date:today(),lecon:'EXPLIQUE',score:et,total:3,duree:0,xp:et*2,reponses:[{l:L.id,m:L.m,ok:et>=2?1:0,q:('Explique : '+L.t).slice(0,170),r:txt.slice(0,600),c:''}],ts:Date.now()})}catch(e){}};
+  const saveE=async(txt,et)=>{try{await Store.put('entrainements',today()+'-explique-'+Date.now().toString(36),{date:today(),lecon:'EXPLIQUE',score:et,total:3,duree:0,xp:et*2,reponses:[{l:L.id,m:L.m,ok:et>=2?1:0,q:('Explique : '+L.t).slice(0,170),r:txt.slice(0,600),c:''}],ts:Date.now()});delete T[lid];brEcrit('atl:explique',Object.keys(T).length?{t:T,l:lid}:{})}catch(e){}};
   body.replaceChildren(h('label',{style:'font-weight:700'},'La leçon à expliquer'),h('div',null,sel),h('p',{class:'big'},`« ${L.t} »`),h('p',{class:'small muted'},'Pense à : de quoi parle la leçon ? quelle est la règle ou l’idée principale ? un exemple ?'),ta,
    h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{class:'go',onclick:send},S.sample?'Faire lire au maître':'J’ai fini'),mic),out)};
  draw()}
@@ -15991,7 +16030,19 @@ function startDaily(){const ds=today();const dr=LS.get(kidKey('cap6:draft:'+ds))
 function startPractice(id){if(String(id||'').startsWith('CE1_'))return startPasserelle('CE1',null,id);if(String(id||'').startsWith('CE2_'))return startPasserelle('CE2',null,id);if(String(id||'').startsWith('CM1_'))return startPasserelle('CM1',null,id);if(id==='VOC')return startVoc();if(id==='GRAM')return startGram();if(id==='CONJ')return startConj();if(id==='PB')return startProblems();if(id==='GEO')return startTrace();S.quiz={mode:'entr',lecon:id,date:today(),qs:buildPractice(id),i:0,tries:0,res:[],start:Date.now(),elim:[]};S.route='aujourdhui';render();window.scrollTo(0,0)}
 function isCepeQuiz(Q){return !!(Q&&!Q.preview&&/^(CEPE|ANNALE_|SUJET)/.test(Q.lecon||''))}/* v412-c53b B53-01 : sujets type pondérés comme au CEPE */
 function isExamDraft(Q){return isCepeQuiz(Q)||!!(Q&&!Q.preview&&/^SUJET/.test(Q.lecon||''))}
-function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'+S.quiz.date),S.quiz);else if(isExamDraft(S.quiz)&&S.quiz.res&&S.quiz.res.length)LS.set(kidKey('cap6:draft:cepe'),S.quiz)}
+/* v453 · critique 58 B58-01 : chaque épreuve en pause a sa propre place ; en commencer une autre n'efface plus la première.
+   Avant, une seule place (cap6:draft:cepe) servait à toutes les épreuves et à la séance complète. */
+const EX_CLE='cap6:draft:cepe';const exCle=dk=>kidKey(EX_CLE+':'+dk);
+function exGarde(Q,copie){if(!Q.dk)Q.dk=Date.now().toString(36)+Math.random().toString(36).slice(2,6);const d=copie||Q;d.dk=Q.dk;return LS.set(exCle(Q.dk),d)}
+function exOte(dk){if(dk)LS.del(exCle(dk))}
+function exBrouillons(){const fini=d=>!(d&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length);const out=[];
+ try{const vk=kidKey(EX_CLE),v=LS.get(vk);if(v&&(fini(v)||exGarde(v)))LS.del(vk)/* épreuve gardée par une version d'avant */}catch(e){}
+ try{const fin=KID?'@'+KID:'';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(EX_CLE+':')||(fin?!k.endsWith(fin):k.includes('@')))continue;const d=LS.get(k);if(!fini(d)&&d.dk)out.push(d)}}catch(e){}
+ return out.sort((a,b)=>(+b.start||0)-(+a.start||0))}
+function saveDraft(){if(S.quiz&&S.quiz.mode==='jour')LS.set(kidKey('cap6:draft:'+S.quiz.date),S.quiz);else if(isExamDraft(S.quiz)&&S.quiz.res&&S.quiz.res.length)exGarde(S.quiz)}
+/* v453 · critique 58 B58-02, B58-03, B58-05 : ce qui est écrit dans un sujet, un tournoi ou un atelier reste gardé jusqu'à la fin */
+function brLit(k){const o=LS.get(kidKey('cap6:draft:'+k));return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}
+function brEcrit(k,o){const c=kidKey('cap6:draft:'+k);if(o&&Object.keys(o).length)return LS.set(c,o);LS.del(c);return true}
 async function pauseQuiz(fromBack){const Q=S.quiz;if(!Q)return;if(Q.mode!=='jour'&&!isExamDraft(Q)&&Q.res.length&&!(await uiConfirm(`Tu as répondu à ${Q.res.length} question${Q.res.length>1?'s':''} sur ${Q.qs.length}. Si tu arrêtes, cet entraînement ne sera pas gardé. Arrêter ?`,'Arrêter'))){if(fromBack)backGuard();return}try{if(S._zAud){S._zAud.pause();S._zAud.currentTime=0}}catch(e){}try{if(S._lectAud){S._lectAud.pause();S._lectAud.currentTime=0}}catch(e){}try{S.tts&&S.tts.stop&&S.tts.stop()}catch(e){}playSfx('tap');saveDraft();if(isExamDraft(Q)&&Q.res.length)toast(Q.deadline?'Ton épreuve est gardée. Attention : le chrono continue, comme le jour de l’examen.':'Ton épreuve est gardée : tu la reprendras sur la page du jour.');S.quiz=null;render()}
 
 /* ----- Vue : quiz ----- */
@@ -16150,8 +16201,8 @@ async function finishQuiz(){const Q=S.quiz;const _cw=isCepeQuiz(Q),_W=r=>r.pts!=
   const s0=stadeOf(before.best),s1=stadeOf(after.best);if(s1&&(!s0||s1.j>s0.j))newStade=s1;S.result={doc,after,newB,newStade,mode:'jour'}}
  else{col='entrainements';id=Q.date+'-'+Date.now().toString(36);doc={date:Q.date,lecon:Q.lecon,score,total,duree,xp:xpEntr(Q.lecon,score,total,Math.round(score*(Q.lecon==='DEFI'?25:5))),reponses:Q.res,ts:Date.now()};
   const after=stats(S.jours,S.entr.concat([Object.assign({id},doc)]));newB=BADGES.filter(b=>!b.t(before)&&b.t(after));S.result={doc,after,newB,mode:'entr'}}
- S.result.col=col;S.result.id=id;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.preview?null:(Q.devoir||null);S.result.preview=!!Q.preview;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
-async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del(kidKey('cap6:draft:'+r.doc.date));if(/^(CEPE|ANNALE_|SUJET)/.test(r.doc.lecon||''))LS.del(kidKey('cap6:draft:cepe'))}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
+ S.result.col=col;S.result.id=id;S.result.dk=Q.dk;S.result.b0={repos:before.repos||0,sessions:before.sessions||0,mt:maitrises(before),alb:albumCount(before.sessions,S.entr)};S.result.alb1=albumCount((S.result.after||before).sessions,Q.mode==='jour'?S.entr:S.entr.concat([doc]));S.result.lvlUp=S.result.after&&S.result.after.lvl>before.lvl?S.result.after.lvl:0;S.result.defi=Q.defi||null;S.result.devoir=Q.preview?null:(Q.devoir||null);S.result.preview=!!Q.preview;S.result.seed=Q.seed||((Date.now()^Math.floor(Math.random()*1e9))>>>0);S.result.defiMode=Q.defiMode||defiModeFromLecon(Q.lecon);S.quiz=null;render();await saveResult()}
+async function saveResult(){const r=S.result;if(!r)return;if(r.preview){r.saved=true;return}try{if(await Store.put(r.col,r.id,r.doc)===false){r.saved=false;r.err=true;r.full=true;if(S.route==='aujourdhui'&&S.result===r)render();return}r.saved=true;if(r.mode==='jour')LS.del(kidKey('cap6:draft:'+r.doc.date));exOte(r.dk)}catch(e){r.saved=false;r.err=true}if(S.route==='aujourdhui'&&S.result===r)render()}
 function ring(p){const R=60,C=2*Math.PI*R,cl=Math.max(0,Math.min(1,p||0)),off=C*(1-cl),col=cl>=.8?'var(--good)':cl>=.5?'var(--orange)':'var(--bad)';return sv('svg',{class:'ring',viewBox:'0 0 150 150',role:'img','aria-label':`${Math.round(cl*100)} %`},
  sv('circle',{cx:75,cy:75,r:R,fill:'none',stroke:'var(--surface-2)','stroke-width':14}),
  sv('circle',{class:'ring-arc',cx:75,cy:75,r:R,fill:'none',stroke:col,'stroke-width':14,'stroke-linecap':'round','stroke-dasharray':C,'stroke-dashoffset':off,style:`--ring-c:${C};--ring-off:${off}`,transform:'rotate(-90 75 75)'}),
@@ -17498,11 +17549,14 @@ function soPlace(root,fields){if(!root||!fields||!fields.length)return 0;
  if(moved&&moved<fields.length){fields.forEach((f,i)=>{if(f._slot)return;let j=i-1;while(j>=0&&!fields[j]._slot)j--;if(j>=0){fields[j].row.after(f.row);f._slot=fields[j]._slot;moved++;return}j=i+1;while(j<fields.length&&!fields[j]._slot)j++;if(j<fields.length&&!fields[j]._slot._in){fields[j].row.before(f.row);f._slot=fields[j]._slot;moved++}})}
  return moved}
 function openSujetOfficiel(id,custom){const s=custom||SO.find(x=>x.id===id);if(!s)return;const sid=s.sid||id;const ttl=s.title||`CEPE ${s.an} · ${s.mat}`;const old=document.getElementById('soView');if(old)old.remove();
- const G=SO_A[sid]||null;const sur=s.sur||50;const t0=Date.now();let saved=false,started=false;
+ const G=SO_A[sid]||null;const sur=s.sur||50;let t0=Date.now();let saved=false,started=false,pret=false;
+ const BR='so:'+sid,br=brLit(BR),valides=[],valide=new Set();
+ const champs=()=>[...ov.querySelectorAll('textarea,input,select')];
+ const garder=()=>{if(!pret||saved)return;const v=champs().map(x=>x.value);brEcrit(BR,v.some(x=>String(x).trim()!=='')||valide.size?{v,ok:[...valide],d:Date.now()-t0}:{})};
  const ov=document.createElement('div');ov.id='soView';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',ttl);
  ov.style.cssText='position:fixed;inset:0;z-index:10040;background:#F4F7F2;color:#13251B;overflow:auto;padding:14px 12px 40px';
  const st=h('style',null,'#soView .sheet{max-width:760px;margin:0 auto;background:#fff;border:1px solid #DCE5DF;border-radius:16px;padding:16px 18px}#soView h2{margin:0 0 4px;font-size:1.3rem;color:#0B5D3B}#soView .so-ex{border-top:1px solid #E3EAE5;padding:12px 0 4px}#soView .so-ex h3{margin:0 0 6px;font-size:1.05rem}#soView details{margin:8px 0 4px;background:#ECFBF2;border:1px solid #BFE6CF;border-radius:12px;padding:8px 12px}#soView summary{cursor:pointer;font-weight:800;color:#0B5D3B;min-height:32px;display:flex;align-items:center}#soView ul,#soView ol{padding-left:22px;margin:6px 0}#soView li{margin:3px 0}#soView svg{display:block;margin:8px auto}#soView .bar{max-width:760px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}#soView .so-inl{background:#F5F8FF;border:1px solid #CBD7F0;border-left:4px solid #3B6FD8;border-radius:10px;padding:6px 10px;margin:6px 0 10px}#soView li .so-inl{margin:6px 0 8px}#soView .so-inl .so-it{margin:4px 0}#soView .so-ans{background:#F5F8FF;border:1px solid #CBD7F0;border-radius:12px;padding:10px 12px;margin:8px 0}#soView .so-ans h4{margin:0 0 6px;font-size:.95rem;color:#23407A}#soView .so-it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0}#soView .so-it label{flex:1 1 180px;font-size:.95rem}#soView .so-it input,#soView .so-it select,#soView .so-self select{font:inherit;font-size:16px;min-height:42px;border:1px solid #9FB0A6;border-radius:10px;padding:6px 10px;background:#fff;color:#13251B;flex:1 1 140px;max-width:100%}#soView .so-ok{color:#0B6B3A;font-weight:800}#soView .so-ko{color:#B42318;font-weight:800}#soView .so-mi{color:#9A6700;font-weight:800}#soView .so-it textarea{flex:1 1 100%}#soView .so-lock{font-size:.9rem;color:#5B6B62;font-style:italic;margin:6px 0}#soView .so-tot{background:#FFF8E6;border:2px solid #E7B95A;border-radius:14px;padding:10px 12px;margin-top:12px}@media print{body>*:not(#soView){display:none!important}#soView{position:static!important;padding:0!important;background:#fff!important}#soView .bar,#soView details,#soView .so-ans,#soView .so-tot,#soView .so-lock{display:none!important}#soView .sheet{border:0}}');
- const close=async()=>{if(started&&!saved){let ok=true;try{ok=await uiConfirm('Ta note n’est pas encore enregistrée. Quitter quand même ?','Quitter')}catch(e){}if(!ok)return}document.removeEventListener('keydown',onKey);ov.remove();try{render()}catch(e){}};const onKey=e=>{if(e.key==='Escape')close()};
+ const close=async()=>{garder();if(started&&!saved){let ok=true;try{ok=await uiConfirm('Ta note n’est pas encore enregistrée. Tes réponses sont gardées : tu les retrouveras en rouvrant ce sujet. Quitter ?','Quitter')}catch(e){}if(!ok)return}else if(!saved&&Object.keys(brLit(BR)).length)try{toast('Tes réponses sont gardées : tu les retrouveras en rouvrant ce sujet.')}catch(e){}document.removeEventListener('keydown',onKey);ov.remove();try{render()}catch(e){}};const onKey=e=>{if(e.key==='Escape')close()};
  const bar=h('div',{class:'bar'},h('button',{type:'button',class:'btn ghost small',onclick:close},'✕ Fermer'),h('button',{type:'button',class:'btn ghost small',onclick:()=>{try{window.print()}catch(e){}}},'🖨️ Imprimer le sujet'));
  const state=[];const totLine=h('p',{style:'margin:0 0 6px;font-weight:800'});const saveBtn=h('button',{type:'button',class:'btn orange',disabled:true},'💾 Enregistrer ma note');const saveMsg=h('p',{class:'small',style:'margin:6px 0 0'});
  let globIn=null;
@@ -17525,10 +17579,10 @@ function openSujetOfficiel(id,custom){const s=custom||SO.find(x=>x.id===id);if(!
   const selfBox=selfSel?h('div',{class:'so-self',style:'display:none;margin-top:8px'},h('p',{class:'small',style:'margin:0 0 4px'},g.dict?'L’adulte compare avec le texte et donne la note :':(g.sp?`Pour ce que tu as rédigé, compare avec le corrigé. Un adulte valide les points (sur ${g.sp}) :`:'Compare ta réponse avec le corrigé. Un adulte valide les points :')),selfSel):null;
   if(selfSel)selfSel.addEventListener('change',()=>{S1.score=selfSel.value===''?null:(S1.auto||0)+(+selfSel.value);upd()});
   const vb=h('button',{type:'button',class:'btn small'},g.a?'✅ Valider mes réponses':(g.dict?'✅ La dictée est finie':'✅ Valider ma réponse'));
-  vb.addEventListener('click',()=>{if(g.a&&fields.some(f=>String(f.inp.value).trim()==='')){toast('Remplis toutes les cases (écris ce que tu as trouvé sur ta feuille).');return}if(wrs.some(t=>!t.value.trim())){toast('Écris ta réponse dans chaque case avant de valider.');return}wrs.forEach(t=>{t.readOnly=true});
+  vb.addEventListener('click',()=>{if(g.a&&fields.some(f=>String(f.inp.value).trim()==='')){toast('Remplis toutes les cases (écris ce que tu as trouvé sur ta feuille).');return}if(wrs.some(t=>!t.value.trim())){toast('Écris ta réponse dans chaque case avant de valider.');return}wrs.forEach(t=>{t.readOnly=true});valide.add(i);
    started=true;S1.done=true;vb.remove();if(lock)lock.remove();
-   if(g.a){let ok=0,wsum=0,wok=0,nbad=0;fields.forEach(f=>{const r=soEval(f.it,f.inp.value);const wt=f.it.wt||1;wsum+=wt;wok+=wt*r.f;if(r.f>=1)ok++;else nbad++;f.inp.disabled=true;f.res.className=r.f>=1?'so-ok':(r.f>0?'so-mi':'so-ko');f.res.textContent=r.txt;if(r.list)f.res.after(h('ul',{class:'small',style:'margin:4px 0 0;padding-left:18px'},r.list.map(([st,t])=>h('li',null,(st==='ok'?'✓ ':st==='mi'?'◐ ':'✗ ')+t))));if(r.errs&&r.errs.length)f.res.after(h('p',{class:'small',style:'margin:4px 0 0'},'À corriger : ',r.errs.slice(0,12).map(e=>`« ${e[1]} » → « ${e[0]} »`).join(' ; '),r.errs.length>12?' …':''))});const apts=g.pts-(g.sp||0);const au=Math.round(apts*wok/wsum*2)/2;S1.auto=au;S1.score=g.sp?null:au;ans.append(h('p',{style:'margin:6px 0 0;font-weight:800'},(fields.some(f=>f.it.k==='r'||f.it.k==='d')?'':`${ok}/${fields.length} juste${ok>1?'s':''} · `)+`${nf(au)} point${au>1?'s':''} sur ${apts}`));if(nbad&&cor)ans.append(h('p',{class:'small',style:'margin:4px 0 0;color:#9B1C1C'},'Il y a des réponses à revoir : ouvre le corrigé ci-dessous pour comprendre.'));try{playSfx(ok===fields.length?'good':'tap')}catch(x){}}
-   if(selfBox)selfBox.style.display='';if(cor&&!e.cl){box.insertBefore(cor,ans.nextSibling);cor.open=true}upd()});
+   if(g.a){let ok=0,wsum=0,wok=0,nbad=0;fields.forEach(f=>{const r=soEval(f.it,f.inp.value);const wt=f.it.wt||1;wsum+=wt;wok+=wt*r.f;if(r.f>=1)ok++;else nbad++;f.inp.disabled=true;f.res.className=r.f>=1?'so-ok':(r.f>0?'so-mi':'so-ko');f.res.textContent=r.txt;if(r.list)f.res.after(h('ul',{class:'small',style:'margin:4px 0 0;padding-left:18px'},r.list.map(([st,t])=>h('li',null,(st==='ok'?'✓ ':st==='mi'?'◐ ':'✗ ')+t))));if(r.errs&&r.errs.length)f.res.after(h('p',{class:'small',style:'margin:4px 0 0'},'À corriger : ',r.errs.slice(0,12).map(e=>`« ${e[1]} » → « ${e[0]} »`).join(' ; '),r.errs.length>12?' …':''))});const apts=g.pts-(g.sp||0);const au=Math.round(apts*wok/wsum*2)/2;S1.auto=au;S1.score=g.sp?null:au;ans.append(h('p',{style:'margin:6px 0 0;font-weight:800'},(fields.some(f=>f.it.k==='r'||f.it.k==='d')?'':`${ok}/${fields.length} juste${ok>1?'s':''} · `)+`${nf(au)} point${au>1?'s':''} sur ${apts}`));if(nbad&&cor)ans.append(h('p',{class:'small',style:'margin:4px 0 0;color:#9B1C1C'},'Il y a des réponses à revoir : ouvre le corrigé ci-dessous pour comprendre.'));if(pret)try{playSfx(ok===fields.length?'good':'tap')}catch(x){}}
+   if(selfBox)selfBox.style.display='';if(cor&&!e.cl){box.insertBefore(cor,ans.nextSibling);cor.open=true}upd();garder()});valides[i]=vb;
   ans.append(vb);if(selfBox)ans.append(selfBox);box.append(ans);if(lock)box.append(lock);return box});
  const tot=h('div',{class:'so-tot'},totLine);
  if(!G){globIn=h('input',{type:'text',inputmode:'decimal',placeholder:`Note sur ${sur}`,'aria-label':`Note sur ${sur}`,style:'font:inherit;font-size:16px;min-height:42px;border:1px solid #9FB0A6;border-radius:10px;padding:6px 10px;width:140px;margin:0 8px 6px 0'});globIn.addEventListener('input',upd);tot.append(h('div',null,globIn))}
@@ -17536,13 +17590,17 @@ function openSujetOfficiel(id,custom){const s=custom||SO.find(x=>x.id===id);if(!
  saveBtn.addEventListener('click',async()=>{const sc=G?state.reduce((a,x)=>a+(x.score||0),0):Math.min(sur,Math.max(0,parseFloat(String(globIn.value).replace(',','.'))||0));
   const ok=await Store.put('entrainements',today()+'-sujet-'+Date.now().toString(36),{date:today(),lecon:'SUJET_'+sid,titre:ttl,score:sc,total:sur,duree:Math.round((Date.now()-t0)/1000),xp:Math.round(sc/sur*30),reponses:[],ts:Date.now()});
   if(ok===false){saveMsg.textContent='La note n’a pas pu être enregistrée (mémoire pleine).';return}
-  saved=true;saveBtn.disabled=true;saveMsg.textContent=`Note enregistrée : ${nf(sc)}/${sur}. Elle apparaît dans l’Espace Parent.`;try{playSfx('win')}catch(x){}toast('Note enregistrée');});
+  saved=true;brEcrit(BR,{});saveBtn.disabled=true;saveMsg.textContent=`Note enregistrée : ${nf(sc)}/${sur}. Elle apparaît dans l’Espace Parent.`;try{playSfx('win')}catch(x){}toast('Note enregistrée');});
  const sheet=h('div',{class:'sheet'},h('h2',null,ttl),
   h('p',{class:'small',style:'margin:0 0 6px;color:#475569'},s.src||`Sujet officiel du ministère (MENA), session ${s.an}, zone ${s.zone} · durée : ${s.dur} · noté sur 50.`),
   h('p',{class:'small',style:'margin:0 0 6px;color:#475569'},s.note||'Énoncé retapé par Cap Sixième. Les corrigés sont écrits par Cap Sixième, ce ne sont pas des corrigés officiels.'),
   h('div',{class:'fb hint',style:'margin:8px 0'},h('strong',null,'Comment faire : '),(/Dictée|Orthographe/.test(s.mat)?'un adulte te dicte le texte ; écris sur une feuille, puis l’adulte te corrige avec le texte et donne la note.':'fais le sujet sur une feuille en '+s.dur+'. Puis reporte tes résultats dans les cases : le corrigé de chaque exercice s’ouvre quand tu as validé.')),
   ...exEls,tot);
- ov.append(st,bar,sheet);ov.addEventListener('click',e=>{if(e.target===ov)close()});document.addEventListener('keydown',onKey);document.body.appendChild(ov);upd();try{bar.querySelector('button').focus()}catch(e){}
+ ov.append(st,bar,sheet);ov.addEventListener('click',e=>{if(e.target===ov)close()});document.addEventListener('keydown',onKey);document.body.appendChild(ov);
+ /* v453 · B58-02 : les réponses déjà écrites reviennent ; un exercice validé reste validé (son corrigé a été vu) */
+ {const L=champs();if(Array.isArray(br.v)&&br.v.length===L.length){try{L.forEach((x,i)=>{x.value=String(br.v[i]==null?'':br.v[i])});(Array.isArray(br.ok)?br.ok:[]).forEach(i=>{if(valides[i])valides[i].click()});L.forEach(x=>{if(x.tagName==='SELECT'&&x.closest('.so-self')&&x.value!=='')x.dispatchEvent(new Event('change'))});t0=Date.now()-Math.max(0,+br.d||0)}catch(e){}
+  const av=h('div',{class:'fb hint so-repris',style:'margin:8px 0'},h('strong',null,'Tes réponses sont revenues. '),'Tu peux continuer où tu t’étais arrêté'+(curGenre()==='F'?'e':'')+'. ',h('button',{type:'button',class:'btn ghost small',onclick:async()=>{if(!await uiConfirm('Effacer toutes tes réponses de ce sujet et recommencer ?','Tout effacer','Garder',{focusCancel:true}))return;saved=true;brEcrit(BR,{});document.removeEventListener('keydown',onKey);openSujetOfficiel(id,custom)}},'Recommencer à zéro'));sheet.insertBefore(av,exEls[0]||null)}}
+ pret=true;ov.addEventListener('input',garder);ov.addEventListener('change',garder);upd();try{bar.querySelector('button').focus()}catch(e){}
  try{playSfx('tap')}catch(e){}}
 /* v306 · l'Espace Parent voit les notes des sujets faits sur papier */
 function soParentCard(){const l=(S.entr||[]).filter(e=>e&&/^SUJET_/.test(e.lecon||'')).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6);if(!l.length)return null;
@@ -18033,9 +18091,9 @@ async function boot(){initDefiFromUrl();initDevoirFromUrl();initPWA();const r=(l
   if(fold.length>=2){const d=h('details',{class:'card','data-fold':'1'},h('summary',{style:'font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center'},'🎁 Encore des surprises pour toi'));fold.forEach(c=>d.append(c));w.insertBefore(d,lastRow||null)}}
 }catch(e){}return w}}
 /* v160 · critique 11 F2 : reprendre un mini-CEPE gardé */
-{const _vtC=viewToday;viewToday=function(){const w=_vtC();try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const d=LS.get(kidKey('cap6:draft:cepe'));if(d&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length){
- const card=h('section',{class:'card',style:'border:2px solid var(--orange)'},h('h3',null,'📝 Ton épreuve t’attend'),h('p',null,`Tu t’es ${curGenre()==='F'?'arrêtée':'arrêté'} à la question ${Math.min(d.qs.length,(d.i||0)+1)} sur ${d.qs.length}. Tes réponses sont gardées.${d.deadline?(d.deadline>Date.now()?` Le chrono continue : il reste ${Math.max(1,Math.round((d.deadline-Date.now())/60000))} min.`:' Le temps est écoulé : en reprenant, tu verras ta note avec les réponses déjà données.'):''}`),
-  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.quiz=d;S.route='aujourdhui';render();window.scrollTo(0,0)}},'Reprendre mon épreuve'),h('button',{class:'btn ghost',onclick:async()=>{if(await uiConfirm('Abandonner cette épreuve ? Tes réponses seront perdues.','Abandonner')){LS.del(kidKey('cap6:draft:cepe'));render()}}},'Abandonner')));
+{const _vtC=viewToday;viewToday=function(){const w=_vtC();try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const D=exBrouillons();if(D.length){const seq=cbSeqDraft(),f=curGenre()==='F';
+ const card=h('section',{class:'card',style:'border:2px solid var(--orange)'},h('h3',null,D.length>1?'📝 Tes épreuves t’attendent':'📝 Ton épreuve t’attend'),...D.map((d,i)=>h('div',{class:'ex-pause',style:i?'border-top:1px solid var(--line);margin-top:10px;padding-top:10px':null},h('b',null,d.cbTitle||cepeTitre(d.lecon)),h('p',null,`Tu t’es ${f?'arrêtée':'arrêté'} à la question ${Math.min(d.qs.length,(d.i||0)+1)} sur ${d.qs.length}. Tes réponses sont gardées.${d.deadline?(d.deadline>Date.now()?` Le chrono continue : il reste ${Math.max(1,Math.round((d.deadline-Date.now())/60000))} min.`:' Le temps est écoulé : en reprenant, tu verras ta note avec les réponses déjà données.'):''}`),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn orange',onclick:()=>{playSfx('tap');S.quiz=d;S.route='aujourdhui';render();window.scrollTo(0,0)}},'Reprendre mon épreuve'),seq&&seq.dk===d.dk?null:h('button',{class:'btn ghost',onclick:async()=>{if(await uiConfirm('Abandonner cette épreuve ? Tes réponses seront perdues.','Abandonner')){exOte(d.dk);render()}}},'Abandonner')))));
  const hero=w.querySelector('.hero');if(hero)hero.after(card);else w.prepend(card)}}}catch(e){}return w}}
 /* v161 · critique 12 : focus de la question, boutons 🔊 nommés, stockage */
 function a11yFix(){try{document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(b.textContent.trim()==='🔊')b.setAttribute('aria-label','Écouter')});document.querySelectorAll('img:not([decoding])').forEach(im=>{im.decoding='async'});let fi=0;document.querySelectorAll('input:not([id]):not([name]),select:not([id]):not([name]),textarea:not([id]):not([name])').forEach(el=>{el.name='cap6_f_'+(++fi)})}catch(e){}}
@@ -19491,7 +19549,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v452'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v453'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20019,7 +20077,7 @@ function cbSeqGet(){try{const v=LS.get(kidKey('cap6:cbSeq'));return v&&Array.isA
 function cbSeqSet(v){try{if(v)LS.set(kidKey('cap6:cbSeq'),v);else LS.del(kidKey('cap6:cbSeq'))}catch(e){}}
 function cbSeqStart(){cbSeqSet({ids:CB.map(c=>c.id),i:0,start:Date.now(),notes:{},seeds:{}});startCB(CB[0].id)}
 function cbSeqNext(){const q=cbSeqGet();if(!q)return;if(q.i>=q.ids.length){cbSeqSet(null);render();return}q.pauseEnd=null;cbSeqSet(q);startCB(q.ids[q.i])}
-function cbSeqStop(){Promise.resolve(typeof uiConfirm==='function'?uiConfirm('Arrêter la séance complète ? Les épreuves déjà finies gardent leur note, mais tu ne pourras pas reprendre cette séance.','Arrêter'):true).then(ok=>{if(!ok)return;const d=cbSeqDraft();if(d)try{LS.del(kidKey('cap6:draft:cepe'))}catch(e){}cbSeqSet(null);toast('Séance arrêtée. Les épreuves déjà passées sont gardées.');render()})}
+function cbSeqStop(){Promise.resolve(typeof uiConfirm==='function'?uiConfirm('Arrêter la séance complète ? Les épreuves déjà finies gardent leur note, mais tu ne pourras pas reprendre cette séance.','Arrêter'):true).then(ok=>{if(!ok)return;const d=cbSeqDraft();if(d)exOte(d.dk);cbSeqSet(null);toast('Séance arrêtée. Les épreuves déjà passées sont gardées.');render()})}
 function cbDurLab(m){return m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'}
 {const _fq=finishQuiz;finishQuiz=async function(){const lec=S.quiz&&S.quiz.lecon;const w=await _fq.apply(this,arguments);try{const q=cbSeqGet();if(q&&lec&&q.ids[q.i]===lec){const d=S.result&&S.result.doc;if(d&&d.lecon===lec&&d.total)q.notes[lec]=Math.round(d.score/d.total*40)/2;q.i++;q.pauseEnd=q.i<q.ids.length?Date.now()+CB_PAUSE_MIN*60000:null;cbSeqSet(q);render()}}catch(e){}return w}}
 function cbSeqCard(){const q=cbSeqGet();if(!q)return null;
@@ -20041,9 +20099,9 @@ function cbSeqCard(){const q=cbSeqGet();if(!q)return null;
   if(box)w.insertBefore(box,w.children[2]||null)}catch(e){}return w}}
 
 /* ===== v290 : reprise de la séance complète (quitter entre deux épreuves ou pendant une épreuve) ===== */
-function cbSeqDraft(){try{const q=cbSeqGet();const d=LS.get(kidKey('cap6:draft:cepe'));if(q&&d&&d.cbSeq&&q.i<q.ids.length&&d.lecon===q.ids[q.i]&&Array.isArray(d.qs)&&Array.isArray(d.res)&&d.res.length<d.qs.length)return d}catch(e){}return null}
+function cbSeqDraft(){try{const q=cbSeqGet();if(q&&q.i<q.ids.length)return exBrouillons().find(d=>d.cbSeq&&d.lecon===q.ids[q.i])||null}catch(e){}return null}
 function cbSeqFrozen(Q){const c=Object.assign({},Q);if(c.deadline){c.cbRemain=Math.max(0,c.deadline-Date.now());c.deadline=null}return c}
-{const _sd=saveDraft;saveDraft=function(){const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.preview){try{LS.set(kidKey('cap6:draft:cepe'),cbSeqFrozen(Q))}catch(e){}return}return _sd.apply(this,arguments)}}
+{const _sd=saveDraft;saveDraft=function(){const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.preview){try{exGarde(Q,cbSeqFrozen(Q))}catch(e){}return}return _sd.apply(this,arguments)}}
 {const _sc=startCB;startCB=function(id){const q=cbSeqGet();if(q&&q.ids.indexOf(id)>-1){
   const cur=q.i<q.ids.length?q.ids[q.i]:null;
   if(q.notes&&q.notes[id]!=null||id!==cur){const nx=CB.find(c=>c.id===cur);toast(q.notes&&q.notes[id]!=null?'Cette épreuve est déjà finie dans ta séance : sa note est gardée.':'Termine d’abord ta séance CEPE blanc'+(nx?' (prochaine épreuve : '+nx.t+')':'')+'.');return}
@@ -20055,8 +20113,7 @@ function cbSeqFrozen(Q){const c=Object.assign({},Q);if(c.deadline){c.cbRemain=Ma
 {const _vq=viewQuiz;viewQuiz=function(){try{const Q=S.quiz;if(Q&&Q.cbSeq&&!Q.deadline&&Q.cbRemain!=null){Q.deadline=Date.now()+Math.max(1000,Q.cbRemain);delete Q.cbRemain}}catch(e){}return _vq.apply(this,arguments)}}
 {const _pq=pauseQuiz;pauseQuiz=async function(){const Q=S.quiz;const seq=!!(Q&&Q.cbSeq);if(seq&&Q.deadline){Q.cbRemain=Math.max(0,Q.deadline-Date.now());Q.deadline=null}const w=await _pq.apply(this,arguments);if(seq&&!S.quiz)try{toast('Ta séance est gardée. Le chrono est arrêté : tu reprendras à la même question.')}catch(e){}return w}}
 {const _vt=viewToday;viewToday=function(){const w=_vt.apply(this,arguments);try{if(!S.quiz&&!S.result&&S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'){const q=cbSeqGet();if(q&&q.i<q.ids.length){const d=cbSeqDraft();
-  if(d){w.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Abandonner')b.remove()})}
-  else{const c=cbSeqCard();if(c){const hero=w.querySelector('.hero');if(hero)hero.after(c);else w.prepend(c)}}}}}catch(e){}return w}}
+  if(!d){const c=cbSeqCard();if(c){const hero=w.querySelector('.hero');if(hero)hero.after(c);else w.prepend(c)}}}}}catch(e){}return w}}
 /* ===== v288 · Suivi des plantages (PostHog, sans prénom ni réponse d'élève) ===== */
 const V288_MAX_PAGE=5,V288_MAX_JOUR=30;let v288Cfg=null,v288Sent=0;const v288Seen=new Set();
 function v288On(){try{return localStorage.getItem('cap6obs:off')!=='1'}catch(e){return false}}
@@ -20847,7 +20904,7 @@ stats=function(){const r=g3StatsRaw.apply(this,arguments);const t=S.profil&&S.pr
 {const _im=importTransferCode;importTransferCode=async function(){const d=await _im.apply(this,arguments);try{const ci=(v,mx)=>Math.max(0,Math.min(mx,Math.floor(+v||0)));
   if(d&&d.s&&typeof d.s==='object'){const rep={xp:ci(d.s.xp,1e8),best:ci(d.s.best,10000),cur:ci(d.s.cur,10000),from:/^\d{4}-\d{2}-\d{2}$/.test(String(d.s.from||''))?d.s.from:''};/* v449 : le meilleur report est déjà choisi plus haut ; un autre enfant y a déjà remplacé le report */S.profil=Object.assign({},S.profil||{},{trReport:trReportMieux(S.profil&&S.profil.trReport,rep)});await Store.put('config','profil',S.profil);
    if(Array.isArray(d.s.b)){try{const k=kidKey('cap6:badgesWon');let pv=[];try{pv=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}const ids=d.s.b.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_\-]{1,40}$/.test(x)).slice(0,120);localStorage.setItem(k,JSON.stringify([...new Set((Array.isArray(pv)?pv:[]).concat(ids))]))}catch(e){}}}
-  if(d&&d.rc&&typeof d.rc==='object'){const rc=cleanImported(d.rc,0);if(rc&&(Array.isArray(rc.list)||Array.isArray(rc.demandes))){const nr=Object.assign({},S.recomp||{},rc);delete nr.id;S.recomp=nr;await Store.put('config','recompenses',nr)}}
+  if(d&&d.rc&&typeof d.rc==='object'){const rc=cleanImported(d.rc,0);if(rc&&(Array.isArray(rc.list)||Array.isArray(rc.demandes))){/* v453 · critique 58 C2 */const nr=Object.assign({},S.recomp||{},trRecomp(S.recomp,rc));delete nr.id;S.recomp=nr;await Store.put('config','recompenses',nr)}}
   /* pas d'annonce « Nouveau diplôme » pour ce qui était déjà gagné sur l'ancien téléphone */
   try{const k='cap6:dips:'+(KID||'');let prev=[];try{prev=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}const ids=diplomas().filter(x=>x.ok).map(x=>x.id);localStorage.setItem(k,JSON.stringify([...new Set((Array.isArray(prev)?prev:[]).concat(ids))]))}catch(e){}
   render()}catch(e){}return d}}
@@ -23883,11 +23940,11 @@ let c50B=null,c50Quiet=null,c50Pre=null,c50Prog=null;
 {const _tc50=transfertCard;transfertCard=function(){const c=_tc50.apply(this,arguments);try{const b=[...c.querySelectorAll('button')].find(x=>/Restaurer ce profil/.test(x.textContent||''));const ta=c.querySelector('textarea');if(!b||!ta)return c;
   const nb=b.cloneNode(true);const live=h('p',{class:'small',role:'status','aria-live':'polite',style:'margin:6px 0 0;font-weight:700'});let busy=false;
   nb.addEventListener('click',async()=>{if(busy)return;const v=ta.value;if(!v.trim()){toast('Colle d’abord un code CAP6-…');return}
-   if(!await parentGate('Les données de ce code vont remplacer une partie de celles de ce téléphone.'))return;
+   if(!await parentGate('Les séances et les étoiles de ce code vont s’ajouter à celles de ce téléphone.'))return;
    busy=true;nb.disabled=true;nb.setAttribute('aria-busy','true');nb.textContent='⏳ Restauration en cours…';ta.readOnly=true;
    const say=(n,t)=>{live.textContent=`⏳ Restauration en cours, ne fermez pas l’application… (étape ${n} sur 3 : ${t})`};say(1,'lecture du code');
    c50Prog=say;try{await importTransferCode(v);const nm=v348Nom();live.textContent='✅ Profil restauré.';playSfx('win');burstConfetti(70);toast(`Profil ${nm&&nm!=='ton enfant'?deN(nm):'de l’élève'} restauré ! 🎉`)}
-   catch(e){live.textContent='';toast(e&&e.message==='cancel'?'Restauration annulée.':'Code invalide ou incomplet.')}
+   catch(e){live.textContent='';toast(e&&e.message==='cancel'?'Restauration annulée.':e&&e.message==='plein'?'La mémoire du téléphone est pleine : rien n’a été changé.':'Code invalide ou incomplet.')}
    finally{c50Prog=null;busy=false;nb.disabled=false;nb.removeAttribute('aria-busy');nb.textContent='✅ Restaurer ce profil';ta.readOnly=false}});
   b.replaceWith(nb);nb.parentNode.after(live)}catch(e){}return c}}
 /* ── v389-c50a ── */
