@@ -2729,7 +2729,7 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
 });
-test("153. Critique 58 : ateliers à la bonne classe, plan de 7 jours, badges des métiers, retour du téléphone, petits textes (v456)", () => {
+test("153. Critique 58 : ateliers à la bonne classe, plan de 7 jours, badges des métiers, retour du téléphone, petits textes (v459)", () => {
   const seg = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i + 5); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
   /* calcul oral */
   let g = 11; const f = () => (g = (g * 48271) % 2147483647) / 2147483647, R = { int: (a, b) => a + Math.floor(f() * (b - a + 1)), pick: (a) => a[Math.floor(f() * a.length)], f, shuffle: (a) => a.slice().sort(() => f() - .5) };
