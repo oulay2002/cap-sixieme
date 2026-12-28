@@ -19547,7 +19547,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v468'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v469'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -25916,6 +25916,50 @@ function gbPaquet(f,debut){for(;;){const L=zdMele([1,1,1,0,0,0,0,0],f);if(debut&
 function gbCalcul(vus,f,court){const CE=['CE1','CE2'].includes(curClasse()),ids=new Set(zdLecons().map(l=>l.id)),fois=!CE||ids.has('CE1_M4')||ids.has('CE2_M2');
  for(let t=0;t<300;t++){let q;try{q=(CE?G.CMT_CE:G.CMT)(newRng())}catch(e){continue}const txt=stripHtml(String(q&&q.p||'')).replace(/\s+/g,' ').trim(),v=q&&q.a;if(!txt||!Number.isFinite(v)||v<0||txt.length>(court?34:70)||(!fois&&/×/.test(txt))||(vus.has(txt)&&t<200))continue;
   const u=q.u?'\u00A0'+q.u:'',W=zdLeurres(v,String(q.u||''),txt,f),a=nf(v)+u,ch=[a,...W.map(x=>nf(+x.toFixed(4))+u)];if(new Set(ch).size<3)continue;vus.add(txt);return{html:esc(txt),txt,a,ch:zdMele(ch,f),e:stripHtml(String(q.e||'')),l:'CMT',m:'maths'}}return null}
+/* v469 · les passagers du gbaka ont des jambes (sa demande du 28/12 : « on a l'impression que c'est comme si c'était des Legos ») : ils marchent, lèvent le pied sur la marche et se hissent.
+   Rien de plus à télécharger : les morceaux sont découpés dans l'image du passager (dessin de 620 de haut, mesures dans ce dessin). Écolier : cuisses et mollets tournent à la hanche et au genou.
+   Longues robes : les pieds bougent, et la moitié avant de la robe suit le genou ; la canne, le panier et le sac sont du côté qui ne se plie pas. */
+const GB_PAS=(()=>{
+ const PX=110,PR=130,PT=50,PB=70,HT=620,rad=Math.PI/180;
+ const R={
+  ecolier:{court:1,corps:[[-10,-10],[322,-10],[322,320],[200,320],[182,343],[147,357],[121,362],[95,357],[50,343],[33,325],[-10,325]],
+   cg:[[40,324],[60,322],[62,308],[132,305],[132,347],[121,367],[118,420],[118,453],[40,453]],cd:[[100,305],[207,305],[207,447],[119,447],[119,413],[123,367],[110,347]],mol:[[113,428],[167,428],[173,533],[213,567],[213,620],[113,620]],hg:[94,333],hd:[139,333],k:[147,433],km:[143,433]},
+  papi:{ourlet:[[0,490],[14,497],[25.6,501],[25.6,516],[38.5,520],[38.5,527],[55,530],[70,530],[79,536],[97,537.6],[121,534.6],[160,532.5],[178,528],[184.6,523.5],[184.6,514.5],[202,513],[207,498],[232,480]],tige:[[96,300],[113,300],[118,620],[101,620]],pied:[119,541,202,612],che:[141,569],ext:[120,163],xc:106,xw:118,xr:215,yt:335},
+  maman:{ourlet:[[0,520],[30,530],[42,541.5],[60,549],[60,557.5],[84,559.5],[105,565.5],[129,568],[153,564],[180,562.5],[207,559.5],[210,550.5],[228,549],[238,540],[250,520]],pied:[144,569,222,614],che:[163,578],ext:[150,178],xc:130,xw:100,xr:236,yt:330},
+  cuisiniere:{ourlet:[[0,500],[30,506],[36.6,510.5],[57.6,519.5],[58,525.5],[86,533],[104,536.6],[125,541],[149,536.6],[179,535.4],[203,530],[210.6,525.5],[211,520.4],[225.6,520.4],[232,518],[246,490]],pied:[142,542,222,614],che:[163,566],ext:[149,179],xc:128,xw:112,xr:232,yt:330}};
+ const corps=n=>R[n.replace(/2$/,'')];
+ /* une pose = une liste de nombres. Robe : pied avant (x, y, bascule du pied, penché du bas de la jambe), pied arrière, puis l'ourlet (poussé, levé). Écolier : cuisse et genou avant, cuisse et genou arrière. */
+ const POSE={robe:{pieds:[16,0,0,0,-20,7,0,2,0,0],leve:[62,-190,18,-14,-14,7,0,0,34,135],sur:[92,-165,0,-10,-14,7,0,0,36,140],pousse:[40,-30,0,-4,-50,30,30,20,16,22]},
+  court:{pieds:[0,0,0,0],leve:[100,104,-4,0],sur:[96,88,-8,2],pousse:[46,46,-26,16]}};
+ const mel=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),pose=(n,k)=>POSE[corps(n).court?'court':'robe'][k];
+ /* la marche : p = nombre de tours (un tour = deux pas) */
+ const marche=(n,p)=>{const f=2*Math.PI*p,c=Math.cos(f),s=Math.sin(f);if(corps(n).court)return[23*c,6+38*Math.max(0,-s),-23*c,6+38*Math.max(0,s)];
+  const j=(c,s)=>[34*c,-20*Math.max(0,-s),-c*(c>0?12:20),-9*c],d=j(c,s),g=j(-c,-s);return[...d,g[0]-6,g[1]+7,g[2],g[3],6*c,0]};
+ const toile=(w,h2)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h2);return c},trace=(x,P)=>{x.beginPath();P.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath()};
+ const garde={};let T1=null,T2=null;
+ /* les morceaux d'un passager, découpés une seule fois */
+ const pieces=(n,im)=>{if(garde[n])return garde[n];const r=corps(n),w=im.naturalWidth,G={w};
+  const morceau=(P,noir,extra)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys)),c=toile(Math.max(...xs)-x,Math.max(...ys)-y),k=c.getContext('2d');k.translate(-x,-y);k.save();trace(k,P);k.clip();k.drawImage(im,0,0);k.restore();if(extra)extra(k);if(noir){k.globalCompositeOperation='source-atop';k.fillStyle='rgba(20,10,5,.17)';k.fillRect(x,y,c.width,c.height)}return{c,x,y}};
+  const b=G.corps=toile(w,HT),k=b.getContext('2d');
+  if(r.court){k.save();trace(k,r.corps);k.clip();k.drawImage(im,0,0);k.restore();G.av=[morceau(r.cg),morceau(r.mol)];G.ar=[morceau(r.cd,1),morceau(r.mol,1)]}
+  else{const o=r.ourlet;for(const P of [[[0,-1],[w,-1],[w,o[o.length-1][1]],...o.slice().reverse(),[0,o[0][1]]],r.tige])if(P){k.save();trace(k,P);k.clip();k.drawImage(im,0,0);k.restore()}
+   const [x0,y0,x1,y1]=r.pied,cy=r.che[1],[e0,e1]=r.ext,boite=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];
+   /* le bas de la jambe est prolongé vers le haut, sous la robe : on répète sa première ligne */
+   const bas=noir=>{const c=toile(x1-x0,cy+2-y0+120),q=c.getContext('2d');q.drawImage(im,x0,y0,x1-x0,cy+2-y0,0,120,x1-x0,cy+2-y0);q.drawImage(im,e0,y0+1,e1-e0,2,e0-x0,0,e1-e0,121);if(noir){q.globalCompositeOperation='source-atop';q.fillStyle='rgba(20,10,5,.17)';q.fillRect(0,0,c.width,c.height)}return{c,x:x0,y:y0-120}};
+   G.av=[bas(),morceau(boite(x0,cy-3,x1,y1))];G.ar=[bas(1),morceau(boite(x0,cy-3,x1,y1),1)]}
+  return garde[n]=G};
+ const tourne=(x,m,cx,cy,X,Y,a)=>{x.save();x.translate(X,Y);x.rotate(a*rad);x.drawImage(m.c,m.x-cx,m.y-cy);x.restore()};
+ /* dessine le passager n dans la pose P ; ax = le milieu de ses pieds, mir = il regarde de l'autre côté, saut = il décolle un peu */
+ const dessine=(c,n,im,P,ax,mir,saut)=>{const r=corps(n),G=pieces(n,im),x=c.getContext('2d'),w=G.w,k=c.height/(HT+PT+PB);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,PX*k,(PT-(saut||0))*k);if(mir)x.transform(-1,0,0,1,2*ax,0);
+  if(r.court){for(const [M,h0,a,g] of [[G.ar,r.hd,P[2],P[3]],[G.av,r.hg,P[0],P[1]]]){const dx=(M===G.ar?r.k[0]-148:0),L=r.k[1]-h0[1],X=h0[0]+dx,gx=X+L*Math.sin(a*rad),gy=h0[1]+L*Math.cos(a*rad);tourne(x,M[1],r.km[0],r.km[1],gx,gy,g-a);tourne(x,M[0],M===G.ar?148:85,h0[1],X,h0[1],-a)}x.drawImage(G.corps,0,0);return}
+  for(const [M,i] of [[G.ar,4],[G.av,0]]){const X=r.xc+P[i],Y=r.che[1]+P[i+1];x.save();x.beginPath();x.rect(-PX,Math.min(r.yt+100,Y-30),w+PX+PR,HT);x.clip();tourne(x,M[0],r.che[0],r.che[1],X,Y,P[i+3]);tourne(x,M[1],r.che[0],r.che[1],X,Y,P[i+2]);x.restore()}
+  const u=P[8],v=P[9];if(Math.abs(u)<.5&&v<.5){x.drawImage(G.corps,0,0);return}
+  /* la robe : des colonnes de plus en plus courtes vers l'avant, puis des lignes de plus en plus poussées */
+  const H=HT,yt=r.yt,xw=r.xw,yh=Math.max(...r.ourlet.map(p=>p[1]));if(!T1){T1=toile(460,HT);T2=toile(460,HT)}const a=T1.getContext('2d'),b=T2.getContext('2d');a.clearRect(0,0,460,H);b.clearRect(0,0,460,H);
+  a.drawImage(G.corps,0,0,w,yt,0,0,w,yt);a.drawImage(G.corps,0,yt,xw,H-yt,0,yt,xw,H-yt);for(let i=xw;i<w;i+=3){const t=Math.min(1,(i-xw)/(r.xr-xw)),d=Math.min(3,w-i);a.drawImage(G.corps,i,yt,d,H-yt,i,yt,d,(H-yt)*(1-v*(1-(1-t)*(1-t))/(yh-yt)))}
+  b.drawImage(T1,0,0,w,yt,0,0,w,yt);b.drawImage(T1,0,yt,xw,H-yt,0,yt,xw,H-yt);for(let y=yt;y<H;y+=3){const t=Math.min(1,(y-yt)/((yh-yt)*.6)),d=Math.min(3,H-y);b.drawImage(T1,xw,y,w-xw,d,xw,y,(w-xw)*(1+u*t*(2-t)/(r.xr-xw)),d)}
+  x.drawImage(T2,0,0)};
+ return{PX,PR,PT,PB,HT,R,corps,pose,mel,marche,dessine}})();
 function openGbaka(){
  markArcadePlay();playSfx('tap');
  const cl=curClasse(),f=Math.random,ov=gameOverlay('gbakaView','🚐 Le gbaka','');
@@ -25950,10 +25994,18 @@ function openGbaka(){
   ov.classList.toggle('gb-large',large);ov.classList.toggle('gb-bas',H<330);const haut=large?H-12:yv-V*.4818-6;carte.style.width=bw+'px';scene.style.setProperty('--bw',bw+'px');scene.style.setProperty('--haut',haut+'px');scene.style.setProperty('--tout',(H-10)+'px');{const hz=V*.5,lz=hz*.875;zp.style.width=lz+'px';zp.style.left=px+V*.63-lz/2+'px';zp.style.top=(yv+V*.175-hz)+'px'}if(p&&p.e)poste(p,true);attente.forEach((o,i)=>met(o,attend(i),yv+V*.1,.8))};window.addEventListener('resize',place);
  /* les passagers debout : x = milieu des pieds */
  const taille=g=>g[3]*V,coin=()=>large?px+V*.24:Math.max(60,px+V*.27),attend=i=>px+V*[.07,.17,-.02,.12][i%4];
- const met=(o,x,y,s,vif)=>{const H=taille(o.g);o.e.style.height=H+'px';o.x=x;o.y=y;o.s=s;const t=`translate(${x}px,${y}px) scale(${s}) translate(-${100*o.g[2]}%,-100%)`;if(vif&&!calme()){const d=o.tr||o.e.style.transform;try{o.e.animate([{transform:d},{transform:t}],{duration:vif,easing:'ease-in-out'});o.e.firstChild.animate(Array.from({length:Math.max(3,Math.round(vif/130)*2+1)},(_,i)=>({transform:i%2?'translateY(-2.5%)':'none'})),{duration:vif})}catch(e){}}o.e.style.transform=t;o.tr=t};
+ /* v469 · bouge : le passager change de place et de pose image par image ; sans dessin prêt (image pas encore là), il glisse comme avant */
+ const reste1=o=>{o.n=(o.n||0)+1;o.e.classList.remove('va')},pos=(o,x,y,s)=>{o.x=x;o.y=y;o.s=s;o.e.style.height=taille(o.g)+'px';o.e.style.transform=o.tr=`translate(${x-(o.dx||0)}px,${y-(o.dy||0)}px) scale(${s}) translate(-${100*o.g[2]}%,-100%)`};
+ const peint=(o,P,mir,saut)=>{const im=o.e.firstChild;if(!im.complete||!im.naturalWidth)return;const G=GB_PAS,w=im.naturalWidth;let c=o.c;if(!c){c=o.c=h('canvas',{'aria-hidden':'true'});c.style.cssText=`left:${-100*G.PX/w}%;top:${-100*G.PT/G.HT}%;width:${100*(w+G.PX+G.PR)/w}%;height:${100*(G.HT+G.PT+G.PB)/G.HT}%`;o.e.append(c)}
+  const k=Math.min(1.15,taille(o.g)*Math.min(2,window.devicePixelRatio||1)/G.HT),H2=Math.round((G.HT+G.PT+G.PB)*k),W2=Math.round((w+G.PX+G.PR)*k);if(c.height!==H2||c.width!==W2){c.width=W2;c.height=H2}try{G.dessine(c,o.g[0],im,P,o.g[2]*w,mir,saut)}catch(e){return}o.e.classList.add('va')};
+ const bouge=(o,ms,fn,fin)=>{reste1(o);const n=o.n,t0=performance.now();const pas=()=>{if(o.n!==n||!o.e.isConnected)return;const t=Math.min(1,(performance.now()-t0)/ms);fn(t);if(t<1)return requestAnimationFrame(pas);if(fin)fin();else reste1(o)};pas()};
+ const doux=t=>t<.5?2*t*t:1-2*(1-t)*(1-t),va1=(a,b,t)=>a+(b-a)*t;
+ /* marcher : deux pas par tour, les pieds s'arrêtent avec le corps ; vers la gauche, il se retourne */
+ const marche=(o,x,y,s,ms,fin,fn)=>{const a=o.x,b=o.y,c=o.s,N=Math.max(1,Math.round(ms/290)),mir=x<a-V*.03;bouge(o,ms,t=>{const e=doux(t);pos(o,va1(a,x,e),va1(b,y,e),va1(c,s,e));peint(o,GB_PAS.marche(o.g[0],.25+N*e),mir,7*Math.abs(Math.sin(2*Math.PI*N*e)));if(fn)fn(t)},fin)};
+ const met=(o,x,y,s,vif)=>{if(vif&&!calme()&&o.x!=null&&Math.abs(o.x-x)+Math.abs(o.y-y)>2)return marche(o,x,y,s,vif);reste1(o);pos(o,x,y,s)};
  const sol=()=>yv+V*.155;
  const poste=(o,sec)=>met(o,coin(),sol(),1,sec?0:520);
- const debout=g=>{const e=h('div',{class:'gb-gens'},img(g[0]));scene.insertBefore(e,carte);return{g,e,tr:''}};
+ const debout=g=>{const e=h('div',{class:'gb-gens'},img(g[0]));scene.insertBefore(e,carte);return{g,e,tr:'',x:null}};
  const pose=(k,vif)=>zp.replaceChildren(v353Zeze(k,vif));
  const volant=oui=>{if(van.classList.contains('roule')===oui)return;van.classList.toggle('roule',oui);if(oui)zz.replaceChildren(v353Zeze('bras',false));const de=zp.style.transform||'none';ecarte(false);zp.style.opacity=oui?0:1;if(calme())return;/* du trottoir au marchepied : même Zézé, à la taille de l'ouverture */const loin=`translate(${-V*.093}px,${-V*.258}px) scale(.56)`,A=[{transform:de,opacity:1},{transform:loin,opacity:1}];portier.animate([{opacity:0},{opacity:0,offset:.98},{opacity:1}],{duration:oui?mode==='pointe'?260:460:0});try{zp.animate(oui?A:[{transform:loin,opacity:1},{transform:'none',opacity:1}],{duration:mode==='pointe'?260:460,easing:'ease-in-out'})}catch(e){}};
  const auto=(x,ms)=>{if(cl!=='CE1'&&cl!=='CE2'||mode==='pointe')return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(ok)plusTard(()=>voix(x),ms)};
@@ -25995,18 +26047,23 @@ function openGbaka(){
   carte.classList.add('exp');carte.append(h('div',{class:'gb-exp'},h('p',null,h('b',null,p.b.vrai?'Son billet était juste. ':'La bonne réponse est en vert. '),unites(q.e||'')),mode==='pointe'?null:h('p',{class:'gb-pas'},fin2?`On a corrigé ensemble : ${p.g[1]} monte.`:`${p.g[1]} attend un peu et reviendra.`)));cale();dit=`La bonne réponse : ${q.a}. ${q.e||''}`;live(dit);auto(dit,500);
   if(mode==='pointe'){boutons(h('div',{class:'gb-pause'},h('i'),h('span',null,'Regarde la bonne réponse…')));plusTard(()=>{const o=p;p=null;carte.className='gb-billet';met(o,-V*.3,sol(),1,380);plusTard(()=>o.e.remove(),calme()?0:380);suivant()},4000);return}
   const go=bouton('v seul','Continuer',()=>{if(phase!=='erreur')return;tais();playSfx('tap');const o=p;if(fin2)return embarque(o);phase='va';p=null;carte.className='gb-billet';boutons();o.retour=true;o.b=gbBillet(Object.assign({},q,{ch:zdMele(q.ch,f)}),f()<GB_HASARD,f);attente.push(o);o.e.classList.add('loin');met(o,attend(attente.length-1),yv+V*.1,.8,620);plusTard(suivant,calme()?200:680)});boutons(go);go.focus({preventScroll:true})};
- /* ---- monter : Zézé s'écarte, le passager marche jusqu'à la portière et s'assoit derrière la vitre ---- */
- const embarque=o=>{phase='va';boutons();carte.className='gb-billet';const C=calme(),v=mode==='pointe'?.55:1,i=bord++,xp=px+V*.5,y0=yv-V*.012;montes++;p=null;ecarte(true);met(o,xp,yv+V*.03,.86,C?0:560*v);
-  plusTard(()=>{const e=img(o.g[0],'gb-monte');e.style.setProperty('--hx',o.g[2]);e.style.setProperty('--t',o.g[3]/.43);o.e.remove();dedans.replaceChildren(e);playSfx('tap');ligne();if(!C)try{e.animate([{transform:'translateY(9%) scale(1.12)'},{transform:'none'}],{duration:260*v,easing:'ease-out'})}catch(z){}
-   plusTard(()=>{if(!C)try{e.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-46%) scale(.94)'}],{duration:240*v,fill:'forwards'})}catch(z){}plusTard(()=>{e.remove();assis(o.g,i)},C?0:200*v)},330*v);
-   plusTard(()=>i===3?part():suivant(),(C?200:i===3?640:430)*v)},C?60:560*v)};
+ /* ---- monter : Zézé s'écarte ; le passager marche jusqu'à la portière, lève le pied sur la marche, se hisse, puis va s'asseoir derrière la vitre ---- */
+ let grimpe=null;
+ const embarque=o=>{const i=bord++,C=calme(),v=mode==='pointe'?.55:1,u=V/1017,G=GB_PAS,n=o.g[0],court=G.corps(n).court,P=k=>G.pose(n,k),x1=px+490*u,y1=yv+12*u,x2=px+540*u,y2=yv-96*u,s2=.686;phase=i===3?'part':'va';boutons();carte.className='gb-billet';montes++;p=null;ecarte(true);grimpe=o;o.e.classList.add('loin');
+  const ici=arret,assois=()=>{o.e.remove();if(ici===arret)assis(o.g,i);if(grimpe===o){grimpe=null;if(phase!=='part')ecarte(false)}},entre=()=>{o.dx=px+425*u;o.dy=yv-402*u;dedans.replaceChildren(o.e)};
+  if(C){entre();met(o,x2,y2,s2);playSfx('tap');ligne();plusTard(assois,330);plusTard(()=>i===3?part():suivant(),i===3?700:530);return}
+  const hop=(a,b,c,t)=>t<c?G.mel(P(a),P(b),t/c):null;
+  marche(o,x1,y1,.84,420*v,()=>bouge(o,340*v,t=>{const e=doux(t);pos(o,x1,y1,.84);peint(o,hop('pieds','leve',.62,t)||G.mel(P('leve'),P('sur'),(t-.62)/.38),false,court?58*e:0)},
+   ()=>{playSfx('tap');ligne();bouge(o,340*v,t=>{const e=doux(t);pos(o,va1(x1,x2,e),va1(y1,y2,e),va1(.84,s2,e));peint(o,e<.6?G.mel(P('sur'),P('pousse'),e/.6):G.mel(P('pousse'),P('pieds'),(e-.6)/.4),false,court?58*(1-e):0)},
+    ()=>{entre();pos(o,x2,y2,s2);marche(o,px+445*u,yv-108*u,.655,430*v,assois,t=>{o.e.style.opacity=t<.6?1:1-(t-.6)/.4})})}));
+  plusTard(()=>i===3?part():suivant(),(i===3?1800:1000)*v)};
  /* ---- le départ : Zézé saute sur le marchepied, puis la rue défile ---- */
  const part=()=>{phase='part';silence();const C=calme(),v=mode==='pointe'?.5:1,n1=GB_ARRETS[(arret+1)%GB_ARRETS.length];volant(true);if(mode==='trajet'){if(!lis('Plein'))LS.set(K('Plein'),1);dire('Gbaka plein !','Tout le monde est assis.')}boutons(info(mode==='trajet'?`En route pour ${n1}`:`En route, le temps s’arrête !`));
   plusTard(()=>{klaxon();const tw=+rue.dataset.tw||400,d=(mode==='pointe'?1:3)*tw,ms=C?500:mode==='pointe'?1300:3300,a=-flip*tw,b=a-d,tour=360*d/(V*.4445);
    if(!C)try{rue.animate([{transform:`translateX(${a}px)`},{transform:`translateX(${b}px)`}],{duration:ms,easing:'cubic-bezier(.45,.05,.4,1)'});roues.forEach(r=>r.animate([{transform:'rotate(0)'},{transform:`rotate(${tour}deg)`}],{duration:ms,easing:'cubic-bezier(.45,.05,.4,1)'}));van.animate(Array.from({length:Math.round(ms/90)},(_,i)=>({transform:`translateY(${i%2?-.45:0}%)`})),{duration:ms})}catch(e){}
    plusTard(()=>{flip=1-flip;rue.style.transform=`translateX(${-flip*tw}px)`;arret++;const fin=mode==='trajet'&&montes>=8;if(mode==='trajet')dire(fin?`Terminus, ${n1} !`:`${n1} !`,'Tout le monde descend.');boutons(info(`Arrêt : ${n1}`));plusTard(()=>{volant(false);pose('joie',true);plusTard(()=>{vide();if(fin)return terminus();if(mode==='trajet')plusTard(()=>{silence();suivant()},C?500:900);else suivant()},C?80:mode==='pointe'?160:520)},C?80:mode==='pointe'?0:420)},ms)},C?500:mode==='pointe'?330:1150)};
  /* ---- qui vient ? les nouveaux d'abord, puis ceux qui attendent ---- */
- const suivant=()=>{ecarte(false);if(dm)return dm.suite();if(phase==='fin'||mode==='pointe'&&reste<=0)return;phase='vient';silence();ligne();pose('bras',false);
+ const suivant=()=>{/* Zézé ne revient devant la portière qu'une fois le passager assis */if(!grimpe)ecarte(false);if(dm)return dm.suite();if(phase==='fin'||mode==='pointe'&&reste<=0)return;phase='vient';silence();ligne();pose('bras',false);
   const nouveaux=mode==='pointe'||file.length>(montes<4?4:0)&&bord+attente.length<4;if(nouveaux){if(mode==='pointe'){const g=GB_GENS[rang++%8];if(!paquet.length)paquet=gbPaquet(f);const q=gbCalcul(vus,f,true);if(!q)return terminus();p=Object.assign(debout(g),{b:gbBillet(q,paquet.shift(),f)})}
     else{const x=file.shift();const q=x.calc?gbCalcul(vus,f):tire()||gbCalcul(vus,f);if(!q)return terminus();p=Object.assign(debout(x.g),{b:gbBillet(q,x.vrai,f)})}
     if(!calme()){met(p,-V*.3,sol(),1);}}
@@ -26014,7 +26071,7 @@ function openGbaka(){
   poste(p,false);const o=p,ms=calme()?60:mode==='pointe'?300:540;plusTard(()=>{if(p!==o)return;billet();lire()},ms)};
  /* faire glisser le passager jusqu'à la porte = « C'est juste » */
  let gl=null;scene.addEventListener('pointerdown',e=>{if(phase!=='lit'||dm||!p||!p.e.contains(e.target))return;e.preventDefault();gl={x:e.clientX,y:e.clientY,o:p,id:e.pointerId};try{scene.setPointerCapture(e.pointerId)}catch(z){}p.e.classList.add('tire')});
- scene.addEventListener('pointermove',e=>{if(!gl||gl.o!==p||phase!=='lit')return;const o=gl.o,X=coin()+e.clientX-gl.x,Y=sol()+e.clientY-gl.y;gl.X=X;o.e.style.transform=o.tr=`translate(${X}px,${Math.min(sol()+4,Y)}px) translate(-${100*o.g[2]}%,-100%)`;van.classList.toggle('vise',X>px+V*.36)});
+ scene.addEventListener('pointermove',e=>{if(!gl||gl.o!==p||phase!=='lit')return;const o=gl.o,X=coin()+e.clientX-gl.x,Y=sol()+e.clientY-gl.y;gl.X=X;reste1(o);pos(o,X,Math.min(sol()+4,Y),1);van.classList.toggle('vise',X>px+V*.36)});
  const lache=()=>{if(!gl)return;const g=gl;gl=null;van.classList.remove('vise');g.o.e.classList.remove('tire');if(g.o!==p||phase!=='lit')return;if(g.X>px+V*.36)monte();else poste(p,false)};scene.addEventListener('pointerup',lache);scene.addEventListener('pointercancel',lache);
  /* ---- la première fois : Zézé montre, l'enfant fait. Deux passagers, deux gestes ; rien n'est compté ---- */
  const demo=apres=>{net();mode='trajet';phase='demo';const ce=/CE/.test(cl),Q=ce?[['5 + 3 = ?','8',['8','9','7'],'8'],['6 + 2 = ?','8',['8','9','7'],'9']]:[['6 × 4 = ?','24',['24','28','20'],'24'],['7 × 5 = ?','35',['35','40','30'],'30']];let n=-1;
@@ -26030,7 +26087,7 @@ function openGbaka(){
  /* ---- menu, partie, fin ---- */
  const ouvre=(c,...L)=>{fiche.className='gb-fiche '+c;fiche.replaceChildren(...L.filter(Boolean));ov.classList.add('gb-ouvert');place();fiche.scrollTop=0},ferme=()=>{ov.classList.remove('gb-ouvert');place()};
  const montreDevise=()=>{const n=lis('Dev');const t=n?GB_DEVISES[(n-1)%GB_DEVISES.length]:'';devise.textContent=t;devise.style.setProperty('--n',Math.min(50,Math.round(850/(t.length||1))));devise.hidden=!t};
- const net=()=>{rien();tais();silence();ferme();parole.classList.remove('la');montreB();gl=null;p=null;ov.querySelectorAll('.gb-gens').forEach(e=>e.remove());carte.className='gb-billet';boutons();vide();volant(false);file=[];attente=[];reps=[];rates=[];bons=montes=arret=rang=0;vus=new Set();sauve=false;montreDevise()};
+ const net=()=>{rien();tais();silence();ferme();parole.classList.remove('la');montreB();gl=null;p=null;ov.querySelectorAll('.gb-gens').forEach(e=>e.remove());carte.className='gb-billet';boutons();vide();grimpe=null;volant(false);file=[];attente=[];reps=[];rates=[];bons=montes=arret=rang=0;vus=new Set();sauve=false;montreDevise()};
  const menu=()=>{net();phase='menu';mode='trajet';ligne();place();pose('joie',true);const pl=lis('Plein'),b=lis('Best');
   const B=(c,x,y,fn,no)=>h('button',{type:'button',class:'gb-mode '+c,disabled:no?'':null,onclick:()=>{playSfx('tap');fn()}},h('b',null,x),h('span',null,y));
   ouvre('menu',h('h2',null,'Tu es l’apprenti du gbaka'),h('p',null,'Chaque passager a écrit une réponse sur son billet. À toi de vérifier !'),B('a','Faire le trajet','8 passagers, sans chrono',()=>LS.get(cleG)?partie('trajet'):demo(()=>partie('trajet'))),B('b','Heure de pointe',pl?b?`60 secondes de calcul. Ton record : ${b} passager${b>1?'s':''}`:'60 secondes de calcul de tête':'Remplis d’abord un gbaka pour l’ouvrir',()=>partie('pointe'),!pl),h('button',{type:'button',class:'gb-lien',onclick:()=>{playSfx('tap');demo(menu)}},'Comment jouer ?'));dit='Tu es l’apprenti du gbaka. Chaque passager a écrit une réponse sur son billet. À toi de vérifier !';live(dit);const x=fiche.querySelector('.gb-mode');x.focus({preventScroll:true})};
@@ -26074,11 +26131,12 @@ function openGbaka(){
  .gb-v.z{left:calc(716*var(--u));width:calc(190*var(--u));clip-path:polygon(0 3%,46% 0,71% 14%,97% 92%,12% 98%)}.gb-chauffeur{height:calc(255*var(--u));left:calc(18*var(--u));top:calc(16*var(--u));filter:brightness(.2) saturate(.4);opacity:.72}
  .gb-portier{visibility:hidden}.roule .gb-portier{visibility:visible}.gb-zeze{position:absolute;left:calc(-4*var(--u));bottom:calc(4*var(--u));width:calc(249*var(--u))}.gb-zeze .v353{width:100%;height:auto;display:block}.gb-barre{position:absolute;left:calc(219*var(--u));top:0;bottom:calc(8*var(--u));width:calc(9*var(--u));border-radius:calc(4*var(--u));background:linear-gradient(90deg,#B98512,#FFE089 38%,#E3AC2B 62%,#9A6A0A)}
  .gb-zz{transition:transform .28s ease-out;position:absolute;pointer-events:none;transform-origin:50% 100%;filter:drop-shadow(0 4px 4px rgba(30,30,40,.4))}.gb-zz .v353{width:100%;height:auto;display:block}
- .gb-dedans{position:absolute;left:calc(425*var(--u));top:calc(88*var(--u));width:calc(243*var(--u));height:calc(322*var(--u));overflow:hidden}.gb-monte{height:calc(300*var(--u)*var(--t));bottom:calc(10*var(--u));left:calc(84*var(--u));margin-left:calc(var(--hx)*-160*var(--u))}
+ .gb-dedans{position:absolute;left:calc(425*var(--u));top:calc(88*var(--u));width:calc(243*var(--u));height:calc(322*var(--u));overflow:hidden}
  /* la devise du gbaka, peinte sur une planche accrochée au porte-bagages */
  .gb-devise{position:absolute;left:calc(128*var(--u));width:calc(490*var(--u));top:calc(-6*var(--u));height:calc(62*var(--u));display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:calc(5*var(--u)) solid #7E2A10;border-radius:calc(9*var(--u));background:linear-gradient(#FFD95A,#F6B32C);box-shadow:0 calc(5*var(--u)) calc(7*var(--u)) rgba(30,20,10,.4);font-family:var(--f-display);font-weight:900;font-size:calc(var(--n,40)*var(--u));line-height:1;color:#7E1F0A;white-space:nowrap}.gb-devise[hidden]{display:none}
  .gb-info{flex:1;align-self:center;margin:0;text-align:center;font-weight:800;font-size:1.12rem}
  .gb-van.vise .gb-dedans{box-shadow:inset 0 0 0 calc(9*var(--u)) #FFD21F;border-radius:calc(14*var(--u))}
+ .gb-gens canvas{position:absolute;display:none;max-width:none;pointer-events:none}.gb-gens.va canvas{display:block}.gb-gens.va img{visibility:hidden}.gb-dedans .gb-gens{filter:none!important}.gb-dedans .gb-gens img{position:static}
  .gb-gens{position:absolute;left:0;top:0;transform-origin:0 0;filter:drop-shadow(0 3px 3px rgba(30,30,40,.35));cursor:grab;touch-action:none}.gb-gens img{height:100%;width:auto;display:block;-webkit-user-drag:none;pointer-events:auto}.gb-gens.tire{cursor:grabbing}.gb-gens.loin{pointer-events:none}
  /* le billet : un ticket de papier, talon à gauche */
  .gb-billet{position:absolute;z-index:5;left:50%;top:4px;max-height:var(--tout);transform:translateX(-50%);box-sizing:border-box;padding:10px 16px 11px 40px;color:#2B1C0B;text-align:left;outline:0;overflow:auto;visibility:hidden;border-radius:12px;background:repeating-linear-gradient(rgba(120,90,40,.5) 0 5px,rgba(120,90,40,0) 5px 10px) 27px 0/2px 100% no-repeat,linear-gradient(90deg,#0B7A4B 24px,#FFF8E6 24px);box-shadow:0 5px 14px rgba(25,35,50,.42)}.gb-billet.la{visibility:visible}
