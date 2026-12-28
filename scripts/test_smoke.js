@@ -2918,6 +2918,25 @@ test("161. Zézé Dash : la course se voit de côté, un obstacle par question, 
   assert(js.includes("await bouge(X+z*2,760,'linear')") && js.includes("zeze('saut')"), "le monde avance pendant le saut"); assert(html.includes(".zd-film{position:absolute;inset:0;background:url('./images_quiz/zeze_cote.webp') 0 0/500% 100% no-repeat}") && html.includes(".zd-z.va .zd-film{animation:zdFilm"), "quatre vues de course et le saut");
   assert(!js.includes("zeze_course") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_course.webp")), "l'ancienne course de face n'est plus livrée");
 });
+test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hissent, sans ralentir l'heure de pointe (v469)", () => {
+  const i = js.indexOf("const GB_PAS="), k = js.indexOf("function openGbaka(){", i); assert(i > 0 && k > i, "les jambes du gbaka sont introuvables");
+  /* une fausse toile qui note où chaque morceau est posé (matrice complète) */
+  const Toile = () => { let m = [1, 0, 0, 1, 0, 0]; const pile = [], c = { width: 0, height: 0, poses: [], style: {} }, x = { canvas: c };
+    const mul = (n) => { const [a, b, d, e, f, g] = m, [A, B, D, E, F, G] = n; m = [a * A + d * B, b * A + e * B, a * D + d * E, b * D + e * E, a * F + d * G + f, b * F + e * G + g]; };
+    Object.assign(x, { setTransform: (...n) => { m = n; }, transform: (...n) => mul(n), translate: (X, Y) => mul([1, 0, 0, 1, X, Y]), rotate: (t) => mul([Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t), 0, 0]), save: () => pile.push(m), restore: () => { m = pile.pop(); }, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {}, rect() {}, fillRect() {}, clearRect() {},
+      drawImage: (im, X, Y, W, H) => { assert([X, Y, ...m].every(Number.isFinite), "une position manque"); c.poses.push({ im, X, Y, W, H, m }); } });
+    c.getContext = () => x; return c; };
+  const G = new Function("document", js.slice(i, k) + ";return GB_PAS")({ createElement: Toile }), noms = [...new Set([...js.matchAll(/\['(\w+)','[^']+',\.\d+,\.\d+\]/g)].map((x) => x[1]))].filter((n) => fs.existsSync(path.join(ROOT, `images_gbaka/${n}.webp`)));
+  assert.strictEqual(noms.length, 8, "huit passagers"); const im = { naturalWidth: 331, naturalHeight: 620 };
+  for (const n of noms) { assert(G.corps(n), n + " a des jambes"); const c = Toile(); c.width = 571; c.height = 740;
+    for (const P of [...Array.from({ length: 8 }, (_, q) => G.marche(n, q / 8)), G.pose(n, "pieds"), G.pose(n, "leve"), G.pose(n, "sur"), G.pose(n, "pousse")]) { c.poses.length = 0; G.dessine(c, n, im, P, 115, false, 0); assert(c.poses.length >= 5, "deux jambes en deux morceaux, et le corps"); G.dessine(c, n, im, P, 115, true, 0); }
+    /* les deux pieds alternent, et le pied avant monte à la hauteur de la marche */
+    const a = G.marche(n, 0), b = G.marche(n, .5), d = G.corps(n).court; assert(d ? a[0] > 0 && a[2] < 0 && b[0] < 0 && b[2] > 0 : a[0] > a[4] + 40 && b[4] > b[0] + 20, n + " : les jambes alternent");
+    const s = G.pose(n, "sur"), rad = Math.PI / 180, monte = d ? 100 * (1 - Math.cos(s[0] * rad)) + 174 * (1 - Math.cos((s[0] - s[1]) * rad)) + 58 : -s[1]; assert(monte > 150 && monte < 185, `${n} : le pied monte de ${monte.toFixed(0)}, la marche est à 165`); }
+  const g = js.slice(k, js.indexOf("\nfunction ", k + 30)); assert(!g.includes("gb-monte"), "l'ancienne image qui glissait n'est plus là");
+  assert(g.includes("plusTard(()=>i===3?part():suivant(),(i===3?1800:1000)*v)") && g.includes("v=mode==='pointe'?.55:1"), "le passager suivant n'attend pas la fin de la montée"); assert(g.includes("phase=i===3?'part':'va'"), "le chrono s'arrête pendant que le dernier monte");
+  assert(/if\(C\)\{entre\(\);met\(o,x2,y2,s2\)/.test(g), "sans animation, le passager est posé directement dans l'ouverture"); assert(html.includes(".gb-dedans .gb-gens img{position:static}") && html.includes("max-width:none"), "le dessin garde sa largeur, dehors et dedans");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 3;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
