@@ -2729,6 +2729,27 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
 });
+test("154. Rédaction (critique 58) : le tiret du clavier, « ai-je dit », « s’étonna mon frère » et « Les Burkinabè » sont justes ; les vraies fautes comptent toujours (v457)", () => {
+  const seg = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
+  const M = new Function("rdInfoOk", seg("function redacGenreCheck(", "function redacInspect(") + seg("const RD_INCISE=", "/* un nom commun de la langue") + "function rdMotConnu(){return true}return{rdMinusc,rdPluFaux,rdTirets,dlg:t=>redacGenreCheck('récit avec dialogue',t).ok}")(() => false);
+  /* 1 · le dialogue : deux répliques avec « - » ou « – », collé ou non */
+  for (const t of ["- ", "-", "– ", "–"]) assert.strictEqual(M.dlg("Il pleut.\n" + t + "Maman, viens !\n" + t + "Où vas-tu ?\nFin."), true, "dialogue non vu : " + t);
+  assert.strictEqual(M.dlg("— Maman, viens !"), true);
+  for (const t of ["Il pleut. Je rentre.", "Il pleut.\n-Maman, viens !\nFin.", "Nous avons pris :\n- un seau\n- deux bidons\n- une bassine", "Mon grand-père est là. Le porte-clés aussi."]) assert.strictEqual(M.dlg(t), false, "pas un dialogue : " + t);
+  assert(js.includes("\\s*-\\s/.test(txt)&&!rdTirets(txt);"), "le plafond « sans dialogue » lit la même règle");
+  /* 2 · « ai-je dit » est juste, « je dit » reste une faute */
+  const R = [...js.matchAll(/\/(\(\?<!\[a-zà-ÿœ\]-\)\\bje\\s\+[^/]+)\/g,'/g)].map((m) => new RegExp(m[1])); assert.strictEqual(R.length, 2);
+  const faute = (t) => R.some((r) => r.test(" " + t + " "));
+  for (const t of ["ai-je dit", "ai-je fait", "dis-je en riant", "ai-je écrit", "je dis"]) assert.strictEqual(faute(t), false, "fausse faute : " + t);
+  for (const t of ["je dit bonjour", "je veut", "je ai faim", "-je veut de l'eau", "\n- je peut venir"]) assert.strictEqual(faute(t), true, "faute oubliée : " + t);
+  /* 3 · les incises */
+  for (const v of ["s'étonna mon frère", "s’inquiéta maman", "s'inquiète papa", "râla une dame", "bégaya la petite fille", "grogna papa", "s'énerva le voisin", "se fâcha une autre", "promit maman", "pleurnicha ma sœur", "voulut savoir une dame", "s'est étonné papa", "a promis maman"]) for (const t of ["- ", "-", "— "]) assert.deepStrictEqual(M.rdMinusc(t + "Oh non ! " + v + "."), [], t + v);
+  for (const t of ["- Oh non ! il est parti.", "- Oh non ! promets-moi de venir.", "- Oh non. râla papa.", "Quelle fête ! râla la foule.", "- Viens ! étonnant garçon.", "Il pleut. ensuite, on rentre."]) assert.strictEqual(M.rdMinusc(t).length, 1, "oubli de majuscule : " + t);
+  /* 4 · les peuples */
+  const plu = (t) => M.rdPluFaux(t, /(les|des|ces) ([A-Za-zÀ-ÿ]+)/i.exec(t));
+  for (const t of ["Les Burkinabè attendent", "Les Djimini dansent", "Les Baoulé"]) assert.strictEqual(plu(t), false, t);
+  for (const t of ["Les Ivoirien", "les enfant", "Les Enfant", "Les Malien"]) assert.strictEqual(plu(t), true, "faute oubliée : " + t);
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");

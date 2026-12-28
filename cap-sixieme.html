@@ -2870,7 +2870,7 @@ const RD_CONNECTORS=[
 ];
 const RD_STOP=new Set(['avec','dans','pour','plus','nous','vous','elle','elles','leur','leurs','cette','entre','deux','mais','donc','comme','faire','fait','être','avoir','très','bien','tout','tous','une','des','les','que','qui','sur','par','est','sont','ton','mon','son','aux','pas','sans','vers']);
 function redacGenreCheck(genre,raw){
- const hasDial=/[«»—"]/.test(raw)||/(demanda|répondit|s’écria|s'écria|murmura|expliqua|ajouta|dit)\b/i.test(raw);
+ const hasDial=rdTirets(raw)||/[«»—"]/.test(raw)||/(demanda|répondit|s’écria|s'écria|murmura|expliqua|ajouta|dit)\b/i.test(raw);
  if(genre==='récit avec dialogue')return{ok:hasDial,label:hasDial?'Dialogue présent':'Ajoute un dialogue (avec des tirets — ou des guillemets « »)'};
  if(genre==='lettre personnelle'){const ok=/(cher|chère|bonjour|salut)/i.test(raw)&&/(bientôt|embrasse|bisous|nouvelles|vacances|ton |ta |amical)/i.test(raw);return{ok,label:ok?'Formules de lettre présentes':'Ajoute une formule d’appel et une formule de fin'}}
  if(genre==='lettre administrative'||genre==='demande d’emploi'){const ok=/(objet|monsieur|madame)/i.test(raw)&&/(veuillez|agréer|respect|salutations|honneur|sollicite)/i.test(raw);return{ok,label:ok?'En-tête et politesse présents':'Ajoute l’objet, « Monsieur » ou « Madame » et une formule de politesse'}}
@@ -2881,6 +2881,8 @@ function redacGenreCheck(genre,raw){
  /* v429 : aucun contrôle pour ce genre : on ne dit plus « vérifié », l'élève relit lui-même ; ok reste vrai pour que la note ne change pas */
  return{ok:true,nv:true,label:'À toi de vérifier : '+genre};
 }
+/* v457 · D58-03 : des répliques avec le tiret du clavier (« - » ou « – », collé ou non) : au moins deux lignes, avec une phrase finie, pour ne pas prendre une liste (« - du riz ») */
+function rdTirets(t){return(String(t).match(/^[ \t]*[-–][ \t]*[a-zà-öø-ÿœ0-9«"][^\n]*[.!?…]/gim)||[]).length>=2}
 function redacInspect(su,raw){
  const txt=String(raw||'').trim();
  const words=txt.split(/\s+/).filter(Boolean);
@@ -2929,7 +2931,7 @@ function redacEvalLocal(su,text,planData){
   const seen=new Set();W.forEach(w=>{const k=w.replace(/'/g,'');const fix=ACC[k]||(w.includes("'")?null:ELI[k]);if(fix&&!seen.has(k)){seen.add(k);orthVus.add(w);nOrth++;erreurs.push({k:2,extrait:w,conseil:`On écrit « ${fix} ».`})}});
   const plu=[...low.matchAll(/(?<!(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|qui|que|me|te|se|y|en)\s)\b(les|aux|des|mes|tes|ses|nos|vos|ces|leurs|plusieurs)\s+([a-zàâçéèêëîïôûùüÿœ]{3,})(?![a-zàâçéèêëîïôûùüÿœ])/g)].filter(m=>!/[sxz]$/.test(m[2])&&!/^(beaucoup|tous|toutes|trop|autres|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|plus|moins)$/.test(m[2])&&(m[1]!=='les'||(!/(er|ir|re|oir)$/.test(m[2])&&(()=>{const pre=low.slice(0,m.index).replace(/\s+$/,'');return pre===''||/[.!?:;«—\n]$/.test(pre)||/(^|[^a-zà-ÿœç'])(dans|sur|sous|avec|chez|vers|par|entre|tous|toutes|parmi|voici|voilà|selon|contre|derrière|devant|depuis|pendant)$/.test(pre)})())));
   plu.filter(m=>rdPluFaux(' '+txt+' ',m)).forEach(m=>{nOrth++;erreurs.push({k:1,extrait:m[0]+(/^-[a-zà-ÿœ-]+/.exec(low.slice(m.index+m[0].length))||[''])[0],conseil:`Après « ${m[1]} », le nom est au pluriel : ajoute un s (ou un x).`})});}
- {const low2=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const NA='(?![a-zà-ÿœç])',SB='(?<=[\\s«(\'])';const G2=[[/\bje\s+(veut|peut|fait|voit|dit|prend|met|sait|doit|vient|part)\b/g,'Avec « je », le verbe ne finit pas par -t (je veux, je peux, je fais).'],[/\bje\s+[aeéèêiouy][a-zàâçéèêëîïôûùüÿœ]*/g,'Devant une voyelle, « je » devient « j’ » (j’aime, j’ai).'],
+ {const low2=' '+txt.toLowerCase().replace(/[’']/g,"'")+' ';const NA='(?![a-zà-ÿœç])',SB='(?<=[\\s«(\'])';const G2=[[/* v457 · D58-04 : « ai-je dit », « ai-je écrit » sont justes */ /(?<![a-zà-ÿœ]-)\bje\s+(veut|peut|fait|voit|dit|prend|met|sait|doit|vient|part)\b/g,'Avec « je », le verbe ne finit pas par -t (je veux, je peux, je fais).'],[/(?<![a-zà-ÿœ]-)\bje\s+[aeéèêiouy][a-zàâçéèêëîïôûùüÿœ]*/g,'Devant une voyelle, « je » devient « j’ » (j’aime, j’ai).'],
   [new RegExp(SB+'(ai|as|avons|avez|ont)\\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|hiver)[a-zéèêàâîôûç]{2,}er'+NA,'g'),'Après « avoir », le verbe s’écrit -é (nous avons visité), pas -er.'],
   [new RegExp(SB+'(suis|es|est|sommes|êtes|sont|étais|était|étions|étiez|étaient)\\s+(?!premier|dernier|hier|super|entier|léger|cher|fier|amer|hiver|boulanger|berger|étranger|boucher|danger)(?![a-zéèêàâîôûç]*ier'+NA+')[a-zéèêàâîôûç]{2,}er'+NA,'g'),'Après « être », le verbe s’écrit -é (je suis allé, elle est arrivée), pas -er.'],
   [new RegExp(SB+'a\\s+(l\'école|l\'église|l\'hôpital|l\'heure|la maison|la plage|la fin|la mosquée|la rivière|la cantine|la récréation|côté|cause|pied|midi|minuit|abidjan|bouaké|yamoussoukro|san-pédro|korhogo|daloa)'+NA,'g'),'« à » (avec un accent) indique un lieu ou un moment : à l’école, à côté. Sans accent, « a » vient du verbe avoir.'],
@@ -2949,7 +2951,7 @@ function redacEvalLocal(su,text,planData){
  if(nonsense)note=Math.min(note,2);
  const _tw=x=>String(x||'').toLowerCase().replace(/[’']/g,' ').replace(/[^a-zà-ÿœç0-9\s]/gi,' ').split(/\s+/).filter(Boolean);const _cw=_tw(su.texte),_xw=_tw(txt);const _cg=new Set();for(let i=0;i+5<=_cw.length;i++)_cg.add(_cw.slice(i,i+5).join(' '));let _cp=0,_tot=0;for(let i=0;i+5<=_xw.length;i++){_tot++;if(_cg.has(_xw.slice(i,i+5).join(' ')))_cp++}
  const copied=_tot>0&&_cp/_tot>=0.4;const _sn=(ins.sents||[]).map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>=12);const dupHeavy=!copied&&_sn.length>=3&&(_sn.length-new Set(_sn).size)>=Math.max(1,_sn.length/3);
- const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt);
+ const noDlg=/dialogue/i.test((su.texte||'')+' '+(su.genre||'')+' '+(su.t||''))&&!/[«»—–]|(^|\n)\s*-\s/.test(txt)&&!rdTirets(txt);
  /* v437-c56d D56-05 : sans dialogue, la note est plafonnée à 7 ; la barre du sujet suit la note (la somme des barres égale la note), la note ne change pas */const sPt0=sPt;if(copied)note=Math.min(note,2);else if(dupHeavy)note=Math.min(note,4);if(noDlg){sPt=Math.min(sPt,1);note=Math.min(note,7)}const sBar=noDlg&&sPt+oPt+vPt+lPt<note?Math.min(sPt0,note-oPt-vPt-lPt):sPt;
  const forts=[],amel=[],phrases=[];
  if(nonsense)amel.push('Écris de vraies phrases : un sujet, un verbe et des petits mots (le, la, il, est, dans…). Une liste de mots ne fait pas une rédaction.');
@@ -19506,7 +19508,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v455'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v457'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -27630,9 +27632,10 @@ function croGains(){try{const p=['CE1','CE2','CM1','CM2'].indexOf(croClasse())+1
 /* ── fin croises ── */
 /* ── v447-c57d ── critique 57 : correction des rédactions. Le barème est validé : seules les cinq corrections acceptées par le propriétaire (27/12) changent des notes ── */
 /* D57-01 : dans une réplique avec un tiret, la minuscule est juste après « ! », « ? » ou « … » quand suit l'incise (« ai-je crié », « a répondu maman », « disait une dame ») */
-const RD_INCISE=(()=>{const O='(?:(?:me|te|se|lui|nous|vous|leur) |[mts][’\'])?',F='(?![a-zà-ÿœ])',A='(?:demand|cri|écri|exclam|murmur|hurl|expliqu|ajout|chuchot|suppli|ordonn|soupir|propos|insist|grond|annonç|annonc|protest|répét|répèt|répliqu|rétorqu|interrog|conseill|avou|affirm|déclar)',B='(?:lanc|lanç|continu|appel|pleur|pens|consol|hésit|plaisant|rigol|commenc|gémi|remerci|chant|souffl|coup)',
+/* v457 · D58-05 : d'autres incises courantes (s'étonna, râla, s'inquiéta, bégaya, grogna, s'énerva, se fâcha, promit, pleurnicha, voulut savoir) */
+const RD_INCISE=(()=>{const O='(?:(?:me|te|se|lui|nous|vous|leur) |[mts][’\'])?',F='(?![a-zà-ÿœ])',A='(?:demand|cri|écri|exclam|murmur|hurl|expliqu|ajout|chuchot|suppli|ordonn|soupir|propos|insist|grond|annonç|annonc|protest|répét|répèt|répliqu|rétorqu|interrog|conseill|avou|affirm|déclar|étonn|inquiét|inquièt|bégay|bégai|pleurnich|râl|grogn|énerv|fâch)',B='(?:lanc|lanç|continu|appel|pleur|pens|consol|hésit|plaisant|rigol|commenc|gémi|remerci|chant|souffl|coup)',
  /* « explique-moi », « demande à papa », « crie plus fort » : un ordre, pas une incise */ORDRE='(?!-(?:moi|toi|lui|nous|leur|le|la|les)'+F+'| (?:à|au|aux|du|après|avec|plus|fort|bien|pas|ton|ta|tes) )';
- const V='(?:(?:dit|disent|disait|disaient|dirent|fit|répond|répondent|répondit|répondait|répondaient|répondirent|reprit|reprend|reprenait|sourit|conclut)'+F+'|(?:dis|disais|réponds|répondis|répondais|fis)-je|'+A+'(?:e|ent)'+F+ORDRE+'|(?:'+A+'|'+B+')(?:ai|a|ait|ais|aient|èrent|t|ssait)'+F+')',P='(?:dit|répondu|repris|conclu|fait|souri|gémi|(?:'+A+'|'+B+')(?:é|ée|és|ées))'+F;
+ const V='(?:(?:dit|disent|disait|disaient|dirent|fit|répond|répondent|répondit|répondait|répondaient|répondirent|reprit|reprend|reprenait|sourit|conclut|promit|promet|promettait|(?:voulut|voulait|veut) savoir)'+F+'|(?:dis|disais|réponds|répondis|répondais|fis)-je|'+A+'(?:e|ent)'+F+ORDRE+'|(?:'+A+'|'+B+')(?:ai|a|ait|ais|aient|èrent|t|ssait)'+F+')',P='(?:dit|répondu|promis|voulu savoir|repris|conclu|fait|souri|gémi|(?:'+A+'|'+B+')(?:é|ée|és|ées))'+F;
  return new RegExp('^'+O+'(?:'+V+'|(?:ai|as|a|avons|avez|ont|est|sont|suis)(?:-t)?(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles))?(?: [a-zà-ÿœ]+ment| aussitôt| alors| encore| vite| tous| toutes)? '+P+')','i')})();
 function rdMinusc(txt){const L=[];for(const m of txt.matchAll(/[.!?]\s+[a-zà-öø-ÿ]{1,20}/g)){const deb=txt.lastIndexOf('\n',m.index)+1,av=txt.slice(deb,m.index+1);
  const rep=/^\s*[-—–]|(?:^|[\s:.!?…»])[—–]\s/.test(av)&&(/[!?]$/.test(av)||/\.\.$/.test(av));
@@ -27642,7 +27645,7 @@ function rdPluFaux(T,m){const i=m.index+m[0].length,w=T.slice(i-m[2].length,i),c
  if(c){const x=w.toLowerCase(),P=c[1].toLowerCase().slice(1).split('-'),f=P[P.length-1];if(/^(là|la|ci)$/.test(f))return true;if(x===P[0])return false;
   if(/^(petit|petite|beau|belle|sage|arc|chef|taxi|chou|chauve|timbre|cerf|bateau|poisson|café|wagon|oiseau|moto|homme|bande|station)$/.test(x))return true;
   return /^(grand|demi|mini|vice|haut|nouveau|avant|arrière|non|semi|ex|super)$/.test(x)&&!/[sxz]$/.test(f)}
- if(/^[A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]/.test(w)){const x=w.toLowerCase();if(/^(baoulé|bété|sénoufo|senoufo|dioula|akan|agni|attié|akyé|abron|abbey|abouré|adioukrou|alladian|avikam|bambara|dan|dida|ébrié|gban|gagou|godié|gouro|guéré|koulango|krou|kroumen|lobi|malinké|mandé|mandingue|mossi|néyo|nzima|peul|tagbana|toura|wobé|yacouba|haoussa|sonraï|yoruba|zoulou|bantou|touareg)$/.test(x))return false;
+ if(/^[A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]/.test(w)){const x=w.toLowerCase();if(/^(burkinabè|djimini|baoulé|bété|sénoufo|senoufo|dioula|akan|agni|attié|akyé|abron|abbey|abouré|adioukrou|alladian|avikam|bambara|dan|dida|ébrié|gban|gagou|godié|gouro|guéré|koulango|krou|kroumen|lobi|malinké|mandé|mandingue|mossi|néyo|nzima|peul|tagbana|toura|wobé|yacouba|haoussa|sonraï|yoruba|zoulou|bantou|touareg)$/.test(x))return false;
   if(/(ien|ienne|ain|aine|éen|éenne|aise|oise)$/.test(x))return true;return !!rdMotConnu(x)}
  return true}
 /* un nom commun de la langue, pas un nom de famille ou de peuple */
