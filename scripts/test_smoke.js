@@ -2955,8 +2955,9 @@ test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec so
     A.S.code = true; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && !A.S.porte, "non au premier écran : le code n'est même pas demandé"); assert(/Google/.test(A.S.dit[1].join()) && /Internet/.test(A.S.dit[1].join()) && A.S.dit[2] === "J’accepte", "le parent sait où va la voix avant de dire oui");
     A.O.rep = true; A.S.code = false; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && A.S.porte, "mauvais code : toujours éteint");
     A.S.code = true; assert.strictEqual(await A.micAccord(), true); assert(A.micOk() && !A.micOk("classe"), "accord du parent, sans toucher à l'espace enseignant");
-    B.S.code = true; assert.strictEqual(await B.micAccord(), false); assert(!B.S.choix, "sans code : l'explication d'abord"); B.O.rep = true; assert.strictEqual(await B.micAccord(), false); assert(B.S.choix && !B.micOk() && !B.S.porte && !B.S.route, "sans code choisi, le micro reste éteint, et l'enfant ne quitte pas son exercice");
-    B.O.choix = true; assert.strictEqual(await B.micAccord(), true); assert(B.micOk() && B.S.profil.pin && !B.S.porte, "le parent choisit son code, puis le micro s'allume, sans calcul"); B.micSet(false); /* v473 */
+    B.S.code = true; assert.strictEqual(await B.micAccord(), false); assert(!B.S.choix && !B.S.porte, "sans code : l'explication d'abord"); B.O.rep = true; B.O.choix = true; B.S.code = false; assert.strictEqual(await B.micAccord(), false); assert(B.S.porte && !B.S.choix && !B.micOk(), "calcul raté : on ne choisit pas de code");
+    B.S.code = true; B.O.choix = false; assert.strictEqual(await B.micAccord(), false); assert(B.S.choix && !B.micOk() && !B.S.route, "sans code choisi, le micro reste éteint, et l'enfant ne quitte pas son exercice");
+    B.O.choix = true; assert.strictEqual(await B.micAccord(), true); assert(B.micOk() && B.S.profil.pin, "calcul, code choisi, puis le micro s'allume"); B.micSet(false); /* v473 */
     B.O.rep = false; assert.strictEqual(await B.micClasse(), false); assert(!B.micOk("classe")); B.O.rep = true; await B.micClasse(); assert(B.micOk("classe") && !B.micOk(), "l'accord de la classe ne vaut pas pour l'enfant");
     for (const x of [...A.m.keys(), ...B.m.keys()]) assert(x.startsWith("cap6mic:"), "le choix ne part pas dans une sauvegarde : " + x); })());
   /* chaque micro d'enfant passe par l'accord avant toute écoute */
@@ -2972,7 +2973,7 @@ test("166. Code parent : seulement pour le micro et l'Espace Parent, l'appli s'o
     for (const x of Object.keys(avant)) { assert.deepStrictEqual(A.base[x], avant[x], "gardé : " + x); assert.deepStrictEqual(A.S.profil[x], avant[x], "affiché : " + x); } assert(A.base.pin && !JSON.stringify(A.base).includes("4821"), "le code n'est jamais écrit en clair");
     const B = tel({ prenom: "Yao" }, true); assert.strictEqual(await B.codeSave("4821"), false); B.S.profil = { prenom: "Yao" }; assert(B.aCode() && B.S.profil.prenom === "Yao", "téléphone plein : le code vaut jusqu'à la fermeture"); })());
   const r = js.slice(js.indexOf("function render(){setTimeout(backGuard,0)"), js.indexOf("/* ----- Vue : Aujourd'hui ----- */")); assert(r.length > 200 && !/pin|aCode/.test(r), "aucun écran de l'enfant n'attend le code (l'annulation de la v471)"); assert(js.includes("const N=3;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}"), "première ouverture en trois étapes");
-  const p = js.slice(js.indexOf("function viewParent(){"), js.indexOf("/* v138 · critique F42")); assert(p.indexOf("if(!aCode())") > 0 && p.indexOf("if(!aCode())") < p.indexOf("adultGate(wrap)") && /if\(!aCode\(\)\)\{[\s\S]*?return setupView\(wrap\)\}/.test(p), "sans code, l'Espace Parent fait choisir un code, sans calcul");
+  const p = js.slice(js.indexOf("function viewParent(){"), js.indexOf("/* v138 · critique F42")); assert(p.includes("if(!aCode()||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);"), "sans code, l'Espace Parent demande le calcul, puis fait choisir un code");
 });
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;

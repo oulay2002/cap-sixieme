@@ -16741,8 +16741,7 @@ async function hashPin(salt,pin){try{const enc=new TextEncoder();const k=await c
 async function verifyPin(salt,pin,stored){if(!stored)return false;const st=String(stored);const got=st.startsWith('p2:')?await hashPin(salt,pin):await sha(String(salt||'')+String(pin||''));return constEq(got,st)}
 async function upgradePinIfNeeded(kind,rawPin){try{const isM=kind==='maitre';const st=isM?mCfg():(S.profil||{});if(!st||!st.pin||String(st.pin).startsWith('p2:')||!rawPin)return;const salt=st.salt||genSalt();const pin=await hashPin(salt,rawPin);if(!String(pin).startsWith('p2:'))return;if(isM){mSave({salt,pin})}else{if(S.profil){S.profil.salt=salt;S.profil.pin=pin}if(typeof Store!=='undefined'&&Store.patch)await Store.patch('config','profil',{salt,pin})}}catch(e){}}
 function viewParent(){const wrap=h('div',{class:'wrap'});
- if(!aCode()){/* v473 : pas de calcul (un élève de CM2 le réussit) : un parent choisit son code ici */wrap.append(h('p',{class:'fb hint',style:'margin:0 0 10px'},'Cet espace est réservé aux adultes. Si tu es un enfant, donne le téléphone à un parent.'));return setupView(wrap)}
- if(S.pReset&&pinResetOk('cap6:pin'))return S.adultOk?setupView(wrap):adultGate(wrap);
+ if(!aCode()||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
  {const dw=dashboard(wrap);try{dw.append(parentSundayCard())}catch(e){}try{dw.append(affCard())}catch(e){}try{dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
@@ -23518,11 +23517,11 @@ function codeFenetre(lab){return new Promise(res=>{const old=document.getElement
    fld('Votre code parent','codeA',a),fld('Le même code, encore une fois','codeB',b),err,
    h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:ok},lab),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},'Continuer sans micro'))));
  document.body.appendChild(ov);setTimeout(()=>{try{a.focus()}catch(e){}},30)})}
-/* l'enfant touche le micro : d'abord l'explication, lue en entier (le clavier du téléphone cacherait le texte), ensuite le code du parent ; sans code, le parent le choisit là, sans calcul */
+/* l'enfant touche le micro : d'abord l'explication, lue en entier (le clavier du téléphone cacherait le texte), ensuite le code du parent ; sans code, le parent fait le calcul, puis choisit son code là (demande de Jean Paul, 28/12, 17 h 08) */
 async function micAccord(){if(micOk())return true;
  if(!await micFenetre('🎤 Appelle ton parent',['Parent : avec le micro, votre enfant lit à voix haute et dicte son journal.',MIC_INFO,'Vous pourrez l’éteindre dans l’Espace Parent.'],'J’accepte','Continuer sans micro'))return false;
  if(aCode()){if(!await parentGate('Entrez votre code pour allumer le micro de l’enfant.','🎤 L’accord d’un parent','Allumer le micro'))return false}
- else if(!await codeFenetre('Enregistrer et allumer le micro'))return false;
+ else{if(!await parentGate('Ensuite, vous choisirez votre code parent.','🎤 L’accord d’un parent','Continuer'))return false;if(!await codeFenetre('Enregistrer et allumer le micro'))return false}
  micSet(true);toast('Micro allumé.');return true}
 /* espace enseignant (déjà derrière son code) : l'enseignant confirme qu'il a l'accord des parents, une fois par téléphone */
 async function micClasse(){if(!await micFenetre('🎤 L’accord des parents',['Avant de faire lire un élève au micro, il faut l’accord de ses parents.',MIC_INFO,'Sans micro, le test se fait en écoutant l’élève.'],'J’ai leur accord','Continuer sans micro'))return false;
