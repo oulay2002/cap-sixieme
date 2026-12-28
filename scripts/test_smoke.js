@@ -2947,12 +2947,13 @@ test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hi
 });
 test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec son code, et l'exercice se fait sans micro (v470)", () => {
   const i = js.indexOf("const MIC_DEMANDE="), k = js.indexOf("/* Espace Parent : la carte du micro", i); assert(i > 0 && k > i, "bloc du micro introuvable");
-  const tel = (S) => { const m = new Map(); const O = new Function("localStorage", "S", "parentGate", "toast", "go", "h", "document", js.slice(i, k) + ";var O={rep:false};micFenetre=async()=>O.rep;return{micOk,micSet,micAccord,micClasse,O}")(
+  const tel = (S) => { const m = new Map(); const O = new Function("localStorage", "S", "parentGate", "toast", "go", "h", "document", js.slice(i, k) + ";var O={rep:false};micFenetre=async(...a)=>{S.dit=a;return O.rep};return{micOk,micSet,micAccord,micClasse,O}")(
     { getItem: (x) => (m.has(x) ? m.get(x) : null), setItem: (x, v) => m.set(x, String(v)), removeItem: (x) => m.delete(x) }, S, async (...a) => { S.porte = a; return S.code; }, () => {}, (r) => { S.route = r; }, () => ({}), { querySelectorAll: () => [] }); return { ...O, m, S }; };
   const A = tel({ profil: { pin: "x" }, code: false }), B = tel({ profil: {} });
   assert(!A.micOk() && !B.micOk() && !A.micOk("classe"), "éteint au départ");
   promesses.push((async () => {
-    assert.strictEqual(await A.micAccord(), false); assert(!A.micOk(), "code refusé : toujours éteint"); assert(/Google/.test(A.S.porte[0]) && /Internet/.test(A.S.porte[0]) && A.S.porte[2] === "J’accepte", "le parent sait où va la voix avant de dire oui");
+    A.S.code = true; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && !A.S.porte, "non au premier écran : le code n'est même pas demandé"); assert(/Google/.test(A.S.dit[1].join()) && /Internet/.test(A.S.dit[1].join()) && A.S.dit[2] === "J’accepte", "le parent sait où va la voix avant de dire oui");
+    A.O.rep = true; A.S.code = false; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && A.S.porte, "mauvais code : toujours éteint");
     A.S.code = true; assert.strictEqual(await A.micAccord(), true); assert(A.micOk() && !A.micOk("classe"), "accord du parent, sans toucher à l'espace enseignant");
     B.S.code = true; B.O.rep = true; assert.strictEqual(await B.micAccord(), false, "sans code parent, l'enfant ne peut pas allumer"); assert(!B.micOk() && B.S.route === "parent" && B.m.get("cap6mic:demande") === "1" && !B.S.porte, "pas de calcul : le chemin est l'Espace Parent");
     B.O.rep = false; assert.strictEqual(await B.micClasse(), false); assert(!B.micOk("classe")); B.O.rep = true; await B.micClasse(); assert(B.micOk("classe") && !B.micOk(), "l'accord de la classe ne vaut pas pour l'enfant");

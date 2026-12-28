@@ -23499,7 +23499,9 @@ function micFenetre(ttl,lignes,oui,non){return new Promise(res=>{const old=docum
  document.body.appendChild(ov)})}
 /* l'enfant touche le micro : le code du parent, ou, sans code, le chemin vers l'Espace Parent (jamais un simple calcul : un élève de CM2 le réussit) */
 async function micAccord(){if(micOk())return true;
- if(S.profil&&S.profil.pin){if(!await parentGate('Appelle ton parent. Parent : avec le micro, votre enfant lit à voix haute et dicte son journal. '+MIC_INFO+' Vous pourrez éteindre le micro dans l’Espace Parent.','🎤 L’accord d’un parent','J’accepte'))return false;
+ if(S.profil&&S.profil.pin){/* d'abord l'explication, lue en entier, ensuite le code (le clavier du téléphone cacherait le texte) */
+  if(!await micFenetre('🎤 Appelle ton parent',['Parent : avec le micro, votre enfant lit à voix haute et dicte son journal.',MIC_INFO,'Vous pourrez l’éteindre dans l’Espace Parent.'],'J’accepte','Continuer sans micro'))return false;
+  if(!await parentGate('Entrez votre code pour allumer le micro de l’enfant.','🎤 L’accord d’un parent','Allumer le micro'))return false;
   micSet(true);toast('Micro allumé.');return true}
  try{localStorage.setItem('cap6mic:demande','1')}catch(e){}
  if(await micFenetre('🎤 Le micro est éteint',['Un parent doit d’abord être d’accord. Demande-lui d’ouvrir l’Espace Parent.','En attendant, tu peux tout faire sans micro.'],'Ouvrir l’Espace Parent','Continuer sans micro')){document.querySelectorAll('.gameOv').forEach(o=>{try{o._stop&&o._stop()}catch(e){}o.remove()});go('parent')}
