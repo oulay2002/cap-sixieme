@@ -24340,16 +24340,16 @@ function openDashCourse(){
  const vide=()=>{carte.className='zd-carte';carte.replaceChildren();pans.replaceChildren();pans.className='zd-pans'};
  /* le monde se mesure en Zézé (ZH) : une question tous les 5 Zézé, l'obstacle juste devant lui */
  const ZH=()=>cour.offsetHeight||170,ZD_PAS=5,ZD_OBX=.98,W=()=>ov.clientWidth||360,D=()=>ZH()*ZD_PAS;
- let X=0,obs=[],choses=[];
+ let X=0,obs=[],choses=[],but=null;
  const pose=(e,x,plan,l)=>{e.style.left=x+'px';plan.append(e);choses.push({e,x,l:l||0,k:plan===arbres?.82:1});return e};
- const planche=(arr,w)=>h('div',{class:'zd-porte',style:`width:${w}px;height:${w*.92}px;font-size:${w*.105}px`},h('i',{class:'zd-arc'}),h('b',null,arr?'ARRIVÉE':'DÉPART'));
+ const planche=(arr,w)=>h('div',{class:'zd-porte',style:`width:${w}px;height:${w*.92}px;font-size:${w*.105}px;--p:${w*.92}px`},h('i',{class:'zd-arc'}),h('b',null,arr?'ARRIVÉE':'DÉPART'));
  const construit=()=>{ov.style.setProperty('--sol',SOL()+'px');const z=ZH(),d=D(),w=W(),c=Math.min(w,600);ov.style.setProperty('--z',z+'px');ov.style.setProperty('--zx',(w-c)/2+c*(w>=600?.3:.27)+'px');sols.replaceChildren();objets.replaceChildren();arbres.replaceChildren();obs=[];choses=[];
   /* le sol change à mi-chemin entre deux lieux, comme le décor */
   let de=-w;ZD_LIEUX.forEach((l,i)=>{const n=ZD_LIEUX[i+1];if(n&&n.sol===l.sol)return;const a=n?((i+1)*ZD_PAR-.5)*d:ZD_NB*d+w,e=pose(h('i',{class:'zd-terre'+(de>-w?' suite':''),style:`width:${a-de+80}px;background-image:url("./images_dash/sol_${l.sol}.webp")`}),de,sols,a-de+80);e.style.backgroundPositionX=-de+'px';de=a});
   const ligne=(arr,x)=>pose(h('img',{class:'zd-ligne',src:`./images_dash/ligne_${arr?'arrivee':'depart'}.webp`,alt:'',draggable:'false'}),x*z,objets);
-  pose(planche(false,z*1.15),z*.08,objets);ligne(false,.53);const f=(ZD_NB-1)*ZD_PAS;pose(planche(true,z*1.15),(f+.86)*z,objets);ligne(true,f+1.45);
+  pose(planche(false,z*1.15),z*.08,objets);ligne(false,.53);const f=(ZD_NB-1)*ZD_PAS;but=pose(planche(true,z*1.15),(f+.86)*z,objets);ligne(true,f+1.45);
   for(let i=0;i<ZD_NB;i++){const im=ZD_LIEUX[Math.floor(i/ZD_PAR)].obst[i%ZD_PAR],[t,dit]=ZD_OBST[im],e=pose(h('div',{class:'zd-ob'+(i%4===3?' inv':'')},h('img',{src:`./images_marche/${im}.webp`,alt:'',draggable:'false',style:`height:${z*t}px`})),i*d+ZD_OBX*z,objets);obs.push({e,dit})}
-  for(let i=-1;i<=ZD_NB;i++){const L=ZD_LIEUX[Math.max(0,Math.min(ZD_LIEUX.length-1,Math.floor(i/ZD_PAR)))].bord;[1.42,2.6,3.5].forEach((o,j)=>{const im=L[(i+j+9)%L.length];pose(h('img',{class:'zd-arbre',src:`./images_marche/${im}.webp`,alt:'',draggable:'false',style:`height:${z*(im==='jarres'?.6:1.62)}px`}),(i*ZD_PAS*.82+o)*z,arbres)})}
+  for(let i=-1;i<=ZD_NB;i++){const L=ZD_LIEUX[Math.max(0,Math.min(ZD_LIEUX.length-1,Math.floor(i/ZD_PAR)))].bord;(w>=600?[2.15,3.2]:[1.42,2.6,3.5]).forEach((o,j)=>{const im=L[(i+j+9)%L.length],g=[1,.86,1.08][(i+2*j+9)%3];pose(h('img',{class:'zd-arbre',src:`./images_marche/${im}.webp`,alt:'',draggable:'false',style:`height:${z*g*(im==='jarres'?.6:1.6)}px${(i+j)%2?';scale:-1 1':''}`}),(i*ZD_PAS*.82+o)*z,arbres)})}
   va(X)};
  /* où est chaque plan quand Zézé est à x ; ce qui est loin de l'écran n'est pas dessiné */
  const tx=(n,x)=>`translateX(calc(-50% + ${Math.min(90,innerHeight*.13)*(.5+n*ZD_PAR-x/D())}px))`;
@@ -24370,6 +24370,8 @@ function openDashCourse(){
   if(!ov.isConnected||phase!=='arrive')return;if(fin)dashFini();else poser()};
  const poser=()=>{phase='jeu';zeze('calme');
   carte.replaceChildren(h('span',{class:'zd-mat'},(bons===0?'Départ · ':bons===ZD_NB-1?'Dernière question avant l’arrivée · ':`Question ${bons+1} sur ${ZD_NB} · `)+(SUBJ[q.m]||'Question')),h('p',{html:q.html}));carte.classList.add('la');if(q.txt.length>80)carte.classList.add('long');
+  /* longue question sur un petit écran : l'arrivée baisse sa planche, pour rester lisible sous la carte */
+  if(bons===ZD_NB-1&&but){const p=parseFloat(but.style.width)*.92,l=body.clientHeight-carte.offsetTop-carte.offsetHeight-6-SOL()-ZH()*.25;but.style.height=Math.max(p*.5,Math.min(p,l))+'px'}
   pans.replaceChildren(...q.ch.map((c,i)=>h('button',{type:'button',class:'zd-pan','data-i':i,style:`--i:${i}`,onclick:e=>repond(c,e.currentTarget)},h('i',{class:'zd-let'},ZG_LETS[i]||String(i+1)),h('span',{class:'zd-txt'},c))));live(`Devant Zézé : ${obs[bons]?obs[bons].dit:''}. ${q.txt} ${zgChoixDits(q.ch)}`);compte()};
  const signe=(b,t)=>{const l=b.querySelector('.zd-let');if(l)l.textContent=t};
  async function repond(c,b){if(phase!=='jeu')return;stop();phase='court';const ok=c===q.a;reps.push({ok:ok?1:0,q:q.txt,r:c,c:q.a});pans.querySelectorAll('button').forEach(e=>{e.disabled=true});carte.classList.add('fin');const z=ZH();
@@ -24416,7 +24418,7 @@ function openDashCourse(){
  .zd-ligne{position:absolute;bottom:calc(var(--sol) - var(--z)*.32);height:calc(var(--z)*.63);width:auto;max-width:none;transform:translateX(-50%)}
  .zd-ob{position:absolute;bottom:calc(var(--sol) - var(--z)*.02);transform:translateX(-50%)}.zd-ob img{display:block;width:auto;max-width:none;position:relative;transform-origin:50% 100%}.zd-ob.inv img{transform:scaleX(-1)}
  .zd-ob::before{content:'';position:absolute;left:-7%;right:-7%;bottom:-7%;height:26%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,8,.5),rgba(60,30,8,0))}
- .zd-porte{position:absolute;bottom:calc(var(--sol) + var(--z)*.25);transform:translateX(-50%)}.zd-porte .zd-arc{position:absolute;inset:0;background:url('./images_marche/portique.webp') 50% 0/100% 100% no-repeat}.zd-porte b{position:absolute;left:14%;right:14%;top:5%;height:19%;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.05em;color:#FFF4DC;text-shadow:0 1px 0 #2a1204,0 -1px 0 rgba(30,12,2,.7),0 2px 5px rgba(20,8,0,.7)}
+ .zd-porte{position:absolute;bottom:calc(var(--sol) + var(--z)*.25);transform:translateX(-50%)}.zd-porte .zd-arc{position:absolute;inset:0;background:url('./images_marche/portique.webp') 50% 0/100% var(--p) no-repeat}.zd-porte b{position:absolute;left:14%;right:14%;top:calc(var(--p)*.05);height:calc(var(--p)*.19);display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.05em;color:#FFF4DC;text-shadow:0 1px 0 #2a1204,0 -1px 0 rgba(30,12,2,.7),0 2px 5px rgba(20,8,0,.7)}
  .zd-bords{position:absolute;left:50%;bottom:9%;width:0;height:0}.zd-bords .zd-porte{bottom:0}.zd-fini .zd-objets{display:none}
  .zd-nuit{display:none;position:absolute;inset:0;background:rgba(4,10,20,.4)}:root[data-theme="dark"] .zd-nuit{display:block}
  @media (prefers-reduced-motion:no-preference){.zd-ob.bute img{animation:zdBute .5s ease both}}@keyframes zdBute{25%{rotate:9deg}55%{rotate:-5deg}80%{rotate:2deg}}
