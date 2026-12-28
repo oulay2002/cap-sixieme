@@ -27635,7 +27635,7 @@ function openOie(m0){
  /* ---- la barre : le chemin entier, avec les deux têtes ---- */
  const fil=h('div',{class:'oie-fil',role:'img'},h('span',{class:'rail'}),h('i',{class:'t z'}),h('i',{class:'t o'}),h('b',null,'🏁'));quit.after(fil);
  bar.append(h('button',{type:'button',class:'cl oie-aider','aria-label':'Comment jouer ?',title:'Comment jouer ?',onclick:()=>rappel()},'?'),h('button',{type:'button',class:'cl oie-lire','aria-label':'Écouter',onclick:()=>{playSfx('tap');voix(dit)}},'🔊'));
- const ligne=()=>{const pc=i=>`calc(14px + (100% - 58px)*${(i/(OIE_N-1)).toFixed(4)})`;const[a,b]=fil.querySelectorAll('.t');a.style.left=pc(J[0].i);b.style.left=pc(J[1].i);fil.firstChild.style.setProperty('--z',pc(J[0].i));fil.setAttribute('aria-label',`Zézé est sur la pierre ${J[0].i+1}, l’oie sur la pierre ${J[1].i+1}. Le village est à la pierre ${OIE_N}.`)};
+ const ligne=()=>{const pc=i=>`calc(14px + (100% - 58px)*${(i/(OIE_N-1)).toFixed(4)})`;const[a,b]=fil.querySelectorAll('.t');a.style.left=pc(J[0].i);b.style.left=pc(J[1].i);const pres=Math.abs(J[0].i-J[1].i)<3;a.style.marginTop=pres?'-6px':'';b.style.marginTop=pres?'7px':'';fil.firstChild.style.setProperty('--z',pc(J[0].i));fil.setAttribute('aria-label',`Zézé est sur la pierre ${J[0].i+1}, l’oie sur la pierre ${J[1].i+1}. Le village est à la pierre ${OIE_N}.`)};
  /* ---- le dessin : un sol en perspective, les pierres, le bord du chemin, le village au bout ---- */
  const POLICE=(()=>{try{return getComputedStyle(document.documentElement).getPropertyValue('--f-display').trim()||'sans-serif'}catch(e){return'sans-serif'}})();
  const IM={};let W=360,H=400,hor=120,s0=80,camH=2.8,z0=5.6,foc=450,cam={x:0,z:0},sol=null,tuile={},boucle=0,avant=0;
@@ -27671,7 +27671,7 @@ function openOie(m0){
   /* le sentier */
   const bord=(k,l)=>{const G=[],D=[];for(let z=cam.z-z0+.9;z<P[OIE_N-1].z+4;z+=.35){const X=z>P[OIE_N-1].z?P[OIE_N-1].x*Math.max(0,1-(z-P[OIE_N-1].z)/4):oieX(z),a=proj(X-l,z),b=proj(X+l,z);G.push(a);D.unshift(b)}x.beginPath();G.concat(D).forEach((p,i)=>x[i?'lineTo':'moveTo'](p.x,p.y));x.closePath();x.fillStyle=k;x.fill()};bord('rgba(255,226,170,.28)',1.02);bord('rgba(255,234,190,.34)',.82);
   /* du plus loin au plus près */
-  const L=[];const Zf=P[OIE_N-1];L.push({z:Zf.z+5,f:()=>village(Zf.z+5)});L.push({z:Zf.z+4.4,f:()=>debout('panier',0,Zf.z+4.4,1.5,1)});L.push({z:Zf.z+.75,f:()=>arche(Zf)});
+  const L=[];const Zf=P[OIE_N-1];L.push({z:Zf.z+5,f:()=>village(Zf.z+5)});[[-9.5,5.6,4.9],[9.5,5.4,4.9],[-8.2,3.4,4.6],[8.3,3.6,4.6],[-10.9,4.4,4.7],[10.9,4.6,4.7]].forEach(([X,t,z])=>L.push({z:Zf.z+z,f:()=>debout('bananier',X,Zf.z+z,t,1)}));L.push({z:Zf.z+4.4,f:()=>debout('panier',0,Zf.z+4.4,1.5,1)});L.push({z:Zf.z+.75,f:()=>arche(Zf)});
   BORD.forEach(b=>L.push({z:b.z,f:()=>debout(b.k,b.x,b.z,b.t,1)}));P.forEach((p,i)=>L.push({z:p.z+.5,f:()=>pierre(p,i)}));
   const ombre=(p,l,a)=>{x.fillStyle=`rgba(50,22,6,${a})`;x.beginPath();x.ellipse(p.x,p.y,l,l*camH/p.d*.8,0,0,7);x.fill()};
   const debout=(k,X,Z,t,om)=>{const i=IM[k];if(!i)return;const p=proj(X,Z);if(p.d<1.7)return;const hh=t*p.s,ww=hh*i.width/i.height;if(p.x+ww/2<0||p.x-ww/2>W)return;if(om)ombre(p,ww*(k==='bananier'?.24:.46),.3);x.drawImage(i,p.x-ww/2,p.y-hh*(k==='village'?.955:.985),ww,hh)};
