@@ -2724,6 +2724,7 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   }
   assert(total >= 380, "nombre de mots : " + total);
   const jeu = js.slice(k, fin); assert(!/<input|h\('input'/.test(jeu), "pas de clavier de téléphone"); assert(jeu.includes("gameSave('CROISES'"), "anciens résultats : même nom"); assert(!js.includes("function cwBuild("), "l'ancien jeu est parti");
+  assert(js.includes("const CRO_VERT='Les lettres vertes sont déjà placées.'") && js.includes("if(croise&&!vertVu){message(CRO_VERT") && js.includes("if(croise)vertVu=true"), "les lettres déjà placées sont expliquées au premier mot croisé");
   { const m = /const CAT_OF=(\[\[.*?\]\]);/.exec(js), T = new Function("return " + m[1])(), cat = (x) => (T.find(([, re]) => re.test(x)) || ["action"])[0]; assert(cat("🧺 Mots croisés du marché Trouve les mots") === "mots" && cat("🧺 Le Marché de Zézé") === "calcul" && cat("💰 Marché d’Adjamé") === "calcul", "les mots croisés sont rangés en Français"); }
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
