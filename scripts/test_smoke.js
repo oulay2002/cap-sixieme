@@ -2816,6 +2816,19 @@ test("156. Mot d'hier : la question est claire, le mot est bien celui de la veil
   assert(js.includes("|épithète=Fonction de l’adjectif « grande » dans « une grande école »."), "l'indice d'« épithète » dit quoi chercher (mots croisés, CM2)");
   assert(js.includes(";;F5>suffixe=Nom donné à « -eur » dans « chanteur »."), "l'indice de « suffixe » aussi (mots croisés, CM2)");
 });
+test("157. Jeu de l'oie : le dé posé se lit sur le dessus, les côtés n'ont aucun point, et c'est l'enfant qui compte (v463)", () => {
+  const i = js.indexOf(" const PTS={1:[5]"), k = js.indexOf(" const roule=(c,n,cb)", i); assert(i > 0 && k > i, "bloc introuvable");
+  const el = (t, a, ...c) => ({ t, a: a || {}, style: {}, c, children: c, className: (a || {}).class });
+  const O = new Function("h", js.slice(i, k) + ";return{PTS,VUE,de,deCote}")(el), c = O.de(), pts = (f) => f.c.filter((x) => x.a.class === "p").length;
+  for (let n = 1; n <= 6; n++) { c.pose(n, 2); assert(!/arret/.test(c.className), "le dé qui roule garde ses points"); c.pose(n); assert(/arret/.test(c.className), "dé posé");
+    const H = c.children.filter((f) => /haut/.test(f.className)); assert(H.length === 1 && pts(H[0]) === n, `la face du dessus porte ${n} points`);
+    const cotes = c.children.map((f) => f.className.split(" ")[2]).sort().join(" "); assert.strictEqual(cotes, "avant cache cache cache droite haut", "les faces du dé " + n);
+    const A = c.style.transform.match(/-?\d+(?=deg)/g).map(Number); assert(A[0] === -62 && A[1] === -24 && A[2] % 90 === 0 && A[3] % 90 === 0, c.style.transform); }
+  assert(html.includes(".oie-cube.arret .f:not(.haut) .p{visibility:hidden}"), "aucun point sur les côtés");
+  const L = js.slice(js.indexOf(" const lancer=j=>", k), js.indexOf(" const avance=(j,d,ti)", k)), m = L.match(/ti\.textContent=`([^`]*)`/g) || [];
+  assert(m.length === 1 && /Compte les points/.test(m[0]) && !/\$\{d\}/.test(m[0]), "la phrase sous les yeux de l'enfant ne donne pas le nombre"); assert(!html.includes("oie-nb"), "aucun chiffre à côté du dé");
+  assert(L.includes("live(`Le dé montre ${d}.`)"), "le nombre reste dit aux lecteurs d'écran"); assert(/plusTard\(\(\)=>avance\(j,d,ti\),900\+350\*d\)/.test(L), "un temps pour compter avant que le pion parte");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
