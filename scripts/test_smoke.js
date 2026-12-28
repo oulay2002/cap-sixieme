@@ -2816,6 +2816,16 @@ test("156. Mot d'hier : la question est claire, le mot est bien celui de la veil
   assert(js.includes("|épithète=Fonction de l’adjectif « grande » dans « une grande école »."), "l'indice d'« épithète » dit quoi chercher (mots croisés, CM2)");
   assert(js.includes(";;F5>suffixe=Nom donné à « -eur » dans « chanteur »."), "l'indice de « suffixe » aussi (mots croisés, CM2)");
 });
+test("157. Jeu de l'oie : le dé arrêté montre une seule face bien à plat, et son chiffre s'écrit en grand à côté (v463)", () => {
+  const i = js.indexOf(" const PTS={1:[5]"), k = js.indexOf(" const roule=(c,n,cb)", i), fin = js.indexOf("\n", k + 1); assert(i > 0 && k > i, "bloc introuvable");
+  const el = (t, a, ...c) => ({ t, a: a || {}, style: {}, c, enlevé: false });
+  const O = new Function("h", js.slice(i, k) + ";return{PTS,VUE,de,chiffre}")(el), c = O.de();
+  const m = html.match(/\.f1\{transform:([^}]+)\}/); assert(m, "faces");
+  for (let n = 1; n <= 6; n++) for (const tours of [0, 2]) { c.pose(n, tours); const A = (c.style.transform.match(/-?\d+(?=deg)/g) || []).map(Number); assert(A.length === 2 && A.every((x) => x % 90 === 0), `face ${n} penchée : ${c.style.transform}`); }
+  const L = [{ remove() { this.parti = 1; } }], bouton = { append(x) { this.mis = x; }, querySelectorAll: () => L };
+  O.chiffre({ closest: () => bouton }, 4); assert(L[0].parti && bouton.mis.a.class === "oie-nb" && bouton.mis.c[0] === "4", "chiffre à côté du dé");
+  const r = js.slice(k, fin); assert.strictEqual(r.split("chiffre(c,n)").length - 1, 2, "le chiffre s'écrit avec ou sans animation"); assert(r.indexOf("chiffre(c,n);cb()") > 0, "le chiffre vient quand le dé est arrêté");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
