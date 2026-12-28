@@ -2841,6 +2841,20 @@ test("158. Mots croisés : chaque indice nomme ce qu'on cherche, tient sur un pe
       const q = (d + 1) % G.mots.length; assert.strictEqual(O.croDebut(G.mots, [G.mots[q].k], []), q, "un mot déjà trouvé passe devant"); assert.notStrictEqual(O.croDebut(G.mots, [], [o.k]), d, "un mot raté n'ouvre pas la grille"); } }
   assert.strictEqual(n, 384); assert(js.includes("const d=croDebut(G.mots,F,R);cur=d;choisit(d)"), "la grille s'ouvre par ce mot");
 });
+test("159. Zézé Dash : la course se voit de côté, un obstacle par question, le départ à la première et l'arrivée à la dernière (v465)", () => {
+  const a = js.indexOf("const ZD_LIEUX=["), b = js.indexOf("const ZD_PAR=2"), c = js.indexOf("\n", b), i = js.indexOf(" /* le monde se mesure en Zézé (ZH)"), k = js.indexOf(" /* mode : depart = il arrive par la gauche", i); assert(a > 0 && c > a && i > c && k > i, "bloc introuvable");
+  const css = {}, el = (t, at, ...ch) => { const e = { t, a: at || {}, c: ch, style: { setProperty: (x, v) => { css[x] = v; } }, append: (x) => e.c.push(x), replaceChildren: () => { e.c = []; } }; return e; };
+  for (const w of [320, 360, 768, 1440]) {
+    const O = new Function("h", "calme", "SOL", "innerHeight", "ov", "cour", "sols", "objets", "arbres", "monde", "net", "lieu", "decor", "anime", js.slice(a, c) + js.slice(i, k) + ";construit();return{obs,choses,ZH,D,ZD_NB,ZD_LIEUX,ZD_OBST}")(el, () => true, () => 206, 740, { clientWidth: w, style: el().style }, { offsetHeight: 185 }, ...[1, 2, 3, 4, 5].map(() => el("div")), 0, () => {}, () => Promise.resolve());
+    const z = O.ZH(), zx = parseFloat(css["--zx"]); assert(O.ZD_NB === 10 && O.obs.length === 10 && O.obs.every((o) => o.dit), "dix questions, dix obstacles");
+    const X = (e) => parseFloat(e.style.left), dans = (x, q) => { const s = zx + x - q * O.D(); return s > 0 && s < w; };
+    O.obs.forEach((o, q) => { assert(dans(X(o.e), q) && X(o.e) - q * O.D() > z * .8, `l'obstacle ${q + 1} est devant Zézé, dans l'écran de ${w} px`); });
+    const P = O.choses.filter((o) => /zd-porte/.test(o.e.a.class || "")), nom = (o) => o.e.c[1].c[0]; assert.strictEqual(P.map(nom).join(" "), "DÉPART ARRIVÉE", "les deux planches"); assert(dans(X(P[0].e), 0), "le départ se voit à la première question"); assert(dans(X(P[1].e), 9) && !dans(X(P[1].e), 0), "l'arrivée se voit à la dernière question");
+    const L = O.choses.filter((o) => /ligne_/.test(o.e.a.src || "")).map((o) => X(o.e)); assert(L.length === 2 && L[1] - 9 * O.D() > z && L[1] - 9 * O.D() < z * 2, "la ligne d'arrivée est juste après le dernier obstacle : le saut la franchit");
+    const S = O.choses.filter((o) => /zd-terre/.test(o.e.a.class || "")); let x = -w; for (const o of S) { assert(Math.abs(X(o.e) - x) < 1, "le sol n'a pas de trou"); x = X(o.e) + parseFloat(/width:([\d.]+)px/.exec(o.e.a.style)[1]) - 80; } assert(x >= 10 * O.D(), "le sol va jusqu'au bout"); }
+  assert(js.includes("await bouge(X+z*2,760,'linear')") && js.includes("zeze('saut')"), "le monde avance pendant le saut"); assert(html.includes(".zd-film{position:absolute;inset:0;background:url('./images_quiz/zeze_cote.webp') 0 0/500% 100% no-repeat}") && html.includes(".zd-z.va .zd-film{animation:zdFilm"), "quatre vues de course et le saut");
+  assert(!js.includes("zeze_course") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_course.webp")), "l'ancienne course de face n'est plus livrée");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
