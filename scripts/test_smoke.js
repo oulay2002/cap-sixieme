@@ -2829,6 +2829,41 @@ test("157. Jeu de l'oie : le dé posé se lit sur le dessus, les côtés n'ont a
   assert(m.length === 1 && /Compte les points/.test(m[0]) && !/\$\{d\}/.test(m[0]), "la phrase sous les yeux de l'enfant ne donne pas le nombre"); assert(!html.includes("oie-nb"), "aucun chiffre à côté du dé");
   assert(L.includes("live(`Le dé montre ${d}.`)"), "le nombre reste dit aux lecteurs d'écran"); assert(/plusTard\(\(\)=>avance\(j,d,ti\),900\+350\*d\)/.test(L), "un temps pour compter avant que le pion parte");
 });
+test("159. Transfert (critique 58) : un aller-retour ne compte pas deux fois les étoiles d'un code raccourci, et les jeux reçus comptent dans la limite de 60 (v465)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const entre = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i >= 0 && k > i, "introuvable : " + a); return js.slice(i, k); };
+  const imp = entre("async function importTransferCode(raw){", "\nfunction transfertCard(").replace(/\basync /g, "").replace(/\bawait /g, "");
+  const cap = (() => { const f = "return _sp.call(this,c,id,doc)}}", i = js.indexOf("{const GAME_L={DUEL_2J:1"); return js.slice(i, js.indexOf(f, i) + f.length); })();
+  const JOUR = "2027-01-11";
+  /* les vraies fonctions : préparation, code, report, lecture, import, limite de 60 */
+  const tel = () => new Function("const window={__gStarsShown:Date.now()},toast=()=>{},setTimeout=()=>{},today=()=>'" + JOUR + "',render=()=>{},cleanImported=x=>({...x}),onbMaj=x=>x,LBY={},G4_ERR_L=/^$/,G4_DATE=/^\\d{4}-\\d{2}-\\d{2}$/,C49_NJ=2000,C49_NE=4000,c49ErrAll=()=>[],errList=()=>[],c49Agg=()=>[],g4Unagg=()=>[],c49Mon=d=>d,S={entr:[],jours:[],profil:{prenom:'Awa'}},K={entrainements:'entr',jours:'jours'},Store={put(c,id,doc){if(K[c])S[K[c]]=S[K[c]].filter(e=>e.id!==id).concat({...doc,id})}};let g4Expand;"
+    + "const g3StatsRaw=(J,X)=>({xp:(J||S.jours).concat(X||S.entr).reduce((a,x)=>a+(+x.xp||0),0),cur:0,best:0}),stats=()=>{const r=g3StatsRaw();return{...r,xp:r.xp+trNet(S.profil.trReport)}};"
+    + cap + "\n" + [ligne("function g4Num("), ligne("function encodeUtf8B64("), ligne("function decodeUtf8B64("), ligne("function trUnReps("), ligne("function gameStarsLeft("), entre("function c49Prep(erN){", "\nfunction c49Make(d)"), entre("\ng4Expand=function(d)", "\n/* trUnReps garde"), imp].join("\n")
+    + "\nreturn{S,xp:()=>stats().xp,left:gameStarsLeft,put:(id,d)=>Store.put('entrainements',id,d),recoit:o=>importTransferCode('CAP6-'+encodeUtf8B64(o)),"
+    + "code:drop=>{const P=c49Prep(0),b={v:1,p:{prenom:'Awa'},s:{xp:0,best:0,cur:0,from:''}};return JSON.parse(JSON.stringify(c49Build(b,P,{q:80,dropE:drop,s:c49Rep(b,P,[],drop)})))}}")();
+  const seances = (T, nom, n, xp, h) => { for (let i = 0; i < n; i++) { const d = new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10); T.put(d + "-" + nom, { date: d, lecon: "M" + (i % 5), score: 4, total: 5, xp, ts: Date.UTC(2026, 8, 1 + i, h), reponses: [] }); } };
+  const A = tel(), B = tel(), C = tel(); seances(A, "a", 40, 10, 16); assert.strictEqual(A.xp(), 400);
+  const ca = A.code(20); assert.strictEqual(ca.ex.length, 20); assert.strictEqual(ca.s.xp, 200, "les étoiles des séances retirées sont dans le report, comme avant"); assert(ca.s.o);
+  B.recoit(ca); assert.strictEqual(B.xp(), 400, "nouveau téléphone : toutes les étoiles");
+  const cb = B.code(0); assert.strictEqual(cb.s.o, ca.s.o, "la liste suit d'un téléphone à l'autre");
+  for (const c of [cb, ca, cb]) { A.recoit(c); assert.strictEqual(A.xp(), 400, "aller-retour ou son propre code : rien n'est compté deux fois"); }
+  C.recoit(A.code(30)); assert.strictEqual(C.xp(), 400);
+  /* l'autre téléphone a ses propres vieilles séances, les mêmes jours : elles s'ajoutent toutes */
+  const D = tel(); seances(D, "d", 15, 7, 9); D.recoit(ca); assert.strictEqual(D.xp(), 505); A.recoit(D.code(10)); assert.strictEqual(A.xp(), 505); D.recoit(A.code(35)); assert.strictEqual(D.xp(), 505);
+  /* une séance de la liste arrive ensuite par un code complet : pas comptée deux fois */
+  const E = tel(), A2 = tel(); seances(A2, "a", 40, 10, 16); E.recoit(ca); E.recoit(A2.code(0)); assert.strictEqual(E.S.entr.length, 40); assert.strictEqual(E.xp(), 400);
+  /* codes d'avant la v465 : sans liste ni marque, lus comme avant ; le nouveau code reçu ensuite ne s'ajoute pas au premier */
+  const vieux = JSON.parse(JSON.stringify(ca)); delete vieux.s.o; vieux.ex = vieux.ex.map((x) => x.slice(0, 8));
+  const F = tel(); F.recoit(vieux); assert.deepStrictEqual([F.xp(), F.S.entr.length, F.S.profil.trReport.o], [400, 20, undefined]); F.recoit(ca); assert.strictEqual(F.xp(), 400); A2.recoit(F.code(0)); assert.strictEqual(A2.xp(), 400);
+  const G = tel(); G.recoit({ v: 1, p: { prenom: "Awa" }, e: [{ date: "2026-09-01", lecon: "M1", score: 4, total: 5, xp: 10, ts: 5 }], s: { xp: 50, best: 3, cur: 0 } }); assert.strictEqual(G.xp(), 60, "très ancien code");
+  for (const o of [12, {}, "<b>", "250101", "x".repeat(40000)]) { const T = tel(); T.recoit({ ...vieux, s: { ...vieux.s, o } }); assert.strictEqual(T.xp(), 400, "liste abîmée : ignorée"); }
+  /* jeux du jour : la marque « jeu » et la marque « hors limite » passent */
+  const J = tel(), R = tel(), jeu = (T, l, date, xp, plus) => T.put(date + "-" + l, { date, lecon: l, score: 5, total: 5, xp, ts: Date.parse(date) + l.length, game: 1, reponses: [], ...plus });
+  for (const [l, x] of [["MEMO_X", 20], ["CHRONO_3", 20], ["QFT", 20]]) { jeu(J, l, JOUR, x); jeu(J, l, "2027-01-08", x); } jeu(J, "JEU_MARCHE", JOUR, 10, { hc: 1 }); assert.strictEqual(J.left(), 0);
+  jeu(R, "ZEZE", "2027-01-08", 60); R.recoit(J.code(0)); assert.strictEqual(R.xp(), 60 + 130, "aucune étoile reçue ne disparaît"); assert.strictEqual(R.left(), 0, "les 60 étoiles du jour sont déjà gagnées"); jeu(R, "ENCORE", JOUR, 20); assert.strictEqual(R.xp(), 190);
+  assert.strictEqual(R.S.entr.filter((e) => e.game).length, 9); assert.deepStrictEqual(R.S.entr.filter((e) => e.hc).map((e) => e.lecon), ["JEU_MARCHE"]);
+  assert(A.code(0).ex.every((x) => x.length === 8), "une leçon n'a pas de marque : le code ne grossit pas");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
