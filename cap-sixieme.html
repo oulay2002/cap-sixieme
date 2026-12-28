@@ -19547,7 +19547,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v465'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v466'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -27709,9 +27709,11 @@ function croGains(){try{const p=['CE1','CE2','CM1','CM2'].indexOf(croClasse())+1
 const OIE_N=30,OIE_PLUME=[6,13,21],OIE_FLAQUE=[10,18,25],OIE_AVANCE=5;
 const OIE_MAT={maths:{n:'Maths',c:'#E8740C',f:'#9A4300',t:'de maths'},fr:{n:'Français',c:'#1D74C4',f:'#0D467C',t:'de français'},sci:{n:'Sciences',c:'#1E9150',f:'#0B5A2F',t:'de sciences'},hg:{n:'Histoire-géo',c:'#B3372B',f:'#741B13',t:'d’histoire-géo'},edhc:{n:'EDHC',c:'#7B3FA6',f:'#4C2169',t:'d’EDHC'}};
 const oieMat=m=>({sciences:'sci',histoire:'hg',geo:'hg'})[m]||(OIE_MAT[m]?m:'edhc');
-/* les pierres : un chemin qui serpente, pierres à égale distance ; x = côté, z = profondeur */
-const oieX=z=>1.3*Math.cos(2*Math.PI/7.6*z);
-function oieBoard(n){const L=[],X=oieX;let z=0;L.push({x:X(0),z:0});while(L.length<n){const p=L[L.length-1];let d=0;while(d<1.16){z+=.01;d=Math.hypot(X(z)-p.x,z-p.z)}L.push({x:X(z),z})}return L}
+/* les pierres : un chemin qui serpente ; [côté, profondeur]. v466 : plus espacées (1,3 à 1,6 pierre), et placées pour que, jusqu’à six pierres devant Zézé, l’oie ne soit jamais derrière lui (places cherchées par calcul, vues de l’écran d’un petit téléphone) */
+const OIE_XZ=[[.4,0],[-.88,.96],[-1.5,2.3],[-.15,3.19],[1.28,3.97],[.67,5.32],[-.68,6.34],[-1.32,7.69],[.08,8.61],[1.5,9.38],[.97,10.67],[-.1,12.02],[-1.47,12.77],[-.72,13.74],[.82,14.49],[1.43,15.84],[.22,17.08],[-1.16,18.03],[-.61,19.38],[.78,20.28],[1.4,21.63],[.07,22.57],[-.93,23.76],[-1.5,24.91],[-.24,25.81],[1.2,26.6],[.59,27.95],[-.74,28.98],[-1.38,30.27],[.01,31.02]];
+const oieBoard=n=>OIE_XZ.slice(0,n).map(([x,z])=>({x,z}));
+/* le milieu du sentier passe par toutes les pierres, sans angle */
+function oieX(z){const L=OIE_XZ,N=L.length;if(z<=L[0][1])return L[0][0];if(z>=L[N-1][1])return L[N-1][0];let i=0;while(L[i+1][1]<z)i++;const pente=j=>{const a=L[Math.max(0,j-1)],b=L[Math.min(N-1,j+1)];return(b[0]-a[0])/(b[1]-a[1])},[x0,z0]=L[i],[x1,z1]=L[i+1],d=z1-z0,u=(z-z0)/d;return(1+2*u)*(1-u)*(1-u)*x0+u*(1-u)*(1-u)*d*pente(i)+u*u*(3-2*u)*x1+u*u*(u-1)*d*pente(i+1)}
 /* la matière de chaque pierre : maths et français reviennent le plus, les autres à tour de rôle ; une matière sans leçon vue n'a pas de pierre */
 function oieCases(M){const A=['maths','fr'].filter(m=>M.includes(m)),B=M.filter(m=>!A.includes(m));let b=0,a=0;return Array.from({length:OIE_N},(_,i)=>i===OIE_N-1?'fin':OIE_PLUME.includes(i)?'plume':OIE_FLAQUE.includes(i)?'flaque':(!A.length||B.length&&i%3===2)?B[b++%B.length]:A[a++%A.length])}
 /* où l'on finit quand on lance d depuis p : [étapes], avec ce qui se passe à chaque arrêt */
@@ -27748,7 +27750,7 @@ function openOie(m0){
  const image=(k,src)=>{const i=new Image();i.onload=()=>{IM[k]=i;peins()};i.src=src};
  if(toile.getContext&&(()=>{try{return !!toile.getContext('2d')}catch(e){return false}})()){image('sol','./images_ananas/terre.webp');image('village','./images_oie/village_entree.webp');image('loin','./images_ananas/horizon.webp');image('arche','./images_marche/portique.webp');[['bananier','bananier_plantain'],['jarres','jarres'],['poules','poules'],['panier','panier'],['canari','canari']].forEach(([k,n])=>image(k,`./images_marche/${n}.webp`));image('ananas','./images_ananas/mur.webp');image('nuage','./images_voyage/nuage1.webp')}
  /* ce qui pousse et ce qui traîne au bord : toujours au même endroit, jamais sur le chemin */
- const BORD=(()=>{const L=[],K=[['bananier',3],['ananas',1.15],['bananier',2.7],['jarres',.95],['ananas',1.05],['bananier',3.2],['poules',.62],['ananas',1.2],['panier',.6],['bananier',2.8],['canari',.75]];let g=77;const r=()=>(g=g*16807%2147483647)/2147483647;for(let i=0;i<46;i++){const z=-3+i*.74,c=i%2?1:-1,[k,t]=K[Math.floor(r()*K.length)],x=c*(k==='bananier'?3.3+r()*1.6:2.55+r()*1.1);L.push({x,z,k,t})}for(let i=0;i<26;i++){const z=-2+i*1.2+r();L.push({x:(i%2?1:-1)*(5.4+r()*5),z,k:r()<.7?'bananier':'ananas',t:r()<.7?3.1:1.2})}return L})();
+ const BORD=(()=>{const L=[],K=[['bananier',3],['ananas',1.15],['bananier',2.7],['jarres',.95],['ananas',1.05],['bananier',3.2],['poules',.62],['ananas',1.2],['panier',.6],['bananier',2.8],['canari',.75]];let g=77;const r=()=>(g=g*16807%2147483647)/2147483647;for(let i=0;i<51;i++){const z=-3+i*.74,c=i%2?1:-1,[k,t]=K[Math.floor(r()*K.length)],x=c*(k==='bananier'?3.3+r()*1.6:2.55+r()*1.1);L.push({x,z,k,t})}for(let i=0;i<29;i++){const z=-2+i*1.2+r();L.push({x:(i%2?1:-1)*(5.4+r()*5),z,k:r()<.7?'bananier':'ananas',t:r()<.7?3.1:1.2})}return L})();
  const proj=(x,z)=>{const d=z-cam.z+z0,s=foc/d;return{d,s,x:W/2+(x-cam.x)*s,y:hor+camH*s}};
  const eteint=(c,k)=>{const n=parseInt(c.slice(1),16),v=[n>>16,n>>8&255,n&255].map(x=>Math.round(k>0?x+(255-x)*k:x*(1+k)));return`rgb(${v})`};
  /* une pierre peinte, vue de dessus ; le dessin est écrasé ensuite par la perspective */
@@ -27765,7 +27767,7 @@ function openOie(m0){
   else if(k==='fin'){x.fill(p('M0 -72L21 -24L74 -20L34 14L46 66L0 38L-46 66L-34 14L-74 -20L-21 -24Z'))}
   else if(k==='plume'){x.fill(p('M-50 66C-62 -6 -14 -70 60 -74C66 -40 44 -28 50 -22C56 -10 26 0 32 6C36 22 -8 46 -34 36L-44 70Z'));x.strokeStyle='#FFF6DC';x.lineWidth=7;x.stroke(p('M-38 40C-20 0 6 -28 40 -54'))}
   return tuile[id]=c};
- const fixeTaille=()=>{const b=scene.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);W=Math.max(200,b.width||360);H=Math.max(140,b.height||400);toile.width=Math.round(W*d);toile.height=Math.round(H*d);toile.d=d;hor=Math.max(62,H*.3);const pied=H-Math.max(34,H*.115);s0=Math.min(W/4.4,(pied-hor)*.42,(pied-58)/2.05,170);camH=(pied-hor)/s0;z0=camH/.47;foc=s0*z0;scene.style.setProperty('--u',s0.toFixed(2)+'px')};
+ const fixeTaille=()=>{const b=scene.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);W=Math.max(200,b.width||360);H=Math.max(140,b.height||400);toile.width=Math.round(W*d);toile.height=Math.round(H*d);toile.d=d;hor=Math.max(62,H*.3);const pied=H-Math.max(34,H*.115);s0=Math.min(W/4.4,(pied-hor)*.42,(pied-58)/2.05,170);camH=(pied-hor)/s0;z0=camH/.56;foc=s0*z0;scene.style.setProperty('--u',s0.toFixed(2)+'px')};
  const peins=()=>{if(!ov.isConnected)return;let x=null;try{x=toile.getContext&&toile.getContext('2d')}catch(e){}pions();if(!x)return;const d=toile.d||1;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);const sombre=document.documentElement.dataset.theme==='dark';
   /* au loin */
   if(IM.nuage){x.globalAlpha=.85;const u=-cam.x*5;x.drawImage(IM.nuage,W*.02+u,hor*.1,W*.36,W*.36*300/560);x.drawImage(IM.nuage,W*.66+u*1.4,hor*.02,W*.3,W*.3*300/560);x.globalAlpha=1}
@@ -27791,20 +27793,23 @@ function openOie(m0){
    x.drawImage(dessus(k,la),p.x-r,p.y-ep-r*t,2*r,2*r*t)};
   L.sort((a,b)=>b.z-a.z).forEach(o=>o.f());
   if(sombre){x.fillStyle='rgba(8,14,30,.34)';x.fillRect(0,0,W,H)}};
- /* les deux pions : debout sur leur pierre, avec leur ombre ; côte à côte s'ils partagent la même */
- let ecart=0,vers=0;
- const pions=()=>{const meme=J[0].i===J[1].i&&!boucle,pos=J.map((j,k)=>proj((j.x==null?P[j.i].x:j.x)+(k?.36:meme?-.4:0),(j.z==null?P[j.i].z:j.z)+(k?.06:0))),[a,b]=pos,dx=b.x-a.x;
-  /* l'oie s'écarte d'un pas quand Zézé la cacherait */
-  const large=(a.s*1.5+b.s*.85)*.42,cote=dx<-a.s*.25?-1:1;vers=Math.abs(J[0].i-J[1].i)<6&&Math.abs(dx)<large?cote*large-dx:0;const bx=b.x+vers;if(vers&&(bx>W-b.s*.45||bx<b.s*.45))vers=Math.max(b.s*.45,Math.min(W-b.s*.45,bx))-b.x;ecart=boucle?ecart+(vers-ecart)*.16:vers;
-  pos.forEach((p,k)=>{const e=k?oo:zz,s=p.s/s0,y=p.y-.15*p.s;e.style.display=p.d<2.2?'none':'';e.style.opacity=y>H+.75*p.s?'0':'';e.style.zIndex=String(500-Math.round(p.d*10));e.style.transform=`translate(${(p.x+(k?ecart:0)).toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;e.style.setProperty('--h',(-(J[k].h||0)*s0).toFixed(1)+'px')})};
- const vise=j=>{suit=j;const p=J[j];return{x:(p.x==null?P[p.i].x:p.x)*.62,z:(p.z==null?P[p.i].z:p.z)}};
- const tourne=t=>{boucle=0;if(!ov.isConnected)return;const dt=Math.min(.05,(t-(avant||t))/1000);avant=t;const c=vise(suit),k=1-Math.exp(-dt*5.2);let bouge=false;cam.x+=(c.x-cam.x)*k;cam.z+=(c.z-cam.z)*k;if(Math.abs(c.x-cam.x)+Math.abs(c.z-cam.z)>.01)bouge=true;else cam=c;if(Math.abs(vers-ecart)>.8)bouge=true;if(saut)bouge=saut(t)||bouge;if(bouge)boucle=requestAnimationFrame(tourne);else avant=0;peins()};
+ /* les deux pions : debout au milieu de leur pierre, avec leur ombre. Sur la même pierre, celui qui arrive prend la place et l'autre descend juste à côté (demande de Jean Paul, 28/12) */
+ let saut=null,sensS=1,dernier=0;
+ const acote=k=>{const a=J[1-k],m=J[k];if(k===dernier||a.i!==m.i&&!(saut&&a.i+sensS===m.i))return 0;
+  /* du côté où il y a le plus de place : loin des autres pierres et du bord de l'écran */
+  const o=P[m.i],v=c=>Math.min(...P.map((p,i)=>i===m.i||Math.abs(i-m.i)>3?9:Math.hypot(p.x-o.x-c,p.z-o.z)))-(c*o.x>0?Math.abs(o.x)*.5:0);return v(1.02)>v(-1.02)?1.02:-1.02};
+ const pions=()=>{J.forEach((j,k)=>{if(!boucle)j.o=acote(k);const o=j.o||0,p=proj((j.x==null?P[j.i].x:j.x)+o,j.z==null?P[j.i].z:j.z),e=k?oo:zz,s=p.s/s0,y=p.y-.15*p.s*(1-Math.min(1,Math.abs(o)));e.style.display=p.d<1.9?'none':'';e.style.opacity=y>H+.75*p.s?'0':'';e.style.zIndex=String(500-Math.round(p.d*10)+(k===dernier?1:0));e.style.transform=`translate(${p.x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;e.style.setProperty('--h',(-(j.h||0)*s0).toFixed(1)+'px')})};
+ /* à l'arrêt, la caméra se décale un peu s'il le faut, pour que celui de devant ne cache pas l'autre : personne ne quitte sa pierre */
+ const regard=j=>{const c0=P[J[j].i].x*.62,cz=P[J[j].i].z,[a,b]=J[0].i<=J[1].i?[0,1]:[1,0],A=P[J[a].i],B=P[J[b].i],e=J[b].i-J[a].i;if(!e||e>6||phase==='fin')return 0;const da=A.z-cz+z0,db=B.z-cz+z0;if(da<1.9)return 0;
+  const sa=z0/da,sb=z0/db,dy=(camH-.15)*(sa-sb),bas=b?.3*sb:.5*sb,ht=(b?1.5:1.85)*sb,q=(l,y0,y1)=>Math.max(0,Math.min(2*bas,l*sa+bas-Math.abs((B.x-c)*sb-(A.x-c)*sa)))/(2*bas)*Math.max(0,Math.min(dy+ht,y1*sa)-Math.max(dy,y0*sa))/ht;let c=c0,m=[9,c0];
+  for(const t of [0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]){c=c0+t;const cache=a?q(.35,0,1.5):q(.5,0,1.05)+q(.62,1.05,1.89),bord=W/2/s0;if(t&&(Math.abs(A.x-c)*sa+(a?.35:.62)*sa>bord||Math.abs(B.x-c)*sb+(b?.35:.62)*sb>bord))continue;if(cache<m[0]-.03)m=[cache,c];if(cache<.12)break}return m[1]-c0};
+ const vise=j=>{suit=j;const p=J[j];return{x:(p.x==null?P[p.i].x:p.x)*.62+(saut?0:regard(j)),z:(p.z==null?P[p.i].z:p.z)}};
+ const tourne=t=>{boucle=0;if(!ov.isConnected)return;const dt=Math.min(.05,(t-(avant||t))/1000);avant=t;const c=vise(suit),k=1-Math.exp(-dt*5.2);let bouge=false;cam.x+=(c.x-cam.x)*k;cam.z+=(c.z-cam.z)*k;if(Math.abs(c.x-cam.x)+Math.abs(c.z-cam.z)>.01)bouge=true;else cam=c;if(saut)bouge=saut(t)||bouge;J.forEach((j,n)=>{const c=acote(n),o=j.o||0;j.o=o+(c-o)*(1-Math.exp(-dt*11));if(Math.abs(c-j.o)>.01)bouge=true;else j.o=c});if(bouge)boucle=requestAnimationFrame(tourne);else avant=0;peins()};
  const anime=()=>{if(calme()){cam=vise(suit);peins();return}if(!boucle)boucle=requestAnimationFrame(tourne)};
- let saut=null;
  /* sauter de pierre en pierre, en comptant */
- const marche=(j,a,cb)=>{const p=J[j],sens=a>p.i?1:-1,N=Math.abs(a-p.i);suit=j;if(!N)return cb();if(calme()){p.i=a;p.x=p.z=null;ligne();anime();plusTard(cb,60);return}
+ const marche=(j,a,cb)=>{const p=J[j],sens=a>p.i?1:-1,N=Math.abs(a-p.i);suit=j;if(!N)return cb();dernier=j;sensS=sens;if(calme()){p.i=a;p.x=p.z=null;ligne();anime();plusTard(cb,60);return}
   let n=0,deb=0;const D=sens>0?360:460;saut=t=>{if(!deb)deb=t;const u=Math.min(1,(t-deb)/D),A=P[p.i],B=P[p.i+sens],v=Math.min(1,Math.max(0,(u-.12)/.74)),e=v*v*(3-2*v);p.x=A.x+(B.x-A.x)*e;p.z=A.z+(B.z-A.z)*e;p.h=(sens>0?.62:.2)*4*v*(1-v);if(u<1)return true;p.i+=sens;p.x=p.z=null;p.h=0;n++;deb=t;ligne();if(sens>0){playSfx('ok',Math.min(6,n));compte(n,j)}else playSfx('tap');if(n<N)return true;saut=null;plusTard(cb,260);return true};anime()};
- const compte=(n,j)=>{const p=proj(P[J[j].i].x+(j?.36:0),P[J[j].i].z);bulle.textContent=n;bulle.className='oie-bulle '+(j?'o':'z');bulle.style.left=(p.x+(j?ecart:0))+'px';bulle.style.top=Math.max(64,p.y-2.35*p.s)+'px';if(!calme())try{bulle.animate([{opacity:1,transform:'translate(-50%,0) scale(.6)'},{opacity:1,transform:'translate(-50%,0) scale(1.15)',offset:.3},{opacity:1,transform:'translate(-50%,0) scale(1)',offset:.7},{opacity:0,transform:'translate(-50%,-18px) scale(1)'}],{duration:620,fill:'both'})}catch(e){}};
+ const compte=(n,j)=>{const p=proj(P[J[j].i].x+(J[j].o||0),P[J[j].i].z);bulle.textContent=n;bulle.className='oie-bulle '+(j?'o':'z');bulle.style.left=p.x+'px';bulle.style.top=Math.max(64,p.y-2.35*p.s)+'px';if(!calme())try{bulle.animate([{opacity:1,transform:'translate(-50%,0) scale(.6)'},{opacity:1,transform:'translate(-50%,0) scale(1.15)',offset:.3},{opacity:1,transform:'translate(-50%,0) scale(1)',offset:.7},{opacity:0,transform:'translate(-50%,-18px) scale(1)'}],{duration:620,fill:'both'})}catch(e){}};
  /* ---- le dé ---- */
  const PTS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]},VUE={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
  /* v463 : comme sur une table, on lit la face du dessus ; à l’arrêt elle seule a des points, les côtés sont sombres et nus. Aucun chiffre écrit : l’enfant compte les points, puis le pion les compte avec lui (retours de Jean Paul, 28/12) */
@@ -27837,10 +27842,10 @@ function openOie(m0){
   pose('fin',h('h2',null,ti),deux()?h('p',null,`Bonnes réponses : Zézé ${bons[0]} sur ${faits[0]}, l’oie ${bons[1]} sur ${faits[1]}.`):h('p',null,`${b} bonne${b>1?'s':''} réponse${b>1?'s':''} sur ${N}.${g===false?' Il te restait '+(OIE_N-1-J[0].i)+' pierre'+(OIE_N-1-J[0].i>1?'s':'')+'.':''}`),h('p',{class:'oie-et'},(deux()?'Pour Zézé : ':'')+(et>0||b?g45Msg(b,N,et,ch,false):v348StarsMsg(0))),
    rates.length?h('details',null,h('summary',null,rates.length>1?`Revoir les ${rates.length} questions ratées`:'Revoir la question ratée'),...rates.map(r=>h('p',{class:'oie-err'},(deux()?nom(r.j)+' · ':'')+r.q.txt+' ',h('b',null,r.q.a)))):null,re,h('button',{type:'button',class:'cl oie-autre',onclick:()=>{playSfx('tap');menu()}},'Changer de jeu'),g2FinBtn('Terminer'));dit=ti;live(dit);cale();re.focus({preventScroll:true})};
  /* ---- l'entrée du jeu ---- */
- const menu=()=>{rien();tais();phase='menu';fini=true;mode='oie';J=[{i:0},{i:OIE_AVANCE}];qui=suit=0;cam=vise(0);zeze('joie');ligne();
+ const menu=()=>{rien();tais();phase='menu';fini=true;mode='oie';J=[{i:0},{i:OIE_AVANCE}];qui=suit=dernier=0;cam=vise(0);zeze('joie');ligne();
   const B=(m,a,b,c)=>h('button',{type:'button',class:'oie-mode '+c,onclick:()=>{tais();playSfx('tap');partie(m)}},h('b',null,a),h('span',null,b));
   pose('menu',h('h2',null,'Arrive au village avant l’oie !'),h('ul',{class:'oie-regle'},h('li',{class:'z'},h('i'),h('span',null,h('b',null,'Réponse juste :'),' tu lances le dé.')),h('li',{class:'o'},h('i'),h('span',null,h('b',null,'Réponse fausse :'),' l’oie lance le dé.'))),B('oie','Contre l’oie',`Elle a ${OIE_AVANCE} pierres d’avance`,'z'),B('deux','À deux','L’un est Zézé, l’autre est l’oie','o'));dit='Arrive au village avant l’oie ! Réponse juste : tu lances le dé. Réponse fausse : l’oie lance le dé.';live(dit);cale()};
- const partie=m=>{rien();mode=m;J=[{i:0},{i:m==='deux'?0:OIE_AVANCE}];qui=suit=0;tour=0;file=[[],[]];reps=[];rates=[];bons=[0,0];faits=[0,0];vus.clear();fini=false;devant=false;t0=Date.now();guide=LS.get(cleG)?1:0;saut=null;cam=vise(0);ligne();joue();cale()};
+ const partie=m=>{rien();mode=m;J=[{i:0},{i:m==='deux'?0:OIE_AVANCE}];qui=suit=dernier=0;tour=0;file=[[],[]];reps=[];rates=[];bons=[0,0];faits=[0,0];vus.clear();fini=false;devant=false;t0=Date.now();guide=LS.get(cleG)?1:0;saut=null;cam=vise(0);ligne();joue();cale()};
  const rappel=()=>{playSfx('tap');const t=phase==='menu'?dit:phase==='question'?`La couleur de la pierre dit la matière. Réponse juste : tu lances le dé. Réponse fausse : ${deux()?'l’autre':'l’oie'} le lance.`:'La plume fait avancer encore. La flaque fait reculer d’une pierre.';if(phase!=='menu')toast(t);else live(t);voix(t)};
  /* quitter garde les bonnes réponses ; les pierres qui restent comptent comme des questions ratées (critique 57 B57-04) */
  c57bQuitter(ov,{encours:()=>reps.length>0&&!fini,gains:()=>c57bOie(bons[0],reps.length,reste(),g45ChanceN(reps)),garder:g=>{fini=true;return gameSave('JEU_OIE',reps,Math.max(1,Math.round((Date.now()-t0)/1000)),99,g)},
@@ -27863,7 +27868,7 @@ function openOie(m0){
  .oie-pion{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transform-origin:0 0;will-change:transform}
  .oie-pion>i{position:absolute;left:calc(var(--u)*-.46);top:calc(var(--u)*-.13);width:calc(var(--u)*.92);height:calc(var(--u)*.27);border-radius:50%;background:radial-gradient(closest-side,rgba(30,12,2,.62),rgba(30,12,2,.34) 60%,transparent)}
  #oieView .oie-zf{position:absolute;display:block;--h2:calc(var(--u)*1.98);left:calc(var(--h2)*-.415);top:calc(var(--h2)*-.955 + var(--h,0px));width:calc(var(--h2)*.83);height:var(--h2)}#oieView .oie-zf .v353{display:block;width:100%;height:100%}
- .oie-pion.po img{position:absolute;max-width:none;height:calc(var(--u)*1.62);width:auto;left:calc(var(--u)*-.4);top:calc(var(--u)*-1.55 + var(--h,0px));-webkit-user-drag:none}
+ .oie-pion.po img{position:absolute;max-width:none;height:calc(var(--u)*1.62);width:auto;left:calc(var(--u)*-.395);top:calc(var(--u)*-1.53 + var(--h,0px));-webkit-user-drag:none}
  .oie-bulle{position:absolute;z-index:600;opacity:0;transform:translate(-50%,0);min-width:1.5em;height:1.5em;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;background:#0B7A4B;color:#fff;font:900 1.7rem/1 var(--f-display,system-ui);box-shadow:0 3px 8px rgba(40,20,4,.5);pointer-events:none}.oie-bulle.o{background:#1D5FB0}
  .oie-panneau{position:relative;z-index:6;flex:none;box-sizing:border-box;max-height:66%;overflow:auto;padding:11px max(12px,calc(50% - 300px)) calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;margin-top:-16px;background:var(--surface,#FFFBF0);color:var(--ink,#13251B);box-shadow:0 -3px 12px rgba(40,22,8,.35);outline:0;text-align:center}
  .oie-panneau h2{margin:0 0 7px;font-size:clamp(1.25rem,5.9vw,1.65rem);line-height:1.15;text-wrap:balance}.oie-panneau p{margin:0 0 7px;font-weight:700;font-size:1.03rem;line-height:1.32;text-wrap:balance}
