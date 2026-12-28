@@ -2729,7 +2729,34 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
 });
-test("154. Rédaction (critique 58) : le tiret du clavier, « ai-je dit », « s’étonna mon frère » et « Les Burkinabè » sont justes ; les vraies fautes comptent toujours (v457)", () => {
+test("153. Critique 58 : ateliers à la bonne classe, plan de 7 jours, badges des métiers, retour du téléphone, petits textes (v459)", () => {
+  const seg = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i + 5); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
+  /* calcul oral */
+  let g = 11; const f = () => (g = (g * 48271) % 2147483647) / 2147483647, R = { int: (a, b) => a + Math.floor(f() * (b - a + 1)), pick: (a) => a[Math.floor(f() * a.length)], f, shuffle: (a) => a.slice().sort(() => f() - .5) };
+  const co = (cl, sem, vus, cm2) => new Function("curClasse", "c1Sem", "zdLecons", "stripHtml", "num", "cm2", "const G={CMT:cm2};" + seg("G.CMT_CE=R=>", "\n/*").replace(/\nG\.(?!CMT_CE)[\s\S]*$/, "") + ";" + seg("function coCalcul(", "function openCalculOral(") + ";return coCalcul")(() => cl, () => sem, () => vus.map((id) => ({ id })), (x) => x, (p, a) => ({ p, a }), cm2);
+  const dur = () => ({ p: "409 ÷ 0,5 = ?", a: 818 }), mixte = (R2) => (R2.f() < .5 ? dur() : { p: "7 × 8 = ?", a: 56 });
+  for (const [cl, sem, vus] of [["CE1", 1, []], ["CE1", 12, ["CE1_M4"]], ["CE2", 3, []], ["CE2", 20, ["CE2_M2"]]]) { const c = co(cl, sem, vus, dur), T = new Set(); for (let k = 0; k < 1500; k++) { const q = c(R); assert(Number.isInteger(q.a) && q.a >= 0 && q.a <= 1000 && !/\d,\d|÷|%/.test(q.p), cl + " : " + q.p); if (!vus.length) assert(!/×/.test(q.p), "table pas encore vue"); if (cl === "CE1" && sem < 6) assert(!/1 000/.test(q.p)); T.add(q.p); } assert(T.size > 60, "assez de calculs différents"); }
+  { const c = co("CM1", 9, [], mixte); for (let k = 0; k < 200; k++) assert.strictEqual(c(R).p, "7 × 8 = ?"); assert.strictEqual(co("CM2", 9, [], dur)(R).a, 818, "CM2 : comme avant"); }
+  assert(js.includes("const q=coCalcul(R);if(!qs.some"), "l'atelier utilise ces calculs");
+  /* tableau de conjugaison : les temps ouverts de la classe */
+  { const T = (cl, O) => new Function("curClasse", "csOuverts", "csPersonnes", "cjForms", "CJ_T", "plan", "today", "seen", "FR", "CJ_V1", "CJ_V2", "CJ_IRR", "cjUnlocked", seg("function tcOuverts(", "function openTabConj(") + ";return tcOuverts()")(() => cl, () => O, () => [0], () => ["x"], { pr: 1, imp: 1, fut: 1, cond: 1 }, () => ({}), () => "", () => [], [], ["chanter"], ["finir"], { aller: 1 }, () => ["pr", "cond"]);
+    assert.deepStrictEqual(T("CE1", {}), {}); assert.deepStrictEqual(T("CE1", { pr: ["chanter"] }), { pr: ["chanter"] }); assert.deepStrictEqual(Object.keys(T("CM2", {})), ["pr", "cond"]); }
+  assert(js.includes("v=v||R.pick(O[t])") && js.includes("if(!tenses.length){toast('📋 Le tableau"), "un verbe ouvert à ce temps");
+  /* graphique CE1 */
+  { const S = new Function("curClasse", "grBar", "grLine", "grTable", "nf", seg("function grSet(R)", "function openGraphique(") + ";return grSet"); const max = (cl) => { const s = S(() => cl, () => "", () => "", () => "", String); let m = 0; for (let k = 0; k < 400; k++) s(R).forEach((x) => x.qs.forEach((q) => { if (typeof q.a === "number") m = Math.max(m, q.a); })); return m; }; assert.strictEqual(max("CE1"), 10000); assert.strictEqual(max("CM2"), 24000); }
+  /* nombres en lettres */
+  { const L = new Function("letMaxDig", seg("function letRuleFor(", "function openLettres(") + ";return(a,b)=>letIndice(a.split(' '),b.split(' '))")(() => 4), B = "huit mille quatre-vingt-dix-sept"; assert(/^Il manque un mot : lis d’abord les mille/.test(L("huit quatre-vingt-dix-sept", B))); assert(/ne prend jamais de s/.test(L("huit milles quatre-vingt-dix-sept", B))); assert(!/jamais de s/.test(L("mille huit", B))); assert(/« cent » prend un s/.test(L("deux cent", "deux cents"))); assert(/^Il manque un mot/.test(L("deux", "deux cents"))); }
+  /* plan de 7 jours : coché à la fin, pas au lancement */
+  { const M = { "cap6:cepe7": { a1: "M1", a2: "F1", j3: true } }, LS = { get: (k) => M[k], set: (k, v) => { M[k] = v; } }; const F = new Function("LS", "kidKey", seg("function plan7Fini(", "\n{const _p7") + ";return plan7Fini")(LS, (k) => k); F("S1"); assert(!M["cap6:cepe7"].j1); F("M1"); assert.deepStrictEqual(M["cap6:cepe7"], { a2: "F1", j3: true, j1: true });
+    const c = seg("function cepePlan7Card(", "/* ===== Idée 5"); assert(!/\['j'\+item\.d\]:true/.test(c) && c.indexOf("startPractice(item.lid)") < c.indexOf("['a'+item.d]") && c.includes("if(r!==false)plan7Fini(d.lecon)")); }
+  /* métiers, rédaction guidée, retour du téléphone, textes */
+  assert(js.includes("if(!notee&&q.neuf&&!ok&&!essais){joker=true;parfait=false"), "l'essai gratuit ne donne pas le badge");
+  { const O = new Function(seg("const REDAC_OUTILS=", "function openRedacGuidee(") + ";return rgOutil")(); for (const t of ["Je suis dans la maison depuis samedi.", "La jamais finie.", ""]) assert.strictEqual(O(t), false, t); for (const t of ["Mais il pleut.", "D'abord, je lis.", "Je ris parce qu’il danse.", "Je mange, puis je dors.", "Enfin !"]) assert.strictEqual(O(t), true, t); }
+  assert(/if\(so\)\{const c=document\.getElementById\('capConfirmOv'\)/.test(js) && js.includes("querySelector('.gameOv,#soView')") && js.includes("ov._close=close;setTimeout(backGuard,0)"));
+  assert(js.includes("(g1Parc()||(['CE1','CE2','CM1'].includes(curClasse())&&!marcheToday()))"), "film fini : la suite se montre");
+  assert(js.includes("Dans la séance complète, il s’arrête.") && js.includes("'Ce choix change le programme '+deN(nm)") && js.includes("days<7?''") && js.includes("s.id==='cepe'&&today()>cepeDate()"));
+});
+test("154. Rédaction (critique 58) : le tiret du clavier, « ai-je dit », « s’étonna mon frère » et « Les Burkinabè » sont justes ; les vraies fautes comptent toujours (v460)", () => {
   const seg = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i > 0 && k > i, "bloc introuvable : " + a); return js.slice(i, k); };
   const VER = seg("const G3_VER=", "\n") + seg("function rdHasConn(", "\n") + "function rdDic(){throw 1}";
   const M = new Function("rdInfoOk", VER + ";" + seg("function redacGenreCheck(", "function redacInspect(") + seg("const RD_INCISE=", "/* un nom commun de la langue") + "function rdMotConnu(){return true}return{rdMinusc,rdPluFaux,rdTirets,dlg:t=>redacGenreCheck('récit avec dialogue',t).ok}")(() => false);
