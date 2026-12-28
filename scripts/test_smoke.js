@@ -2887,6 +2887,7 @@ test("159. Transfert (critique 58) : un aller-retour ne compte pas deux fois les
   jeu(R, "ZEZE", "2027-01-08", 60); R.recoit(J.code(0)); assert.strictEqual(R.xp(), 60 + 130, "aucune étoile reçue ne disparaît"); assert.strictEqual(R.left(), 0, "les 60 étoiles du jour sont déjà gagnées"); jeu(R, "ENCORE", JOUR, 20); assert.strictEqual(R.xp(), 190);
   assert.strictEqual(R.S.entr.filter((e) => e.game).length, 9); assert.deepStrictEqual(R.S.entr.filter((e) => e.hc).map((e) => e.lecon), ["JEU_MARCHE"]);
   assert(A.code(0).ex.every((x) => x.length === 8), "une leçon n'a pas de marque : le code ne grossit pas");
+});
 test("161. Zézé Dash : la course se voit de côté, un obstacle par question, le départ à la première et l'arrivée à la dernière (v468)", () => {
   const a = js.indexOf("const ZD_LIEUX=["), b = js.indexOf("const ZD_PAR=2"), c = js.indexOf("\n", b), i = js.indexOf(" /* le monde se mesure en Zézé (ZH)"), k = js.indexOf(" /* mode : depart = il arrive par la gauche", i); assert(a > 0 && c > a && i > c && k > i, "bloc introuvable");
   const css = {}, el = (t, at, ...ch) => { const e = { t, a: at || {}, c: ch, style: { setProperty: (x, v) => { css[x] = v; } }, append: (x) => e.c.push(x), replaceChildren: () => { e.c = []; } }; return e; };
