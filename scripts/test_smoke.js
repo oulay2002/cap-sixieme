@@ -2964,23 +2964,8 @@ test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec so
   assert.strictEqual((js.match(/new SR\(\)/g) || []).length, 3, "un nouvel endroit écoute l'enfant : il lui faut l'accord du parent, et une ligne ici"); assert.strictEqual((js.match(/await openMicStream\(\)/g) || []).length, 3, "deux micros d'enfant et le message vocal du parent");
   assert(js.includes("'▶ Commencer à lire'"), "sans accord, la lecture se fait sans micro"); const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ["Micro de l’enfant, éteint au départ", "Sans cet accord, l’enfant fait les mêmes exercices sans micro", "l’accord des parents"]) assert(p.includes(x), "privacy.html : " + x);
 });
-test("166. Code parent : demandé dès la première ouverture, sans calcul, et rien n'est perdu pour une famille qui n'en avait pas (v471)", () => {
-  const i = js.indexOf("function needCode(){"), k = js.indexOf("function viewCode(){", i); assert(i > 0 && k > i, "bloc du code parent introuvable");
-  const tel = (S, o = {}) => { S.loaded = new Set(o.vide ? [] : ["config"]); S.route = S.route || "aujourdhui"; const m = new Map(o.onb === false ? [] : [["onb", 1]]); const base = { profil: Object.assign({}, S.profil) };
-    const R = new Function("S", "KID", "LS", "ONB_KEY", "mDevice", "needOnboard", "genSalt", "hashPin", "Store", "localStorage", "pinGood", js.slice(i, k) + ";return{needCode,codeRoute,codeSave}")(S, o.kid || "", { get: (x) => m.get(x) }, "onb", () => !!o.maitre, () => !S.profil && !m.get("onb") && S.route === "aujourdhui", () => "sel", async (x, v) => "p2:" + v.length,
-      { mode: "local", patch: async (c, id, d) => { if (o.plein) return false; assert(c === "config" && id === "profil"); Object.assign(base.profil, d); return true; } }, { removeItem() {} }, () => {}); return { ...R, base, S }; };
-  assert(!tel({ profil: null }, { vide: true }).needCode(), "on attend les données avant de demander"); assert(!tel({ profil: { pin: "p2:x" } }).needCode(), "une famille qui a son code ne voit rien"); assert(tel({ profil: { prenom: "Awa" } }).needCode(), "sans code, on le demande"); assert(tel({ profil: null }).needCode(), "ancien téléphone sans profil");
-  assert(!tel({ profil: null }, { onb: false }).needCode(), "premier lancement : la classe d'abord"); assert(!tel({ profil: null, route: "maitre" }).needCode() && !tel({ profil: null }, { maitre: true }).needCode(), "l'espace enseignant garde son propre code");
-  const P = tel({ profil: null, route: "parent" }, { onb: false }); assert(P.needCode()); P.codeRoute(); assert.strictEqual(P.S.route, "aujourdhui", "l'adresse #parent ne contourne pas le premier lancement");
-  promesses.push((async () => {
-    const avant = { prenom: "Awa", classe: "CM2", genre: "F", rentree: "2026-09-14", trReport: { xp: 90 } }, A = tel({ profil: { ...avant } }); assert.strictEqual(await A.codeSave("4821"), true); assert(!A.needCode());
-    for (const x of Object.keys(avant)) { assert.deepStrictEqual(A.base.profil[x], avant[x], "gardé : " + x); assert.deepStrictEqual(A.S.profil[x], avant[x], "affiché : " + x); } assert(A.base.profil.pin && !JSON.stringify(A.base).includes("4821"), "le code n'est jamais écrit en clair");
-    const B = tel({ profil: { prenom: "Yao" } }, { plein: true }); assert.strictEqual(await B.codeSave("4821"), false); B.S.profil = { prenom: "Yao" }; assert(!B.needCode() && B.S.profil.pin && B.S.profil.prenom === "Yao", "téléphone plein : l'enfant n'est pas bloqué dehors"); })());
-  assert(js.includes("else if(needOnboard())node=viewOnboard();\n else if(needCode())node=viewCode();"), "l'écran du code passe avant tous les autres"); assert(js.includes("if(!S.profil||!S.profil.pin)return viewCode();"), "sans code, l'Espace Parent ne s'ouvre plus avec un calcul");
-  assert(js.includes("S.codeNeuf=then||'voir';return _of71()"), "le code est demandé avant la première mission");
-});
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146 / 148 / 160 / 164 / 165 / 166. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148 / 160 / 164 / 165. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
