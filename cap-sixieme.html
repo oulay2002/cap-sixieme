@@ -9443,6 +9443,7 @@ function aserSave(d){try{LS.set(aserKey(),d)}catch(e){}}
   ov._stop=()=>stopAserMic(false);
   const startAserMic=async()=>{
    stopAserMic(false);
+   if(!micOk('classe')){if(await micClasse())draw();return}
    aSec=0;aErr='';aSpoken='';aT0=Date.now();
    if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     aErr='Micro non disponible sur cet appareil (enregistrez ou écoutez l’enfant directement).';draw();return;
@@ -13831,8 +13832,9 @@ function journalList(){const d=S.journal;return d&&Array.isArray(d.list)?d.list.
 function journalSave(list){S.journal={id:journalId(),list,maj:Date.now()};return Store.put('config',journalId(),{list,maj:Date.now()}).catch(()=>{})}
 {const _ka2=kidApplyConfig;kidApplyConfig=function(list){_ka2(list);const j=list.find(d=>d.id===journalId());if(j)S.journal=j;else if(!S.journal||S.journal.id!==journalId())S.journal=null}}
 function micFor(ta){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let sr=null;const st=h('span',{class:'small muted','aria-live':'polite'});
- const b=h('button',{type:'button',class:'btn ghost small',style:'margin-top:4px;min-height:44px'},'🎤 Dis-le');
- b.onclick=()=>{if(sr){try{sr.stop()}catch(e){}return}try{sr=new SR();sr.lang='fr-FR';sr.interimResults=false;sr.continuous=false;
+ const b=h('button',{type:'button',class:'btn ghost small',style:'margin-top:4px;min-height:44px'},micOk()?'🎤 Dis-le':MIC_DEMANDE);
+ b.onclick=async()=>{if(!micOk()){if(await micAccord()){b.textContent='🎤 Dis-le';st.textContent='Le micro est allumé. Touche « Dis-le ».'}else st.textContent='Écris avec le clavier.';return}
+  if(sr){try{sr.stop()}catch(e){}return}try{sr=new SR();sr.lang='fr-FR';sr.interimResults=false;sr.continuous=false;
   sr.onresult=ev=>{let tx='';for(let i=0;i<ev.results.length;i++)tx+=ev.results[i][0].transcript;tx=tx.trim();if(tx){const cur=ta.value.trim();ta.value=((cur?cur+' ':'')+tx.charAt(0).toUpperCase()+tx.slice(1)).slice(0,+(ta.getAttribute('maxlength')||300));st.textContent='C’est écrit. Tu peux corriger avec le clavier.'}};
   sr.onerror=ev=>{st.textContent=ev&&ev.error==='not-allowed'?'Le micro n’est pas autorisé. Écris avec le clavier.':'Je n’ai pas bien entendu. Réessaie ou écris avec le clavier.'};
   sr.onend=()=>{sr=null;b.textContent='🎤 Dis-le'};sr.start();b.textContent='⏹️ J’ai fini';st.textContent='Je t’écoute…'}catch(e){sr=null;st.textContent='Le micro ne marche pas ici. Écris avec le clavier.'}};
@@ -15734,6 +15736,7 @@ function openLectureFluide(){
  const close=()=>{stopTimer();stopMedia();if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}}stopDictAudio();ov.remove()};
  ov._stop=close;
  const startReading=async(useMic)=>{
+  if(useMic&&!micOk()){if(await micAccord()&&ov.isConnected)draw();return}
   stopTimer();stopDictAudio();stopMedia();
   if(audioUrl){try{URL.revokeObjectURL(audioUrl)}catch(e){}audioUrl=null}
   sec=0;done=false;running=true;micErr='';spokenTxt='';t0=Date.now();
@@ -15800,9 +15803,9 @@ function openLectureFluide(){
     micErr?h('p',{class:'small muted'},micErr):null,
     h('div',{class:'reading',style:'background:var(--surface-2);padding:14px;border-radius:14px'},h('p',null,L.x)),
     h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},
-     !running?h('button',{type:'button',class:'btn orange',onclick:()=>startReading(true)},'🎙️ Lire avec le micro')
+     !running?(micOk()?h('button',{type:'button',class:'btn orange',onclick:()=>startReading(true)},'🎙️ Lire avec le micro'):h('button',{type:'button',class:'btn orange',onclick:()=>startReading(false)},'▶ Commencer à lire'))
       :h('button',{type:'button',class:'btn',onclick:()=>{stopTimer();stopMedia();sec=Math.max(3,Math.round((Date.now()-t0)/1000));done=true;playSfx('ok',2);draw()}},'⏹️ J’ai fini de lire'),
-     !running?h('button',{type:'button',class:'btn ghost small',onclick:()=>startReading(false)},'⏱️ Sans micro'):null,
+     !running?(micOk()?h('button',{type:'button',class:'btn ghost small',onclick:()=>startReading(false)},'⏱️ Sans micro'):h('button',{type:'button',class:'btn ghost small',style:'min-height:44px',onclick:()=>startReading(true)},MIC_DEMANDE)):null,
      S.tts?h('button',{type:'button',class:'btn ghost small',onclick:()=>say(L.t+'. '+L.x,0.88)},'🔊 Écouter un modèle'):null,
      h('button',{type:'button',class:'btn ghost small',onclick:()=>{stopTimer();stopMedia();idx=(idx+1)%lectPool().length;sec=0;done=false;audioUrl=null;draw()}},'🔀 Autre texte')),
     resBox));
@@ -19547,7 +19550,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v469'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v470'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21020,7 +21023,7 @@ function g5GiveFocus(){const c=document.querySelector('.v348-give');if(!c)return
 
 /* F44 · fenêtres plein écran (fiches imprimables, bilans, diplômes, confirmations, avatar, mode classe) :
    rôle dialog, focus dedans, Tab qui reste dedans, Échap qui ferme, page dessous inerte, focus rendu au bouton d’origine */
-const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView'];
+const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv'];
 const G5_OWN_ESC=['capConfirmOv','capPromptOv','classeOv','avSheet','g5GateOv','ficheView'];
 const g5Stack=[];const g5Inert=new Set();
 function g5Top(){for(let i=g5Stack.length-1;i>=0;i--){if(g5Stack[i].ov.isConnected)return g5Stack[i]}return null}
@@ -21055,7 +21058,7 @@ document.addEventListener('keydown',e=>{const top=g5Top();if(!top)return;const o
  if(e.key==='Escape'&&!G5_OWN_ESC.includes(ov.id)){const b=ov.querySelector('[data-c],[data-close],#bpCl')||[...ov.querySelectorAll('button')].find(x=>/^\s*(✕\s*)?(Fermer|Quitter|Retour)\b/.test(x.textContent));if(b){e.preventDefault();b.click()}}},true);
 
 /* F25 · même porte que l’espace adulte : code parent, sinon calcul et appui de 3 s ; déjà dans l’espace parent : une simple confirmation */
-parentGate=function(msg,ttl){return new Promise(res=>{const hasPin=!!(S.profil&&S.profil.pin);const inParent=!hasPin&&!!S.adultOk&&S.route==='parent';
+parentGate=function(msg,ttl,lab0){return new Promise(res=>{const hasPin=!!(S.profil&&S.profil.pin);const inParent=!hasPin&&!!S.adultOk&&S.route==='parent';
  const old=document.getElementById('g5GateOv');if(old)old.remove();
  const ov=h('div',{id:'g5GateOv',role:'dialog','aria-modal':'true','aria-labelledby':'g5GateT','aria-describedby':'g5GateD',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:center;justify-content:center;padding:16px'});
  const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink,#B42318);min-height:1.2em;margin:6px 0 0'});
@@ -21071,7 +21074,7 @@ parentGate=function(msg,ttl){return new Promise(res=>{const hasPin=!!(S.profil&&
  else if(!inParent){inp=h('input',{type:'text',inputmode:'numeric',autocomplete:'off','aria-label':'Résultat du calcul',style:'font-size:1.3rem;padding:8px 10px;width:100%;max-width:180px;border-radius:10px;border:2px solid var(--line,#ccc);margin-top:6px'});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();err.textContent='Maintenez le bouton vert 3 secondes.'}});
   body=[h('p',{class:'small',style:'margin:8px 0 0'},'Aucun code parent n’est créé sur cet appareil. Pour continuer, un adulte fait ce calcul :'),h('p',{style:'font-weight:800;font-size:1.3rem;margin:4px 0'},`${a} × ${b} = ?`),inp]}
- const lab=ttl?'Confirmer':'Restaurer';let main;
+ const lab=lab0||(ttl?'Confirmer':'Restaurer');let main;
  if(hasPin||inParent){main=h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:()=>{if(hasPin)okPin();else done(true)}},lab)}
  else{hold=h('button',{type:'button',class:'btn',style:'position:relative;overflow:hidden;min-height:44px'},`Maintenir 3 s pour ${lab.toLowerCase()}`);main=hold;
   const start=e=>{if(e)e.preventDefault();if(tm)return;const t0=Date.now();tm=setInterval(()=>{const p=Math.min(1,(Date.now()-t0)/3000);hold.style.background=`linear-gradient(90deg,var(--green-dark,#0b5d3a) ${p*100}%,var(--green,#0D7A4D) ${p*100}%)`;if(p>=1){stop();okCalc()}},60)};
@@ -23479,6 +23482,44 @@ function c48VoixCard(){const cb=h('input',{type:'checkbox',id:'c48VoixChk',style
    const last=fs.querySelector('p');if(last)fs.insertBefore(row,last);else fs.append(row);
    bt.addEventListener('click',()=>{try{LS.set('cap6:voixZeze',cb.checked?'1':'0')}catch(e){}},true)}}catch(e){}
  return w}}
+
+/* ── v470-micro ── */
+/* Contrôle du 28/12, défaut 1 : la voix de l'enfant peut partir chez le navigateur (Google sur Chrome). Le micro reste donc éteint tant qu'un parent n'a pas dit oui avec son code.
+   cap6mic:ok (enfants de ce téléphone) et cap6mic:classe (test de lecture de l'espace enseignant) : gardés sur ce téléphone seulement, jamais dans une sauvegarde ni un code de transfert (clé hors de « cap6: »). */
+const MIC_DEMANDE='🎤 Micro : demande à un parent';
+const MIC_INFO='Le navigateur (Google sur Chrome) écrit ce que dit l’enfant. Pour cela, sa voix peut partir sur Internet. Cap Sixième ne la reçoit pas et ne la garde pas.';
+function micOk(k){try{return localStorage.getItem('cap6mic:'+(k||'ok'))==='1'}catch(e){return false}}
+function micSet(v,k){try{localStorage.setItem('cap6mic:'+(k||'ok'),v?'1':'0');if(!k)localStorage.removeItem('cap6mic:demande')}catch(e){}}
+/* petite fenêtre : un titre, des lignes, deux boutons ; rend true (premier bouton) ou false */
+function micFenetre(ttl,lignes,oui,non){return new Promise(res=>{const old=document.getElementById('micOv');if(old)old.remove();
+ const ov=h('div',{id:'micOv',role:'dialog','aria-modal':'true','aria-labelledby':'micOvT',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto'});
+ const fin=v=>{ov.remove();res(v)};
+ ov.append(h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{id:'micOvT',style:'margin:0 0 6px'},ttl),lignes.map(t=>h('p',{style:'margin:8px 0 0'},t)),
+  h('div',{class:'row',style:'gap:8px;margin-top:14px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:()=>fin(true)},oui),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},non))));
+ document.body.appendChild(ov)})}
+/* l'enfant touche le micro : le code du parent, ou, sans code, le chemin vers l'Espace Parent (jamais un simple calcul : un élève de CM2 le réussit) */
+async function micAccord(){if(micOk())return true;
+ if(S.profil&&S.profil.pin){/* d'abord l'explication, lue en entier, ensuite le code (le clavier du téléphone cacherait le texte) */
+  if(!await micFenetre('🎤 Appelle ton parent',['Parent : avec le micro, votre enfant lit à voix haute et dicte son journal.',MIC_INFO,'Vous pourrez l’éteindre dans l’Espace Parent.'],'J’accepte','Continuer sans micro'))return false;
+  if(!await parentGate('Entrez votre code pour allumer le micro de l’enfant.','🎤 L’accord d’un parent','Allumer le micro'))return false;
+  micSet(true);toast('Micro allumé.');return true}
+ try{localStorage.setItem('cap6mic:demande','1')}catch(e){}
+ if(await micFenetre('🎤 Le micro est éteint',['Un parent doit d’abord être d’accord. Demande-lui d’ouvrir l’Espace Parent.','En attendant, tu peux tout faire sans micro.'],'Ouvrir l’Espace Parent','Continuer sans micro')){document.querySelectorAll('.gameOv').forEach(o=>{try{o._stop&&o._stop()}catch(e){}o.remove()});go('parent')}
+ return false}
+/* espace enseignant (déjà derrière son code) : l'enseignant confirme qu'il a l'accord des parents, une fois par téléphone */
+async function micClasse(){if(!await micFenetre('🎤 L’accord des parents',['Avant de faire lire un élève au micro, il faut l’accord de ses parents.',MIC_INFO,'Sans micro, le test se fait en écoutant l’élève.'],'J’ai leur accord','Continuer sans micro'))return false;
+ micSet(true,'classe');toast('Micro allumé pour le test.');return true}
+/* Espace Parent : la carte du micro, en haut si l'enfant l'a demandé, sinon juste avant la voix de Zézé */
+function micDemande(){try{return localStorage.getItem('cap6mic:demande')==='1'&&!micOk()}catch(e){return false}}
+function micCard(){const dem=micDemande(),choix=v=>{playSfx('tap');micSet(v);toast(v?'Micro de l’enfant allumé.':'Micro de l’enfant éteint.')};
+ const cb=h('input',{type:'checkbox',id:'micChk',style:'width:24px;height:24px;flex:none'});cb.checked=micOk();cb.onchange=()=>choix(cb.checked);
+ return h('section',{class:'card mic-carte',style:dem?'border:2px solid var(--orange,#E8800F)':null},h('h3',null,'🎤 Micro de l’enfant'),dem?h('p',{style:'margin:0 0 6px;font-weight:700'},'Votre enfant a demandé le micro.'):null,
+  h('p',{class:'small muted'},'Il sert à lire à voix haute et à dicter le journal. '+MIC_INFO+' Tout se fait aussi sans micro.'),
+  dem?h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;margin-top:6px'},h('button',{type:'button',class:'btn orange',onclick:()=>{choix(true);render()}},'J’accepte'),h('button',{type:'button',class:'btn ghost',onclick:()=>{choix(false);render()}},'Laisser éteint'))
+  :h('label',{for:'micChk',class:'row',style:'gap:10px;align-items:center;flex-wrap:nowrap;min-height:44px;cursor:pointer'},cb,h('span',{style:'flex:1;min-width:0'},h('b',null,'Autoriser le micro'),h('br'),h('span',{class:'small muted'},'Éteint au départ. Le choix vaut pour les enfants de ce téléphone.'))),
+  h('p',{class:'small',style:'margin:6px 0 0'},h('a',{href:'./privacy.html',target:'_blank',rel:'noopener'},'En savoir plus sur la confidentialité')))}
+{const _dMic=dashboard;dashboard=function(wrap){const w=_dMic.apply(this,arguments);
+ try{if(w&&w.querySelector&&!w.querySelector('.mic-carte')){const v=micDemande()?null:w.querySelector('.c48-voix');if(v)v.before(micCard());else w.insertBefore(micCard(),w.children[1]||null)}}catch(e){}return w}}
 
 /* ── v384-c48d ── */
 /* critique 48, zone D (contenus) : ce qui ne se corrige pas dans les textes eux-mêmes */

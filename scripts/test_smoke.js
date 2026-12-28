@@ -12,6 +12,7 @@ const html = fs.readFileSync(path.join(ROOT, "cap-sixieme.html"), "utf8").replac
 const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/\r\n/g, "\n");
 
 let passed = 0;
+const promesses = []; /* vérifications qui attendent (accord du micro) : lues à la fin */
 function test(name, fn) {
   try {
     fn();
@@ -2620,7 +2621,8 @@ async function essaiMaj(nom, sert) {
   const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n), match: async (u) => { for (const m of C.values()) if (m.has(cle(u))) return new Response(m.get(cle(u))); } };
   const http = new Map(), bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
   let essais = {}, avantApp = async () => {};
-  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } if (f === "app.js") await avantApp(); const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
+  let coupe = false;
+  const reseau = async (r) => { if (coupe) throw new Error("pas d'Internet"); if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } if (f === "app.js") await avantApp(); const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
   class Req { constructor(u, o) { this.url = cle(u); this.cache = (o || {}).cache || "default"; this.method = "GET"; this.mode = "no-cors"; this.headers = new Headers(); } }
   const self = { addEventListener: (n, f) => { ex[n] = f; }, location: { href: "https://x.app/sw.js", origin: "https://x.app" }, skipWaiting: async () => { self.saute = 1; }, clients: { claim: async () => {} }, registration: {} };
   new Function("self", "caches", "fetch", "Request", src)(self, caches, reseau, Req);
@@ -2630,7 +2632,8 @@ async function essaiMaj(nom, sert) {
   const demande = async (f) => { let p; ex.fetch({ request: new Req("./" + f), respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); await new Promise((r) => setTimeout(r, 5)); return t; };
   /* ouverture de l'application : la version de la page montrée */
   const navigue = async (net) => { let p; const r = new Req("./index.html"); r.mode = "navigate"; http.page = net; ex.fetch({ request: r, respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); return +(/app\.js\?v=(\d+)/.exec(t) || [])[1]; };
-  return { pendant: (f) => { avantApp = f; }, C, ouvre, place, http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
+  const page = async (u) => { let p; const r = new Req("./" + u); r.mode = "navigate"; ex.fetch({ request: r, respondWith: (x) => { p = x; }, waitUntil() {} }); return (await p).text(); };
+  return { page, coupe: () => { coupe = true; }, pendant: (f) => { avantApp = f; }, C, ouvre, place, http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
 }
 async function testsMaj() {
   let suivante = 0;
@@ -2693,6 +2696,11 @@ test("147. Rédaction : un texte honnête avec des mots écrits au son, ou « à
 });
 /* v452 · critique 58 C1 : réseau faible le jour d'une mise à jour */
 async function testsGarde() {
+  /* 165 · /avis et /admin (adresses courtes) ouvrent leur page, pas l'accueil gardé (v470) */
+  const Q = await essaiMaj("adresses", () => undefined); await Q.installe();
+  for (const u of ["avis", "admin", "avis/", "avis.html", "admin.html"]) assert.strictEqual(await Q.page(u), "media", "/" + u + " : la page demandée, pas l'accueil");
+  for (const u of ["", "index.html", "revision"]) assert((await Q.page(u)).includes("app.js?v=" + Q.V), "/" + u + " : l'application");
+  Q.coupe(); assert((await Q.page("avis")).includes("Cette page a besoin d’Internet"), "/avis sans Internet : un message simple"); assert((await Q.page("")).includes("app.js?v=" + Q.V), "sans Internet, l'application s'ouvre");
   let neuf = 0; const T = await essaiMaj("garde", (g, n, V, b) => (neuf ? b(g, V + 1) : undefined)); const N = T.V + 1;
   assert.strictEqual(await T.installe(), true); assert.strictEqual(await T.navigue(), T.V, "même version : ouverture normale");
   neuf = 1; assert.strictEqual(await T.navigue(), T.V, "page neuve sans son code : la version gardée s'ouvre");
@@ -2937,8 +2945,27 @@ test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hi
   assert(g.includes("plusTard(()=>i===3?part():suivant(),(i===3?1800:1000)*v)") && g.includes("v=mode==='pointe'?.55:1"), "le passager suivant n'attend pas la fin de la montée"); assert(g.includes("phase=i===3?'part':'va'"), "le chrono s'arrête pendant que le dernier monte");
   assert(/if\(C\)\{entre\(\);met\(o,x2,y2,s2\)/.test(g), "sans animation, le passager est posé directement dans l'ouverture"); assert(html.includes(".gb-dedans .gb-gens img{position:static}") && html.includes("max-width:none"), "le dessin garde sa largeur, dehors et dedans");
 });
-testsMaj().then(testsGarde).then(() => {
-  passed += 3;
+test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec son code, et l'exercice se fait sans micro (v470)", () => {
+  const i = js.indexOf("const MIC_DEMANDE="), k = js.indexOf("/* Espace Parent : la carte du micro", i); assert(i > 0 && k > i, "bloc du micro introuvable");
+  const tel = (S) => { const m = new Map(); const O = new Function("localStorage", "S", "parentGate", "toast", "go", "h", "document", js.slice(i, k) + ";var O={rep:false};micFenetre=async(...a)=>{S.dit=a;return O.rep};return{micOk,micSet,micAccord,micClasse,O}")(
+    { getItem: (x) => (m.has(x) ? m.get(x) : null), setItem: (x, v) => m.set(x, String(v)), removeItem: (x) => m.delete(x) }, S, async (...a) => { S.porte = a; return S.code; }, () => {}, (r) => { S.route = r; }, () => ({}), { querySelectorAll: () => [] }); return { ...O, m, S }; };
+  const A = tel({ profil: { pin: "x" }, code: false }), B = tel({ profil: {} });
+  assert(!A.micOk() && !B.micOk() && !A.micOk("classe"), "éteint au départ");
+  promesses.push((async () => {
+    A.S.code = true; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && !A.S.porte, "non au premier écran : le code n'est même pas demandé"); assert(/Google/.test(A.S.dit[1].join()) && /Internet/.test(A.S.dit[1].join()) && A.S.dit[2] === "J’accepte", "le parent sait où va la voix avant de dire oui");
+    A.O.rep = true; A.S.code = false; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && A.S.porte, "mauvais code : toujours éteint");
+    A.S.code = true; assert.strictEqual(await A.micAccord(), true); assert(A.micOk() && !A.micOk("classe"), "accord du parent, sans toucher à l'espace enseignant");
+    B.S.code = true; B.O.rep = true; assert.strictEqual(await B.micAccord(), false, "sans code parent, l'enfant ne peut pas allumer"); assert(!B.micOk() && B.S.route === "parent" && B.m.get("cap6mic:demande") === "1" && !B.S.porte, "pas de calcul : le chemin est l'Espace Parent");
+    B.O.rep = false; assert.strictEqual(await B.micClasse(), false); assert(!B.micOk("classe")); B.O.rep = true; await B.micClasse(); assert(B.micOk("classe") && !B.micOk(), "l'accord de la classe ne vaut pas pour l'enfant");
+    for (const x of [...A.m.keys(), ...B.m.keys()]) assert(x.startsWith("cap6mic:"), "le choix ne part pas dans une sauvegarde : " + x); })());
+  /* chaque micro d'enfant passe par l'accord avant toute écoute */
+  const avant = (f, garde, ecoute) => { const d = js.indexOf(f), g = js.indexOf(garde, d), e = js.indexOf(ecoute, d); assert(d > 0 && g > d && e > g, f + " : l'accord vient avant l'écoute"); };
+  avant("const startAserMic=async()=>{", "if(!micOk('classe')){if(await micClasse())draw();return}", "await openMicStream()"); avant("function micFor(ta){", "b.onclick=async()=>{if(!micOk()){", "sr=new SR()"); avant("const startReading=async(useMic)=>{", "if(useMic&&!micOk()){", "await openMicStream()");
+  assert.strictEqual((js.match(/new SR\(\)/g) || []).length, 3, "un nouvel endroit écoute l'enfant : il lui faut l'accord du parent, et une ligne ici"); assert.strictEqual((js.match(/await openMicStream\(\)/g) || []).length, 3, "deux micros d'enfant et le message vocal du parent");
+  assert(js.includes("'▶ Commencer à lire'"), "sans accord, la lecture se fait sans micro"); const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ["Micro de l’enfant, éteint au départ", "Sans cet accord, l’enfant fait les mêmes exercices sans micro", "l’accord des parents"]) assert(p.includes(x), "privacy.html : " + x);
+});
+Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
+  passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146 / 148 / 160. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148 / 160 / 164 / 165. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });

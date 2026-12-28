@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v469';
+const CACHE_NAME = 'cap6-offline-v470';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -51,8 +51,10 @@ const CORE_ASSETS = [
 /* critique 53 C7 · pages annexes lisibles hors ligne (gardées à l’installation et à chaque visite) ; les autres pages .html affichent SIDE_OFFLINE */
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
+/* v470 · adresses courtes de vercel.json : sans « .html », elles ouvraient l'accueil gardé au lieu du formulaire d'avis ou de l'administration */
+const SIDE_COURT = /\/(?:avis|admin)\/?$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=469", "./boot.js?v=469"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=470", "./boot.js?v=470"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -675,7 +677,7 @@ async function cacheStatic(urls) {
   }
 }
 
-/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=469).
+/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=470).
    La page dit quel app.js et quel boot.js elle charge ; app.js et boot.js portent leur version en tête, écrite par scripts/build.js. */
 const VERSION = /\d+$/.exec(CACHE_NAME)[0];
 async function debutTexte(res, n) {
@@ -960,7 +962,7 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(netP.then(() => null));
       /* critique 53 C7 · une autre page (confidentialité, avis, programmes…) n’est jamais remplacée par l’appli :
          sa propre copie si elle est gardée (réseau d’abord), sinon un message « Hors ligne » simple. */
-      if (url.pathname.endsWith('.html') && !/\/index\.html$/.test(url.pathname)) {
+      if (SIDE_COURT.test(url.pathname) || (url.pathname.endsWith('.html') && !/\/index\.html$/.test(url.pathname))) {
         const keep = SIDE_PAGES.test(url.pathname);
         const own = await cache.match(new Request(url.origin + url.pathname));
         const net = own ? await Promise.race([netP, new Promise((r) => setTimeout(() => r(null), 2500))]) : await netP;
