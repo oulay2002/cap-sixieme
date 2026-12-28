@@ -2882,9 +2882,36 @@ function redacGenreCheck(genre,raw){
  return{ok:true,nv:true,label:'À toi de vérifier : '+genre};
 }
 /* v457 · D58-03 : des répliques avec le tiret du clavier (« - » ou « – », collé ou non) : au moins deux lignes, avec une phrase finie.
-   Une ligne de liste ne compte pas : après le tiret, un article ou un nombre en minuscules (« -du riz blanc. »), sans « ! » ni « ? ». */
-const RD_LISTE=/^[ \t]*[-–][ \t]*(?:(?:du|de la|des|une?|les?|la|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille)(?![a-zà-öø-ÿœ])|(?:de )?l[’']|\d)/;
-function rdTirets(t){return(String(t).match(/^[ \t]*[-–][ \t]*[a-zà-öø-ÿœ0-9«"][^\n]*[.!?…]/gim)||[]).filter(l=>/[!?]/.test(l)||!RD_LISTE.test(l)).length>=2}
+   Une ligne de liste ne compte pas : après le tiret, un article, un nombre ou un possessif, sans « ! » ni « ? » et sans verbe conjugué (« -Du riz blanc. », « -mon seau. »). */
+const RD_LISTE=/^[ \t]*[-–][ \t]*(?:(?:du|de la|des|une?|les?|la|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leurs?)(?![a-zà-öø-ÿœ])|(?:de )?l[’']|\d)/i;
+/* un verbe conjugué dans la ligne ? Un nom suit son petit mot (« la porte », « de fête ») : il n'est pas pris pour un verbe. « vide », « cuit », « court » sont le plus souvent des adjectifs : il faut une suite (« vide le seau »). */
+function rdVerbeLigne(l){
+ const DET=/^(le|la|les|l|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|chaque|aucun|aucune|quelques|plusieurs|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|\d+)$/,PRE=/^(de|d|à|en|dans|sur|sous|avec|sans|pour|par|chez|vers|contre|après|avant|pendant|depuis|derrière|devant|comme|et|ou|très|trop|plus|moins)$/;
+ const ADJ=/^(grande?s?|petite?s?|beau|bel|belles?|beaux|vieux|vieil|vieilles?|jeunes?|gros|grosses?|bon|bons|bonnes?|nouveaux?|nouvelles?|autres?|mêmes?|premiers?|premières?|derniers?|dernières?|longs?|longues?|jolie?s?|haute?s?|mauvaise?s?)$/;
+ const FORT=/^(est|sont|suis|es|êtes|étais|était|étaient|soit|ai|as|a|avons|avez|ont|avais|avait|avaient|va|vais|vas|allons|allez|vont|font|fait|fais|dit|dis|peut|peux|veut|veux|doit|dois|faut|voit|vois|met|mets|prend|prends|vient|viens|sait|sais|part|pars|sort|dort|lit|boit|croit|crois|rit|fuit|tue|coud|unit|salit|subit|prit|surprit)$/,NOM=/^(fait|part|sort|lit|as|soit|mets)$/;
+ const DOUTE=/^(vide|sale|calme|ferme|sèche|double|triple|trouble|propre|lâche|court|cuit|peint|fond|bout|but|construit|détruit|décrit|écrit|inscrit|réduit|produit|conduit|traduit|éteint|atteint|rejoint|garantit|interdit)$/,COLLE=/^(sauce|graine|braise|éponge|torche|toilette|plastique|conserve|lessive|marque|mode|sucre|sale|poudre|glace|grave|interne|marine|complète)$/;
+ const PASV=/^(content|lent|violent|excellent|différent|récent|urgent|transparent|absent|présent|innocent|intelligent|prudent|patient|impatient|permanent|évident|argent|parent|souvent|cent|vent|dent|client|agent|président|serpent|talent)$/;
+ const b=String(l).normalize('NFC').toLowerCase().replace(/-(?:t-)?(je|tu|il|elle|on|ils|elles|ce|nous|vous)(?![a-zà-ÿœ])/g,' $1').replace(/[’'‘]/g,' ').replace(/[,;:]/g,' et ').split(/[^a-zà-öø-ÿœ0-9-]+/).map(x=>x.replace(/^-+|-+$/g,'')).filter(Boolean);
+ const rac=(x,n)=>{const s=x.slice(0,-n);if(G3_VER.has(s))return true;try{const K=rdDic().K;return K.has(s+'er')||/è[^e]$/.test(s)&&(K.has(s.replace(/è(?=.$)/,'e')+'er')||K.has(s.replace(/è(?=.$)/,'é')+'er'))}catch(e){return false}};
+ let nom=false;/* le nom du groupe est passé */
+ for(let i=0;i<b.length;i++){const x=b[i],av=b[i-1]||'',ap=b[i+1]||'',pDet=DET.test(av),pPre=PRE.test(av);
+  if(/^(je|j|tu|il|elle|on|ils|elles|nous|vous)$/.test(x)&&!pPre||/^(ne|n|se|s|qui)$/.test(x))return true;
+  if(FORT.test(x)&&!((pDet&&!nom||pPre||ADJ.test(av))&&NOM.test(x))&&!(x==='a'&&/^(dents?|main|dos|pain|café|laver|repasser|coudre|manger|coucher)$/.test(ap)))return true;
+  if(x.length>=5&&/ent$/.test(x)&&G3_VER.has(x.slice(0,-3)))return true;
+  if(/.{2}ront$/.test(x)&&!/ffront$/.test(x)||x==='entre'&&nom&&(!ap||/^(dans|par|en|chez|à|au|et)$/.test(ap)))return true;
+  if(nom&&/^(le|la|les|l|leur)$/.test(x))continue;/* « Le maître les corrige » : le petit mot remplace un nom */
+  if(DET.test(x)||PRE.test(x)||x==='entre'){nom=false;continue}
+  if(!nom){/* « Le vieux raconte une histoire », « La petite pleure » : l'adjectif tient la place du nom */
+   if(ADJ.test(av)&&/e$/.test(x)&&(/^(pleure|crie|mange|arrive|parle|travaille|saute|rentre)$/.test(x)||DET.test(ap)&&rac(x,1)))return true;
+   if(!ADJ.test(x))nom=true;continue}
+  if(DOUTE.test(x)){if(DET.test(ap)||/^(vite|bien|trop|déjà|encore|toujours|beaucoup)$/.test(ap)||x==='court'&&/^(dans|derrière|devant|vers|après|sur|chez)$/.test(ap)||x==='interdit'&&/^(de|d)$/.test(ap))return true;continue}
+  if(COLLE.test(x))continue;
+  if(G3_VDIV.has(x)||/^(ouvre|offre|souffre|couvre|découvre|cueille|accueille)$/.test(x))return true;
+  if(/ent$/.test(x)&&x.length>=5&&!PASV.test(x)&&(!/ment$/.test(x)||rac(x,3)||x==='dorment'))return true;
+  if(x.length>=5&&/(ait|aient)$/.test(x)&&!/^(parfait|souhait|portrait|extrait)$/.test(x)||x.length>=4&&/[^aéo]ra$/.test(x))return true;
+  if(x.length>=4&&(/ea$/.test(x)?rac(x,2):/[ea]$/.test(x)&&rac(x,1)))return true}
+ return false}
+function rdTirets(t){return(String(t).match(/^[ \t]*[-–][ \t]*[a-zà-öø-ÿœ0-9«"][^\n]*[.!?…]/gim)||[]).filter(l=>/[!?]/.test(l)||!RD_LISTE.test(l)||rdVerbeLigne(l)).length>=2}
 function redacInspect(su,raw){
  const txt=String(raw||'').trim();
  const words=txt.split(/\s+/).filter(Boolean);
