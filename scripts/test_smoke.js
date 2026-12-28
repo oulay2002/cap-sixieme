@@ -2816,6 +2816,18 @@ test("156. Mot d'hier : la question est claire, le mot est bien celui de la veil
   assert(js.includes("|épithète=Fonction de l’adjectif « grande » dans « une grande école »."), "l'indice d'« épithète » dit quoi chercher (mots croisés, CM2)");
   assert(js.includes(";;F5>suffixe=Nom donné à « -eur » dans « chanteur »."), "l'indice de « suffixe » aussi (mots croisés, CM2)");
 });
+test("158. Mots croisés : chaque indice nomme ce qu'on cherche, tient sur un petit téléphone, et la grille s'ouvre par sa question la plus facile (v464)", () => {
+  const i = js.indexOf("const CRO_D={"), k = js.indexOf("function openCroises(ti){", i); assert(i > 0 && k > i, "bloc introuvable");
+  const f0 = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647, mele = (L, f) => { L = L.slice(); for (let a = L.length - 1; a > 0; a--) { const b = Math.floor(f() * (a + 1)); [L[a], L[b]] = [L[b], L[a]]; } return L; };
+  const O = new Function("zdMele", "curClasse", js.slice(i, k) + ";return{CRO_D,CRO_REGLE,croEtals,croGrille,croDebut}")(mele, () => "CM2"); let n = 0;
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) for (const e of O.croEtals(cl)) {
+    const vus = new Set(); assert(e.mots.filter((o) => o.f).length >= 4 && O.CRO_D[cl][e.i][4].split(" ").every((m) => e.mots.some((o) => o.m === m)), "mots faciles : " + e.n);
+    for (const o of e.mots) { n++; assert(o.d.length <= 70, "indice trop long : " + o.m); assert(!/ en est une?( |\.)/.test(o.d) && !/^(Il|Elle|On|Ils) /.test(o.d), `« ${o.m} » : l'indice ne dit pas ce qu'on cherche : ${o.d}`); assert(!vus.has(o.d), "deux fois le même indice : " + o.d); vus.add(o.d); assert(!o.dit.has(o.w), "l'indice donne le mot : " + o.m); }
+    for (let s = 1; s < 26; s++) { const f = f0(s * 7919), R = O.CRO_REGLE[cl], G = O.croGrille(mele(e.mots, f), R.n, 9, R.h, f), d = O.croDebut(G.mots, [], []), o = G.mots[d];
+      assert(o.f, `${cl} ${e.n} : la grille s'ouvre par « ${o.m} »`); assert(G.mots.every((x) => !x.f || x.w.length >= o.w.length), "le plus court des mots faciles");
+      const q = (d + 1) % G.mots.length; assert.strictEqual(O.croDebut(G.mots, [G.mots[q].k], []), q, "un mot déjà trouvé passe devant"); assert.notStrictEqual(O.croDebut(G.mots, [], [o.k]), d, "un mot raté n'ouvre pas la grille"); } }
+  assert.strictEqual(n, 384); assert(js.includes("const d=croDebut(G.mots,F,R);cur=d;choisit(d)"), "la grille s'ouvre par ce mot");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
