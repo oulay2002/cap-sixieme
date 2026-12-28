@@ -8542,7 +8542,7 @@ function tournoiCard(){
   h('div',{class:'row'},
    h('button',{type:'button',class:'btn orange small',onclick:()=>{playSfx('tap');openTournoi()}},'🏅 Ouvrir le Tournoi & Podium')));
 }
-try{if(location.hash&&location.hash.startsWith('#tournoi=')){const _tc=decodeURIComponent(location.hash.slice(9));setTimeout(()=>{if(tourParseCode(_tc))openTournoi(_tc)},900)}}catch(e){}
+try{if(location.hash&&location.hash.startsWith('#tournoi=')){const _tc=decodeURIComponent(location.hash.slice(9));setTimeout(()=>{if(!tourParseCode(_tc))return;if(needOnboard()||needCode())S.apresCode=()=>openTournoi(_tc);else openTournoi(_tc)},900)}}catch(e){}
 
 /* ===== Surprise 3 : Diplôme d’Honneur « Cap Sixième » imprimable & partageable ===== */
 function openDiplomeHonneur(){
@@ -14418,11 +14418,11 @@ async function onbFinish(then){const o=S.onb||{};const np=Object.assign({},S.pro
  LS.set(ONB_KEY,1);S.onb=null;S.profil=np;if(!KID)S.mainProfil=np;S.todayTab='jour';
  try{await Store.put('config','profil',np)}catch(e){}
  if(then==='go'&&S.pendingDevoir){try{startDevoir(S.pendingDevoir)}catch(e){render()}}else if(then==='go'){try{startDaily()}catch(e){render()}}else{render();window.scrollTo(0,0)}}
-function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''};const N=3;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}catch(e){}
+function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''};const N=4;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}catch(e){}
  const next=()=>{playSfx('tap');if(o.step===2&&o.prenom)o.prenom=onbMaj(o.prenom);o.step++;render();window.scrollTo(0,0)};
  const speak=t=>S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter la question',onclick:()=>{try{say(t,0.95)}catch(e){}}},'🔊'):null;
  const head=(q)=>h('div',{class:'onb-head'},h('div',{class:'zeze','aria-hidden':'true',html:zezeSVG(64,'',o.step===3?'love':'happy')}),
-  h('div',{style:'flex:1;min-width:0'},h('p',{class:'onb-step'},`Étape ${o.step} sur ${N}`),h('div',{class:'onb-dots','aria-hidden':'true'},[1,2,3].map(i=>h('i',{class:i<=o.step?'on':null}))),
+  h('div',{style:'flex:1;min-width:0'},h('p',{class:'onb-step'},`Étape ${o.step} sur ${N}`),h('div',{class:'onb-dots','aria-hidden':'true'},[1,2,3,4].map(i=>h('i',{class:i<=o.step?'on':null}))),
    h('div',{class:'row',style:'align-items:center;gap:8px;flex-wrap:nowrap'},h('h1',{class:'onb-q'},q),speak(q))));
  const wrap=h('div',{class:'wrap onb'});const card=h('section',{class:'card onb-card'});wrap.append(card);
  if(o.step===1){
@@ -14453,7 +14453,7 @@ function viewOnboard(){const o=S.onb=S.onb||{step:1,classe:'',prenom:'',genre:''
    h('div',{class:'onb-cta'},
     h('button',{type:'button',class:'btn orange onb-go',onclick:()=>{playSfx('tap');onbFinish('go')}},ico('bolt'),S.pendingDevoir?'👩‍🏫 Commencer le devoir du maître':'Commencer ma première mission'),
     h('button',{type:'button',class:'btn ghost',onclick:()=>{playSfx('tap');onbFinish()}},'Je regarde d’abord')),
-   h('p',{class:'small muted',style:'margin:0'},'Pour les parents : l’onglet « Parent » permet d’ajouter un code secret et de suivre les progrès.'));
+   h('p',{class:'small muted',style:'margin:0'},'Pour les parents : à l’étape suivante, vous choisissez votre code secret. Il ouvre l’onglet « Parent », où vous suivez les progrès.'));
  }
  return wrap}
 /* ===== v108 · adapt : sous-onglets lisibles sur petit écran ===== */
@@ -14689,9 +14689,10 @@ try{window.addEventListener('popstate',()=>{try{const ov=[...document.querySelec
  else{history.back();return}
  setTimeout(backGuard,0)}catch(e){}})}catch(e){}
 function go(r){if(S.result&&!S.result.err&&!S.result.preview){S.result=null;S.quiz=null}if(r!=='parent'){S.parentOk=false;S.adultOk=false;try{S._stopParentVoice&&S._stopParentVoice()}catch(e){}}if(r==='revisions'){S.todayTab='revisions';r='aujourdhui'}else if(r==='aujourdhui'){if(S.todayTab==='cine'){S.cineAuto=false;cineStopAudio()}S.todayTab='jour';S.redacOpen=false;S.redacId=null}/* v348 · « Accueil » ramène toujours à l'accueil (v428 : aussi depuis l'atelier de rédaction, le brouillon est déjà gardé) */if(S.quiz&&S.route==='aujourdhui'&&r!=='aujourdhui')saveDraft();S.route=r;if(location.hash!=='#'+r)history.replaceState(history.state,'','#'+r);render();window.scrollTo(0,0)}
-function render(){setTimeout(backGuard,0);try{document.body.classList.toggle('in-quiz',!!S.quiz&&!S.result&&S.route==='aujourdhui');document.body.classList.toggle('in-onb',!S.booting&&needOnboard())}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
+function render(){setTimeout(backGuard,0);try{const nc=!S.booting&&needCode();if(nc)codeRoute();document.body.classList.toggle('in-quiz',!nc&&!!S.quiz&&!S.result&&S.route==='aujourdhui');document.body.classList.toggle('in-onb',nc||(!S.booting&&needOnboard()))}catch(e){}if(S.mtimer){clearInterval(S.mtimer);S.mtimer=null}applyWorld();renderTabs();renderTop();const v=$('#view');let node;
  /* v436-c56b C1 : en mode local aussi, l’accueil attend le vrai profil et les progrès (plus de « Jeune génie » en CM2 au démarrage lent) */if(S.booting||S.loaded.size<COLS.length)node=h('div',{class:'skeleton'},h('p',{class:'muted'},S.slow?'La connexion est lente… tes données arrivent.':'Chargement de tes progrès…'),h('div'),h('div'));
  else if(needOnboard())node=viewOnboard();
+ else if(needCode())node=viewCode();
  else node=({aujourdhui:viewToday,progres:viewProgress,badges:viewBadges,aide:viewAide,revisions:()=>{S.route='aujourdhui';S.todayTab='revisions';renderTabs();return viewToday()},parent:viewParent}[S.route]||viewToday)();
  v.replaceChildren(node)}
 
@@ -16741,7 +16742,8 @@ async function hashPin(salt,pin){try{const enc=new TextEncoder();const k=await c
 async function verifyPin(salt,pin,stored){if(!stored)return false;const st=String(stored);const got=st.startsWith('p2:')?await hashPin(salt,pin):await sha(String(salt||'')+String(pin||''));return constEq(got,st)}
 async function upgradePinIfNeeded(kind,rawPin){try{const isM=kind==='maitre';const st=isM?mCfg():(S.profil||{});if(!st||!st.pin||String(st.pin).startsWith('p2:')||!rawPin)return;const salt=st.salt||genSalt();const pin=await hashPin(salt,rawPin);if(!String(pin).startsWith('p2:'))return;if(isM){mSave({salt,pin})}else{if(S.profil){S.profil.salt=salt;S.profil.pin=pin}if(typeof Store!=='undefined'&&Store.patch)await Store.patch('config','profil',{salt,pin})}}catch(e){}}
 function viewParent(){const wrap=h('div',{class:'wrap'});
- if(!S.profil||!S.profil.pin||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);
+ if(!S.profil||!S.profil.pin)return viewCode();/* v471 : sans code, pas de calcul, on choisit le code */
+ if(S.pReset&&pinResetOk('cap6:pin'))return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
  {const dw=dashboard(wrap);try{dw.append(parentSundayCard())}catch(e){}try{dw.append(affCard())}catch(e){}try{dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
@@ -19550,7 +19552,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v470'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v471'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -23482,6 +23484,43 @@ function c48VoixCard(){const cb=h('input',{type:'checkbox',id:'c48VoixChk',style
    const last=fs.querySelector('p');if(last)fs.insertBefore(row,last);else fs.append(row);
    bt.addEventListener('click',()=>{try{LS.set('cap6:voixZeze',cb.checked?'1':'0')}catch(e){}},true)}}catch(e){}
  return w}}
+
+/* ── v471-code ── */
+/* Contrôle du 28/12, défaut 7 (demande de Jean Paul, appel de 16 h 49) : sans code parent, un simple calcul ouvrait l'Espace Parent, et un élève de CM2 le réussit.
+   Un parent choisit donc le code dès la première ouverture ; une famille qui n'en a pas encore le choisit à l'ouverture suivante. Rien d'autre du profil n'est touché : ni prénom, ni classe, ni séances, ni étoiles.
+   L'espace enseignant a son propre code et n'est pas concerné. */
+function needCode(){try{if(!S.loaded||!S.loaded.has('config')||S.route==='maitre'||mDevice())return false;if(!S.profil&&!KID&&!LS.get(ONB_KEY))return !needOnboard();
+ if(S.codeMem&&!(S.profil&&S.profil.pin))S.profil=Object.assign({},S.profil||{},S.codeMem);return !(S.profil&&S.profil.pin)}catch(e){return false}}
+/* tout premier lancement ouvert par un autre onglet (#parent…) : on passe d'abord par l'accueil, qui demande la classe */
+function codeRoute(){if(!S.profil&&!KID&&!LS.get(ONB_KEY)&&!S.quiz&&!S.result)S.route='aujourdhui'}
+async function codeSave(v){const salt=genSalt(),pin=await hashPin(salt,v),d={salt,pin};S.codeMem=d;/* téléphone plein : le code vaut au moins jusqu'à la fermeture, l'enfant n'est jamais bloqué dehors */
+ let ok=true;try{ok=(Store.mode==='db'?await Store.put('config','profil',Object.assign({},S.profil||{},d)):await Store.patch('config','profil',d))!==false}catch(e){ok=false}
+ S.profil=Object.assign({},S.profil||{},d);if(S.mainProfil)Object.assign(S.mainProfil,d);else if(!KID)S.mainProfil=S.profil;
+ try{localStorage.removeItem('cap6:pin:reset')}catch(e){}pinGood('cap6:pin');S.codeV=null;if(ok)S.codeMem=null;return ok}
+function viewCode(){const neuf=!!S.codeNeuf,v=S.codeV=S.codeV||{a:'',b:''},nom=v348Nom().replace(/^(Jeune génie|ton enfant)$/,'');
+ try{$('#hello').textContent='Un parent choisit son code'}catch(e){}
+ const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink);min-height:1.4em;margin:0'});
+ const champ=(id,k)=>{const i=h('input',{id,type:'password',inputmode:'numeric',autocomplete:'off',maxlength:4,placeholder:'4 chiffres',value:v[k],style:'font-size:1.3rem;letter-spacing:.3em'});i.oninput=()=>{i.value=v[k]=i.value.replace(/\D/g,'').slice(0,4);err.textContent='';if(k==='a'&&v.a.length===4){const n=document.getElementById('codeB');if(n)n.focus()}};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};return i};
+ const a=champ('codeA','a'),b=champ('codeB','b');let envoi=false;
+ const ok=async()=>{if(envoi)return;if(!/^\d{4}$/.test(v.a)){err.textContent='Le code doit avoir 4 chiffres.';a.focus();return}if(v.a!==v.b){err.textContent=v.b?'Les deux codes sont différents.':'Écrivez le même code une deuxième fois.';b.value=v.b='';b.focus();return}
+  envoi=true;const garde=await codeSave(v.a);const then=S.codeNeuf;S.codeNeuf=null;if(then==='go')S.route='aujourdhui';else if(S.route==='parent')S.parentOk=true;
+  toast(garde?'Code parent enregistré.':'Le téléphone est plein : ce code sera redemandé à la prochaine ouverture.');
+  const suite=S.apresCode;S.apresCode=null;
+  if(then==='go'&&S.pendingDevoir){try{startDevoir(S.pendingDevoir)}catch(e){render()}}else if(then==='go'){try{startDaily()}catch(e){render()}}else{render();window.scrollTo(0,0)}
+  if(suite)try{suite()}catch(e){}};
+ const dit='Donne le téléphone à un parent. Il doit choisir son code secret.';
+ return h('div',{class:'wrap onb'},h('section',{class:'card onb-card'},
+  h('div',{class:'onb-head'},h('div',{class:'zeze','aria-hidden':'true',html:zezeSVG(64,'','happy')}),
+   h('div',{style:'flex:1;min-width:0'},neuf?h('p',{class:'onb-step'},'Étape 4 sur 4'):null,neuf?h('div',{class:'onb-dots','aria-hidden':'true'},[1,2,3,4].map(()=>h('i',{class:'on'}))):null,
+    h('div',{class:'row',style:'align-items:center;gap:8px;flex-wrap:nowrap'},h('h1',{class:'onb-q'},'Donne le téléphone à un parent'),S.tts?h('button',{type:'button',class:'btn ghost small','aria-label':'Écouter',onclick:()=>{try{say(dit,0.95)}catch(e){}}},'🔊'):null))),
+  h('p',{style:'margin:0'},h('b',null,'Parent :'),' choisissez un code à 4 chiffres que votre enfant ne devinera pas. Il protège l’Espace Parent : les réglages, le micro et les sauvegardes.'),
+  neuf?null:h('p',{class:'small',style:'margin:0'},`Rien n’est perdu : les séances et les étoiles ${nom?deN(nom):'de votre enfant'} sont toujours là.`),
+  fld('Votre code parent','codeA',a),fld('Le même code, encore une fois','codeB',b),err,
+  h('button',{type:'button',class:'btn orange',style:'min-height:48px',onclick:ok},'Enregistrer mon code'),
+  h('p',{class:'small muted',style:'margin:0'},'Notez-le. En cas d’oubli, il faut attendre 24 heures pour en choisir un autre. Les progrès sont gardés.')),
+  h('div',{style:'text-align:center;margin-top:12px'},h('button',{type:'button',class:'btn ghost',onclick:()=>go('maitre')},'👩‍🏫 Je suis enseignant(e)')))}
+/* fin du premier lancement : le profil est gardé tout de suite, puis le code est demandé avant la première mission */
+{const _of71=onbFinish;onbFinish=async function(then){if(S.profil&&S.profil.pin)return _of71(then);S.codeNeuf=then||'voir';return _of71()}}
 
 /* ── v470-micro ── */
 /* Contrôle du 28/12, défaut 1 : la voix de l'enfant peut partir chez le navigateur (Google sur Chrome). Le micro reste donc éteint tant qu'un parent n'a pas dit oui avec son code.
