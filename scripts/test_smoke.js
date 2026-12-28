@@ -2814,6 +2814,7 @@ test("156. Mot d'hier : la question est claire, le mot est bien celui de la veil
   assert(!txt(M("2026-12-28", [], [], null).c).includes("hier"), "rien le premier jour");
   for (let d = 0; d < 60; d++) { const j = new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10), v = new Date(Date.UTC(2026, 11, d)).toISOString().slice(0, 10), x = M(j, [{ date: v }], [], null); assert(txt(x.c).includes("Hier, tu as appris le mot « " + x.MOTS[x.motIdx(v)][0] + " »"), "veille du " + j); }
   assert(js.includes("|épithète=Fonction de l’adjectif « grande » dans « une grande école »."), "l'indice d'« épithète » dit quoi chercher (mots croisés, CM2)");
+  assert(js.includes(";;F5>suffixe=Nom donné à « -eur » dans « chanteur »."), "l'indice de « suffixe » aussi (mots croisés, CM2)");
 });
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
