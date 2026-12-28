@@ -2785,6 +2785,22 @@ test("154. Rédaction (critique 58) : le tiret du clavier, « ai-je dit », « s
   for (const t of ["Les Burkinabè attendent", "Les Djimini dansent", "Les Baoulé"]) assert.strictEqual(plu(t), false, t);
   for (const t of ["Les Ivoirien", "les enfant", "Les Enfant", "Les Malien"]) assert.strictEqual(plu(t), true, "faute oubliée : " + t);
 });
+test("156. Mot d'hier : la question est claire, le mot est bien celui de la veille, les réponses sont alignées à gauche et espacées (v462)", () => {
+  const i = js.indexOf("const MOTS=[["), k = js.indexOf("/* ===== 4. Annales du CEPE", i); assert(i > 0 && k > i, "bloc introuvable");
+  const h = (t, a, ...c) => { const n = { t, a: a || {}, c: [], append(...x) { this.c.push(...x.flat(9).filter((v) => v != null)); }, replaceChildren(...x) { this.c = []; this.append(...x); } }; n.append(...c); return n; };
+  const tous = (n) => [n, ...n.c.filter((x) => x.c).flatMap(tous)], txt = (n) => n.c.map((x) => (x.c ? txt(x) : String(x))).join("");
+  const M = (jour, jours, entr, rep) => { const D = (d) => new Date(d + "T00:00:00Z"); return new Function("h", "S", "KID", "localStorage", "today", "pYmd", "srAddDays", "makeRng", "hashStr", js.slice(i, k) + "return{c:motCard(),veille:MOTS[motIdx(srAddDays(today(),-1))],MOTS,motIdx}")(h, { jours, entr }, "k", { getItem: () => rep, setItem() {} }, () => jour, D, (d, n) => new Date(+D(d) + n * 864e5).toISOString().slice(0, 10), () => ({ shuffle: (a) => a }), () => 1); };
+  const J = [{ date: "2026-12-20" }, { date: "2026-12-27" }];
+  const a = M("2026-12-28", J, [], null); assert.strictEqual(a.veille[0], "juste");
+  assert(txt(a.c).includes("Hier, tu as appris le mot « juste ». Que veut-il dire ?"), txt(a.c));
+  const B = tous(a.c).filter((n) => n.t === "button" && /justify-content:flex-start/.test(n.a.style || "")); assert.strictEqual(B.length, 3, "trois réponses à gauche");
+  assert(tous(a.c).some((n) => n.a.class === "list" && /gap:10px/.test(n.a.style)), "réponses espacées");
+  assert(txt(M("2026-12-28", [{ date: "2026-12-20" }], [{ date: "2026-12-27" }], null).c).includes("Hier, tu as appris"), "un jeu fait hier compte");
+  const abs = txt(M("2026-12-28", [{ date: "2026-12-20" }], [], null).c); assert(abs.includes("Le mot d’hier était « juste ». Que veut-il dire ?") && !abs.includes("tu as appris"), abs);
+  assert(!txt(M("2026-12-28", J, [], "1").c).includes("Que veut-il dire"), "plus de question après la réponse");
+  assert(!txt(M("2026-12-28", [], [], null).c).includes("hier"), "rien le premier jour");
+  for (let d = 0; d < 60; d++) { const j = new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10), v = new Date(Date.UTC(2026, 11, d)).toISOString().slice(0, 10), x = M(j, [{ date: v }], [], null); assert(txt(x.c).includes("Hier, tu as appris le mot « " + x.MOTS[x.motIdx(v)][0] + " »"), "veille du " + j); }
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");

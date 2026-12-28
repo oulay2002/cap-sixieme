@@ -5980,8 +5980,9 @@ function motCard(){const t=today(),y=srAddDays(t,-1);const m=MOTS[motIdx(t)],my=
  const R=makeRng(hashStr(y+'|mot'));const SYN=[['vaillant','intrépide'],['obstiné','tenace','persévérer'],['minutieux','scrupuleux','vigilant']];const others=R.shuffle(MOTS.filter(x=>x[0]!==my[0]&&!SYN.some(g=>g.includes(x[0])&&g.includes(my[0])))).slice(0,2).map(x=>x[1]);const ch=R.shuffle([my[1],...others]);
  const box=h('div',{class:'fb '+(ans==null?'hint':ans==='1'?'good':'bad'),style:'margin-top:8px'});
  if(!(S.jours||[]).some(j=>j.date<t))return sec;
- const draw=()=>{box.replaceChildren(h('strong',null,`Tu te souviens du mot d’hier, « ${my[0]} » ?`));if(ans!=null){box.className='fb '+(ans==='1'?'good':'bad');box.append(h('p',null,(ans==='1'?'Bravo ! ':'Pas tout à fait. ')+`« ${my[0]} » veut dire : ${my[1]}.`));return}
-  box.append(h('div',{class:'list',style:'margin-top:6px'},ch.map(c=>h('button',{class:'btn ghost small',style:'text-align:left',onclick:()=>{ans=c===my[1]?'1':'0';try{localStorage.setItem('cap6:mot:'+KID+':'+y,ans)}catch(e){}draw()}},c))))};draw();sec.append(box);return sec}
+ /* v462 : « Hier, tu as appris » seulement si l’enfant a travaillé hier ; sinon la phrase reste vraie sans le dire */const hier=[...(S.jours||[]),...(S.entr||[])].some(j=>j&&j.date===y);
+ const draw=()=>{box.replaceChildren(h('strong',null,(hier?`Hier, tu as appris le mot « ${my[0]} ».`:`Le mot d’hier était « ${my[0]} ».`)+(ans==null?' Que veut-il dire ?':'')));if(ans!=null){box.className='fb '+(ans==='1'?'good':'bad');box.append(h('p',null,(ans==='1'?'Bravo ! ':'Pas tout à fait. ')+`« ${my[0]} » veut dire : ${my[1]}.`));return}
+  box.append(h('div',{class:'list',style:'margin-top:6px;gap:10px'},ch.map(c=>h('button',{class:'btn ghost small',style:'text-align:left;justify-content:flex-start',onclick:()=>{ans=c===my[1]?'1':'0';try{localStorage.setItem('cap6:mot:'+KID+':'+y,ans)}catch(e){}draw()}},c))))};draw();sec.append(box);return sec}
 
 /* ===== 4. Annales du CEPE : sujets complets au format de l'examen ===== */
 const ANNALES=[
@@ -19566,7 +19567,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v460'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v462'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
