@@ -2823,7 +2823,7 @@ test("157. Jeu de l'oie : le dé posé se lit sur le dessus, les côtés n'ont a
   for (let n = 1; n <= 6; n++) { c.pose(n, 2); assert(!/arret/.test(c.className), "le dé qui roule garde ses points"); c.pose(n); assert(/arret/.test(c.className), "dé posé");
     const H = c.children.filter((f) => /haut/.test(f.className)); assert(H.length === 1 && pts(H[0]) === n, `la face du dessus porte ${n} points`);
     const cotes = c.children.map((f) => f.className.split(" ")[2]).sort().join(" "); assert.strictEqual(cotes, "avant cache cache cache droite haut", "les faces du dé " + n);
-    const A = c.style.transform.match(/-?\d+(?=deg)/g).map(Number); assert(A[0] === -62 && A[1] === -17 && A[2] % 90 === 0 && A[3] % 90 === 0, c.style.transform); }
+    const A = c.style.transform.match(/-?\d+(?=deg)/g).map(Number); assert(A[0] === -62 && A[1] === -24 && A[2] % 90 === 0 && A[3] % 90 === 0, c.style.transform); }
   assert(html.includes(".oie-cube.arret .f:not(.haut) .p{visibility:hidden}"), "aucun point sur les côtés");
   const L = [{ remove() { this.parti = 1; } }], bouton = { append(x) { this.mis = x; }, querySelectorAll: () => L };
   O.chiffre({ closest: () => bouton }, 4); assert(L[0].parti && bouton.mis.a.class === "oie-nb" && bouton.mis.c[0] === "4", "chiffre à côté du dé");
