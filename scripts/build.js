@@ -44,6 +44,9 @@ const appJs = marque + (esbuild
   ? esbuild.transformSync(js, { loader: "js", minify: true, target: "es2020", supported: { "optional-chain": false, "nullish-coalescing": false }, legalComments: "none", charset: "utf8" }).code
   : js);
 if (esbuild) new Function(appJs);
+/* v474 · refuse de publier un code que Chrome 67 à 79 ne sait pas lire : l'enfant resterait sur « Chargement… » */
+const tropNeuf = /[)\]}\w$]\?\.[A-Za-z_$([]|[)\]}\w$"'`]\s*\?\?=?\s*[\w$("'`[{-]/.exec(appJs);
+if (tropNeuf) throw new Error("« ?. » ou « ?? » dans app.js : " + appJs.slice(Math.max(0, tropNeuf.index - 60), tropNeuf.index + 60));
 new Function(sw);
 
 // 3. Garde-fous qualité
@@ -160,4 +163,4 @@ let idxHtml = html
 fs.writeFileSync(idxPath, idxHtml, "utf8");
 
 const gzKB = (zlib.gzipSync(appJs).length / 1024).toFixed(1);
-console.log(`BUILD OK — Cap Sixième v${ver} | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(Buffer.byteLength(appJs) / 1024).toFixed(1)} Ko (src ${(Buffer.byteLength(js) / 1024).toFixed(1)} Ko, gzip ${gzKB} Ko) | confirm(): 0 | médias manquants: 0`);
+console.log(`BUILD OK — Cap Sixième v${ver} | navigateurs dès Chrome 67 | HTML: ${(Buffer.byteLength(idxHtml) / 1024).toFixed(1)} Ko | JS: ${(Buffer.byteLength(appJs) / 1024).toFixed(1)} Ko (src ${(Buffer.byteLength(js) / 1024).toFixed(1)} Ko, gzip ${gzKB} Ko) | confirm(): 0 | médias manquants: 0`);
