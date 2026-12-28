@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v451';
+const CACHE_NAME = 'cap6-offline-v452';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=451", "./boot.js?v=451"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=452", "./boot.js?v=452"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -675,7 +675,7 @@ async function cacheStatic(urls) {
   }
 }
 
-/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=451).
+/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=452).
    La page dit quel app.js et quel boot.js elle charge ; app.js et boot.js portent leur version en tête, écrite par scripts/build.js. */
 const VERSION = /\d+$/.exec(CACHE_NAME)[0];
 async function debutTexte(res, n) {
@@ -692,6 +692,31 @@ async function bonCode(res, v) {
 }
 async function bonnePage(res, v) {
   try { const t = await res.clone().text(); return t.includes('app.js?v=' + v + '"') && t.includes('boot.js?v=' + v + '"'); } catch (e) { return false; }
+}
+/* v452 · critique 58 C1 · réseau faible le jour d'une mise à jour : la page neuve arrivait seule, son app.js coupait, et l'enfant restait sur « Chargement… »
+   alors que l'ancienne version complète était dans le téléphone. Une page n'est montrée que si son code est déjà là en entier. */
+async function versionGardee(cache) {
+  const [page, app, boot] = await Promise.all([cache.match('./index.html'), cache.match('./app.js?v=' + VERSION), cache.match('./boot.js?v=' + VERSION)]);
+  return page && app && boot ? page : null;
+}
+/* le code de la version v est-il entier dans le téléphone (caches de l'application, ou copie du navigateur) ? Aucune demande au réseau. */
+async function codeDansTelephone(v) {
+  for (const f of ['./app.js?v=' + v, './boot.js?v=' + v]) {
+    try {
+      if (await caches.match(new Request(f))) continue;
+      const res = await fetch(new Request(f, { cache: 'only-if-cached', mode: 'same-origin' }));
+      if (!res || !res.ok || !(await bonCode(res, v))) return false;
+      await res.arrayBuffer(); /* un fichier coupé échoue ici */
+    } catch (e) { return false; }
+  }
+  return true;
+}
+/* la page du réseau, reçue en entier, si elle peut s'ouvrir tout de suite ; sinon null */
+async function pagePrete(netP) {
+  const net = await netP;
+  if (!net || !net.ok) return null;
+  const m = /app\.js\?v=(\d+)"/.exec(await net.clone().text());
+  return m && (m[1] === VERSION || await codeDansTelephone(m[1])) ? net : null;
 }
 /* deux essais, le second sans la copie gardée par le navigateur (qu'il remplace) ; ensuite l'installation échoue :
    l'ancienne version reste complète, et le navigateur recommence à la prochaine ouverture */
@@ -903,6 +928,9 @@ self.addEventListener('fetch', (event) => {
         if (own) return own;
         return new Response(SIDE_OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
+      /* v452 · une version complète est gardée : elle s'ouvre, et la nouvelle s'installe en arrière-plan */
+      const gardee = await versionGardee(cache);
+      if (gardee) return (await Promise.race([pagePrete(netP).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))])) || gardee;
       const cachedNow = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./cap-sixieme.html'));
       if (cachedNow) {
         const net = await Promise.race([netP, new Promise((r) => setTimeout(() => r(null), 2500))]);

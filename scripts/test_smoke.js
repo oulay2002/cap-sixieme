@@ -2575,10 +2575,10 @@ async function essaiMaj(nom, sert) {
   const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/, "r()"), ex = {}, C = new Map(), appels = [];
   const cle = (u) => new URL(u.url || u, "https://x.app/").href;
   const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { m.set(cle(u), await r.text()); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [], delete: async () => true }; };
-  const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n) };
-  const bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
+  const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n), match: async (u) => { for (const m of C.values()) if (m.has(cle(u))) return new Response(m.get(cle(u))); } };
+  const http = new Map(), bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
   let essais = {};
-  const reseau = async (r) => { const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
+  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
   class Req { constructor(u, o) { this.url = cle(u); this.cache = (o || {}).cache || "default"; this.method = "GET"; this.mode = "no-cors"; this.headers = new Headers(); } }
   const self = { addEventListener: (n, f) => { ex[n] = f; }, location: { href: "https://x.app/sw.js", origin: "https://x.app" }, skipWaiting: async () => { self.saute = 1; }, clients: { claim: async () => {} }, registration: {} };
   new Function("self", "caches", "fetch", "Request", src)(self, caches, reseau, Req);
@@ -2586,7 +2586,9 @@ async function essaiMaj(nom, sert) {
   const installe = async () => { essais = {}; let p; ex.install({ waitUntil: (x) => { p = x; } }); try { await p; return true; } catch (e) { return false; } };
   const garde = (f) => (C.get("cap6-offline-v" + V) || new Map()).get("https://x.app/" + f);
   const demande = async (f) => { let p; ex.fetch({ request: new Req("./" + f), respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); await new Promise((r) => setTimeout(r, 5)); return t; };
-  return { V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
+  /* ouverture de l'application : la version de la page montrée */
+  const navigue = async (net) => { let p; const r = new Req("./index.html"); r.mode = "navigate"; http.page = net; ex.fetch({ request: r, respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); return +(/app\.js\?v=(\d+)/.exec(t) || [])[1]; };
+  return { http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
 }
 async function testsMaj() {
   let T = await essaiMaj("normal", () => undefined);
@@ -2635,8 +2637,28 @@ test("147. Rédaction : un texte honnête avec des mots écrits au son, ou « à
   for (let n = 0; n < 100; n++) { const w = fete.replace(/[.,]/g, "").split(" "); for (let a = w.length - 1; a > 0; a--) { const b = Math.floor(rnd() * (a + 1)); [w[a], w[b]] = [w[b], w[a]]; } if (junk(w.map((x, a) => (a % 9 === 8 ? x + "." : x)).join(" "))) zero++; }
   assert(zero >= 75, "mots mélangés à 0 : " + zero + " sur 100"); assert(/avec mes parents/.test(juste) && /avec son pagne/.test(juste) && /les dents/.test(juste)); assert.strictEqual(lu("Il court dans sont de la et mais les"), "Il court dans sont de la et mais les");
 });
-testsMaj().then(() => {
-  passed++;
-  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée");
+/* v452 · critique 58 C1 : réseau faible le jour d'une mise à jour */
+async function testsGarde() {
+  let neuf = 0; const T = await essaiMaj("garde", (g, n, V, b) => (neuf ? b(g, V + 1) : undefined)); const N = T.V + 1;
+  assert.strictEqual(await T.installe(), true); assert.strictEqual(await T.navigue(), T.V, "même version : ouverture normale");
+  neuf = 1; assert.strictEqual(await T.navigue(), T.V, "page neuve sans son code : la version gardée s'ouvre");
+  T.http.set(T.cle("./app.js?v=" + N), "/*cap6 v" + N + "*/code"); assert.strictEqual(await T.navigue(), T.V, "boot.js manque encore");
+  T.http.set(T.cle("./boot.js?v=" + N), "/*cap6 v" + T.V + "*/code"); assert.strictEqual(await T.navigue(), T.V, "boot.js d'une autre version");
+  T.http.set(T.cle("./boot.js?v=" + N), "/*cap6 v" + N + "*/code"); assert.strictEqual(await T.navigue(), N, "tout le code est dans le téléphone : la page neuve s'ouvre (stockage plein compris)");
+  neuf = 0; const P = await essaiMaj("premiere", (g, n, V, b) => (g === "index.html" ? b(g, V) : undefined)); assert.strictEqual(await P.navigue(), P.V, "première visite : page du réseau");
+  /* boot.js : la page neuve est là, son code non */
+  const boot = fs.readFileSync(path.join(ROOT, "dist", "boot.js"), "utf8"), V = T.V;
+  const joue = async (caches, booted) => { const o = { ecrit: "", va: "" }; let min; const w = { __capBooted: booted, caches };
+    new Function("window", "caches", "document", "sessionStorage", "location", "setTimeout", boot)(w, caches, { open() {}, close() {}, write: (t) => { o.ecrit += t; } }, { getItem: () => null, setItem() {} }, { search: "", hash: "", replace: (u) => { o.va = u; } }, (f) => { min = f; });
+    min(); await new Promise((r) => setTimeout(r, 15)); const un = { ...o }; o.ecrit = o.va = ""; if (!booted) { min(); await new Promise((r) => setTimeout(r, 15)); } return [un, o]; };
+  const magasin = (vs) => ({ keys: async () => vs.map((x) => "cap6-offline-v" + x[0]).concat("cap6-img-v1"), open: async (n) => { const [v, manque] = vs.find((x) => n.endsWith("v" + x[0])); return { match: async (u) => (manque && u.includes(manque) ? undefined : new Response("page app.js?v=" + v + '"')) }; } });
+  let [r, encore] = await joue(magasin([[V, "app.js"], [V - 1], [V - 2]])); assert(r.ecrit.includes("v=" + (V - 1) + '"') && !r.va, "la version gardée la plus récente est rouverte");
+  assert(!encore.ecrit && encore.va.includes("cap-sixieme.html"), "une seule fois : pas de boucle");
+  [r] = await joue(magasin([[V - 1, "boot.js"]])); assert(!r.ecrit && r.va.includes("cap-sixieme.html"), "version gardée incomplète : secours d'avant");
+  [r] = await joue(undefined); assert(r.va.includes("cap-sixieme.html"), "sans cache : secours d'avant"); [r] = await joue(magasin([[V - 1]]), 1); assert(!r.ecrit && !r.va, "application ouverte : rien ne change");
+}
+testsMaj().then(testsGarde).then(() => {
+  passed += 2;
+  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146. Mise à jour : une version mélangée ne doit jamais être gardée (v450) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
