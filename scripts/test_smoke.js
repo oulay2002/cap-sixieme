@@ -2729,7 +2729,7 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
 });
-test("153. Jeu de l'oie : une bonne réponse ne fait jamais perdre de terrain, toutes les matières y sont, les pierres se touchent sans se chevaucher (v459)", () => {
+test("155. Jeu de l'oie : une bonne réponse ne fait jamais perdre de terrain, toutes les matières y sont, les pierres se touchent sans se chevaucher (v461)", () => {
   const i = js.indexOf("const OIE_N="), k = js.indexOf("function openOie(m0){", i), fin = js.indexOf("/* ── fin oie", k); assert(i > 0 && k > i && fin > k, "bloc introuvable");
   const O = new Function(js.slice(i, k) + ";return{OIE_N,OIE_PLUME,OIE_FLAQUE,OIE_MAT,oieMat,oieBoard,oieCases,oieTrajet}")();
   const P = O.oieBoard(O.OIE_N); assert.strictEqual(P.length, 30);
