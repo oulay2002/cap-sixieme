@@ -5878,7 +5878,7 @@ function gamesCard(){const n=gamePool().length;let conjBest=0,dashBest=0,bossCnt
  ].filter(Boolean);
  /* v134 · distill F39 : 5 catégories au lieu d’un mur de 18 cartes ; la dernière catégorie choisie est retenue */
  const CATS=[['action','🎯 Action'],['calcul','🔢 Calcul'],['mots','📖 Français'],['ci','🗺️ Côte d’Ivoire'],['deux','👥 À deux']];
- const CAT_OF=[['action',/Le gbaka|Zézé Dash|L’enquête du village|pont de lianes/i],['calcul',/Marché|Défi Tables/i],['mots',/Mot mystère|Mots croisés|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/gestes du métier|Productions|coffre du temps|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
+ const CAT_OF=[['action',/Le gbaka|Zézé Dash|L’enquête du village|pont de lianes/i],['calcul',/^(?!.*Mots croisés).*(?:Marché|Défi Tables)/i],['mots',/Mot mystère|Mots croisés|Jeux de mots|Conjugaison|Dictée|paires/i],['ci',/gestes du métier|Productions|coffre du temps|Jeu des villes|Le grand voyage/i],['deux',/L’awalé|Jeu de l’oie/i]];
  featured.forEach(c=>{const x=CAT_OF.find(([,re])=>re.test(c.textContent));c.dataset.cat=x?x[0]:'action'});
  let cur=LS.get(kidKey('cap6:gameCat'));if(!CATS.some(c=>c[0]===cur))cur=['CE1','CE2'].includes(curClasse())?'mots':'action';
  const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:11px;margin-top:12px'});
@@ -19506,7 +19506,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v454'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v455'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -27461,6 +27461,7 @@ function croGrille(L,but,W,H,f){let best=null;const rang=new Map(L.map((o,i)=>[o
 const CRO_PIEGE={A:'EO',B:'PD',C:'SK',D:'TB',E:'AI',F:'VP',G:'JC',H:'NE',I:'YE',J:'GI',K:'CQ',L:'RI',M:'NB',N:'MD',O:'UA',P:'BT',Q:'KC',R:'LT',S:'CZ',T:'DS',U:'OI',V:'FB',W:'VU',X:'SC',Y:'IE',Z:'SC'};
 function croLettres(manque,w,nb,f){const T=[];const C=zdMele([...w].flatMap(c=>[...(CRO_PIEGE[c]||'E')]),f);for(const c of C){if(T.length>=Math.min(nb,12-manque.length))break;if(!T.includes(c))T.push(c)}
  let L=zdMele([...manque,...T],f);for(let i=0;i<8&&L.join('').includes(manque.join(''))&&manque.length>2;i++)L=zdMele(L,f);return L}
+const CRO_VERT='Les lettres vertes sont déjà placées.';
 function openCroises(ti){
  const cl=croClasse(),REG=CRO_REGLE[cl],ET=croEtals(cl),vues=(()=>{try{return new Set(zdLecons().map(l=>l.id))}catch(e){return new Set()}})(),MAT=(()=>{const R={};try{(cl==='CM2'?[...MATHS,...FR,...SCI,...HG,...EDHC]:classLessons(cl)).forEach(l=>{R[l.id]=l.m})}catch(e){}return R})();
  ET.forEach(e=>{e.jeu=e.mots.filter(m=>vues.has(m.l));e.ouvert=e.jeu.length>=7});
@@ -27474,7 +27475,7 @@ function openCroises(ti){
  let T=[];const plusTard=(fn,ms)=>{const id=setTimeout(()=>{if(ov.isConnected)fn()},ms);T.push(id);return id},rien=()=>{T.forEach(clearTimeout);T=[]};
  const tais=()=>{try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}},voix=t=>{tais();try{const r=say(t,.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};
  const cleM=kidKey('cap6:croisesMots'),cleR=kidKey('cap6:croisesRevoir'),cleG=kidKey('cap6:croisesGuide'),liste=c=>{const a=LS.get(c);return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]},garde=(c,k,oui)=>{const L=liste(c).filter(y=>y!==k);LS.set(c,oui?[...L,k]:L)};
- let phase='menu',et=null,G=null,st=[],cur=-1,pos=[],actif=0,caps=[],su=new Map(),reps=[],t0=0,fini=true,guide=false,dit='',gagne=0,cote=36;
+ let phase='menu',et=null,G=null,st=[],cur=-1,pos=[],actif=0,caps=[],su=new Map(),reps=[],t0=0,fini=true,guide=false,croise=false,vertVu=false,dit='',gagne=0,cote=36;
  const fondIm=h('div',{class:'cro-fond'}),table=h('div',{class:'cro-table','aria-hidden':'true'}),zz=h('div',{class:'cro-zz','aria-hidden':'true'}),scene=h('div',{class:'cro-scene'},fondIm,table,zz),grille=h('div',{class:'cro-g',role:'img'}),bois=h('div',{class:'cro-bois'},grille),panneau=h('div',{class:'cro-panneau',tabindex:'-1'});
  fondIm.style.backgroundImage=`url('${CRO_DECOR.fond}')`;ov.style.setProperty('--cro-bois',`url('${CRO_DECOR.table}')`);
  /* une capsule de bouteille : bord dentelé, disque clair pour bien lire la lettre */
@@ -27509,7 +27510,10 @@ function openCroises(ti){
  /* ---- écrire un mot ---- */
  const vide=()=>{const C=cases(cur);for(let n=0;n<C.length;n++){const j=(actif+n)%C.length;if(!su.has(C[j].k)&&pos[j]==null)return j}return -1};
  const choisit=i=>{if(i==null||i<0)return;rien();cache();phase='jeu';cur=i;const o=G.mots[i],C=cases(i),M=C.filter(c=>!su.has(c.k)).map(c=>c.ch);pos=C.map(()=>null);actif=0;actif=Math.max(0,vide());
-  caps=croLettres(M,o.w,guide?1:REG.pieges,f).map((c,n)=>({c,n:(n+i)%4,use:false}));playSfx('tap');panneauMot();dessine();cale();dessine();dit=o.d;try{panneau.focus({preventScroll:true})}catch(e){}live(`${o.num} ${o.v?'vertical':'horizontal'}, ${o.w.length} lettres. ${o.d}`);if(guide)plusTard(montreCap,350)};
+  caps=croLettres(M,o.w,guide?1:REG.pieges,f).map((c,n)=>({c,n:(n+i)%4,use:false}));playSfx('tap');panneauMot();dessine();cale();dessine();dit=o.d;try{panneau.focus({preventScroll:true})}catch(e){}live(`${o.num} ${o.v?'vertical':'horizontal'}, ${o.w.length} lettres. ${o.d}`);if(guide)plusTard(montreCap,350);
+  /* « je vois pas de E » (Jean Paul, 28/12) : la lettre était déjà dans la grille. On le dit au premier mot croisé de chaque grille, et les lettres vertes bougent */
+  croise=C.some(c=>su.has(c.k));if(croise&&!vertVu){message(CRO_VERT,'vert');dit=`${CRO_VERT} ${o.d}`;live(dit);plusTard(bougeVert,calme()?0:250)}};
+ const bougeVert=()=>{if(calme()||phase!=='jeu')return;cases(cur).filter(c=>su.has(c.k)).forEach(c=>{try{const e=grille.querySelector(`[data-k="${c.k}"] .cro-cap`);if(e)e.animate([{transform:'none'},{transform:'scale(1.28)'},{transform:'none'}],{duration:620,iterations:3,easing:'ease-in-out'})}catch(x){}})};
  let bCaps=[],info=null;
  const suivant=d=>{const n=G.mots.length;for(let a=1;a<=n;a++){const i=(cur+d*a+n*a)%n;if(!st[i].ok)return i}return -1};
  const panneauMot=()=>{const o=G.mots[cur],un=G.mots.filter((_,i)=>!st[i].ok).length<2;info=h('div',{class:'cro-info'},h('span',{class:'fl','aria-hidden':'true'},o.v?'⬇':'➡'),h('b',null,`${o.w.length} lettres`));
@@ -27537,14 +27541,14 @@ function openCroises(ti){
    if(s.errs===2){lettre(true);if(phase==='jeu')message('Je t’ai donné une lettre.','non')}
    else message(faux.length<C.length?'Garde les vertes, change les autres.':'Relis la définition et recommence.','non')},calme()?0:380)};
  /* un mot fini : trouvé, ou donné */
- const trouve=donne=>{rien();cache();phase='mot';const i=cur,o=G.mots[i],s=st[i],premier=!s.errs&&!s.aide&&!donne;s.ok=true;s.vu=!!donne;s.ordre=st.filter(x=>x.ordre!=null).length;
+ const trouve=donne=>{rien();cache();phase='mot';if(croise)vertVu=true;const i=cur,o=G.mots[i],s=st[i],premier=!s.errs&&!s.aide&&!donne;s.ok=true;s.vu=!!donne;s.ordre=st.filter(x=>x.ordre!=null).length;
   if(!guide){reps.push({l:o.l,m:MAT[o.l]||'fr',ok:premier?1:0,q:`Mots croisés : ${o.d}`,r:premier?o.m:[s.essai?s.essai.toLowerCase():'',s.aide?`${s.aide} lettre${s.aide>1?'s':''} donnée${s.aide>1?'s':''}`:''].filter(Boolean).join(', ')||'mot donné',c:o.m});garde(cleR,o.k,!premier);if(!donne)garde(cleM,o.k,1)}else{garde(cleM,o.k,1);LS.set(cleG,1)}
   const g=guide;guide=false;playSfx(donne?'ok':'win');zeze(donne?'calme':'joie',!donne);if(premier&&!g)burstConfetti(16);cur=-1;ligne();const n=G.mots.findIndex((_,j)=>!st[j].ok);cur=i;etal(donne?-1:i);dessine();
   const go=h('button',{type:'button',class:'cro-go',onclick:()=>{tais();if(n<0)bilan();else choisit(suivant(1))}},n<0?'Voir mon étal':g?'À toi de jouer':'Mot suivant'),accent=/[^A-Za-z]/.test(o.m),haut=donne?'C’était':premier||g?'Bravo !':'Trouvé !';
   {const hp=panneau.offsetHeight;panneau.className='cro-panneau e-fait';panneau.style.minHeight=hp+'px'}panneau.replaceChildren(h('p',{class:'cro-mot'},h('small',null,haut),h('b',null,o.m)),h('p',{class:'cro-def petit'},h('span',null,nbspFr(o.d))),accent?h('p',{class:'cro-acc'},/œ/.test(o.m)?'Dans la grille, œ s’écrit O et E.':'Dans la grille, on écrit sans accent. Dans ton cahier, mets-les !'):null,go);dit=`${haut} ${o.m}. ${o.d}`;live(dit);cale();dessine();go.focus({preventScroll:true})};
  /* ---- une grille ---- */
  const lance=j=>{et=ET[j];rien();cache();tais();const R=liste(cleR),F=liste(cleM),N=zdMele(et.jeu,f),rate=N.filter(o=>R.includes(o.k)).slice(0,3),neuf=N.filter(o=>!rate.includes(o)&&!F.includes(o.k)),vieux=N.filter(o=>!rate.includes(o)&&F.includes(o.k)).sort((a,b)=>F.indexOf(a.k)-F.indexOf(b.k)),W=Math.min(9,Math.max(8,Math.floor(((innerWidth||360)-26)/34)));
-  G=croGrille([...rate,...neuf,...vieux],REG.n,W,REG.h,f);st=G.mots.map(()=>({ok:false,errs:0,aide:0,vu:false,ordre:null}));su=new Map();plan=new Map();reps=[];t0=Date.now();fini=false;gagne=0;ordre=[];
+  G=croGrille([...rate,...neuf,...vieux],REG.n,W,REG.h,f);st=G.mots.map(()=>({ok:false,errs:0,aide:0,vu:false,ordre:null}));su=new Map();plan=new Map();reps=[];t0=Date.now();fini=false;gagne=0;ordre=[];vertVu=false;croise=false;
   G.mots.forEach((o,i)=>cases(i).forEach((c,k)=>{const p=plan.get(c.k)||{m:[]};p.m.push(i);if(!k)p.num=o.num;plan.set(c.k,p)}));
   guide=!LS.get(cleG);phase='jeu';zeze('calme');etal();ligne();const d=guide?G.mots.map((o,i)=>[o.w.length,i]).sort((a,b)=>a[0]-b[0])[0][1]:0;cur=d;choisit(d);if(guide)message('Lis, puis touche les lettres.')};
  const bons=()=>reps.filter(x=>x.ok===1).length,etoiles=()=>Math.max(0,Math.min(24,bons()*3,(()=>{try{return gameStarsLeft()}catch(e){return 60}})()));
@@ -27555,7 +27559,7 @@ function openCroises(ti){
  /* ---- le choix de l'étal ---- */
  const menu=()=>{rien();cache();tais();phase='menu';fini=true;cur=-1;st=[];zeze('calme');etal();ligne();const F=liste(cleM);
   panneau.style.minHeight='';panneau.className='cro-panneau e-menu';panneau.replaceChildren(h('h2',null,'Choisis ton étal'),h('p',null,'Chaque mot trouvé remplit un panier de Zézé.'),h('div',{class:'cro-etals'},...ET.map(e=>{const n=e.mots.filter(o=>F.includes(o.k)).length,t=e.mots.length;return h('button',{type:'button',class:'cro-etal'+(e.ouvert?'':' clos'),style:`--t:${e.c}`,'aria-disabled':e.ouvert?null:'true',onclick:async()=>{const j=e.i;if(!e.ouvert){playSfx('bad');toast('Cet étal ouvrira après tes prochaines leçons.');return}playSfx('tap');if(await partir())openCroises(j)}},h('span',{class:'toit','aria-hidden':'true'}),h('b',null,e.n),e.ouvert?h('small',null,n?`${n} mot${n>1?'s':''} sur ${t}`:`${t} mots à trouver`):h('small',null,'🔒 Bientôt'),e.ouvert?h('span',{class:'jauge','aria-hidden':'true'},h('i',{style:`width:${Math.round(n/t*100)}%`})):null)})));dit='Choisis ton étal. Chaque mot trouvé remplit un panier de Zézé.';live(dit);panneau.scrollTop=0;cale()};
- const rappel=()=>{playSfx('tap');const t=phase==='menu'?'Touche un étal pour commencer sa grille.':phase==='jeu'?'Lis la définition, puis touche les lettres dans l’ordre. Touche une lettre de la grille pour la reprendre. Touche une autre case pour changer de mot.':dit;if(phase==='jeu')toast(t);else live(t);voix(t);if(guide)montreCap()};
+ const rappel=()=>{playSfx('tap');const t=phase==='menu'?'Touche un étal pour commencer sa grille.':phase==='jeu'?'Lis la définition, puis touche les lettres dans l’ordre. Les lettres vertes sont déjà placées. Touche une autre lettre de la grille pour la reprendre. Touche une autre case pour changer de mot.':dit;if(phase==='jeu')toast(t);else live(t);voix(t);if(guide)montreCap()};
  /* clavier d'ordinateur */
  ov.addEventListener('keydown',ev=>{if(phase!=='jeu'||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;if(k==='Backspace'){efface();ev.preventDefault();return}if(guide)return void(/^[a-zà-ÿ]$/i.test(k)&&(()=>{const n=caps.findIndex(x=>!x.use&&x.c===croNorm(k));if(n>=0)met(n)})());if(k==='ArrowRight'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowUp'){const i=suivant(/Right|Down/.test(k)?1:-1);if(i>=0&&i!==cur)choisit(i);ev.preventDefault();return}
   if(/^[a-zà-ÿ]$/i.test(k)){const c=croNorm(k),n=caps.findIndex(x=>!x.use&&x.c===c);if(n>=0)met(n);else message(`Pas de lettre ${c} dans tes capsules.`,'non')}});
