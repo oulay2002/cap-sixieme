@@ -2729,6 +2729,19 @@ test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles
   assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
   assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
 });
+test("153. Jeu de l'oie : une bonne réponse ne fait jamais perdre de terrain, toutes les matières y sont, les pierres se touchent sans se chevaucher (v459)", () => {
+  const i = js.indexOf("const OIE_N="), k = js.indexOf("function openOie(m0){", i), fin = js.indexOf("/* ── fin oie", k); assert(i > 0 && k > i && fin > k, "bloc introuvable");
+  const O = new Function(js.slice(i, k) + ";return{OIE_N,OIE_PLUME,OIE_FLAQUE,OIE_MAT,oieMat,oieBoard,oieCases,oieTrajet}")();
+  const P = O.oieBoard(O.OIE_N); assert.strictEqual(P.length, 30);
+  P.forEach((a, n) => { assert(Math.abs(a.x) <= 1.31, "pierre hors du chemin"); P.slice(n + 1).forEach((b) => assert(Math.hypot(a.x - b.x, a.z - b.z) > 1, "deux pierres se chevauchent")); if (n) assert(a.z > P[n - 1].z, "le chemin monte toujours"); });
+  for (let p = 0; p < 29; p++) for (let d = 1; d <= 6; d++) { const E = O.oieTrajet(p, d), but = E[E.length - 1].a; assert(E.length <= 3 && but >= p && but <= 29, "trajet " + p + " + " + d); if (p + d >= 29) assert.strictEqual(but, 29, "le village s'atteint sans compte juste"); }
+  const M = Object.keys(O.OIE_MAT), C = O.oieCases(M); assert.strictEqual(C.length, 30); assert.strictEqual(C[29], "fin"); M.forEach((m) => assert(C.filter((c) => c === m).length >= 2, "matière absente : " + m));
+  const seul = O.oieCases(["maths"]); assert(seul.every((c) => ["maths", "plume", "flaque", "fin"].includes(c)), "aucune pierre sans question");
+  assert(["sciences", "histoire", "geo", "maths", "fr", "sci", "hg", "edhc"].every((m) => O.OIE_MAT[O.oieMat(m)]), "matières du CM2");
+  const jeu = js.slice(k, fin); assert(jeu.includes("zdLecons()") && jeu.includes("gameSave('JEU_OIE'"), "leçons vues et anciens résultats");
+  { const m = /const CAT_OF=(\[\[.*?\]\]);/.exec(js), T = new Function("return " + m[1])(), cat = (x) => (T.find(([, re]) => re.test(x)) || ["action"])[0]; assert.strictEqual(cat("🎲 Jeu de l’oie Aventure sur le plateau de révision"), cat("🎲 Jeu de l’oie : la course Seul ou à deux : arrive au village avant l’oie !"), "même onglet qu'avant"); }
+  for (const f of ["images_oie/couverture.webp", "images_oie/oie.webp", "images_oie/village_entree.webp", "images_marche/bananier_plantain.webp"]) assert(sw.includes('"./' + f + '"') && fs.existsSync(path.join(ROOT, f)), "hors ligne : " + f);
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
