@@ -2699,6 +2699,34 @@ async function testsGarde() {
   [r] = await joue(magasin([[V - 1, "boot.js"]])); assert(!r.ecrit && r.va.includes("cap-sixieme.html"), "version gardée incomplète : secours d'avant");
   [r] = await joue(undefined); assert(r.va.includes("cap-sixieme.html"), "sans cache : secours d'avant"); [r] = await joue(magasin([[V - 1]]), 1); assert(!r.ecrit && !r.va, "application ouverte : rien ne change");
 }
+test("152. Mots croisés du marché : mots des leçons de chaque classe, grilles justes et jouables sans clavier, réussite et transfert gardés (v454)", () => {
+  const i = js.indexOf("const CRO_DECOR="), k = js.indexOf("function openCroises(ti){", i), fin = js.indexOf("/* ── fin croises ── */", k); assert(i > 0 && k > i && fin > k, "bloc introuvable");
+  let g = 7; const f = () => (g = (g * 48271) % 2147483647) / 2147483647;
+  const mele = (a, r) => { a = a.slice(); for (let n = a.length - 1; n > 0; n--) { const j = Math.floor(r() * (n + 1)); [a[n], a[j]] = [a[j], a[n]]; } return a; };
+  const C = new Function("curClasse", "zdMele", js.slice(i, k) + ";return{CRO_D,CRO_REGLE,croEtals,croGrille,croLettres,croCite}")(() => "CM2", mele);
+  const cles = new Set(); let total = 0;
+  for (const cl of ["CE1", "CE2", "CM1", "CM2"]) {
+    const E = C.croEtals(cl), R = C.CRO_REGLE[cl], vus = new Set(); assert(E.length >= 5, cl + " : cinq étals au moins");
+    for (const e of E) {
+      assert(e.mots.length >= 10, cl + " " + e.n + " : assez de mots");
+      for (const o of e.mots) { total++; assert(/^[A-Z]{3,9}$/.test(o.w) && o.d.length > 8 && o.d.length <= 70, cl + " " + o.m); assert(!cles.has(o.k), "clé en double " + o.k); cles.add(o.k); assert(js.includes(o.l), "leçon inconnue " + o.l); assert(!o.dit.has(o.w), "la définition dit le mot : " + o.m); }
+      for (let n = 0; n < 6; n++) for (const L of [8, 9]) {
+        const G = C.croGrille(mele(e.mots, f), R.n, L, R.h, f), cases = new Map(); assert(G && G.mots.length >= R.n - 1 && G.W <= L && G.H <= R.h, cl + " " + e.n + " : grille trop petite ou trop grande");
+        const lit = (x, y) => (cases.get(x + "," + y) || "");
+        G.mots.forEach((o) => { vus.add(o.k); [...o.w].forEach((c, j) => { const q = o.x + (o.v ? 0 : j) + "," + (o.y + (o.v ? j : 0)); assert(!cases.has(q) || cases.get(q) === c, "croisement faux"); cases.set(q, c); }); });
+        /* tout ce qui se lit dans la grille est un mot de la liste : pas de faux mot collé */
+        const W = new Set(G.mots.map((o) => o.w)); for (let y = 0; y < G.H; y++) { let s = ""; for (let x = 0; x <= G.W; x++) { const c = lit(x, y); if (c) s += c; else { if (s.length > 1) assert(W.has(s), "faux mot " + s); s = ""; } } } for (let x = 0; x < G.W; x++) { let s = ""; for (let y = 0; y <= G.H; y++) { const c = lit(x, y); if (c) s += c; else { if (s.length > 1) assert(W.has(s), "faux mot " + s); s = ""; } } }
+        G.mots.forEach((a) => G.mots.forEach((b) => assert(a === b || !C.croCite(a, b), "une définition donne un autre mot : " + a.m + " / " + b.m)));
+        G.mots.forEach((o) => { const M = [...o.w], T = C.croLettres(M, o.w, R.pieges, f), P = T.slice(); assert(T.length <= 12 && M.every((c) => { const q = P.indexOf(c); if (q < 0) return false; P.splice(q, 1); return true; }), "lettres manquantes pour " + o.m); });
+      }
+    }
+    assert(vus.size > 40, cl + " : les mots changent d'une grille à l'autre");
+  }
+  assert(total >= 380, "nombre de mots : " + total);
+  const jeu = js.slice(k, fin); assert(!/<input|h\('input'/.test(jeu), "pas de clavier de téléphone"); assert(jeu.includes("gameSave('CROISES'"), "anciens résultats : même nom"); assert(!js.includes("function cwBuild("), "l'ancien jeu est parti");
+  assert(js.includes("mm:['croisesMots',400,x=>croConnu(x)]") && js.includes("mr:['croisesRevoir',60,x=>croConnu(x)]") && js.includes("'croisesGuide']"), "code de transfert");
+  assert(sw.includes('"./images_croises/couverture.webp"') && fs.existsSync(path.join(ROOT, "images_croises/couverture.webp")), "image de la tuile hors ligne");
+});
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
