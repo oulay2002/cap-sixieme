@@ -16741,7 +16741,8 @@ async function hashPin(salt,pin){try{const enc=new TextEncoder();const k=await c
 async function verifyPin(salt,pin,stored){if(!stored)return false;const st=String(stored);const got=st.startsWith('p2:')?await hashPin(salt,pin):await sha(String(salt||'')+String(pin||''));return constEq(got,st)}
 async function upgradePinIfNeeded(kind,rawPin){try{const isM=kind==='maitre';const st=isM?mCfg():(S.profil||{});if(!st||!st.pin||String(st.pin).startsWith('p2:')||!rawPin)return;const salt=st.salt||genSalt();const pin=await hashPin(salt,rawPin);if(!String(pin).startsWith('p2:'))return;if(isM){mSave({salt,pin})}else{if(S.profil){S.profil.salt=salt;S.profil.pin=pin}if(typeof Store!=='undefined'&&Store.patch)await Store.patch('config','profil',{salt,pin})}}catch(e){}}
 function viewParent(){const wrap=h('div',{class:'wrap'});
- if(!S.profil||!S.profil.pin||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);
+ if(!aCode()){/* v473 : pas de calcul (un élève de CM2 le réussit) : un parent choisit son code ici */wrap.append(h('p',{class:'fb hint',style:'margin:0 0 10px'},'Cet espace est réservé aux adultes. Si tu es un enfant, donne le téléphone à un parent.'));return setupView(wrap)}
+ if(S.pReset&&pinResetOk('cap6:pin'))return S.adultOk?setupView(wrap):adultGate(wrap);
  if(!S.parentOk)return pinView(wrap);
  {const dw=dashboard(wrap);try{dw.append(parentSundayCard())}catch(e){}try{dw.append(affCard())}catch(e){}try{dw.append(h('section',{class:'card soft'},h('h3',null,'👩‍🏫 Vous êtes enseignant ?'),h('p',{class:'small muted'},'Les outils de classe (test de niveau, fiches, devoirs, suivi des élèves, quiz projeté) ont leur propre espace, avec leur propre code.'),h('button',{class:'btn ghost',onclick:()=>go('maitre')},'Ouvrir l’espace enseignant')))}catch(e){}return dw}}
 /* v138 · critique F42 : l'enfant ne tombe pas sur les réglages par hasard */
@@ -19550,7 +19551,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v472'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v473'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -23497,15 +23498,32 @@ function micFenetre(ttl,lignes,oui,non){return new Promise(res=>{const old=docum
  ov.append(h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{id:'micOvT',style:'margin:0 0 6px'},ttl),lignes.map(t=>h('p',{style:'margin:8px 0 0'},t)),
   h('div',{class:'row',style:'gap:8px;margin-top:14px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:()=>fin(true)},oui),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},non))));
  document.body.appendChild(ov)})}
-/* l'enfant touche le micro : le code du parent, ou, sans code, le chemin vers l'Espace Parent (jamais un simple calcul : un élève de CM2 le réussit) */
+/* v473 · le code parent n'est demandé que pour le micro et l'Espace Parent ; l'appli, les jeux et les ateliers s'ouvrent sans code.
+   S.codeMem : téléphone plein, le code vaut au moins jusqu'à la fermeture de l'appli. */
+function aCode(){if(S.codeMem&&!(S.profil&&S.profil.pin))S.profil=Object.assign({},S.profil||{},S.codeMem);return !!(S.profil&&S.profil.pin)}
+async function codeSave(v){const salt=genSalt(),pin=await hashPin(salt,v),d={salt,pin};S.codeMem=d;/* seuls le code et son sel sont écrits : ni prénom, ni classe, ni progrès ne bougent */
+ let ok=true;try{ok=(Store.mode==='db'?await Store.put('config','profil',Object.assign({},S.profil||{},d)):await Store.patch('config','profil',d))!==false}catch(e){ok=false}
+ S.profil=Object.assign({},S.profil||{},d);if(S.mainProfil)Object.assign(S.mainProfil,d);else if(!KID)S.mainProfil=S.profil;if(ok)S.codeMem=null;return ok}
+/* un parent choisit son code sans quitter l'exercice ; rend true quand le code est enregistré */
+function codeFenetre(lab){return new Promise(res=>{const old=document.getElementById('micOv');if(old)old.remove();
+ const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink,#B42318);min-height:1.4em;margin:6px 0 0'});let envoi=false;
+ const champ=id=>{const i=h('input',{id,type:'password',inputmode:'numeric',autocomplete:'off',maxlength:4,placeholder:'4 chiffres',style:'font-size:1.3rem;padding:8px 10px;width:100%;border-radius:10px;border:2px solid var(--line,#ccc)'});i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,4);err.textContent='';if(i===a&&a.value.length===4)b.focus()};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};return i};
+ let a=null,b=null;a=champ('codeA');b=champ('codeB');
+ const fin=v=>{ov.remove();res(v)};
+ const ok=async()=>{if(envoi)return;if(!/^\d{4}$/.test(a.value)){err.textContent='Le code doit avoir 4 chiffres.';a.focus();return}if(a.value!==b.value){err.textContent=b.value?'Les deux codes sont différents.':'Écrivez le même code une deuxième fois.';b.value='';b.focus();return}
+  envoi=true;const garde=await codeSave(a.value);if(!garde)toast('Le téléphone est plein : ce code ne sera pas gardé après la fermeture.');fin(true)};
+ const ov=h('div',{id:'micOv',role:'dialog','aria-modal':'true','aria-labelledby':'micOvT',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto'},
+  h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{id:'micOvT',style:'margin:0 0 6px'},'🔐 Parent : choisissez votre code'),
+   h('p',{class:'small',style:'margin:0 0 6px'},'4 chiffres que votre enfant ne devinera pas. Ce code ouvre aussi l’Espace Parent. Notez-le : en cas d’oubli, il faut attendre 24 heures.'),
+   fld('Votre code parent','codeA',a),fld('Le même code, encore une fois','codeB',b),err,
+   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:ok},lab),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},'Continuer sans micro'))));
+ document.body.appendChild(ov);setTimeout(()=>{try{a.focus()}catch(e){}},30)})}
+/* l'enfant touche le micro : d'abord l'explication, lue en entier (le clavier du téléphone cacherait le texte), ensuite le code du parent ; sans code, le parent le choisit là, sans calcul */
 async function micAccord(){if(micOk())return true;
- if(S.profil&&S.profil.pin){/* d'abord l'explication, lue en entier, ensuite le code (le clavier du téléphone cacherait le texte) */
-  if(!await micFenetre('🎤 Appelle ton parent',['Parent : avec le micro, votre enfant lit à voix haute et dicte son journal.',MIC_INFO,'Vous pourrez l’éteindre dans l’Espace Parent.'],'J’accepte','Continuer sans micro'))return false;
-  if(!await parentGate('Entrez votre code pour allumer le micro de l’enfant.','🎤 L’accord d’un parent','Allumer le micro'))return false;
-  micSet(true);toast('Micro allumé.');return true}
- try{localStorage.setItem('cap6mic:demande','1')}catch(e){}
- if(await micFenetre('🎤 Le micro est éteint',['Un parent doit d’abord être d’accord. Demande-lui d’ouvrir l’Espace Parent.','En attendant, tu peux tout faire sans micro.'],'Ouvrir l’Espace Parent','Continuer sans micro')){document.querySelectorAll('.gameOv').forEach(o=>{try{o._stop&&o._stop()}catch(e){}o.remove()});go('parent')}
- return false}
+ if(!await micFenetre('🎤 Appelle ton parent',['Parent : avec le micro, votre enfant lit à voix haute et dicte son journal.',MIC_INFO,'Vous pourrez l’éteindre dans l’Espace Parent.'],'J’accepte','Continuer sans micro'))return false;
+ if(aCode()){if(!await parentGate('Entrez votre code pour allumer le micro de l’enfant.','🎤 L’accord d’un parent','Allumer le micro'))return false}
+ else if(!await codeFenetre('Enregistrer et allumer le micro'))return false;
+ micSet(true);toast('Micro allumé.');return true}
 /* espace enseignant (déjà derrière son code) : l'enseignant confirme qu'il a l'accord des parents, une fois par téléphone */
 async function micClasse(){if(!await micFenetre('🎤 L’accord des parents',['Avant de faire lire un élève au micro, il faut l’accord de ses parents.',MIC_INFO,'Sans micro, le test se fait en écoutant l’élève.'],'J’ai leur accord','Continuer sans micro'))return false;
  micSet(true,'classe');toast('Micro allumé pour le test.');return true}
