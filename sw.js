@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v467';
+const CACHE_NAME = 'cap6-offline-v468';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=467", "./boot.js?v=467"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=468", "./boot.js?v=468"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -317,8 +317,6 @@ const IMAGE_ASSETS = [
   "./images_marche/panier_vide.webp",
   "./images_marche/papaye.webp",
   "./images_marche/canari.webp",
-  "./images_marche/ligne_depart.webp",
-  "./images_marche/ligne_arrivee.webp",
   "./images_marche/jus.webp",
   "./images_marche/livre.webp",
   "./images_marche/mangue.webp",
@@ -328,7 +326,6 @@ const IMAGE_ASSETS = [
   "./images_marche/poisson.webp",
   "./images_quiz/zeze_repos.webp",
   "./images_quiz/zeze_bras.webp",
-  "./images_quiz/zeze_course.webp",
   "./images_cine/ep01_maths.jpg",
   "./images_cine/ep02_eveil.jpg",
   "./images_cine/ep03_francais.jpg",
@@ -471,7 +468,7 @@ const HOME_IMG = [
   "./images_marche/client_papi_tient.webp",
   "./images_quiz/marche.webp",
   /* critique 52 C1 · décors de Zézé Dash (la course), du panier du bonus et du Jeu des paires : gardés dès l'installation (environ 0,8 Mo). */
-  "./images_quiz/ecole.webp",
+  "./images_quiz/zeze_cote.webp", "./images_dash/sol_terre.webp", "./images_dash/sol_dalles.webp", "./images_dash/sol_sable.webp", "./images_dash/ligne_depart.webp", "./images_dash/ligne_arrivee.webp", "./images_quiz/ecole.webp",
   "./images_quiz/cathedrale.webp",
   "./images_quiz/basilique.webp",
   "./images_quiz/kong.webp",
@@ -557,7 +554,6 @@ const IMG_REV = {
   "./images_quiz/zeze_repos.webp": 424,
   "./images_quiz/zeze_danse.webp": 424,
   "./images_quiz/zeze_encourage.webp": 424,
-  "./images_quiz/zeze_course.webp": 424,
   /* v432 · l’apprenti à la portière, plus au volant */
   "./images_gbaka/couverture.webp": 432,
   /* v445 · objets du coffre redécoupés : plus de liseré clair ni de blanc oublié */
@@ -679,7 +675,7 @@ async function cacheStatic(urls) {
   }
 }
 
-/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=467).
+/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=468).
    La page dit quel app.js et quel boot.js elle charge ; app.js et boot.js portent leur version en tête, écrite par scripts/build.js. */
 const VERSION = /\d+$/.exec(CACHE_NAME)[0];
 async function debutTexte(res, n) {
