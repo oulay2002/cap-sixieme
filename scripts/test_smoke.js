@@ -2789,7 +2789,7 @@ test("155. Jeu de l'oie : une bonne réponse ne fait jamais perdre de terrain, t
   const i = js.indexOf("const OIE_N="), k = js.indexOf("function openOie(m0){", i), fin = js.indexOf("/* ── fin oie", k); assert(i > 0 && k > i && fin > k, "bloc introuvable");
   const O = new Function(js.slice(i, k) + ";return{OIE_N,OIE_PLUME,OIE_FLAQUE,OIE_MAT,oieMat,oieBoard,oieCases,oieTrajet}")();
   const P = O.oieBoard(O.OIE_N); assert.strictEqual(P.length, 30);
-  P.forEach((a, n) => { assert(Math.abs(a.x) <= 1.31, "pierre hors du chemin"); P.slice(n + 1).forEach((b) => assert(Math.hypot(a.x - b.x, a.z - b.z) > 1, "deux pierres se chevauchent")); if (n) assert(a.z > P[n - 1].z, "le chemin monte toujours"); });
+  P.forEach((a, n) => { assert(Math.abs(a.x) <= 1.5, "pierre hors du chemin"); P.slice(n + 1).forEach((b) => assert(Math.hypot(a.x - b.x, a.z - b.z) > 1, "deux pierres se chevauchent")); if (n) assert(a.z > P[n - 1].z, "le chemin monte toujours"); });
   for (let p = 0; p < 29; p++) for (let d = 1; d <= 6; d++) { const E = O.oieTrajet(p, d), but = E[E.length - 1].a; assert(E.length <= 3 && but >= p && but <= 29, "trajet " + p + " + " + d); if (p + d >= 29) assert.strictEqual(but, 29, "le village s'atteint sans compte juste"); }
   const M = Object.keys(O.OIE_MAT), C = O.oieCases(M); assert.strictEqual(C.length, 30); assert.strictEqual(C[29], "fin"); M.forEach((m) => assert(C.filter((c) => c === m).length >= 2, "matière absente : " + m));
   const seul = O.oieCases(["maths"]); assert(seul.every((c) => ["maths", "plume", "flaque", "fin"].includes(c)), "aucune pierre sans question");
@@ -2875,6 +2875,22 @@ test("159. Transfert (critique 58) : un aller-retour ne compte pas deux fois les
   jeu(R, "ZEZE", "2027-01-08", 60); R.recoit(J.code(0)); assert.strictEqual(R.xp(), 60 + 130, "aucune étoile reçue ne disparaît"); assert.strictEqual(R.left(), 0, "les 60 étoiles du jour sont déjà gagnées"); jeu(R, "ENCORE", JOUR, 20); assert.strictEqual(R.xp(), 190);
   assert.strictEqual(R.S.entr.filter((e) => e.game).length, 9); assert.deepStrictEqual(R.S.entr.filter((e) => e.hc).map((e) => e.lecon), ["JEU_MARCHE"]);
   assert(A.code(0).ex.every((x) => x.length === 8), "une leçon n'a pas de marque : le code ne grossit pas");
+});
+test("160. Jeu de l'oie : pierres espacées, chaque pion au milieu de la sienne, celui qui arrive prend la place, et l'oie n'est jamais cachée derrière Zézé (v467)", () => {
+  const i = js.indexOf("const OIE_N="), k = js.indexOf("function openOie(m0){", i), a = js.indexOf(" let saut=null,sensS=1,dernier=0;", k), b = js.indexOf(" const tourne=t=>{boucle=0;", a); assert(i > 0 && k > i && a > k && b > a, "bloc introuvable");
+  const O = new Function(js.slice(i, k) + ";return{oieBoard,oieX,OIE_N}")(), P = O.oieBoard(O.OIE_N);
+  P.forEach((p, n) => { assert(Math.abs(O.oieX(p.z) - p.x) < .001, "le sentier passe par la pierre " + (n + 1)); if (n) { const d = Math.hypot(p.x - P[n - 1].x, p.z - P[n - 1].z); assert(d > 1.25 && d < 1.75, "écart de la pierre " + (n + 1) + " : " + d.toFixed(2)); } });
+  const el = () => ({ style: { setProperty() {} } });
+  for (const H of [330, 430]) {
+    const W = 360, hor = Math.max(62, H * .3), pied = H - Math.max(34, H * .115), s0 = Math.min(W / 4.4, (pied - hor) * .42, (pied - 58) / 2.05, 170), camH = (pied - hor) / s0, z0 = camH / .56, zz = el(), oo = el();
+    const G = new Function("P", "W", "H", "s0", "camH", "z0", "zz", "oo", "let J=[{i:0},{i:5}],boucle=0,phase='jeu',suit=0,cam={x:0,z:0};const foc=s0*z0,hor=" + hor + ",proj=(x,z)=>{const d=z-cam.z+z0,s=foc/d;return{d,s,x:W/2+(x-cam.x)*s,y:hor+camH*s}};" + js.slice(a, b) + ";return{met:(z,o,q,d)=>{J=[{i:z},{i:o}];dernier=d;cam=vise(q);pions();return{o:J.map(j=>j.o||0),c:proj}}}")(P, W, H, s0, camH, z0, zz, oo);
+    const place = (e) => e.style.transform.match(/-?[\d.]+/g).map(Number);
+    for (let z = 0; z < 29; z++) for (let e = 1; e <= 6 && z + e < 30; e++) for (const q of [0, 1]) {
+      const R = G.met(z, z + e, q, 1), [xz, , sz] = place(zz), [xo, , so] = place(oo), po = R.c(P[z + e].x, P[z + e].z); assert(R.o[0] === 0 && R.o[1] === 0 && Math.abs(xo - po.x) < .1, "l'oie est au milieu de sa pierre");
+      /* la part de l'oie que le corps de Zézé peut cacher sur le côté reste sous les trois quarts, ou elle dépasse au-dessus de lui */
+      const large = .5 * sz * s0, demi = .3 * so * s0, couvert = Math.max(0, Math.min(2 * demi, large + demi - Math.abs(xo - xz))) / (2 * demi), hz = R.c(P[z].x, P[z].z), dy = hz.y - po.y; assert(couvert < .75 || dy + 1.5 * po.s > 1.89 * hz.s + .4 * po.s, `oie cachée : Zézé ${z + 1}, oie ${z + e + 1}, vue ${q}`);
+      assert(xo > -5 && xo < W + 5, "l'oie reste à l'écran"); /* vue 0 : le tour de Zézé ; vue 1, on suit l'oie, il peut être trop près de nous */ if (q === 0) assert(xz > 0 && xz < W, `Zézé reste à l'écran : ${z + 1}, ${z + e + 1}, vue ${q}, ${xz}`); }
+    for (let n = 1; n < 29; n++) for (const d of [0, 1]) { const R = G.met(n, n, d, d); assert(R.o[d] === 0 && Math.abs(R.o[1 - d]) > 1, "celui qui arrive prend la pierre, l'autre est à côté"); const x = place(d ? zz : oo)[0]; assert(x > 0 && x < W, "l'autre reste à l'écran, pierre " + (n + 1)); } }
 });
 testsMaj().then(testsGarde).then(() => {
   passed += 2;
