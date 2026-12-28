@@ -1,5 +1,5 @@
 /* Cap Sixième — Service Worker (mode 100 % hors-ligne) */
-const CACHE_NAME = 'cap6-offline-v465';
+const CACHE_NAME = 'cap6-offline-v468';
 /* Caches STABLES séparés : images (quasi permanentes) et audio (versionné indépendamment)
    pour éviter de retélécharger ~250 images lors d'une mise à jour vocale. */
 const STATIC_IMG_CACHE = 'cap6-img-v1';
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 const SIDE_HTML = ["./privacy.html", "./a-propos.html"];
 const SIDE_PAGES = /\/(?:privacy|a-propos|programme-c[em][12])\.html$/;
 const SIDE_OFFLINE = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Hors ligne · Cap Sixième</title><div style="font:17px/1.5 sans-serif;padding:28px;text-align:center;max-width:440px;margin:0 auto"><h2>Hors ligne</h2><p>Cette page a besoin d’Internet. Reconnecte-toi, puis réessaie.</p><p>Cap Sixième, lui, marche sans Internet : tes progrès sont bien gardés.</p><p><a href="./" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#0B5D3B;color:#fff;text-decoration:none">Revenir à Cap Sixième</a></p></div></html>';
-const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=465", "./boot.js?v=465"];
+const OPTIONAL_HTML = ["./", "./index.html", "./app.js?v=468", "./boot.js?v=468"];
 const IMAGE_ASSETS = [
   "./audio/dict/F10_0.mp3",
   "./audio/dict/F10_1.mp3",
@@ -675,7 +675,7 @@ async function cacheStatic(urls) {
   }
 }
 
-/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=465).
+/* v450 · pendant une mise en ligne, le réseau peut encore donner l'ancien fichier à la nouvelle adresse (vu le 27/12 avec app.js?v=468).
    La page dit quel app.js et quel boot.js elle charge ; app.js et boot.js portent leur version en tête, écrite par scripts/build.js. */
 const VERSION = /\d+$/.exec(CACHE_NAME)[0];
 async function debutTexte(res, n) {
@@ -730,9 +730,44 @@ async function prendreVersion(u, cacheMode, bon) {
   throw new Error('mise à jour incomplète : ' + u);
 }
 
+/* v466 · critique 58 C5 · téléphone presque plein : app.js (4,3 Mo) était gardé deux fois, dans le cache de l'ancienne version puis dans le nouveau,
+   et l'installation échouait à chaque version faute de place. Le cache d'une version ne garde que son propre code. */
+const sansPage = async (c) => !(await c.match('./index.html')) && !(await c.match('./')) && !(await c.match('./cap-sixieme.html'));
+/* retire des autres versions le code qui n'est pas à elles et les restes sans page d'une installation ratée ; rend le code de cette version s'il s'y trouve (pas retéléchargé) */
+async function faireDeLaPlace() {
+  const repris = new Map();
+  for (const k of await caches.keys()) {
+    const v = (/^cap6-offline-v(\d+)$/.exec(k) || [])[1];
+    if (!v || k === CACHE_NAME) continue;
+    try {
+      const c = await caches.open(k);
+      for (const r of await c.keys()) {
+        const u = new URL(r.url), n = u.searchParams.get('v'), f = (/\/(app|boot)\.js$/.exec(u.pathname) || [])[1];
+        if (!f || !n || n === v) continue;
+        const res = n === VERSION && !repris.has(f) ? await c.match(r) : null;
+        if (res && await bonCode(res, VERSION)) repris.set(f, new Response(await res.arrayBuffer(), { headers: { 'Content-Type': 'application/javascript; charset=utf-8' } }));
+        await c.delete(r);
+      }
+      if (await sansPage(c)) await caches.delete(k);
+    } catch (e) {}
+  }
+  return repris;
+}
+/* l'ancienne version peut finir d'écrire sa copie pendant l'installation : si la place manque, on la retire et on recommence une fois */
+async function garderCode(cache, u, res) {
+  const copie = res.clone();
+  try { await cache.put(u, res); } catch (e) {
+    await new Promise((r) => setTimeout(r, 1500));
+    await faireDeLaPlace();
+    await cache.put(u, copie);
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    const repris = await faireDeLaPlace();
     const cache = await caches.open(CACHE_NAME);
+    try {
     await cache.addAll(CORE_ASSETS.map((u) => new Request(u, { cache: 'reload' })));
     /* v213 · la page et son code s’installent ENSEMBLE : si l’un manque (réseau coupé), l’installation échoue
        et l’ancienne version reste en place, complète et utilisable hors ligne. */
@@ -742,13 +777,18 @@ self.addEventListener('install', (event) => {
     const [pageRes, appRes, bootRes] = await Promise.all([
       prendreVersion('./index.html', 'reload', bonnePage),
       /* v205 · app.js?v=N vient d’être chargé par la page : on reprend la copie du cache HTTP */
-      prendreVersion(appUrl, 'default', bonCode),
-      prendreVersion(bootUrl, 'default', bonCode)
+      repris.get('app') || prendreVersion(appUrl, 'default', bonCode),
+      repris.get('boot') || prendreVersion(bootUrl, 'default', bonCode)
     ]);
-    await cache.put(appUrl, appRes);
-    await cache.put(bootUrl, bootRes);
+    await garderCode(cache, appUrl, appRes);
+    await garderCode(cache, bootUrl, bootRes);
     await cache.put('./index.html', pageRes.clone());
     await cache.put('./', pageRes);
+    } catch (e) {
+      /* rien à moitié : ce qui a été écrit est retiré, l'ancienne version reste complète */
+      if (await sansPage(cache).catch(() => false)) await caches.delete(CACHE_NAME).catch(() => {});
+      throw e;
+    }
     /* critique 53 C7 : pages annexes, sans bloquer l’installation si l’une manque */
     for (const u of SIDE_HTML) { try { const r = await fetch(new Request(u, { cache: 'reload' })); if (r && r.ok) await cache.put(new Request(new URL(u, self.location.href).href), r); } catch (e) {} }
     /* v215 : polices + voix Zézé (légers, ~440 Ko) dès l'installation ; le reste des médias est mis en cache à la demande ou via CACHE_IMAGES */
@@ -963,7 +1003,8 @@ self.addEventListener('fetch', (event) => {
         const v = url.searchParams.get('v');
         let bon = !!(net && net.ok) && await bonCode(net, v);
         if (net && net.ok && !bon && v) { try { const net2 = await fetch(new Request(req.url, { cache: 'reload' })); if (net2 && net2.ok) { net = net2; bon = await bonCode(net2, v); } } catch (e) {} }
-        if (bon) cache.put(req, net.clone()).catch(() => {});
+        /* v466 · C5 : le code d’une autre version s’ouvre, mais c’est son installation qui le garde */
+        if (bon && v === VERSION) cache.put(req, net.clone()).catch(() => {});
         return net;
       } catch (e) {
         return new Response('', { status: 404 });

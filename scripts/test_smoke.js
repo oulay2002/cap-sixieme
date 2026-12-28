@@ -2614,13 +2614,13 @@ test("151. Sujet sur feuille, tournoi, ateliers : ce qui est écrit est gardé (
 });
 /* v450 · le vrai service worker (install + fetch), avec un réseau et des caches simulés */
 async function essaiMaj(nom, sert) {
-  const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/, "r()"), ex = {}, C = new Map(), appels = [];
+  const V = +sw.match(/cap6-offline-v(\d+)/)[1], src = sw.replace(/setTimeout\(r, 1500\)/g, "r()"), ex = {}, C = new Map(), appels = [], place = { n: 99 };
   const cle = (u) => new URL(u.url || u, "https://x.app/").href;
-  const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { m.set(cle(u), await r.text()); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [], delete: async () => true }; };
+  const ouvre = (n) => { if (!C.has(n)) C.set(n, new Map()); const m = C.get(n); return { put: async (u, r) => { const x = await r.text(); if (/app\.js/.test(cle(u)) && !m.has(cle(u)) && [...C.values()].flatMap((q) => [...q.keys()]).filter((q) => /app\.js/.test(q)).length >= place.n) throw new Error('QuotaExceededError'); m.set(cle(u), x); }, match: async (u) => (m.has(cle(u)) ? new Response(m.get(cle(u))) : undefined), addAll: async () => {}, keys: async () => [...m.keys()].map((url) => ({ url })), delete: async (u) => m.delete(cle(u)) }; };
   const caches = { open: async (n) => ouvre(n), keys: async () => [...C.keys()], delete: async (n) => C.delete(n), match: async (u) => { for (const m of C.values()) if (m.has(cle(u))) return new Response(m.get(cle(u))); } };
   const http = new Map(), bonne = (u, v) => (/index\.html/.test(u) ? `<script src="./app.js?v=${v}"></script><script src="./boot.js?v=${v}"></script>` : /(app|boot)\.js/.test(u) ? `/*cap6 v${v}*/code ${v}` : "media");
-  let essais = {};
-  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
+  let essais = {}, avantApp = async () => {};
+  const reseau = async (r) => { if (r.cache === "only-if-cached") return http.has(cle(r)) ? new Response(http.get(cle(r))) : new Response("", { status: 504 }); const u = cle(r), f = (u.match(/index\.html|app\.js|boot\.js/) || [""])[0]; if (f) { essais[f] = (essais[f] || 0) + 1; appels.push(f + ":" + (r.cache || "")); } if (f === "app.js") await avantApp(); const x = f ? sert(f, essais[f], V, bonne) : "media"; return new Response(x === undefined ? bonne(u, V) : x); };
   class Req { constructor(u, o) { this.url = cle(u); this.cache = (o || {}).cache || "default"; this.method = "GET"; this.mode = "no-cors"; this.headers = new Headers(); } }
   const self = { addEventListener: (n, f) => { ex[n] = f; }, location: { href: "https://x.app/sw.js", origin: "https://x.app" }, skipWaiting: async () => { self.saute = 1; }, clients: { claim: async () => {} }, registration: {} };
   new Function("self", "caches", "fetch", "Request", src)(self, caches, reseau, Req);
@@ -2630,9 +2630,10 @@ async function essaiMaj(nom, sert) {
   const demande = async (f) => { let p; ex.fetch({ request: new Req("./" + f), respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); await new Promise((r) => setTimeout(r, 5)); return t; };
   /* ouverture de l'application : la version de la page montrée */
   const navigue = async (net) => { let p; const r = new Req("./index.html"); r.mode = "navigate"; http.page = net; ex.fetch({ request: r, respondWith: (x) => { p = x; }, waitUntil() {} }); const t = await (await p).text(); return +(/app\.js\?v=(\d+)/.exec(t) || [])[1]; };
-  return { http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
+  return { pendant: (f) => { avantApp = f; }, C, ouvre, place, http, navigue, cle, V, bonne, installe, garde, demande, appels, self, vieuxComplet: () => (C.get(vieux) || new Map()).size === 3 };
 }
 async function testsMaj() {
+  let suivante = 0;
   let T = await essaiMaj("normal", () => undefined);
   assert.strictEqual(await T.installe(), true, "cas normal : installé du premier coup");
   assert.deepStrictEqual(T.appels.slice().sort(), ["app.js:default", "boot.js:default", "index.html:reload"], "cas normal : chaque fichier demandé une seule fois");
@@ -2654,6 +2655,17 @@ async function testsMaj() {
   let panne = true; T = await essaiMaj("fetch", (g, n, V, b) => (panne ? b(g, V - 1) : undefined)); const a = "app.js?v=" + T.V;
   assert((await T.demande(a)).includes(String(T.V - 1)), "l'application s'ouvre quand même"); assert.strictEqual(T.garde(a), undefined, "l'ancien code n'est pas gardé");
   panne = false; assert((await T.demande(a)).includes("v" + T.V)); assert(T.garde(a).includes("v" + T.V), "le bon code est gardé");
+  /* 160 · critique 58 C5 : téléphone presque plein, la place d'un seul app.js en plus de l'ancien */
+  T = await essaiMaj("place", (g, n, V, b) => (g === "app.js" && suivante ? b(g, V + 1) : undefined)); const avant = "cap6-offline-v" + (T.V - 1), app = "./app.js?v=" + T.V, noms = (k) => [...T.C.get(k).keys()].filter((u) => /app\.js|boot\.js/.test(u)).length;
+  T.place.n = 3; await T.ouvre(avant).put(app, new Response(T.bonne(app, T.V))); await T.ouvre(avant).put("./app.js?v=" + (T.V - 5), new Response("vieux")); T.C.set("cap6-offline-v" + (T.V - 3), new Map([["https://x.app/thumb.png", "reste"]])); T.place.n = 2;
+  assert.strictEqual(await T.installe(), true, "place d'un seul app.js : installé"); complet(T); assert.strictEqual(noms(avant), 2, "l'ancienne version ne garde que son code"); assert(T.vieuxComplet(), "l'ancienne version reste complète");
+  assert(!T.appels.some((x) => x.startsWith("app.js")), "app.js est repris, pas retéléchargé"); assert(!T.C.has("cap6-offline-v" + (T.V - 3)), "le reste d'une installation ratée est retiré");
+  /* le code d'une version suivante s'ouvre mais n'est plus gardé ici */
+  suivante = 1; assert((await T.demande("app.js?v=" + (T.V + 1))).includes("v" + (T.V + 1))); assert.strictEqual(T.garde("app.js?v=" + (T.V + 1)), undefined); assert(T.garde("app.js?v=" + T.V));
+  /* l'ancienne version écrit sa copie pendant l'installation */
+  suivante = 0; T = await essaiMaj("course", () => undefined); T.place.n = 2; const vu = T.ouvre(avant); let ecrit = 0; T.pendant(async () => { if (!ecrit++) await vu.put(app, new Response(T.bonne(app, T.V))); }); assert.strictEqual(await T.installe(), true, "copie écrite pendant l'installation : retirée, installé au deuxième essai"); complet(T);
+  /* vraiment pas de place : rien ne change et rien ne reste ; dès qu'il y a de la place, la version s'installe */
+  T = await essaiMaj("plein", () => undefined); T.place.n = 1; assert.strictEqual(await T.installe(), false); assert(!T.self.saute && T.vieuxComplet(), "l'ancienne version reste complète"); assert(!T.C.has("cap6-offline-v" + T.V), "aucun reste"); T.place.n = 2; assert.strictEqual(await T.installe(), true); complet(T);
 }
 test("145. Mise à jour : la version est écrite dans app.js et boot.js, et « Mettre à jour » suit la version du code reçu (v450)", () => {
   const V = sw.match(/cap6-offline-v(\d+)/)[1];
@@ -2841,7 +2853,41 @@ test("158. Mots croisés : chaque indice nomme ce qu'on cherche, tient sur un pe
       const q = (d + 1) % G.mots.length; assert.strictEqual(O.croDebut(G.mots, [G.mots[q].k], []), q, "un mot déjà trouvé passe devant"); assert.notStrictEqual(O.croDebut(G.mots, [], [o.k]), d, "un mot raté n'ouvre pas la grille"); } }
   assert.strictEqual(n, 384); assert(js.includes("const d=croDebut(G.mots,F,R);cur=d;choisit(d)"), "la grille s'ouvre par ce mot");
 });
-test("159. Zézé Dash : la course se voit de côté, un obstacle par question, le départ à la première et l'arrivée à la dernière (v465)", () => {
+test("159. Transfert (critique 58) : un aller-retour ne compte pas deux fois les étoiles d'un code raccourci, et les jeux reçus comptent dans la limite de 60 (v465)", () => {
+  const ligne = (a) => { const i = js.indexOf(a); assert(i >= 0, "introuvable : " + a); return js.slice(i, js.indexOf("\n", i)); };
+  const entre = (a, b) => { const i = js.indexOf(a), k = js.indexOf(b, i); assert(i >= 0 && k > i, "introuvable : " + a); return js.slice(i, k); };
+  const imp = entre("async function importTransferCode(raw){", "\nfunction transfertCard(").replace(/\basync /g, "").replace(/\bawait /g, "");
+  const cap = (() => { const f = "return _sp.call(this,c,id,doc)}}", i = js.indexOf("{const GAME_L={DUEL_2J:1"); return js.slice(i, js.indexOf(f, i) + f.length); })();
+  const JOUR = "2027-01-11";
+  /* les vraies fonctions : préparation, code, report, lecture, import, limite de 60 */
+  const tel = () => new Function("const window={__gStarsShown:Date.now()},toast=()=>{},setTimeout=()=>{},today=()=>'" + JOUR + "',render=()=>{},cleanImported=x=>({...x}),onbMaj=x=>x,LBY={},G4_ERR_L=/^$/,G4_DATE=/^\\d{4}-\\d{2}-\\d{2}$/,C49_NJ=2000,C49_NE=4000,c49ErrAll=()=>[],errList=()=>[],c49Agg=()=>[],g4Unagg=()=>[],c49Mon=d=>d,S={entr:[],jours:[],profil:{prenom:'Awa'}},K={entrainements:'entr',jours:'jours'},Store={put(c,id,doc){if(K[c])S[K[c]]=S[K[c]].filter(e=>e.id!==id).concat({...doc,id})}};let g4Expand;"
+    + "const g3StatsRaw=(J,X)=>({xp:(J||S.jours).concat(X||S.entr).reduce((a,x)=>a+(+x.xp||0),0),cur:0,best:0}),stats=()=>{const r=g3StatsRaw();return{...r,xp:r.xp+trNet(S.profil.trReport)}};"
+    + cap + "\n" + [ligne("function g4Num("), ligne("function encodeUtf8B64("), ligne("function decodeUtf8B64("), ligne("function trUnReps("), ligne("function gameStarsLeft("), entre("function c49Prep(erN){", "\nfunction c49Make(d)"), entre("\ng4Expand=function(d)", "\n/* trUnReps garde"), imp].join("\n")
+    + "\nreturn{S,xp:()=>stats().xp,left:gameStarsLeft,put:(id,d)=>Store.put('entrainements',id,d),recoit:o=>importTransferCode('CAP6-'+encodeUtf8B64(o)),"
+    + "code:drop=>{const P=c49Prep(0),b={v:1,p:{prenom:'Awa'},s:{xp:0,best:0,cur:0,from:''}};return JSON.parse(JSON.stringify(c49Build(b,P,{q:80,dropE:drop,s:c49Rep(b,P,[],drop)})))}}")();
+  const seances = (T, nom, n, xp, h) => { for (let i = 0; i < n; i++) { const d = new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10); T.put(d + "-" + nom, { date: d, lecon: "M" + (i % 5), score: 4, total: 5, xp, ts: Date.UTC(2026, 8, 1 + i, h), reponses: [] }); } };
+  const A = tel(), B = tel(), C = tel(); seances(A, "a", 40, 10, 16); assert.strictEqual(A.xp(), 400);
+  const ca = A.code(20); assert.strictEqual(ca.ex.length, 20); assert.strictEqual(ca.s.xp, 200, "les étoiles des séances retirées sont dans le report, comme avant"); assert(ca.s.o);
+  B.recoit(ca); assert.strictEqual(B.xp(), 400, "nouveau téléphone : toutes les étoiles");
+  const cb = B.code(0); assert.strictEqual(cb.s.o, ca.s.o, "la liste suit d'un téléphone à l'autre");
+  for (const c of [cb, ca, cb]) { A.recoit(c); assert.strictEqual(A.xp(), 400, "aller-retour ou son propre code : rien n'est compté deux fois"); }
+  C.recoit(A.code(30)); assert.strictEqual(C.xp(), 400);
+  /* l'autre téléphone a ses propres vieilles séances, les mêmes jours : elles s'ajoutent toutes */
+  const D = tel(); seances(D, "d", 15, 7, 9); D.recoit(ca); assert.strictEqual(D.xp(), 505); A.recoit(D.code(10)); assert.strictEqual(A.xp(), 505); D.recoit(A.code(35)); assert.strictEqual(D.xp(), 505);
+  /* une séance de la liste arrive ensuite par un code complet : pas comptée deux fois */
+  const E = tel(), A2 = tel(); seances(A2, "a", 40, 10, 16); E.recoit(ca); E.recoit(A2.code(0)); assert.strictEqual(E.S.entr.length, 40); assert.strictEqual(E.xp(), 400);
+  /* codes d'avant la v465 : sans liste ni marque, lus comme avant ; le nouveau code reçu ensuite ne s'ajoute pas au premier */
+  const vieux = JSON.parse(JSON.stringify(ca)); delete vieux.s.o; vieux.ex = vieux.ex.map((x) => x.slice(0, 8));
+  const F = tel(); F.recoit(vieux); assert.deepStrictEqual([F.xp(), F.S.entr.length, F.S.profil.trReport.o], [400, 20, undefined]); F.recoit(ca); assert.strictEqual(F.xp(), 400); A2.recoit(F.code(0)); assert.strictEqual(A2.xp(), 400);
+  const G = tel(); G.recoit({ v: 1, p: { prenom: "Awa" }, e: [{ date: "2026-09-01", lecon: "M1", score: 4, total: 5, xp: 10, ts: 5 }], s: { xp: 50, best: 3, cur: 0 } }); assert.strictEqual(G.xp(), 60, "très ancien code");
+  for (const o of [12, {}, "<b>", "250101", "x".repeat(40000)]) { const T = tel(); T.recoit({ ...vieux, s: { ...vieux.s, o } }); assert.strictEqual(T.xp(), 400, "liste abîmée : ignorée"); }
+  /* jeux du jour : la marque « jeu » et la marque « hors limite » passent */
+  const J = tel(), R = tel(), jeu = (T, l, date, xp, plus) => T.put(date + "-" + l, { date, lecon: l, score: 5, total: 5, xp, ts: Date.parse(date) + l.length, game: 1, reponses: [], ...plus });
+  for (const [l, x] of [["MEMO_X", 20], ["CHRONO_3", 20], ["QFT", 20]]) { jeu(J, l, JOUR, x); jeu(J, l, "2027-01-08", x); } jeu(J, "JEU_MARCHE", JOUR, 10, { hc: 1 }); assert.strictEqual(J.left(), 0);
+  jeu(R, "ZEZE", "2027-01-08", 60); R.recoit(J.code(0)); assert.strictEqual(R.xp(), 60 + 130, "aucune étoile reçue ne disparaît"); assert.strictEqual(R.left(), 0, "les 60 étoiles du jour sont déjà gagnées"); jeu(R, "ENCORE", JOUR, 20); assert.strictEqual(R.xp(), 190);
+  assert.strictEqual(R.S.entr.filter((e) => e.game).length, 9); assert.deepStrictEqual(R.S.entr.filter((e) => e.hc).map((e) => e.lecon), ["JEU_MARCHE"]);
+  assert(A.code(0).ex.every((x) => x.length === 8), "une leçon n'a pas de marque : le code ne grossit pas");
+test("161. Zézé Dash : la course se voit de côté, un obstacle par question, le départ à la première et l'arrivée à la dernière (v468)", () => {
   const a = js.indexOf("const ZD_LIEUX=["), b = js.indexOf("const ZD_PAR=2"), c = js.indexOf("\n", b), i = js.indexOf(" /* le monde se mesure en Zézé (ZH)"), k = js.indexOf(" /* mode : depart = il arrive par la gauche", i); assert(a > 0 && c > a && i > c && k > i, "bloc introuvable");
   const css = {}, el = (t, at, ...ch) => { const e = { t, a: at || {}, c: ch, style: { setProperty: (x, v) => { css[x] = v; } }, append: (x) => e.c.push(x), replaceChildren: () => { e.c = []; } }; return e; };
   for (const w of [320, 360, 768, 1440]) {
@@ -2856,7 +2902,7 @@ test("159. Zézé Dash : la course se voit de côté, un obstacle par question, 
   assert(!js.includes("zeze_course") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_course.webp")), "l'ancienne course de face n'est plus livrée");
 });
 testsMaj().then(testsGarde).then(() => {
-  passed += 2;
-  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n148. Réseau faible : la version gardée s'ouvre");
+  passed += 3;
+  if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146 / 148. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148 / 160. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
