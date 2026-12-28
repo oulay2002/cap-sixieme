@@ -945,10 +945,18 @@ body.in-quiz .card[data-subj]{animation:capPopIn .2s ease-out both}
   <div style="height:12px"></div>
 </header>
 <nav class="tabs" aria-label="Navigation"><div class="tabs-in" id="tabs"></div></nav>
-<main class="wrap" id="view" tabindex="-1"><p style="margin:14px 4px 10px;font-weight:700">Chargement de Cap Sixième…<br><small style="font-weight:500;opacity:.8">La première ouverture peut prendre un moment avec une connexion lente. Ensuite, l’application s’ouvre même sans Internet.</small></p><div class="skeleton"><div></div><div></div><div></div></div></main>
+<main class="wrap" id="view" tabindex="-1"><p id="capAttente" style="margin:14px 4px 10px;font-weight:700">Chargement de Cap Sixième…<br><small style="font-weight:500;opacity:.8">La première ouverture peut prendre un moment avec une connexion lente. Ensuite, l’application s’ouvre même sans Internet.</small></p><div class="skeleton"><div></div><div></div><div></div></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 (function(){'use strict';
+/* v474 · navigateurs anciens (télé, tablette jamais mise à jour, Chrome 67 à 85) : fonctions qui leur manquent. Sans elles, l'enfant restait sur « Chargement… ». */
+{const P=(o,k,f)=>{if(o&&!o[k])Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
+[Element,Document,DocumentFragment].forEach(C=>P(C.prototype,'replaceChildren',function(...n){while(this.lastChild)this.removeChild(this.lastChild);this.append(...n)}));
+P(Object,'fromEntries',l=>{const o={};for(const [k,v] of l)o[k]=v;return o});
+P(Array.prototype,'flat',function(n=1){return this.reduce((a,x)=>a.concat(Array.isArray(x)&&n>1?x.flat(n-1):x),[])});
+P(Array.prototype,'flatMap',function(f,t){return this.map(f,t).flat()});
+P(String.prototype,'matchAll',function(r){const x=new RegExp(r.source,r.flags),l=[];let m;x.lastIndex=r.lastIndex;while((m=x.exec(this))){l.push(m);if(m[0]==='')x.lastIndex++}return l[Symbol.iterator]()});
+if(window.Blob){P(Blob.prototype,'arrayBuffer',function(){return new Response(this).arrayBuffer()});P(Blob.prototype,'text',function(){return new Response(this).text()})}}
 const localStorage=(()=>{try{const st=window.localStorage;st.setItem('__cap6t','1');st.removeItem('__cap6t');return st}catch(e){window.__capNoStore=true;const m=new Map();return {getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},removeItem:k=>{m.delete(String(k))},clear:()=>m.clear(),key:i=>[...m.keys()][i]===undefined?null:[...m.keys()][i],get length(){return m.size}}}})();
 /* ===== PROGRAMME ÉDUCATIF CM2 – Côte d'Ivoire (MENA, APC) =====
    Leçons et semaines reprises de la progression annuelle officielle
@@ -5080,7 +5088,7 @@ const markArcadePlay=()=>{try{LS.set(kidKey('cap6:play:'+today()),1)}catch(e){}}
 function questsState(){const ds=today();const jDone=S.jours.some(j=>j.date===ds&&j.fini);
  const eToday=S.entr.filter(e=>e.date===ds&&!/^COFFRE_/.test(e.lecon||''));
  const q1=jDone||eToday.length>0;
- const okToday=(S.jours.find(j=>j.date===ds)?.reponses||[]).filter(g4Juste).length+eToday.reduce((s,e)=>s+(e.reponses||[]).filter(g4Juste).length,0);
+ const okToday=((S.jours.find(j=>j.date===ds)||{}).reponses||[]).filter(g4Juste).length+eToday.reduce((s,e)=>s+(e.reponses||[]).filter(g4Juste).length,0);
  const q2=okToday>=5;
  const q3=!!LS.get(kidKey('cap6:play:'+ds))||S.entr.some(e=>e.date===ds&&/^(JEU_|AT_|DUEL_|BLITZ_)/.test(e.lecon||''));
  const chest=S.entr.some(e=>e.date===ds&&e.lecon==='COFFRE_JOUR');
@@ -19550,7 +19558,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v473'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v475'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21222,7 +21230,7 @@ function v354Place(){const c=document.querySelector('#view .v354-ciel'),s=docume
  const haut=card.parentElement.getBoundingClientRect().top+scrollY;let bas=0;
  if(P){const cible=(verre?haut+card.firstElementChild.offsetHeight:hd)+8,H=Math.max((V+80-cible)/(1-P.haut),W/.5625),T=Math.min(cible-P.haut*H,hd);px('--ih',H);px('--it',T);px('--iw',H*.5625);bas=T+P.bas*H}
  if(verre){/* après la réponse, la question se resserre et Zézé réagit à sa place, au-dessus d'elle : le monument reste visible. S'il manque de la place, il réagit sous les réponses */
-  const fb=card.querySelector('.fb:has(>.v353-tete)'),K=card.classList,libre=()=>V-12-haut-(card.offsetHeight-c.offsetHeight);K.toggle('repondu',!!fb&&!fb.matches('.hint'));K.toggle('perche',!!fb);let ciel=libre();if(fb&&ciel<104){K.remove('perche');ciel=libre()}ciel=Math.max(fb?6:100,ciel);
+  const te=card.querySelector('.fb>.v353-tete'),fb=te&&te.parentNode,K=card.classList,libre=()=>V-12-haut-(card.offsetHeight-c.offsetHeight);K.toggle('repondu',!!fb&&!fb.matches('.hint'));K.toggle('perche',!!fb);let ciel=libre();if(fb&&ciel<104){K.remove('perche');ciel=libre()}ciel=Math.max(fb?6:100,ciel);
   c.style.height=Math.round(ciel)+'px';px('--zh',Math.min(ciel+2,136,W*.34));if(K.contains('perche')){const x=fb.querySelector('.v354-expl');px('--pt',c.offsetTop);px('--pc',ciel);px('--so',(x?x.offsetTop:c.offsetTop)-c.offsetTop+8)}B.classList.remove('v354-bas');mettre(c);c.classList.toggle('grand',ciel>=230);return}
  const ciel=P?Math.max(96,Math.min(bas-haut,V*.24)):110;c.style.height=Math.round(ciel)+'px';
  const libre=V-12-(c.getBoundingClientRect().bottom+scrollY+card.offsetHeight+10),sol=libre>=96,zh=sol?Math.min(libre,170,W*.4):Math.min(ciel+4,150,W*.36);
@@ -21241,7 +21249,7 @@ const V354_COURAGE={n:'zeze_encourage',l:290,h:402,col:8,suite:[0,1,2,3,4,5,6,7,
 const v354Tete=([x,y,a,gx,gy,dx,dy])=>({t:[x,y+9,a,2.45],y:[gx,gy,18,dx,dy,18],c:[(gx+dx)/2-1,(gy+dy)/2+82,2.6],s:158});
 function v354Danse(z,vif,d){const im=V354_IM[d.n].im,c=h('canvas',{width:d.l,height:d.h}),x=c.getContext('2d'),p=h('span',{class:'v354-p'},c),n=d.ms.length,avec=Object.values(zezeSVG(0,curZezeAcc(),'','habits')).some(Boolean);
  const vue=i=>{const k=d.suite?d.suite[i]:i;x.clearRect(0,0,d.l,d.h);x.drawImage(im,k%d.col*d.l,(k/d.col|0)*d.h,d.l,d.h,0,0,d.l,d.h);if(avec){p.querySelectorAll('svg').forEach(e=>e.remove());const [dos,dev]=v354Habits(v354Tete(d.tetes[k]));c.insertAdjacentHTML('beforebegin',dos);c.insertAdjacentHTML('afterend',dev)}};
- z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(d.fixe??n-1);return}
+ z.append(p);if(!vif||matchMedia('(prefers-reduced-motion:reduce)').matches){vue(d.fixe==null?n-1:d.fixe);return}
  vue(0);let i=0,fin=0;const pas=t=>{if(!fin)fin=t+d.ms[0]+60;else if(!z.isConnected)return;const a=i;while(t>=fin&&i<n-1){i++;fin+=d.ms[i]}if(i!==a)vue(i);if(i<n-1)requestAnimationFrame(pas)};requestAnimationFrame(pas)}
 function v354Habits(p){const H=zezeSVG(0,curZezeAcc(),'','habits'),[x,y,a,e]=p.t,[cx,cy,ce]=p.c,[g,gy,gr,d,dy,dr]=p.y;const svg=(c,t)=>`<svg class="${c}" viewBox="0 0 315 360" aria-hidden="true" focusable="false">${t}</svg>`;
  return [H.dos?svg('dos',`<g transform="translate(${cx} ${cy}) scale(${ce}) translate(-50 -60)">${H.dos}</g>`):'',
