@@ -5942,7 +5942,9 @@ function kidApplyConfig(list){S.famille=list.find(d=>d.id==='famille')||null;S.a
  S.recomp=list.find(d=>d.id==='recompenses-'+KID)||null}
 function v348Nom(){try{return prenom()||'ton enfant'}catch(e){return 'ton enfant'}}
 function kidSwitch(id){try{if(id)localStorage.setItem('cap6:enfant',id);else localStorage.removeItem('cap6:enfant')}catch(e){}try{history.replaceState(null,'',location.pathname+'#aujourdhui')}catch(e){}location.reload()}
-function openKidPicker(){const ov=gameOverlay('kidPick','👥 Qui travaille maintenant ?','Touche ton prénom.');const body=ov.querySelector('.gbody');const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1';const all=[{id:'',prenom:mainName,genre:(S.mainProfil&&S.mainProfil.genre)||''}].concat(S.enfants||[]);
+/* v480 : tous les enfants de ce téléphone, sans l'enfant principal s'il a été effacé */
+function kidsTous(){const m=S.mainProfil,l=(S.enfants||[]).filter(Boolean);return m&&m.efface&&!m.prenom?l:[{id:'',prenom:(m&&m.prenom)||'Enfant 1',genre:(m&&m.genre)||''}].concat(l)}
+function openKidPicker(){const ov=gameOverlay('kidPick','👥 Qui travaille maintenant ?','Touche ton prénom.');const body=ov.querySelector('.gbody');const all=kidsTous();
  body.append(h('div',{style:'display:grid;gap:10px'},all.map(k=>h('button',{type:'button',class:k.id===(KID||'')?'go':'cl',style:'min-height:56px;font-size:1.15rem',onclick:()=>{if(k.id===(KID||'')){ov.querySelector('[data-close]').click();return}kidSwitch(k.id)}},(k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'🧒 ')+k.prenom+(k.id===(KID||'')?' (c’est moi)':'')))))}
 /* critique 46 C2 · prénoms et noms écrits par les adultes (frères et sœurs, joueurs de la famille, élèves du maître) :
    la voix de Zézé en ligne ne les reçoit jamais (voir v382Prive) */
@@ -5951,10 +5953,10 @@ function v382NomsAdultes(){const T=[];const add=x=>{if(typeof x==='string'&&x.tr
  try{famDoc().scores.forEach(x=>{if(x){add(x.nom);add(x.prenom);add(x.name)}})}catch(e){}
  try{(aserClasseLoad().eleves||[]).forEach(x=>{if(x){add(x.nom);add(x.prenom)}})}catch(e){}
  return T}
-function kidsCard(){const mainName=(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1';const mainGenre=(S.mainProfil&&S.mainProfil.genre)||'';const all=[{id:'',prenom:mainName,genre:mainGenre}].concat(S.enfants||[]);const msg=h('span',{class:'small muted'});const inp=h('input',{id:'kNom',placeholder:'Prénom du frère ou de la sœur',maxlength:30});
+function kidsCard(){const all=kidsTous();const msg=h('span',{class:'small muted'});const inp=h('input',{id:'kNom',placeholder:'Prénom du frère ou de la sœur',maxlength:30});
  const gSel=h('select',{id:'kGenre'},h('option',{value:''},'Choisir…'),h('option',{value:'G'},'👦 Garçon'),h('option',{value:'F'},'👧 Fille'));const cSel=h('select',{id:'kClasse'},h('option',{value:''},'Choisir…'),...['CE1','CE2','CM1','CM2'].map(c=>h('option',{value:c},c)));
  return h('section',{class:'card'},h('h3',null,'Enfants'),h('p',{class:'small muted'},`Profil affiché : ${onbMaj((all.find(k=>k.id===KID)||all[0]).prenom)}. Chaque enfant a sa propre progression, ses notes et ses récompenses.`),
-  h('div',{class:'list'},all.map(k=>{const gi=k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'';return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,gi+onbMaj(k.prenom)+(k.id===KID?' (affiché)':'')),h('span',{class:'row',style:'gap:6px'},k.id===KID?null:h('button',{class:'btn small ghost',onclick:()=>kidSwitch(k.id)},'Passer à ce profil'),k.id&&k.id!==KID?h('button',{class:'btn small ghost','aria-label':'Retirer '+k.prenom,onclick:async()=>{if(!(await uiConfirm(`Retirer ${k.prenom} de la liste ? Sa progression reste sur ce téléphone, mais il ne sera plus possible de la retrouver ici, sauf en restaurant une sauvegarde complète faite avant (espace Parent).`,'Retirer')))return;const list=(S.enfants||[]).filter(x=>x.id!==k.id);try{await Store.put('config','enfants',{list});S.enfants=list;render()}catch(e){}}},'Retirer'):null))})),
+  h('div',{class:'list'},all.map(k=>{const gi=k.genre==='F'?'👧 ':k.genre==='G'?'👦 ':'';return h('div',{class:'li row',style:'justify-content:space-between;align-items:center;gap:8px'},h('span',null,gi+onbMaj(k.prenom)+(k.id===KID?' (affiché)':'')),h('span',{class:'row',style:'gap:6px'},k.id===KID?null:h('button',{class:'btn small ghost',onclick:()=>kidSwitch(k.id)},'Passer à ce profil'),Store.mode==='local'?h('button',{class:'btn small ghost','aria-label':'Effacer '+k.prenom,onclick:()=>effDemandeEnfant(k)},'Effacer'):null))})),
   h('div',{class:'grid2',style:'margin-top:8px'},fld('Ajouter un enfant','kNom',inp),fld('Genre (pour accorder les messages)','kGenre',gSel),fld('Classe','kClasse',cSel)),
   h('div',{class:'row',style:'gap:8px;align-items:center'},h('button',{class:'btn',onclick:async()=>{const n=onbMaj(inp.value.trim());if(!n){msg.textContent='Indiquez le prénom.';return}if(!cSel.value){msg.textContent='Choisissez sa classe.';return}const gv=gSel.value;const list=(S.enfants||[]).concat([{id:'e'+Date.now().toString(36),prenom:n.slice(0,30),genre:gv,classe:cSel.value}]);try{await Store.put('config','enfants',{list});msg.textContent=`${n} est ${gv==='F'?'ajoutée':gv==='G'?'ajouté':'ajouté(e)'}. Utilisez « Passer à ce profil » pour l’ouvrir.`;inp.value='';gSel.value='';cSel.value='';S.enfants=list;const nm=n;render();try{toast(`${nm} est dans la liste : touchez « Passer à ce profil » pour l’ouvrir.`)}catch(e){}}catch(e){msg.textContent='Enregistrement impossible, réessayez.'}}},'Ajouter'),msg))}
 {const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{const kc=kidsCard();if(kc&&kc.dataset)kc.dataset.keep='1';w.insertBefore(kc,w.children[1]||null)}catch(e){}return w}}
@@ -14550,7 +14552,12 @@ const Store={mode:'local',db:null,subs:{},
  async put(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).set(data);let m=this._m(c);m[id]=data;if(!LS.set('cap6:'+c,m,1)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=data;m=m2;if(!LS.set('cap6:'+c,m2)){storageFull();this._emit(c);return false}}this._emit(c,m);return true},
  async patch(c,id,data){if(this.mode==='db')return this.db.collection(c).doc(id).update(data);let m=this._m(c);m[id]=Object.assign({},m[id],data);if(!LS.set('cap6:'+c,m,1)){try{compactStorage(true)}catch(e){}const m2=this._m(c);m2[id]=Object.assign({},m2[id],data);m=m2;if(!LS.set('cap6:'+c,m2)){storageFull();this._emit(c);return false}}this._emit(c,m);return true}};
 
-const KID=(()=>{try{return localStorage.getItem('cap6:enfant')||''}catch(e){return ''}})();
+function effPut(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+const KID=(()=>{try{const k=localStorage.getItem('cap6:enfant')||'';
+ /* v480 : l'enfant principal a été effacé, sa fiche ne garde que les réglages de la famille : on ouvre un des autres enfants */
+ const c=LS.get('cap6:config')||{},l=(c.enfants&&Array.isArray(c.enfants.list))?c.enfants.list:[];
+ if(c.profil&&c.profil.efface&&!c.profil.prenom&&l.length&&!l.some(e=>e&&e.id===k)){effPut('cap6:enfant',l[0].id);return l[0].id}
+ return k}catch(e){return ''}})();
 const kidKey=k=>KID?k+'@'+KID:k;
 const kidCol=c=>(KID&&c!=='config')?c+'-'+KID:c;const kidDoc=(c,id)=>(KID&&c==='config'&&(id==='profil'||id==='recompenses'||id==='avatar'))?id+'-'+KID:id;
 {const _w=Store.watch.bind(Store),_p=Store.put.bind(Store),_pa=Store.patch.bind(Store);Store.watch=(c,cb,e)=>_w(kidCol(c),cb,e);Store.put=(c,id,d)=>_p(kidCol(c),kidDoc(c,id),d);Store.patch=(c,id,d)=>_pa(kidCol(c),kidDoc(c,id),d)}
@@ -14681,7 +14688,7 @@ function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textCo
  $('#chipLevel').replaceChildren(ico('star',true),h('span',{class:'num'},`Niv. ${st.lvl}`))}
 function backNeed(){return !!document.querySelector('.gameOv,#soView')||!!document.getElementById('majOv')||!!S.quiz||!!S.result||S.route!=='aujourdhui'||S.todayTab!=='jour'}
 function backGuard(){try{if(backNeed()&&!(history.state&&history.state.cap6))history.pushState({cap6:1},'',location.hash||'#'+S.route)}catch(e){}}
-try{window.addEventListener('popstate',()=>{try{const mj=document.querySelector('#majOv [data-close]');if(mj){mj.click();return}const ov=[...document.querySelectorAll('.gameOv')].pop(),so=document.getElementById('soView');
+try{window.addEventListener('popstate',()=>{try{const ef=document.querySelector('#effOv [data-close]');if(ef){ef.click();setTimeout(backGuard,0);return}const mj=document.querySelector('#majOv [data-close]');if(mj){mj.click();return}const ov=[...document.querySelectorAll('.gameOv')].pop(),so=document.getElementById('soView');
  /* v459 · B58-11 : le retour ferme la feuille d'examen (même question que « ✕ Fermer ») ; si la question est déjà là, il l'annule */
  if(so){const c=document.getElementById('capConfirmOv'),n=c&&[...c.querySelectorAll('button')].find(b=>!b.classList.contains('orange'));if(n)n.click();else if(so._close)so._close()}
  else if(ov){const b=ov.querySelector('[data-close]');if(b)b.click();else{try{ov._stop&&ov._stop()}catch(e){}ov.remove();render()}}
@@ -19472,7 +19479,7 @@ try{const nL=cl=>Object.keys(LBY).filter(k=>k.indexOf(cl+'_')===0).length;ROUTE6
 /* Changer d'enfant depuis l'espace parent : on reste dans l'espace parent */
 {const _ks=kidSwitch;kidSwitch=function(id){try{if(S.route==='parent'&&S.parentOk){sessionStorage.setItem('cap6:pok',String(Date.now()));try{if(id)localStorage.setItem('cap6:enfant',id);else localStorage.removeItem('cap6:enfant')}catch(e){}try{history.replaceState(null,'',location.pathname+'#parent')}catch(e){}try{history.scrollRestoration='manual'}catch(e){}location.reload();return}}catch(e){}return _ks.apply(this,arguments)}}
 try{const t=+sessionStorage.getItem('cap6:pok');sessionStorage.removeItem('cap6:pok');if(t&&Date.now()-t<120000){S.parentOk=true;S.adultOk=true;S.route='parent';S._v348pok=1}}catch(e){}
-{const _kc=kidsCard;kidsCard=function(){const c=_kc.apply(this,arguments);try{const all=[{id:'',prenom:(S.mainProfil&&S.mainProfil.prenom)||'Enfant 1'}].concat(S.enfants||[]);if(all.length>1){const cut=srAddDays(today(),-6);
+{const _kc=kidsCard;kidsCard=function(){const c=_kc.apply(this,arguments);try{const all=kidsTous();if(all.length>1){const cut=srAddDays(today(),-6);
  const ul=h('ul',{class:'small kidsum',style:'margin:4px 0 8px;padding-left:18px'},all.map(k=>{const m=LS.get('cap6:jours'+(k.id?'-'+k.id:''))||{};const n=Object.values(m).filter(j=>j&&j.fini&&j.date>=cut).length;return h('li',null,k.prenom+' : '+n+' séance'+(n>1?'s':'')+' ces 7 derniers jours')}));
  const p=c.querySelector('p');if(p)p.after(ul);else c.append(ul)}}catch(e){}return c}}
 /* Barre d'onglets qui défile : un fondu indique qu'il y a d'autres onglets */
@@ -19558,7 +19565,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v479'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v480'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -20146,7 +20153,7 @@ async function v288Envoie(err,meca){try{if(!v288On()||!navigator.onLine||v288Sen
 window.addEventListener('error',ev=>{try{if(!ev||ev.target&&ev.target!==window&&ev.target.tagName)return;v288Envoie(ev.error||{name:'Error',message:ev.message,stack:''},'onerror')}catch(e){}});
 window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;v288Envoie(r instanceof Error?r:{name:'UnhandledRejection',message:String(r),stack:''},'onunhandledrejection')}catch(e){}});
 function v288Card(){const cb=h('input',{type:'checkbox',id:'v288Chk'});cb.checked=v288On();cb.onchange=()=>{try{if(cb.checked)localStorage.removeItem('cap6obs:off');else localStorage.setItem('cap6obs:off','1')}catch(e){}toast(cb.checked?'Signalement des plantages activé.':'Signalement des plantages désactivé sur cet appareil.')};
- return h('section',{class:'card'},h('h3',null,'🛠️ Signaler les plantages automatiquement'),h('p',{class:'small muted'},'Si l’appli plante, elle envoie un rapport technique pour qu’on puisse corriger : la page, le type de téléphone, le navigateur et le message d’erreur. Aucun prénom, aucune réponse de l’enfant, aucun code famille n’est envoyé.'),h('label',{class:'row',style:'gap:8px;align-items:center;min-height:44px;cursor:pointer'},cb,h('span',null,'Envoyer les rapports de plantage')))}
+ return h('section',{class:'card'},h('h3',null,'🛠️ Signaler les plantages automatiquement'),h('p',{class:'small muted'},'Si l’appli plante, elle envoie un rapport technique pour qu’on puisse corriger : la page, la classe, le type de téléphone, le navigateur et le message d’erreur. Aucun prénom, aucune réponse de l’enfant, aucun code famille n’est envoyé.'),h('label',{class:'row',style:'gap:8px;align-items:center;min-height:44px;cursor:pointer'},cb,h('span',null,'Envoyer les rapports de plantage')))}
 {const _d288=dashboard;dashboard=function(wrap){const w=_d288(wrap);try{w.append(v288Card())}catch(e){}return w}}
 /* ===== v294 · CEPE blanc façon copie d’examen (demande de Jean Paul, 17/12) =====
    1) Épreuves écrites (CEPE blanc, mini-CEPE, sujets type, annales ; pas la dictée) : le texte reste ouvert
@@ -20334,6 +20341,101 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
 @media (max-width:699px){#view .subtabs[aria-label="Rubriques du jour"] .subtab{min-height:48px!important;padding:5px 4px!important;font-size:min(.84rem,14.5px)!important;gap:2px!important}
 #view .subtabs[aria-label="Rubriques du jour"] .subtab svg{width:16px;height:16px}}`))}catch(e){}
 }
+/* ── v480-efface ── */
+/* v480 · Effacer les données (Espace Parent) : un enfant, ou tout. La page de confidentialité le promettait depuis le début, aucun bouton ne le faisait.
+   Les clés d'un enfant portent son numéro (« @id », « -id » ou « :id ») ; l'enfant principal, lui, n'a pas de numéro.
+   Toute clé inconnue sans numéro est donc considérée comme à lui : une nouvelle clé d'appareil ou d'enseignant doit entrer dans EFF_APPAREIL. */
+const EFF_APPAREIL=/^cap6:(?:theme|comfort|mute|autoListen|voixZeze|sgVoix|voixPaquet|voixRefus|voiceName|gslow|imgDL|imgLater|hideInst|compact|slim|_w|aff|espace|mode|mStartDone|noelFerme|annonce|rappelCfg|ecranCfg|lastBackup|onb|config|enfant|ecole|maitre|m?pin|classeSuivi|aserClasse|aserCampagnes|aserProgLog|tournoiScores)(?=$|:)/;
+const EFF_OUBLI='cap6cnt:oubli',EFF_REFAIRE='cap6cloud:refaire',EFF_SIGNE='cap6eff:t',EFF_DIT='cap6eff:dit';
+function effDe(k,id){return !!id&&new RegExp('[@:\\-]'+id+'(?=$|[@:|\\-])').test(k)}
+/* numéro d'enfant reconnu dans une clé : « e » puis la date de création en base 36 (donc une date plausible) */
+function effNumero(k){const m=String(k).match(/[@:\-](e[l-p][a-z0-9]{7})(?=$|[@:|\-])/);if(!m)return '';const t=parseInt(m[1].slice(1),36);return t>Date.UTC(2025,0,1)&&t<Date.now()+864e5?m[1]:''}
+function effEstAutre(k,ids){return !!effNumero(k)||ids.some(i=>effDe(k,i))}
+/* clés à effacer pour un enfant ; ids = numéros des enfants de la liste */
+function effCles(cles,id,ids){return id?cles.filter(k=>/^cap6/.test(k)&&effDe(k,id)):cles.filter(k=>(/^cap6:/.test(k)||/^cap6cnt:(id|j)$/.test(k))&&!EFF_APPAREIL.test(k)&&!effEstAutre(k,ids))}
+/* numéros d'enfants « retirés » autrefois : plus dans la liste, mais leurs traces sont restées */
+function effRestes(cles,docs,ids){const s=new Set();cles.concat(docs.map(d=>'cap6:-'+d)).forEach(k=>{const n=/^cap6/.test(k)?effNumero(k):'';if(n&&!ids.includes(n))s.add(n)});return [...s]}
+function effNomEgal(a,b){const n=x=>String(x||'').trim().toLowerCase();return !!n(a)&&n(a)===n(b)}
+/* cap6:config sans cet enfant ; la fiche principale garde seulement le code parent et les réglages de la famille, sinon les frères et sœurs les perdraient */
+const EFF_FAMILLE=['de','email','rentree','cepeDate','anneeClasse','pin','salt'];
+function effConfig(cfg,id){const c=Object.assign({},cfg),l=((c.enfants&&c.enfants.list)||[]).filter(e=>e&&e.id!==id),ids=l.map(e=>e.id);
+ const vieux=c.profil||{},info=id?(((cfg.enfants||{}).list||[]).find(e=>e&&e.id===id)||{}):vieux,nom=info.prenom;
+ Object.keys(c).forEach(d=>{if(id?effDe('-'+d,id):(d!=='enfants'&&d!=='famille'&&!effEstAutre('-'+d,ids)))delete c[d]});
+ if(c.enfants)c.enfants=Object.assign({},c.enfants,{list:l});
+ const coquille=id?!!(vieux.efface&&!vieux.prenom):true;
+ if(!id&&l.length){c.profil={efface:1};EFF_FAMILLE.forEach(k=>{if(vieux[k]!=null)c.profil[k]=vieux[k]})}
+ const vide=!l.length&&coquille;if(vide){delete c.profil;delete c.enfants;delete c.famille}
+ if(c.famille&&Array.isArray(c.famille.scores))c.famille=Object.assign({},c.famille,{scores:c.famille.scores.filter(x=>!effNomEgal(x&&x.nom,nom))});
+ return{cfg:c,nom,vide,suivant:l.length&&coquille?l[0].id:''}}
+function effToutesCles(st){const a=[];for(let i=0;i<st.length;i++)a.push(st.key(i)||'');return a}
+/* les numéros du comptage déjà envoyés partent dans une petite liste, le temps de les faire effacer en ligne */
+function effOublierPlusTard(cles){try{const n=LS.get(EFF_OUBLI);const l=Array.isArray(n)?n:[];cles.forEach(k=>{if(/^cap6cnt:id(@|$)/.test(k)&&localStorage.getItem(k.replace(':id',':j'))){const v=localStorage.getItem(k);if(/^[a-z0-9]{8,40}$/.test(v||'')&&!l.includes(v))l.push(v)}});if(l.length)localStorage.setItem(EFF_OUBLI,JSON.stringify(l));return l}catch(e){return []}}
+async function effOublier(){const l=LS.get(EFF_OUBLI);if(!Array.isArray(l)||!l.length||!navigator.onLine)return;const reste=[];
+ for(const v of l){try{await cloudReq('/rest/v1/rpc/cap6_oublier',{method:'POST',body:{p_appareil:v}})}catch(e){reste.push(v)}}
+ try{if(reste.length)localStorage.setItem(EFF_OUBLI,JSON.stringify(reste));else localStorage.removeItem(EFF_OUBLI)}catch(e){}}
+/* efface un enfant du téléphone ; rend {nom, vide}. La liste des enfants est écrite en premier : si le téléphone refuse, rien n'est effacé */
+function effEnfant(id){const cfg=LS.get('cap6:config')||{},ids=((cfg.enfants&&cfg.enfants.list)||[]).map(e=>e&&e.id).filter(Boolean),r=effConfig(cfg,id);
+ if(!effPut('cap6:config',JSON.stringify(r.cfg)))throw new Error('ecriture');
+ const cles=effCles(effToutesCles(localStorage),id,ids);effOublierPlusTard(cles);cles.forEach(LS.del);
+ if(r.nom){const t=LS.get(TOUR_KEY);if(Array.isArray(t))effPut(TOUR_KEY,JSON.stringify(t.filter(x=>!effNomEgal(x&&(x.nom||x.n),r.nom))))}
+ if(KID===id){if(r.suivant)effPut('cap6:enfant',r.suivant);else LS.del('cap6:enfant')}
+ LS.del('cap6:trAttente');
+ if(r.vide)['cap6:enfant',ONB_KEY,TOUR_KEY,'cap6:annonce','cap6mic:ok','cap6mic:demande','cap6data:choix'].concat(effToutesCles(localStorage).filter(k=>/^cap6:pin(:|$)/.test(k))).forEach(LS.del);
+ return r}
+/* efface tout ce que l'appli a écrit sur ce téléphone, espace enseignant compris */
+function effTout(){const c=effToutesCles(localStorage).filter(k=>/^cap6/.test(k)),l=effOublierPlusTard(c);c.forEach(k=>{if(k!==EFF_OUBLI||!l.length)LS.del(k)});
+ try{effToutesCles(sessionStorage).filter(k=>/^cap6/.test(k)).forEach(k=>sessionStorage.removeItem(k))}catch(e){}}
+/* plus rien ne s'écrit jusqu'au redémarrage : sans cela, l'écran ouvert (ou un autre onglet) remettrait ce qu'on vient d'effacer */
+function effFige(){try{Storage.prototype.setItem=function(){}}catch(e){}}
+try{window.addEventListener('storage',e=>{if(e.key===EFF_SIGNE&&e.newValue){effFige();location.reload()}})}catch(e){}
+function effFin(msg,rester){try{localStorage.setItem(EFF_SIGNE,String(Date.now()));localStorage.removeItem(EFF_SIGNE)}catch(e){}
+ try{sessionStorage.setItem(EFF_DIT,JSON.stringify(msg));if(rester)sessionStorage.setItem('cap6:pok',String(Date.now()))}catch(e){}
+ effFige();try{history.replaceState(null,'',location.pathname+(rester?'#parent':'#aujourdhui'))}catch(e){}location.reload()}
+/* fenêtre : titre, lignes, boutons [texte, valeur, classe] ; choix = [[valeur, texte]] rend le choix coché (aucun n'est coché d'avance). Fermer = null */
+function effFenetre(ttl,lignes,boutons,choix){return new Promise(res=>{const old=document.getElementById('effOv');if(old)old.remove();let pris=null;
+ const fin=v=>{ov.remove();res(v)};const bs=boutons.map(([t,v,cls])=>h('button',{type:'button',class:'btn '+(cls||''),style:'min-height:44px','data-close':v===null?'1':null,onclick:()=>fin(v==='choix'?pris:v)},t));
+ const attente=choix?bs[boutons.findIndex(b=>b[1]==='choix')]:null;if(attente)attente.disabled=true;
+ const ov=h('div',{id:'effOv',role:'dialog','aria-modal':'true','aria-labelledby':'effOvT',style:'position:fixed;inset:0;z-index:10050;background:rgba(10,20,14,.55);display:flex;padding:16px;overflow:auto'},
+  h('div',{class:'card',style:'max-width:420px;width:100%;margin:auto;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{id:'effOvT',style:'margin:0 0 6px'},ttl),lignes.filter(Boolean).map(t=>h('p',{style:'margin:8px 0 0'},t)),
+   choix?h('div',{role:'radiogroup','aria-labelledby':'effOvT',style:'margin-top:10px'},choix.map(([v,t],i)=>{const r=h('input',{type:'radio',name:'effChoix',id:'effC'+i,style:'width:22px;height:22px;flex:none;margin-top:2px'});r.onchange=()=>{pris=v;attente.disabled=false};return h('label',{for:'effC'+i,class:'row',style:'gap:10px;align-items:flex-start;flex-wrap:nowrap;min-height:44px;padding:6px 0;cursor:pointer'},r,h('span',{style:'flex:1;min-width:0'},t))})):null,
+   h('div',{class:'row',style:'gap:8px;margin-top:14px;flex-wrap:wrap'},bs)));
+ document.body.appendChild(ov)})}
+function effListe(a){return a.length>1?a.slice(0,-1).join(', ')+' et '+a[a.length-1]:a[0]||''}
+/* la sauvegarde en ligne contient tous les enfants d'un seul tenant : on l'efface (avec ses anciennes versions), puis le téléphone en refait une sans l'enfant */
+async function effEnLigne(restent){const row=await cloudFetchMeta();
+ if(row&&row.revision>(cloudMeta().lastRev||0)){const ici=kidsTous().map(k=>k.prenom);const autres=(Array.isArray(row.children_summary)?row.children_summary:[]).filter(x=>x&&x.prenom&&!ici.some(n=>effNomEgal(n,x.prenom)));
+  if(restent||autres.length)throw {code:'eff_recente'}}
+ const s=await cloudRefreshIfNeeded();await cloudReq('/rest/v1/rpc/delete_my_cloud_backups',{method:'POST',token:s.access_token,body:{}});cloudResetMetaKeepPrefs();if(restent)LS.set(EFF_REFAIRE,1)}
+async function effRefaire(){if(!LS.get(EFF_REFAIRE)||!navigator.onLine||!S.profil)return;if(!cloudSess()){LS.del(EFF_REFAIRE);return}try{const r=await cloudPush({silent:true});if(r&&(r.ok||r.skipped))LS.del(EFF_REFAIRE)}catch(e){}}
+function effErr(e){if(e&&e.code==='eff_recente')return 'La sauvegarde en ligne vient d’un autre téléphone et elle est plus récente. Restaurez-la d’abord ici, puis recommencez.';if(e&&(e.status===404||e.code==='PGRST202'))return 'Ce service en ligne ne répond pas encore. Réessayez plus tard.';return cloudErrFr(e)}
+async function effCompte(){const s=await cloudRefreshIfNeeded();await cloudReq('/rest/v1/rpc/cap6_supprimer_compte',{method:'POST',token:s.access_token,body:{}});cloudClearSess();cloudResetMetaKeepPrefs();LS.del(EFF_REFAIRE)}
+const EFF_COPIES='Les fichiers de sauvegarde déjà enregistrés (dossier Téléchargements, WhatsApp) et les autres téléphones ne sont pas touchés : effacez-les aussi.';
+let effOccupe=false;
+async function effSeul(f){if(effOccupe)return;effOccupe=true;try{await f()}catch(e){toast('L’effacement n’a pas abouti. Réessayez.')}finally{effOccupe=false}}
+function effDemandeEnfant(k){return effSeul(async()=>{const nom=onbMaj(k.prenom),autres=kidsTous().filter(x=>x.id!==k.id).map(x=>onbMaj(x.prenom)),compte=!!cloudSess();
+ if(!await effFenetre('Effacer '+nom+' ?',['Seront effacés de ce téléphone : prénom, classe, notes, réponses, rédactions, journal, récompenses, photo et vos messages à l’enfant.',autres.length?effListe(autres)+(autres.length>1?' gardent tout.':' garde tout.'):'L’appli redémarrera comme au premier jour.',
+   compte?(autres.length?'La sauvegarde en ligne sera refaite sans '+nom+'.':'La sauvegarde en ligne sera effacée aussi. Votre compte reste.'):null,h('b',null,'On ne peut pas revenir en arrière.'),'Pour garder une copie, faites d’abord une sauvegarde.'],[['Annuler',null,'ghost'],['Continuer',true,'orange']]))return;
+ if(!await parentGate('Ses progrès, ses réponses et sa photo seront effacés.','🗑️ Effacer '+nom,'Effacer'))return;
+ let enLigne=true;if(compte){toast('Effacement en ligne…');try{await effEnLigne(autres.length>0)}catch(e){enLigne=false;
+  if(!await effFenetre('La sauvegarde en ligne n’est pas effacée',[effErr(e),'Pour l’instant, rien n’a été effacé.'],[['Garder comme avant',null,'ghost'],['Effacer ce téléphone quand même',true,'orange']]))return}}
+ const r=effEnfant(k.id);effFin({t:nom+' : c’est effacé',l:[enLigne?null:'Attention : la sauvegarde en ligne contient encore '+nom+'.',EFF_COPIES]},!r.vide)})}
+function effDemandeTout(){return effSeul(async()=>{const compte=!!cloudSess();
+ const v=await effFenetre('Tout effacer ?',['Ce téléphone oublie tous les enfants, le code parent, les réglages et l’espace enseignant (élèves compris).',h('b',null,'On ne peut pas revenir en arrière.'),compte?'Vous êtes connecté à la sauvegarde en ligne. Que voulez-vous effacer ?':'Pour garder une copie, faites d’abord une sauvegarde.'],
+  [['Annuler',null,'ghost'],['Continuer',compte?'choix':'tel','orange']],compte?[['tel','Ce téléphone seulement. Je garde ma sauvegarde en ligne.'],['partout','Partout : ce téléphone, ma sauvegarde en ligne et mon compte.']]:null);
+ if(!v)return;if(!await parentGate(v==='partout'?'Le téléphone, la sauvegarde en ligne et votre compte seront effacés.':'Tout ce que l’appli garde sur ce téléphone sera effacé.','🗑️ Tout effacer','Tout effacer'))return;
+ let enLigne=true;if(v==='partout'){toast('Effacement en ligne…');try{await effCompte()}catch(e){enLigne=false;
+  if(!await effFenetre('Votre compte en ligne n’est pas supprimé',[effErr(e),'Pour l’instant, rien n’a été effacé.'],[['Garder comme avant',null,'ghost'],['Effacer ce téléphone quand même',true,'orange']]))return}}
+ effTout();effFin({t:'C’est effacé',l:[v==='partout'?(enLigne?'Votre compte et votre sauvegarde en ligne sont supprimés.':'Attention : votre compte et votre sauvegarde en ligne existent encore.'):(compte?'Votre sauvegarde en ligne est toujours là : connectez-vous pour la retrouver.':null),EFF_COPIES]},false)})}
+function effDemandeCompte(){return effSeul(async()=>{if(!await effFenetre('Supprimer votre compte en ligne ?',['Votre adresse e-mail, votre sauvegarde en ligne et ses anciennes versions seront effacées.','Les progrès restent sur ce téléphone.',h('b',null,'On ne peut pas revenir en arrière.')],[['Annuler',null,'ghost'],['Continuer',true,'orange']]))return;
+ if(!await parentGate('Votre compte et la sauvegarde en ligne seront effacés.','🗑️ Supprimer le compte','Supprimer'))return;
+ try{await effCompte();toast('Compte et sauvegarde en ligne supprimés.');render()}catch(e){await effFenetre('Votre compte n’est pas supprimé',[effErr(e)],[['Fermer',null,'']])}})}
+function effCard(){const cfg=LS.get('cap6:config')||{},ids=((cfg.enfants&&cfg.enfants.list)||[]).map(e=>e&&e.id).filter(Boolean),restes=Store.mode==='local'?effRestes(effToutesCles(localStorage),Object.keys(cfg),ids):[];
+ const b=(t,f)=>h('button',{type:'button',class:'btn ghost',style:'min-height:44px',onclick:()=>{playSfx('tap');f()}},t);
+ return h('section',{class:'card eff-carte',id:'effacer'},h('h3',null,'🗑️ Effacer les données'),h('p',{class:'small muted'},'Votre code parent est demandé avant chaque effacement.'),
+  h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},kidsTous().map(k=>b('Effacer '+onbMaj(k.prenom),()=>effDemandeEnfant(k))),b('Tout effacer',effDemandeTout),cloudSess()?b('Supprimer mon compte en ligne',effDemandeCompte):null),
+  restes.length?h('div',{style:'margin-top:10px'},h('p',{class:'small',style:'margin:0 0 6px'},(restes.length>1?restes.length+' enfants retirés':'Un enfant retiré')+' de la liste autrefois '+(restes.length>1?'ont':'a')+' encore des traces sur ce téléphone.'),b('Effacer ces traces',()=>effSeul(async()=>{if(!await parentGate('Les progrès des enfants retirés de la liste seront effacés.','🗑️ Effacer ces traces','Effacer'))return;restes.forEach(effEnfant);effFin({t:'C’est effacé',l:[EFF_COPIES]},true)}))):null,
+  LS.get(EFF_REFAIRE)?h('p',{class:'small',style:'margin:10px 0 0'},'La nouvelle sauvegarde en ligne sera faite à la prochaine connexion Internet.'):null,
+  h('p',{class:'small',style:'margin:10px 0 0'},h('a',{href:'./privacy.html#effacer',target:'_blank',rel:'noopener'},'Ce qui est gardé, et comment l’effacer')))}
 /* ===== v332 · Compteur anonyme des élèves (demande de Jean Paul, 22/12) =====
    Au plus un signal par jour et par profil d’élève : un numéro tiré au hasard, la classe et la version de l’appli.
    Aucun prénom, aucune réponse, aucun code famille. Le parent peut l’arrêter dans l’Espace Parent.
@@ -21133,7 +21235,7 @@ function g5GiveFocus(){const c=document.querySelector('.v348-give');if(!c)return
 
 /* F44 · fenêtres plein écran (fiches imprimables, bilans, diplômes, confirmations, avatar, mode classe) :
    rôle dialog, focus dedans, Tab qui reste dedans, Échap qui ferme, page dessous inerte, focus rendu au bouton d’origine */
-const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv','majOv'];
+const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv','effOv','majOv'];
 const G5_OWN_ESC=['capConfirmOv','capPromptOv','classeOv','avSheet','g5GateOv','ficheView'];
 const g5Stack=[];const g5Inert=new Set();
 function g5Top(){for(let i=g5Stack.length-1;i>=0;i--){if(g5Stack[i].ov.isConnected)return g5Stack[i]}return null}
@@ -23687,6 +23789,14 @@ function micCard(){const dem=micDemande(),choix=v=>{playSfx('tap');micSet(v);toa
   h('p',{class:'small',style:'margin:6px 0 0'},h('a',{href:'./privacy.html',target:'_blank',rel:'noopener'},'En savoir plus sur la confidentialité')))}
 {const _dMic=dashboard;dashboard=function(wrap){const w=_dMic.apply(this,arguments);
  try{if(w&&w.querySelector&&!w.querySelector('.mic-carte')){const v=micDemande()?null:w.querySelector('.c48-voix');if(v)v.before(micCard());else w.insertBefore(micCard(),w.children[1]||null)}}catch(e){}return w}}
+
+/* ── v480-efface, suite ── */
+/* la carte « Effacer les données » vient après celle du comptage */
+{const _dEff=dashboard;dashboard=function(wrap){const w=_dEff.apply(this,arguments);
+ try{if(w&&w.querySelector&&Store.mode==='local'&&!w.querySelector('.eff-carte')){const c=w.querySelector('#v332Chk'),s=c&&c.closest('section');if(s)s.after(effCard());else w.append(effCard())}}catch(e){}return w}}
+/* au démarrage : dire ce qui a été fait, et finir en ligne ce qui attendait Internet */
+try{const d=sessionStorage.getItem(EFF_DIT);if(d){sessionStorage.removeItem(EFF_DIT);const m=JSON.parse(d);setTimeout(()=>effFenetre(m.t,m.l,[['J’ai compris',null,'']]),700)}}catch(e){}
+try{const suite=()=>{effOublier();effRefaire()};window.addEventListener('online',suite);setTimeout(suite,5000)}catch(e){}
 
 /* ── v384-c48d ── */
 /* critique 48, zone D (contenus) : ce qui ne se corrige pas dans les textes eux-mêmes */
