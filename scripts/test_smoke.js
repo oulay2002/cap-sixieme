@@ -2947,7 +2947,7 @@ test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hi
 });
 test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec son code, et l'exercice se fait sans micro (v470)", () => {
   const i = js.indexOf("const MIC_DEMANDE="), k = js.indexOf("/* Espace Parent : la carte du micro", i); assert(i > 0 && k > i, "bloc du micro introuvable");
-  const tel = (S) => { const m = new Map(); const O = new Function("localStorage", "S", "parentGate", "toast", "go", "h", "document", js.slice(i, k) + ";var O={rep:false};micFenetre=async(...a)=>{S.dit=a;return O.rep};return{micOk,micSet,micAccord,micClasse,O}")(
+  const tel = (S) => { const m = new Map(); const O = new Function("localStorage", "S", "parentGate", "toast", "go", "h", "document", js.slice(i, k) + ";var O={rep:false,choix:false};micFenetre=async(...a)=>{S.dit=a;return O.rep};codeFenetre=async()=>{S.choix=1;if(O.choix)S.profil.pin='n';return O.choix};return{micOk,micSet,micAccord,micClasse,O}")(
     { getItem: (x) => (m.has(x) ? m.get(x) : null), setItem: (x, v) => m.set(x, String(v)), removeItem: (x) => m.delete(x) }, S, async (...a) => { S.porte = a; return S.code; }, () => {}, (r) => { S.route = r; }, () => ({}), { querySelectorAll: () => [] }); return { ...O, m, S }; };
   const A = tel({ profil: { pin: "x" }, code: false }), B = tel({ profil: {} });
   assert(!A.micOk() && !B.micOk() && !A.micOk("classe"), "éteint au départ");
@@ -2955,7 +2955,9 @@ test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec so
     A.S.code = true; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && !A.S.porte, "non au premier écran : le code n'est même pas demandé"); assert(/Google/.test(A.S.dit[1].join()) && /Internet/.test(A.S.dit[1].join()) && A.S.dit[2] === "J’accepte", "le parent sait où va la voix avant de dire oui");
     A.O.rep = true; A.S.code = false; assert.strictEqual(await A.micAccord(), false); assert(!A.micOk() && A.S.porte, "mauvais code : toujours éteint");
     A.S.code = true; assert.strictEqual(await A.micAccord(), true); assert(A.micOk() && !A.micOk("classe"), "accord du parent, sans toucher à l'espace enseignant");
-    B.S.code = true; B.O.rep = true; assert.strictEqual(await B.micAccord(), false, "sans code parent, l'enfant ne peut pas allumer"); assert(!B.micOk() && B.S.route === "parent" && B.m.get("cap6mic:demande") === "1" && !B.S.porte, "pas de calcul : le chemin est l'Espace Parent");
+    B.S.code = true; assert.strictEqual(await B.micAccord(), false); assert(!B.S.choix && !B.S.porte, "sans code : l'explication d'abord"); B.O.rep = true; B.O.choix = true; B.S.code = false; assert.strictEqual(await B.micAccord(), false); assert(B.S.porte && !B.S.choix && !B.micOk(), "calcul raté : on ne choisit pas de code");
+    B.S.code = true; B.O.choix = false; assert.strictEqual(await B.micAccord(), false); assert(B.S.choix && !B.micOk() && !B.S.route, "sans code choisi, le micro reste éteint, et l'enfant ne quitte pas son exercice");
+    B.O.choix = true; assert.strictEqual(await B.micAccord(), true); assert(B.micOk() && B.S.profil.pin, "calcul, code choisi, puis le micro s'allume"); B.micSet(false); /* v473 */
     B.O.rep = false; assert.strictEqual(await B.micClasse(), false); assert(!B.micOk("classe")); B.O.rep = true; await B.micClasse(); assert(B.micOk("classe") && !B.micOk(), "l'accord de la classe ne vaut pas pour l'enfant");
     for (const x of [...A.m.keys(), ...B.m.keys()]) assert(x.startsWith("cap6mic:"), "le choix ne part pas dans une sauvegarde : " + x); })());
   /* chaque micro d'enfant passe par l'accord avant toute écoute */
@@ -2963,6 +2965,15 @@ test("164. Micro de l'enfant : éteint tant qu'un parent n'a pas dit oui avec so
   avant("const startAserMic=async()=>{", "if(!micOk('classe')){if(await micClasse())draw();return}", "await openMicStream()"); avant("function micFor(ta){", "b.onclick=async()=>{if(!micOk()){", "sr=new SR()"); avant("const startReading=async(useMic)=>{", "if(useMic&&!micOk()){", "await openMicStream()");
   assert.strictEqual((js.match(/new SR\(\)/g) || []).length, 3, "un nouvel endroit écoute l'enfant : il lui faut l'accord du parent, et une ligne ici"); assert.strictEqual((js.match(/await openMicStream\(\)/g) || []).length, 3, "deux micros d'enfant et le message vocal du parent");
   assert(js.includes("'▶ Commencer à lire'"), "sans accord, la lecture se fait sans micro"); const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ["Micro de l’enfant, éteint au départ", "Sans cet accord, l’enfant fait les mêmes exercices sans micro", "l’accord des parents"]) assert(p.includes(x), "privacy.html : " + x);
+});
+test("166. Code parent : seulement pour le micro et l'Espace Parent, l'appli s'ouvre sans code et rien n'est perdu (v473)", () => {
+  const i = js.indexOf("function aCode(){"), k = js.indexOf("/* un parent choisit son code sans quitter", i); assert(i > 0 && k > i, "bloc du code parent introuvable");
+  const tel = (profil, plein) => { const base = { ...profil }, S = { profil: { ...profil } }; return { S, base, ...new Function("S", "KID", "genSalt", "hashPin", "Store", js.slice(i, k) + ";return{aCode,codeSave}")(S, "", () => "sel", async (x, v) => "p2:" + v.length, { mode: "local", patch: async (c, id, d) => { if (plein) return false; assert(c === "config" && id === "profil"); Object.assign(base, d); return true; } }) }; };
+  promesses.push((async () => { const avant = { prenom: "Awa", classe: "CM2", genre: "F", rentree: "2026-09-14", trReport: { xp: 90 } }, A = tel(avant); assert(!A.aCode()); assert.strictEqual(await A.codeSave("4821"), true); assert(A.aCode());
+    for (const x of Object.keys(avant)) { assert.deepStrictEqual(A.base[x], avant[x], "gardé : " + x); assert.deepStrictEqual(A.S.profil[x], avant[x], "affiché : " + x); } assert(A.base.pin && !JSON.stringify(A.base).includes("4821"), "le code n'est jamais écrit en clair");
+    const B = tel({ prenom: "Yao" }, true); assert.strictEqual(await B.codeSave("4821"), false); B.S.profil = { prenom: "Yao" }; assert(B.aCode() && B.S.profil.prenom === "Yao", "téléphone plein : le code vaut jusqu'à la fermeture"); })());
+  const r = js.slice(js.indexOf("function render(){setTimeout(backGuard,0)"), js.indexOf("/* ----- Vue : Aujourd'hui ----- */")); assert(r.length > 200 && !/pin|aCode/.test(r), "aucun écran de l'enfant n'attend le code (l'annulation de la v471)"); assert(js.includes("const N=3;try{$('#hello').textContent='Bienvenue dans Cap Sixième !'}"), "première ouverture en trois étapes");
+  const p = js.slice(js.indexOf("function viewParent(){"), js.indexOf("/* v138 · critique F42")); assert(p.includes("if(!aCode()||(S.pReset&&pinResetOk('cap6:pin')))return S.adultOk?setupView(wrap):adultGate(wrap);"), "sans code, l'Espace Parent demande le calcul, puis fait choisir un code");
 });
 test("167. L'application s'ouvre sur un navigateur ancien (Chrome 67 à 85), et l'écran dit pourquoi quand elle ne peut pas (v474)", () => {
   const app = fs.readFileSync(path.join(ROOT, "dist", "app.js"), "utf8"), boot = fs.readFileSync(path.join(ROOT, "dist", "boot.js"), "utf8"), idx = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf8"), sec = fs.readFileSync(path.join(ROOT, "dist", "cap-sixieme.html"), "utf8");
@@ -3023,4 +3034,4 @@ Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
 console.log(`CONTROLE COMPLET OK — ${passed}/${passed} vérifications réussies.`);
-}).catch((e) => { console.error("ECHEC — 146 / 148 / 160 / 164 / 165. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
+}).catch((e) => { console.error("ECHEC — 146 / 148 / 160 / 164 / 165 / 166. Mise à jour : une version mélangée n'est jamais gardée (v450), et la version gardée s'ouvre avec un réseau faible (v452) :", e.message); process.exit(1); });
