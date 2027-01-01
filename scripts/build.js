@@ -32,6 +32,9 @@ const verMatch = sw.match(/const CACHE_NAME\s*=\s*['"]cap6-offline-v(\d+)['"]/);
 if (!verMatch) throw new Error("Impossible de lire CACHE_NAME dans sw.js");
 const ver = verMatch[1];
 
+// v480 · mentions légales : jamais en ligne avec un champ vide
+if (process.env.VERCEL_ENV === "production" && fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8").includes("[À COMPLÉTER")) throw new Error("privacy.html : mentions légales incomplètes ([À COMPLÉTER …])");
+
 // 2. Validation syntaxique JS
 const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!scriptMatch) throw new Error("Bloc <script> introuvable dans cap-sixieme.html");

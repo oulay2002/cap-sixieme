@@ -3064,6 +3064,10 @@ test("173. Effacement : code parent avant, sauvegarde en ligne d'abord, fonction
   const sql = fs.readFileSync(path.join(ROOT, "supabase/migrations/20270101100000_cap6_effacement.sql"), "utf8"); for (const x of ["delete from public.cap6_presence where appareil = p_appareil", "v_id uuid := auth.uid()", "delete from auth.users where id = v_id", "revoke execute on function public.cap6_supprimer_compte() from public, anon", "grant execute on function public.cap6_supprimer_compte() to authenticated", "from public.cap6_admins"]) assert(sql.includes(x), "migration : " + x); assert.strictEqual((sql.match(/set search_path = ''/g) || []).length, 2);
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="effacer"', 'id="contact"', "Tout effacer", "Supprimer mon compte en ligne", "la classe de l’élève"]) assert(p.includes(x), "privacy.html : " + x);
 });
+test("174. Mentions légales : responsable, destinataires, durées, droits, et jamais de champ vide en ligne", () => {
+  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x);
+  const b = fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8"); assert(b.includes('process.env.VERCEL_ENV === "production"') && b.includes('includes("[À COMPLÉTER")'), "la mise en ligne doit refuser un champ vide");
+});
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
