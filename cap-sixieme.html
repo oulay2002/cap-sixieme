@@ -13928,7 +13928,7 @@ function noelCard(){if(!noelActif()||S.todayTab!=='jour'||LS.get('cap6:noelFerme
  return h('section',{class:'noel',role:'note','aria-label':'Joyeux Noël'},h('span',{class:'noel-ic','aria-hidden':'true'},'🎄'),
   h('div',null,h('p',{class:'noel-t'},'Joyeux Noël ! 🎁'),h('p',{class:'noel-s'},'Zézé et Merveille te souhaitent de belles fêtes et une bonne année 2027.')),
   h('button',{type:'button',class:'noel-x','aria-label':'Fermer le message de Noël',title:'Fermer',onclick:()=>{LS.set('cap6:noelFerme',true,true);render()}},'×'))}
-function updateCard(){if(!S.updateReady)return null;return h('section',{class:'card',style:'border:2px solid var(--green,#0D7A4D)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🔄 Nouvelle version prête'),h('p',{class:'small muted'},'Cap Sixième a été mise à jour. Termine ce que tu fais, puis touche le bouton.')),h('button',{class:'btn',onclick:()=>{try{saveDraft()}catch(e){}g45Reload()}},'Mettre à jour')))}
+function updateCard(){if(!S.updateReady)return null;return h('section',{class:'card',style:'border:2px solid var(--green,#0D7A4D)'},h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},h('div',null,h('h3',null,'🔄 Nouvelle version prête'),h('p',{class:'small muted'},'Cap Sixième a été mise à jour. Termine ce que tu fais, puis touche le bouton.')),h('button',{class:'btn',onclick:majLance},'Mettre à jour')))}
 
 
 /* ===== Accessibilité : nommer automatiquement les champs sans étiquette (audit déc. 2026) ===== */
@@ -14679,9 +14679,9 @@ function renderTop(){const st=stats();if(S.profil&&!S.booting)$('#hello').textCo
  const bc=$('#btnComfort');if(bc){bc.onclick=toggleComfort;applyComfort()}
  $('#chipStreak').replaceChildren(ico('flame',true),h('span',{class:'num'},`${st.cur} j`));$('#chipStreak').style.display=st.cur?'':'none';
  $('#chipLevel').replaceChildren(ico('star',true),h('span',{class:'num'},`Niv. ${st.lvl}`))}
-function backNeed(){return !!document.querySelector('.gameOv,#soView')||!!S.quiz||!!S.result||S.route!=='aujourdhui'||S.todayTab!=='jour'}
+function backNeed(){return !!document.querySelector('.gameOv,#soView')||!!document.getElementById('majOv')||!!S.quiz||!!S.result||S.route!=='aujourdhui'||S.todayTab!=='jour'}
 function backGuard(){try{if(backNeed()&&!(history.state&&history.state.cap6))history.pushState({cap6:1},'',location.hash||'#'+S.route)}catch(e){}}
-try{window.addEventListener('popstate',()=>{try{const ov=[...document.querySelectorAll('.gameOv')].pop(),so=document.getElementById('soView');
+try{window.addEventListener('popstate',()=>{try{const mj=document.querySelector('#majOv [data-close]');if(mj){mj.click();return}const ov=[...document.querySelectorAll('.gameOv')].pop(),so=document.getElementById('soView');
  /* v459 · B58-11 : le retour ferme la feuille d'examen (même question que « ✕ Fermer ») ; si la question est déjà là, il l'annule */
  if(so){const c=document.getElementById('capConfirmOv'),n=c&&[...c.querySelectorAll('button')].find(b=>!b.classList.contains('orange'));if(n)n.click();else if(so._close)so._close()}
  else if(ov){const b=ov.querySelector('[data-close]');if(b)b.click();else{try{ov._stop&&ov._stop()}catch(e){}ov.remove();render()}}
@@ -17133,7 +17133,7 @@ function initPWA(){
  window.addEventListener('appinstalled',()=>{S.installPrompt=null;toast('Cap Sixième installée !');safeRender()});
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   let hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;g45SwNewer(()=>{if(S.updateReady)return;S.updateReady=true;if(S.quiz||S.redacOpen||isCineVideoActive()||document.querySelector('.gameOv'))return;try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}})});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(S.updateReady)return;g45SwNewer(()=>{if(S.updateReady)return;S.updateReady=true;majGuette();if(S.quiz||S.redacOpen||isCineVideoActive()||document.querySelector('.gameOv'))return;if(!majAccueil())try{toast('🔄 Nouvelle version prête : touche « Mettre à jour » sur la page du jour.')}catch(e){}try{render()}catch(e){}})});
   navigator.serviceWorker.register('./sw.js').then(reg=>{if(!reg)return;
    S.swReady=!!reg.active;S.swReg=reg;setTimeout(imgAuto,1500);
    try{reg.update()}catch(e){}
@@ -19558,7 +19558,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v476'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v478'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21133,7 +21133,7 @@ function g5GiveFocus(){const c=document.querySelector('.v348-give');if(!c)return
 
 /* F44 · fenêtres plein écran (fiches imprimables, bilans, diplômes, confirmations, avatar, mode classe) :
    rôle dialog, focus dedans, Tab qui reste dedans, Échap qui ferme, page dessous inerte, focus rendu au bouton d’origine */
-const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv'];
+const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv','majOv'];
 const G5_OWN_ESC=['capConfirmOv','capPromptOv','classeOv','avSheet','g5GateOv','ficheView'];
 const g5Stack=[];const g5Inert=new Set();
 function g5Top(){for(let i=g5Stack.length-1;i>=0;i--){if(g5Stack[i].ov.isConnected)return g5Stack[i]}return null}
@@ -22312,6 +22312,46 @@ function g45Reload(){let w=null;try{w=S.swReg&&S.swReg.waiting}catch(e){}
   try{navigator.serviceWorker.addEventListener('controllerchange',re,{once:true});w.postMessage({type:'SKIP_WAITING'})}catch(e){}
   setTimeout(re,3000);return}
  location.reload()}
+
+/* ── v478-maj ── */
+/* ===== v478 · Le cadre « mise à jour » (demande de Jean Paul, 1/01, avec son modèle) =====
+   Une nouvelle version est prête : un cadre s'ouvre au milieu de l'écran, avec « Plus tard » et « Mettre à jour ».
+   Jamais pendant un exercice, un jeu, un film, une rédaction ou l'Espace Parent : il attend le retour sur l'accueil, et que plus rien ne soit touché.
+   Il ne vient que si la nouvelle version est entière dans le téléphone : « Mettre à jour » marche alors même sans Internet.
+   « Plus tard » : pas de nouveau cadre avant le lendemain. La carte de l'accueil reste, et la nouvelle version s'ouvre seule à la prochaine ouverture. */
+function majLance(){try{saveDraft()}catch(e){}g45Reload()}
+function majAccueil(){return S.route==='aujourdhui'&&(S.todayTab||'jour')==='jour'&&!S.quiz&&!S.result&&!S.redacOpen}
+/* rien n'est en cours : ni fenêtre, ni jeu, ni champ qu'on remplit, ni doigt sur l'écran (sinon le cadre arriverait sous le doigt) */
+function majLibre(){try{return !S.booting&&!!S._rendered&&majAccueil()&&!needOnboard()&&document.visibilityState==='visible'&&!ecranBusy()&&!document.querySelector('.gameOv,[aria-modal="true"],dialog[open],#soView')
+ &&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&Date.now()-ecranLast>1500}catch(e){return false}}
+/* la page, app.js et boot.js de la version qui a pris la main sont-ils gardés ? */
+function majVersion(){return new Promise(res=>{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!c){res(0);return}setTimeout(()=>res(0),4000);
+ try{const mc=new MessageChannel();mc.port1.onmessage=ev=>res(g45VerNum(ev.data&&ev.data.v));c.postMessage({type:'GET_VERSION'},[mc.port2])}catch(e){res(0)}})}
+async function majEntiere(){try{const v=await majVersion();if(!v)return false;const c=await caches.open('cap6-offline-v'+v);
+ return (await Promise.all(['./index.html','./app.js?v='+v,'./boot.js?v='+v].map(u=>c.match(u)))).every(Boolean)}catch(e){return false}}
+let majIv=null,majEnCours=false;
+function majGuette(){if(majIv)return;majIv=setInterval(majVoit,1000)}
+async function majVoit(){if(majEnCours||S.majTard===today()||!majLibre())return;majEnCours=true;
+ try{if(await majEntiere()&&majLibre())majCadre()}finally{majEnCours=false}}
+function majCadre(){if(document.getElementById('majOv'))return;
+ const ferme=()=>{S.majTard=today();ov.remove()};
+ const non=h('button',{type:'button',class:'btn ghost',onclick:ferme},'Plus tard'),oui=h('button',{type:'button',class:'btn',onclick:()=>{oui.disabled=non.disabled=x.disabled=true;oui.textContent='Un instant…';majLance();
+  /* l'appli ne s'est pas rouverte : les boutons reviennent */setTimeout(()=>{oui.disabled=non.disabled=x.disabled=false;oui.textContent='Mettre à jour'},10000)}},'Mettre à jour'),
+  x=h('button',{type:'button',class:'maj-x','data-close':'1','aria-label':'Fermer',onclick:ferme},h('span',{'aria-hidden':'true'},'×'));
+ const boite=h('div',{class:'maj-b',tabindex:'-1'},x,h('img',{class:'maj-i',src:'./icons/icon-192.png',alt:'',width:'88',height:'88'}),h('h2',{id:'majT'},'Mets Cap Sixième à jour !'),
+  h('p',{id:'majD'},'Il y a du nouveau dans ton appli. Tu gardes toutes tes étoiles.'),h('div',{class:'maj-r'},non,oui));
+ const ov=h('div',{id:'majOv',role:'dialog','aria-modal':'true','aria-labelledby':'majT','aria-describedby':'majD'},boite);
+ document.body.append(ov);setTimeout(backGuard,0);try{boite.focus({preventScroll:true})}catch(e){}}
+try{document.head.append(h('style',{id:'v478maj'},`#majOv{position:fixed;inset:0;z-index:10050;background:rgba(8,18,12,.62);display:flex;padding:16px;overflow:auto}
+.maj-b{position:relative;margin:auto;width:100%;max-width:400px;padding:30px 20px 20px;border-radius:28px;background:var(--surface,#fff);color:var(--ink,#13251B);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);outline:none;animation:majVient .2s ease-out}
+.maj-i{display:block;width:88px;height:88px;margin:0 auto 16px;border-radius:22px}
+.maj-b h2{margin:0 0 8px;font-size:1.45rem;line-height:1.2}.maj-b p{margin:0 auto 22px;max-width:300px;font-size:1.06rem;line-height:1.45;color:var(--muted,#56685C)}
+.maj-r{display:flex;margin:0 -5px}.maj-r .btn{flex:1 1 0;min-width:0;min-height:54px;margin:0 5px;padding:12px 8px;border-radius:999px}.maj-r .btn.ghost{background:var(--surface-2,#EAF1E8)}
+.maj-x{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--surface-2,#EAF1E8);color:var(--ink,#13251B);font-size:1.6rem;line-height:1;cursor:pointer}
+.maj-x:focus-visible{outline:3px solid var(--sky,#1C76AE);outline-offset:2px}
+@keyframes majVient{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.maj-b{animation:none}}
+@media (max-height:500px){.maj-b{padding-top:20px}.maj-i{width:64px;height:64px;margin-bottom:10px}.maj-b p{margin-bottom:16px}}
+@media (max-width:330px){.maj-r{flex-direction:column-reverse}.maj-r .btn{flex:0 0 auto;margin:5px}}`))}catch(e){}
 
 /* C2 · bilans parent : un enfant régulier sans leçon à 80 % n'est plus présenté comme débutant */
 function g45Pct(p){return Math.floor((+p||0)*100)}
