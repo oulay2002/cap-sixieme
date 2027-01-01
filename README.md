@@ -8,7 +8,7 @@
 
 ## ✨ Points forts
 
-- **100 % hors-ligne & gratuit** : aucune publicité, aucun achat intégré, aucun compte obligatoire pour l’enfant.
+- **100 % hors-ligne & gratuit** : aucune publicité, aucun achat intégré, compte facultatif (parent seulement, pour la sauvegarde en ligne).
 - **Toutes les matières du primaire** : Mathématiques, Français (orthographe, grammaire, conjugaison, vocabulaire, dictées audio, lecture, rédaction guidée), Sciences et Technologie, Histoire-Géographie et EDHC.
 - **Préparation au CEPE (CM2)** : 20 sujets de Maths, 20 sujets de Français, examens blancs chronométrés, mini-CEPE par matière notés sur 20 et plan de révision sur 7 jours.
 - **Ciné Zézé** : 18 épisodes animés mettant en scène Merveille et Zézé avec quiz intégré.

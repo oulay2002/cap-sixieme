@@ -39,7 +39,7 @@ Ce qu'une appli voisine ne peut pas revendiquer honnêtement, c'est la combinais
 - **Application web progressive** en un seul fichier (`cap-sixieme.html`, JavaScript sans framework), service worker pour le hors-ligne, publiée sur GitHub Pages et sur le **Play Store** via une enveloppe Android (TWA, `twa-manifest.json`, `PLAY_STORE_GUIDE.md`).
 - **Téléphones Android modestes** : écrans d'environ 360 px de large, peu de mémoire, connexion lente ou absente. Tout doit fonctionner hors-ligne, y compris les polices et les images (hébergées localement).
 - **Règles du Play Store pour les applis destinées aux enfants** : pas de publicité, pas de collecte de données, contenu adapté à l'âge.
-- **Aucune donnée envoyée** : pas de compte, pas de pistage, pas de publicité ; tout reste sur l'appareil (localStorage / IndexedDB). Les seuls partages (WhatsApp, liens de défi) sont déclenchés volontairement par l'utilisateur.
+- **Le moins de données possible** : compte facultatif (parent seulement, pour la sauvegarde en ligne), pas de publicité, pas de suivi publicitaire ; les progrès restent sur l'appareil (localStorage / IndexedDB). Ce qui peut partir en ligne (voix de Zézé, comptage et rapports de plantage acceptés par le parent, sauvegarde, avis) est décrit dans `privacy.html`.
 - **Jeunes lecteurs** : des CE1 lisent encore difficilement ; peu de texte par écran, lecture à voix haute (synthèse vocale), icônes et images en appui.
 - Terminologie : leçons, ateliers, séances, médailles, défis, CEPE, PNAPAS, MENA, « Ma journée », « Révisions ».
 

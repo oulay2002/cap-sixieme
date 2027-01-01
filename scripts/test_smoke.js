@@ -3065,7 +3065,7 @@ test("173. Effacement : code parent avant, sauvegarde en ligne d'abord, fonction
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="effacer"', 'id="contact"', "Tout effacer", "Supprimer mon compte en ligne", "la classe de l’élève"]) assert(p.includes(x), "privacy.html : " + x);
 });
 test("174. Mentions légales : responsable, destinataires, durées, droits, et jamais de champ vide en ligne", () => {
-  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x);
+  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", "Compte facultatif", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x); assert(!/sans(<[^>]+>| )*compte\b/i.test(p) && !p.includes("aucune donnée n’est partagée avec des tiers"), "privacy.html : le compte parent existe, ne pas écrire « sans compte »");
   const b = fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8"); assert(b.includes('process.env.VERCEL_ENV === "production"') && b.includes('includes("[À COMPLÉTER")'), "la mise en ligne doit refuser un champ vide");
 });
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
