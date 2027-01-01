@@ -5098,10 +5098,8 @@ function questsState(){const ds=today();const jDone=S.jours.some(j=>j.date===ds&
   {t:'Explorer un jeu ou un atelier',done:q3,prog:q3?'1/1':'0/1'}
  ];
  return{list,doneCount:list.filter(x=>x.done).length,allDone:q1&&q2&&q3,chest}}
-async function claimDailyChest(){const q=questsState();if(!v312All(v312PathSteps())||q.chest)return;
- playSfx('good');floatPop('+50 ⭐');
- try{await Store.put('entrainements',today()+'-coffre-'+Date.now().toString(36),{date:today(),lecon:'COFFRE_JOUR',score:1,total:1,duree:0,xp:50,reponses:[],ts:Date.now()});toast('+50 étoiles ajoutées à ta cagnotte.')}catch(e){toast('Récompense reçue.')}
- render()}
+/* v476 · la récompense des 3 étapes s'ouvre comme un cadeau (cadeauOuvre, plus bas). Rien n'est perdu si l'enfant le referme sans l'ouvrir : il l'attend jusqu'à la fin de la journée. */
+async function claimDailyChest(){const q=questsState();if(!v312All(v312PathSteps())||q.chest)return;return cadeauOuvre(prenom())}
 function questsCard(){const q=questsState();
  const readQ=()=>{playSfx('tap');try{say('Tes objectifs du jour : '+q.list.map(x=>x.t).join('. '),0.9,1)}catch(e){}};
  return h('section',{class:'card'},
@@ -5113,9 +5111,9 @@ function questsCard(){const q=questsState();
   h('div',{class:'quest-row'},q.list.map(it=>h('div',{class:'quest'+(it.done?' done':'')},
    h('span',{style:'font-weight:700;font-size:.94rem;display:inline-flex;align-items:center;gap:8px'},h('span',{class:'q-dot'+(it.done?' on':''),'aria-hidden':'true'}),h('span',{class:'sr-only'},it.done?'Fait : ':'À faire : '),it.t),
    h('span',{class:'pill '+(it.done?'good':'neutral')+' num'},it.prog)))),
-  q.chest?h('div',{class:'fb good'},h('strong',null,'Récompense du jour reçue : +50 étoiles'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
-   :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},ico('star',true),'Recevoir ma récompense (+50 étoiles)')
-   :h('p',{class:'small muted'},'Réussis les 3 objectifs du jour pour gagner +50 étoiles.'))}
+  q.chest?h('div',{class:'fb good'},h('strong',null,'Cadeau du jour ouvert : +50 étoiles'),h('p',{class:'small'},'Bravo ! De nouveaux défis t’attendent demain.'))
+   :q.allDone?h('button',{class:'btn orange block',onclick:claimDailyChest},ico('star',true),'Ouvrir mon cadeau')
+   :h('p',{class:'small muted'},'Réussis les 3 objectifs du jour pour ouvrir ton cadeau.'))}
 /* repères de l'ancien jeu « Productions & Fleuves CI » (remplacé en v441) : gardés seulement pour le système de contenus */
 const GEO_CI_SPOTS={
  cavally:{cat:'Fleuve',lab:'🌊 Le fleuve Cavally',tip:'Il marque la frontière ouest entre la Côte d’Ivoire et le Liberia.',pts:RIV2['le Cavally'],col:'#1565C0'},
@@ -14824,7 +14822,7 @@ function zezeResultCard(r){try{const d=r.doc,p=d.score/d.total,a=r.after||stats(
  if(r.mode==='jour'&&(a.repos||0)>(b0.repos||0))lines.push(h('p',{style:'margin:0'},'🛡️ Tu as gagné un jour de repos ! Si un jour tu ne peux pas venir, il protégera ta série.'));
  if(r.mode==='jour')lines.push(h('p',{style:'margin:0'},'📅 '+zezeDemain()));
  {let gain=false;const k0=routeIdx(b0.mt||0),k1=routeIdx(maitrises(a));if(k1>k0){gain=true;lines.push(h('p',{style:'margin:0'},`🗺️ Nouvelle étape sur ta route : ${ROUTE6[k1].n} !`))}
-  const na=(r.alb1||0)-(b0.alb||0);if(na>0){gain=true;const ord=albumOrder();const cards=ord.slice(r.alb1-na,r.alb1).map(i=>ALBUM[i]);lines.push(h('p',{style:'margin:0'},`🃏 Nouvelle carte pour ton album : ${cards.map(c=>c.e+' '+c.n).join(', ')} !`))}
+  const na=(r.alb1||0)-(b0.alb||0);if(na>0){gain=true;const ord=albumOrder();const cards=ord.slice(r.alb1-na,r.alb1).map(i=>ALBUM[i]);lines.push(h('p',{style:'margin:0'},r.mode==='jour'&&cards.length===1&&!questsState().chest?'🃏 Nouvelle carte pour ton album ! Tu la découvriras en ouvrant ton cadeau du jour.':`🃏 Nouvelle carte pour ton album : ${cards.map(c=>c.e+' '+c.n).join(', ')} !`))}
   let epNew=-1;if(r.mode==='jour'){const e0=feuDispo(b0.sessions),e1=feuDispo(a.sessions);if(e1>e0){epNew=e1-1;gain=true;const g45e=Math.max(0,Math.min(epNew,+(LS.get(feuLuKey())||0)));lines.push(h('p',{style:'margin:0'},g45e<epNew?`📖 L’histoire t’attend : chapitre ${g45e+1}, « ${FEUILLETON.ep[g45e].t} ».`:`📖 Nouveau chapitre de l’histoire : « ${FEUILLETON.ep[epNew].t} » !`))}}
   const goAv=ep=>{S.result=null;S.todayTab='aventure';S.routeSel=null;S.episode=ep;S.route='aujourdhui';render();window.scrollTo(0,0)};
   if(gain)lines.push(h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},epNew>=0?h('button',{class:'btn small orange',onclick:()=>goAv(Math.min(epNew,LS.get(feuLuKey())||0))},'📖 Lire le chapitre'):null,h('button',{class:'btn small '+(epNew>=0?'ghost':'orange'),onclick:()=>goAv(null)},'🗺️ Voir mon aventure')))}
@@ -14901,7 +14899,9 @@ const ALBUM=[
  {f:'Culture',e:'🥁',n:'Le tambour parleur',t:'L’attoungblan transmettait des messages d’un village à l’autre.'}];
 const ALBUM_FAM={Héros:'var(--fam-h)',Animaux:'var(--fam-a)',Merveilles:'var(--fam-m)',Culture:'var(--fam-c)'};
 function albumOrder(){const R=makeRng(hashStr('album|'+((S.profil&&S.profil.prenom)||'cap6')+'|'+(KID||'')));return R.shuffle(ALBUM.map((_,i)=>i))}
-function albumCount(sessions,entr){const ex=(entr||[]).filter(e=>/^(SUJET|CEPE|ANNALE_)/.test(e.lecon||'')&&e.total&&e.score/e.total>=0.7).length;return Math.min(ALBUM.length,(sessions||0)+ex)}
+const albumExam=e=>/^(SUJET|CEPE|ANNALE_)/.test(e.lecon||'')&&e.total&&e.score/e.total>=0.7;
+function albumBrut(sessions,entr){return (sessions||0)+(entr||[]).filter(albumExam).length}
+function albumCount(sessions,entr){return Math.min(ALBUM.length,albumBrut(sessions,entr))}
 const albumSeenKey=()=>'cap6:albumVu'+(KID?'-'+KID:'');
 function albumNew(){try{const c=albumCount(stats().sessions,S.entr);return Math.max(0,c-(LS.get(albumSeenKey())||0))}catch(e){return 0}}
 function albumCard(){const c=albumCount(stats().sessions,S.entr),ord=albumOrder(),owned=new Set(ord.slice(0,c)),seen=LS.get(albumSeenKey())||0,fresh=new Set(ord.slice(seen,c));
@@ -19558,7 +19558,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v474'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v476'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -19889,9 +19889,9 @@ function v312PathSteps(){const cl=curClasse(),q=questsState(),ds=today();
  const P=v312PathSteps();
  const stepEl=s=>{const inner=[h('span',{class:'v312-n'+(s.done?' ok':'')},h('span',{class:'v321-g'},s.done?'✓':String(s.n))),h('span',{class:'v312-ic','aria-hidden':'true'},ico(s.ic)),h('span',{class:'v312-lab'},s.lab,s.prog&&!s.done?h('span',{class:'v312-prog num'},s.prog):null),s.go?h('span',{class:'v312-go','aria-hidden':'true'},'›'):null];
   return s.go?h('button',{type:'button',class:'v312-step'+(s.done?' done':''),'aria-label':`Étape ${s.n} : ${s.lab}${s.done?' (fait)':''}`,onclick:s.go},...inner):h('div',{class:'v312-step'+(s.done?' done':''),role:'note','aria-label':`Étape ${s.n} : ${s.lab}${s.prog?' ('+s.prog+')':''}${s.done?' (fait)':''}`},...inner)};
- const reward=P.q.chest?h('p',{class:'v312-rw ico-h'},ico('star',true),'Récompense du jour reçue : +50 étoiles')
-  :v312All(P)?h('button',{type:'button',class:'btn light small v312-claim',onclick:claimDailyChest},ico('star',true),'Recevoir ma récompense (+50 étoiles)')
-  :h('p',{class:'v312-rw ico-h'},ico('star',true),'Les 3 étapes faites = +50 étoiles');
+ const reward=P.q.chest?h('p',{class:'v312-rw ico-h'},ico('star',true),'Cadeau du jour ouvert : +50 étoiles')
+  :v312All(P)?h('button',{type:'button',class:'btn light small v312-claim',onclick:claimDailyChest},ico('star',true),'Ouvrir mon cadeau')
+  :h('p',{class:'v312-rw ico-h'},ico('star',true),'Les 3 étapes faites = ton cadeau');
  const path=h('div',{class:'v312-path'},
   h('div',{class:'v312-ph'},h('span',{class:'ico-h'},ico('compass'),'Ton chemin du jour'),h('span',{class:'v312-cnt num'},`${(P.s1done?1:0)+P.steps.filter(x=>x.done).length}/3`)),
   h('div',{class:'v312-s1'},h('span',{class:'v312-n big'+(P.s1done?' ok':'')},h('span',{class:'v321-g'},P.s1done?'✓':'1')),ctaRow),
@@ -20244,13 +20244,15 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
  const v324Lab=st=>st==='cine'?cineNom():v324Jeu().lab;
  const v324Next=()=>{const P=v312PathSteps();if(!P.s1done)return 'seance';if(v324CE()&&!cineToday())return 'cine';if(!(v324CE()?marcheToday():bonusToday()))return 'jeu';if(v324Get()!=='fini'&&v324ErrQs().length)return 'revue';return 'fini'};
  const v324Home=()=>{try{if(v324Get()==='seance'&&(S.jours||[]).some(j=>j.date===today()&&j.fini))v324Set(v324CE()?'cine':'jeu')}catch(e){}S.result=null;S.quiz=null;S.todayTab='jour';S.route='aujourdhui';render();window.scrollTo(0,0)};
- function v324Fin(){v324Set('fini');try{playSfx('win');burstConfetti(80)}catch(e){}
+ function v324Fin(){v324Set('fini');
   const P=v312PathSteps(),all=v312All(P),n=g1Reste(P),coffre=all&&!questsState().chest;
-  const ov=gameOverlay('v324FinOv',all?'🎉 Ta journée est finie !':'Presque fini !',all?(coffre?'Bravo ! Tu as fini les 3 étapes : ta récompense de 50 étoiles t’attend.':'Bravo ! Tu as fini les 3 étapes et gagné ta récompense de 50 étoiles.'):`Encore ${n} étape${n>1?'s':''} et ta récompense ! Tu peux ${n>1?'les':'la'} faire quand tu veux.`);
+  if(coffre){claimDailyChest();return}
+  try{playSfx('win');burstConfetti(80)}catch(e){}
+  const ov=gameOverlay('v324FinOv',all?'🎉 Ta journée est finie !':'Presque fini !',all?'Bravo ! Tu as fini les 3 étapes et ouvert ton cadeau.':`Encore ${n} étape${n>1?'s':''} et ton cadeau ! Tu peux ${n>1?'les':'la'} faire quand tu veux.`);
   const fin=h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{ov.remove();v324Home()}},all?'À demain !':'Revenir à l’accueil');
-  const box=h('div',{class:'v324-fin'},h('div',{class:'v324-fin-ok','aria-hidden':'true'},coffre?'🎁':'✓'),
+  const box=h('div',{class:'v324-fin'},h('div',{class:'v324-fin-ok','aria-hidden':'true'},'✓'),
    h('div',{class:'v324-demain'},h('div',{class:'v324-demain-t'},'🐘 Demain avec Zézé'),h('p',{},v324Demain())));
-  if(coffre){const ob=h('button',{type:'button',class:'btn orange v324-go',onclick:async()=>{ob.disabled=true;try{await claimDailyChest()}catch(e){}const ok=h('p',{class:'v324-gagne',role:'status'},'+50 ⭐ dans ta cagnotte !');{const gi=ov.querySelector('.gintro');if(gi)gi.textContent='Bravo ! Tu as fini les 3 étapes et gagné ta récompense de 50 étoiles.'}ob.replaceWith(ok,fin);try{fin.focus()}catch(e){}}},'🎁 Ouvrir ma récompense (+50 ⭐)');box.append(ob)}else box.append(fin);
+  box.append(fin);
   if(!all){const rs=P.steps.find(x=>!x.done&&typeof x.go==='function');if(rs){box.replaceChildren(h('div',{class:'v324-rev-n','aria-hidden':'true'},String(n)),h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{ov.remove();S.result=null;S.quiz=null;rs.go()}},rs.ic==='film'?'🎬 Regarder mon dessin animé':'Continuer ma journée ›'),h('button',{type:'button',class:'v324-home',onclick:()=>{playSfx('tap');ov.remove();v324Home()}},'Plus tard'))}}
   ov.querySelector('.gbody').append(box)}
  /* avant-goût : ce qui attend l'enfant demain, tiré de son programme */
@@ -20274,7 +20276,7 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
   /* jeu quitté avant la fin : retour à l'accueil, sans « Bravo pour ta journée » */
   const g1Chk=k=>{if(v324Get()!=='jeu')return;if(v324CE()?marcheToday():bonusToday())v324Erreurs();else if(k)setTimeout(()=>g1Chk(k-1),400)};
   const mo=new MutationObserver(()=>{if(!document.body.contains(ov)){mo.disconnect();setTimeout(()=>g1Chk(2),150)}});mo.observe(document.body,{childList:true})}
- var G1P={go:v324Go,get:v324Get,set:v324Set,next:v324Next,err:v324Erreurs,fin:v324Fin,card:(a,b)=>v324Card(a,b)};
+ var G1P={go:v324Go,get:v324Get,set:v324Set,next:v324Next,err:v324Erreurs,fin:v324Fin,card:(a,b)=>v324Card(a,b),home:v324Home,demain:()=>v324Demain()};
  /* F10 · barre du film : une ligne, pas collante ; discrète tant que le film n'est pas vu */
  const v324Bar=()=>{const vu=cineToday();return h('div',{class:'v324-cinebar'+(vu?' vu':'')},h('button',{type:'button',class:vu?'btn orange v324-barbtn':'btn ghost small v324-barbtn',onclick:()=>{playSfx('tap');S.cineAuto=false;try{cineStopAudio()}catch(e){}v324Go('jeu')}},vu?'Continuer : '+mzNom(1,'Jeu du marché')+' ›':'Passer '+mzNom(0,'au jeu du marché').replace(/^le /,'au ')))};
  document.addEventListener('cap6:cinefin',()=>{try{if(v324Get()==='cine')v324Set('jeu');const b=document.querySelector('#view .v324-cinebar');if(b)b.replaceWith(v324Bar());document.querySelectorAll('#view .g1-cont-v').forEach(e=>{e.style.display='flex'})}catch(e){}});
@@ -20297,7 +20299,7 @@ try{document.head.appendChild(h('style',null,`#tabs .tab>span:last-child{font-si
   if(tab==='jour'&&(st||v312PathSteps().s1done)){const nx=v324Next(),cta=w.querySelector('.hero-cta');if(cta&&nx!=='seance'){let nb;
    if(nx==='fini'){const all=v312All(v312PathSteps()),coffre=all&&!questsState().chest;
     const rs=!all&&v312PathSteps().steps.find(x=>!x.done&&typeof x.go==='function');
-    nb=coffre?h('button',{type:'button',class:cta.className,onclick:async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;playSfx('tap');try{await claimDailyChest()}catch(err){}b.disabled=false}},ico('star',true),'Ouvrir ma récompense (+50 ⭐)')
+    nb=coffre?h('button',{type:'button',class:cta.className,onclick:async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;playSfx('tap');try{await claimDailyChest()}catch(err){}b.disabled=false}},ico('star',true),'Ouvrir mon cadeau')
      :rs?h('button',{type:'button',class:cta.className,onclick:()=>{rs.go()}},ico('bolt'),'Continuer ma journée')
      :h('button',{type:'button',class:cta.className,onclick:()=>{playSfx('tap');go('progres')}},ico('trophy'),'Voir mes progrès');
     if(coffre)w.querySelectorAll('.v312-claim').forEach(e=>e.remove())}
@@ -20595,7 +20597,7 @@ function v349Plus(w){const st=w.querySelector('.subtabs[aria-label="Rubriques du
 function v349Histoire(){const N=FEUILLETON.ep.length,n=feuDispo(stats().sessions),lu=Math.min(LS.get(feuLuKey())||0,N);
  return lu<n?{etat:'lire',i:lu}:n<N?{etat:'attente',i:n}:{etat:'fini',i:N-1}}
 function v349Lire(i){playSfx('tap');S.retour={t:'aventure',de:'jour'};S.routeSel=null;S.todayTab='aventure';S.episode=i;render();window.scrollTo(0,0)}
-function v349Grand(b,ic,titre){b.className='btn light hero-cta v349-grand';b.removeAttribute('style');b.replaceChildren(h('span',{class:'v349-rond','aria-hidden':'true'},ico(ic,ic==='play')),h('span',null,titre));return b}
+function v349Grand(b,ic,titre){b.className='btn light hero-cta v349-grand';b.removeAttribute('style');b.replaceChildren(h('span',{class:'v349-rond'+(ic==='cadeau'?' cdz-rond':''),'aria-hidden':'true'},ic==='cadeau'?cadeauImg():ico(ic,ic==='play')),h('span',null,titre));return b}
 /* scène du jour : [image, puis la place de Zézé dans l'image, en % : gauche, haut, largeur, hauteur] ; toucher Zézé = câlin */
 const V349_SCENES={matin:[['matin1',47,31,29,64],['matin3',48,39,27,56],['matin2',47,28,33,72],['matin4',48,37,26,56]],recre:['recre',51,35,29,59],soir:['soir',50,39,24,53]};
 function v349Scene(fait,fini){if(fini)return V349_SCENES.soir;if(fait)return V349_SCENES.recre;const M=V349_SCENES.matin;return M[Math.round(pYmd(today())/864e5)%M.length]}
@@ -20621,29 +20623,29 @@ function v349Accueil(w){const hero=w.querySelector('.card.hero'),st=w.querySelec
  const hist=()=>H.etat==='lire'?suite('Bonus : l’histoire de Zézé','Chapitre\u00a0'+(H.i+1)+' : « '+E.t+' »',()=>v349Lire(H.i),H.i+1)
    :H.etat==='attente'?suite((fait?'La prochaine fois : chapitre\u00a0':'Ensuite : chapitre\u00a0')+(H.i+1),fait?'Zézé te garde la suite de l’histoire.':'Finis ta séance pour lire la suite.',null,H.i+1)
    :suite('Tu as lu toute l’histoire !','Relis le chapitre que tu préfères.',()=>v349Aller('aventure'),H.i+1);
- if(fini&&!P.q.chest&&!/récompense/.test(nom)){/* A4 : les 3 étapes sont faites, la récompense devient le grand bouton */
-  gros=v349Grand(h('button',{type:'button',onclick:async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;playSfx('tap');try{await claimDailyChest()}catch(err){}b.disabled=false}}),'star','Ouvrir ma récompense (+50\u00a0⭐)');
+ if(fini&&!P.q.chest){/* A4 : les 3 étapes sont faites, le cadeau devient le grand bouton */
+  gros=v349Grand(h('button',{type:'button',onclick:async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;playSfx('tap');try{await claimDailyChest()}catch(err){}b.disabled=false}}),'cadeau','Ouvrir mon cadeau');
   cta.remove();if(prime){prime.remove();prime.dataset.g1='1'}
  }else{let lab=nom;if(nom==='Continuer ma journée'){const nx=G1P.next();if(nx==='cine')lab=cineNom();/* v436-c56a A56-7 : un seul nom pour l’étape 2 */else if(nx==='jeu')lab=ceP?mzNom(1,'Le jeu du marché'):'Le bonus de Zézé'}
-  /* v412-c53b B53-04 */let e2=null;if(!ceP&&!fini&&P.s1done&&P.steps[0]&&!P.steps[0].done&&!/récompense|progrès/.test(lab)){try{e2=g4Etape2(questsState(),true)}catch(err){e2=null}if(e2&&!e2.go)e2=null}
+  /* v412-c53b B53-04 */let e2=null;if(!ceP&&!fini&&P.s1done&&P.steps[0]&&!P.steps[0].done&&!/progrès/.test(lab)){try{e2=g4Etape2(questsState(),true)}catch(err){e2=null}if(e2&&!e2.go)e2=null}
   if(e2){const l2=nbspFr(e2.lab);if(/bonus/.test(l2)&&lab==='Le bonus de Zézé')gros=v349Grand(cta,'play',l2);else{gros=v349Grand(h('button',{type:'button',onclick:()=>e2.go()}),'play',l2);cta.remove()}gros.dataset.c53e2='1'}
-  else gros=v349Grand(cta,/progrès/.test(lab)?'trophy':/récompense/.test(lab)?'star':'play',lab)}
+  else gros=v349Grand(cta,/progrès/.test(lab)?'trophy':'play',lab)}
  if(fini)apres=hist();
  else{const ok=[P.s1done,...P.steps.map(x=>!!x.done)],nx=(fait||P.s1done)?G1P.next():'seance';
   let cur=nx==='seance'?0:nx==='cine'?1:nx==='jeu'?2:ok.indexOf(false);if(cur<0||ok[cur])cur=ok.indexOf(false);
   const reste=[1,2].filter(i=>i!==cur&&!ok[i]),suiv=reste[0];
   const nomE=i=>i===1?(ceP?cineNom():'5 bonnes réponses'):(ceP?mzNom(0,'le jeu du marché'):'le bonus de Zézé');
-  const carte=(ic,ti,s)=>h('div',{class:'v349-suite ferme g1-ens'},h('span',{class:'v349-rond petit','aria-hidden':'true'},ico(ic,ic==='star')),h('span',{class:'v349-stx'},h('b',null,ti),h('span',null,s)),h('span',{class:'v349-fl','aria-hidden':'true'},ico('lock')));
-  if(gros.dataset.c53e2)apres=carte('star','Ensuite : ta récompense !',P.steps[1]&&!P.steps[1].done?'Le bonus de Zézé compte aussi pour l’étape 3. Les 3 étapes font gagner 50 étoiles.':'Les 3 étapes font gagner 50 étoiles.');else
-  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?(!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓':'Puis '+nomE(reste[1])+' et ta récompense.'):'Puis ta récompense : 50 étoiles !')/* critique 55 B55-06 · bonus réussi avant la séance */
-   :carte('star','Ensuite : ta récompense !','Les 3 étapes font gagner 50 étoiles.')}
+  const carte=(ic,ti,s)=>h('div',{class:'v349-suite ferme g1-ens'},h('span',{class:'v349-rond petit'+(ic==='cadeau'?' cdz-rond':''),'aria-hidden':'true'},ic==='cadeau'?cadeauImg():ico(ic)),h('span',{class:'v349-stx'},h('b',null,ti),h('span',null,s)),h('span',{class:'v349-fl','aria-hidden':'true'},ico('lock')));
+  if(gros.dataset.c53e2)apres=carte('cadeau','Ensuite : ton cadeau !',P.steps[1]&&!P.steps[1].done?'Le bonus de Zézé compte aussi pour l’étape 3. Les 3 étapes ouvrent ton cadeau.':'Finis tes 3 étapes pour l’ouvrir.');else
+  apres=suiv?carte(P.steps[suiv-1].ic||'play','Ensuite : '+nomE(suiv),reste.length>1?(!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ton cadeau : ton bonus est déjà fait ✓':'Puis '+nomE(reste[1])+' et ton cadeau.'):'Puis tu ouvres ton cadeau !')/* critique 55 B55-06 · bonus réussi avant la séance */
+   :carte('cadeau','Ensuite : ton cadeau !','Finis tes 3 étapes pour l’ouvrir.')}
  row.className='v349-row';row.prepend(gros);
  /* 3. le chemin du jour en 3 étapes, qui s'ouvre pour voir le détail */
  const ce=P.steps[0]&&P.steps[0].ic==='film',noms=[['Séance',P.s1done],[ce?'Ciné':'5 bonnes réponses',P.steps[0].done],[ce?'Marché':'Bonus',P.steps[1].done]],prem=noms.findIndex(n=>!n[1]);
  const q=questsState(),nf3=noms.filter(n=>n[1]).length;
- const det=h('details',{class:'v349-jour'},h('summary',{'aria-label':`Mes 3 étapes du jour : ${nf3} sur 3. ${q.chest?'Récompense de 50 étoiles reçue':'Les 3 étapes font gagner 50 étoiles'}. Voir le détail`},
+ const det=h('details',{class:'v349-jour'},h('summary',{'aria-label':`Mes 3 étapes du jour : ${nf3} sur 3. ${q.chest?'Cadeau du jour ouvert':'Les 3 étapes ouvrent ton cadeau'}. Voir le détail`},
   ...noms.map(([n,ok],i)=>h('span',{class:'v349-pas'+(ok?' ok':i===prem?' la':'')},h('span',{class:'v349-pn num'},ok?ico('check'):String(i+1)),h('span',null,n))),
-  h('span',{class:'v349-pas prix'+(q.chest?' ok':'')},h('span',{class:'v349-pn'},ico('star',true)),h('span',null,q.chest?'+50 gagnées':'+50'))));
+  h('span',{class:'v349-pas prix'+(q.chest?' ok':'')},h('span',{class:'v349-pn cdz-rond'},cadeauImg(q.chest)),h('span',null,q.chest?'Ouvert':'Cadeau'))));
  if(s1)s1.append(h('div',{class:'v312-step'+(P.s1done?' done':'')},h('span',{class:'v312-lab'},'Ma séance du jour')));
  if(ph)ph.remove();S.fold=S.fold||{};det.open=!!S.fold.v349jour;det.addEventListener('toggle',()=>{S.fold.v349jour=det.open});
  const reste=[...hero.children].filter(e=>![flex,path,zz,row].includes(e));
@@ -20748,6 +20750,106 @@ button.v349-suite{cursor:pointer;transition:transform .1s ease}button.v349-suite
 .card.hero.v349 .mascot-box{left:16px;bottom:16px;width:70px;height:70px}.card.hero.v349 .mascot-box>svg,.card.hero.v349 .mascot-box>img{width:62px!important;height:62px!important}.card.hero.v349 .v312-stars{right:40px;bottom:20px}
 .card.hero.v349 .btn.hero-cta.v349-grand{font-size:1.9rem!important}}`))}catch(e){}
 
+/* ── v476-cadeau ── */
+/* ===== v476 · Le cadeau de Zézé (demande de Jean Paul, 29/12 et 1/01) =====
+   Les 3 étapes du jour finies, l'écran s'assombrit, le cadeau brille au milieu, et un seul toucher le fait éclater en paillettes (geste demandé avec son modèle du 1/01).
+   Toujours les mêmes gains, jamais de tirage au sort : les 50 étoiles d'avant, et la carte d'album gagnée avec la séance, qui sort de la boîte avec son secret.
+   Sans nouvelle carte ce jour-là (album complet, ou samedi du mini-CEPE), une carte déjà gagnée revient avec son secret.
+   Les étoiles sont enregistrées dès que la boîte s'ouvre ; refermée avant, elle attend sur l'accueil. Rien de nouveau n'est gardé sur l'appareil.
+   Deux images (images_cadeau/, 64 Ko), gardées dès l'installation : le couvercle posé sur la boîte ouverte donne la boîte fermée. */
+/* image jamais reçue (première visite sans Internet) : l'emoji prend sa place, le cadeau s'ouvre quand même */
+const cadeauImg=ouvert=>h('span',{class:'cdz-pile'},h('img',{src:'./images_cadeau/cadeau_ouvert.webp',alt:'',draggable:'false',onerror:e=>{const p=e.target.parentElement;if(p)p.replaceChildren(h('span',{class:'cdz-emo'},'🎁'))}}),ouvert?null:h('img',{class:'cdz-c',src:'./images_cadeau/cadeau_couvercle.webp',alt:'',draggable:'false'}));
+/* la carte que montre le cadeau : celle du jour si la séance (ou un sujet CEPE réussi) vient de la faire gagner, sinon une ancienne, une différente chaque jour */
+function cadeauCarte(){try{const ds=today(),n=albumBrut(stats().sessions,S.entr);if(n<1)return null;const ord=albumOrder(),jour=(S.jours||[]).some(j=>j.date===ds&&j.fini)||(S.entr||[]).some(e=>e&&e.date===ds&&albumExam(e));
+ const neuve=jour&&n<=ALBUM.length;return {a:ALBUM[ord[neuve?n-1:Math.round(pYmd(ds)/864e5)%Math.min(n,ALBUM.length)]],neuve,n:Math.min(n,ALBUM.length)}}catch(e){return null}}
+function cadeauOuvre(nom){return new Promise(fini=>{
+ const ov=gameOverlay('cadeauOv','Le cadeau de Zézé',''),corps=ov.querySelector('.gbody'),T=[],plusTard=(f,ms)=>T.push(setTimeout(()=>{if(ov.isConnected)f()},ms));
+ const calme=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}})();
+ ['zeze_repos','zeze_danse'].forEach(v354Prete);{const l=corps.previousElementSibling;if(l&&l.querySelector('button'))l.remove()}/* « Lire » est pour les questions des jeux ; ici, le secret de la carte a son propre bouton d'écoute */const dit=ov.querySelector('.gintro');dit.textContent=`Bravo ${nom} ! Tes 3 étapes sont finies.`;
+ let voix=null,boum=null,etat='ferme';
+ const tais=()=>{try{if(voix)voix.stop()}catch(e){}voix=null;try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
+ ov._stop=()=>{T.forEach(clearTimeout);if(boum)boum();tais();fini(etat==='ouvert')};
+ /* voix de Zézé déjà dans l'appli : « Tu es génial ! » */
+ const parle=mot=>{if(isMuted())return;try{const ac=getAudioCtx(),[id,d,e]=ZEZE_MOTS[mot];if(!ac)return;const t0=Date.now();zezeBuf(id).then(b=>{if(!ov.isConnected||isMuted()||Date.now()-t0>1500)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(ac.currentTime,d,Math.min(e,b.duration)-d);voix=s}).catch(()=>{})}catch(e){}};
+ const zz=h('div',{class:'cdz-zeze'}),mot=h('span',{class:'cdz-mot','aria-hidden':'true'},'Touche ton cadeau !'),
+  boite=h('button',{type:'button',class:'cdz-boite','aria-label':'Ouvrir mon cadeau'},cadeauImg()),lueur=h('div',{class:'cdz-lueur','aria-hidden':'true'}),carte=h('div',{class:'cdz-place'}),
+  scene=h('div',{class:'cdz-scene'},h('div',{class:'cdz-voile','aria-hidden':'true'}),zz,h('div',{class:'cdz-pose'},h('div',{class:'cdz-halo','aria-hidden':'true'}),lueur,boite,mot),carte),bas=h('div',{class:'cdz-bas'});
+ corps.append(scene,bas);ov.classList.add('cdz');
+ /* un seul toucher ouvre ; les suivants ne font rien, et ne donnent rien de plus */
+ boite.onclick=()=>{if(etat==='ferme')ouvre()};
+ async function ouvre(){etat='attend';let ok=false;const C=cadeauCarte();playSfx('tap');boite.classList.add('gonfle');mot.style.visibility='hidden';const t0=Date.now();
+  /* d'abord les étoiles, ensuite la fête : l'appli fermée en plein milieu ne fait rien perdre */
+  try{ok=questsState().chest||(await Store.put('entrainements',today()+'-coffre-'+Date.now().toString(36),{date:today(),lecon:'COFFRE_JOUR',score:1,total:1,duree:0,xp:50,reponses:[],ts:Date.now()}))!==false}catch(e){}
+  if(!ov.isConnected)return;
+  if(!ok){etat='ferme';boite.classList.remove('gonfle');mot.style.visibility='';bas.replaceChildren(h('p',{class:'cdz-dis',role:'alert'},'Le cadeau n’a pas pu s’ouvrir : tes étoiles ne sont pas enregistrées. Touche-le encore une fois.'));return}
+  etat='ouvert';plusTard(()=>eclate(C),calme?0:Math.max(0,380-(Date.now()-t0)))}
+ function eclate(C){mot.remove();boite.className='cdz-boite ouvre';boite.disabled=true;boite.setAttribute('aria-label','Cadeau ouvert');lueur.classList.add('vif');scene.classList.add('jour');playSfx('win');
+  if(!calme){const r=boite.getBoundingClientRect();boum=cadeauPluie(ov,r.left+r.width/2,r.top+r.height*.5)}
+  plusTard(()=>{scene.classList.add('fete');zz.append(v353Zeze('joie',true))},calme?0:750);plusTard(()=>parle({F:'geniale',G:'genial'}[curGenre()]||'incroyable'),900);
+  if(C)plusTard(()=>{carte.append(h('div',{class:'cdz-carte',style:`--fam:${ALBUM_FAM[C.a.f]}`,'aria-hidden':'true'},h('span',{class:'cdz-f'},C.a.f),h('span',{class:'cdz-e'},C.a.e),h('b',null,C.a.n)))},calme?0:1250);
+  plusTard(()=>scene.append(h('p',{class:'cdz-et'},ico('star',true),h('b',null,'+50 étoiles'))),calme?0:900);
+  const secret=C?h('div',{class:'cdz-secret',style:`--fam:${ALBUM_FAM[C.a.f]}`},h('div',null,h('span',{class:'cdz-pill'},C.neuve?`Nouvelle carte · ${C.n} sur ${ALBUM.length}`:'Une carte de ton album'),h('b',null,C.a.n),h('p',null,C.a.t)),
+   h('button',{type:'button',class:'cl','aria-label':'Écouter le secret de la carte',onclick:()=>{tais();playSfx('tap');try{const q=say(`${C.a.n}. ${C.a.t}`,.9,1,{noApi:true});if(q&&q.catch)q.catch(()=>{})}catch(e){}}},ico('vol'))):null;
+  const fin=h('button',{type:'button',class:'btn orange v324-go',onclick:()=>{playSfx('tap');ov._stop();ov.remove();G1P.home()}},'À demain !');
+  plusTard(()=>{dit.textContent=`Ta journée est finie, ${nom} !`;
+   bas.replaceChildren(...(secret?[secret]:[]),fin,h('p',{class:'cdz-demain'},G1P.demain()));bas.classList.add('la');bas.setAttribute('role','status');try{fin.focus({preventScroll:true})}catch(e){}},calme?0:1750)}
+})}
+/* les paillettes : elles jaillissent de la boîte, tournent sur elles-mêmes et retombent ; 3 secondes, puis la toile disparaît */
+function cadeauPluie(ov,cx,cy){try{const W=window.innerWidth||360,H=window.innerHeight||640,d=Math.min(window.devicePixelRatio||1,1.5),cv=h('canvas',{class:'cdz-pluie','aria-hidden':'true',width:Math.round(W*d),height:Math.round(H*d)}),x=cv.getContext('2d');if(!x)return null;ov.append(cv);x.scale(d,d);
+ const C=['#FFD166','#F4B400','#F77F00','#18A866','#FFFFFF','#FF6F91','#3FA7E0'],P=[],F=Math.sqrt(H/640),al=(a,b)=>a+Math.random()*(b-a);
+ const jet=(nb,t)=>{for(let i=0;i<nb;i++){const a=-Math.PI/2+(i%4===3?al(-3.14,3.14):al(-1.25,1.25)),v=al(5,17)*F,k=i%9===0?'e':i%6===0?'s':'p';P.push({t,x:cx+al(-30,30),y:cy,vx:Math.cos(a)*v*.8,vy:Math.sin(a)*v,k,c:k==='e'?C[i%2]:C[i%C.length],r:k==='e'?al(7,13):k==='s'?al(8,13):al(3.5,7),a:al(0,6.28),va:al(-.2,.2),o:al(0,6.28),vo:al(.12,.34),f:al(.975,.99),fin:al(115,185)})}};
+ jet(120,0);jet(55,13);
+ let t=0,av=0,id=0;const etoile=r=>{x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=i*Math.PI/5-Math.PI/2;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.closePath();x.fill()};
+ const pas=m=>{const dt=av?Math.min(3,(m-av)/16.7):1;av=m;t+=dt;x.clearRect(0,0,W,H);let vit=0;
+  for(const p of P){if(t<p.t){vit++;continue}const age=t-p.t;if(age>p.fin||p.y>H+30)continue;vit++;const f=Math.pow(p.f,dt);p.vx*=f;p.vy=p.vy*f+.24*F*dt;p.x+=(p.vx+Math.sin(p.o)*.5)*dt;p.y+=p.vy*dt;p.a+=p.va*dt;p.o+=p.vo*dt;
+   x.save();x.globalAlpha=Math.min(1,(p.fin-age)/28);x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=x.strokeStyle=p.c;
+   if(p.k==='e')etoile(p.r);else if(p.k==='s'){x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(-p.r,0);x.quadraticCurveTo(-p.r/2,-p.r*Math.cos(p.o),0,0);x.quadraticCurveTo(p.r/2,p.r*Math.cos(p.o),p.r,0);x.stroke()}
+   else{/* vue de face elle brille, de côté elle s'amincit */const s=Math.cos(p.o);x.scale(Math.max(.12,Math.abs(s)),1);if(s>.93)x.fillStyle='#FFFBE8';x.beginPath();x.moveTo(0,-p.r);x.lineTo(p.r*.8,0);x.lineTo(0,p.r);x.lineTo(-p.r*.8,0);x.closePath();x.fill()}
+   x.restore()}
+  if(vit&&cv.isConnected)id=requestAnimationFrame(pas);else cv.remove()};
+ id=requestAnimationFrame(pas);return()=>{cancelAnimationFrame(id);cv.remove()}}catch(e){return null}}
+try{document.head.append(h('style',{id:'v476cadeau'},`.cdz-pile{position:relative;display:block;width:100%;height:0;padding-top:113.4%;line-height:0}.cdz-pile img,.cdz-emo{position:absolute;left:0;top:0;display:block;width:100%;height:100%}.cdz-emo{display:grid;place-items:center;font-size:2rem;line-height:1}.cdz-pose .cdz-emo{font-size:7rem}
+.v349-rond.cdz-rond{overflow:visible}.v349-rond.cdz-rond .cdz-pile{width:80%;margin-top:-8%}.v349-pn.cdz-rond{overflow:visible}.v349-pn.cdz-rond .cdz-pile{width:27px;margin-top:-5px}
+.cdz-scene{--w:200px;--wf:136px;--h:400px;--hf:270px;--zh:160px;--c:112px;position:relative;height:var(--h);border-radius:22px;overflow:hidden;background:#E9C08A url("./images_quiz/ecole.webp") 50% 62%/cover no-repeat;box-shadow:0 12px 30px rgba(0,0,0,.14)}
+@supports (width:clamp(1px,2px,3px)){.cdz-scene{--w:clamp(170px,31vh,280px);--wf:clamp(128px,23vh,200px);--h:clamp(300px,calc(100vh - 150px),640px);--hf:clamp(250px,42vh,420px);--zh:clamp(150px,26vh,240px);--c:clamp(104px,18vh,150px)}}
+.cdz-scene.fete{height:var(--hf)}
+.cdz-voile{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(5,24,17,.84)}.cdz-scene.jour .cdz-voile{opacity:0}
+.cdz-zeze{position:absolute;left:5%;bottom:20px;z-index:1;visibility:hidden}.cdz-scene.fete .cdz-zeze{visibility:visible}.cdz-zeze .v353.im{filter:drop-shadow(0 4px 5px rgba(60,35,10,.35))}
+.cdz-zeze::before{content:"";position:absolute;left:4%;right:4%;bottom:-8px;height:20px;border-radius:50%;background:radial-gradient(closest-side,rgba(70,40,10,.42),rgba(70,40,10,0))}
+.cdz-pose{position:absolute;right:calc(50% - var(--w)/2);bottom:calc((var(--h) - var(--w)*1.05)/2);width:var(--w);z-index:2}.cdz-scene.fete .cdz-pose{width:var(--wf);right:6%;bottom:16px}
+.cdz-halo{position:absolute;left:-60%;right:-60%;top:-45%;bottom:-45%;background:radial-gradient(closest-side,rgba(255,206,64,.95),rgba(250,178,20,.62) 46%,rgba(247,160,0,0));pointer-events:none}.cdz-scene.jour .cdz-halo{opacity:0}
+.gameOv .cdz-boite{position:relative;display:block;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;transform-origin:50% 100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none}
+.gameOv .cdz-boite:disabled{opacity:1;cursor:default}.cdz-boite:focus-visible{outline:4px solid #FFD166;outline-offset:6px;border-radius:14px}
+.cdz-mot{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:20px;padding:7px 18px 8px;border-radius:999px;background:#fff;color:#0B5E3B;font-family:var(--f-display);font-weight:800;font-size:1.2rem;line-height:1.2;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.3);pointer-events:none}
+.cdz-mot::after{content:"";position:absolute;left:50%;bottom:100%;margin:0 0 -1px -8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.cdz-lueur{position:absolute;left:-90%;right:-90%;top:-70%;bottom:-70%;z-index:1;opacity:0;background:radial-gradient(closest-side,rgba(255,250,222,1),rgba(255,222,120,.75) 38%,rgba(255,214,102,0));pointer-events:none}
+.cdz-boite.ouvre .cdz-c{visibility:hidden}
+.cdz-place{position:absolute;right:calc(6% + var(--wf)/2);bottom:calc(16px + var(--wf)*.6);width:0;z-index:3}
+.cdz-carte{position:absolute;left:0;bottom:0;width:var(--c);margin-left:calc(var(--c)/-2);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 9px;border-radius:14px;border:4px solid var(--fam);background:#FFFDF4;color:#13251B;text-align:center;box-shadow:0 8px 18px rgba(40,25,5,.38)}
+.cdz-f{align-self:stretch;margin:-6px -6px 2px;padding:2px 0 3px;background:var(--fam);color:#fff;font-weight:800;font-size:.78rem;border-radius:8px 8px 0 0}
+.cdz-e{font-size:2.9rem;line-height:1.12}.cdz-carte b{font-family:var(--f-display);font-size:.94rem;line-height:1.1}
+.cdz-pluie{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:10;pointer-events:none}
+.cdz-bas{display:flex;flex-direction:column;gap:9px;margin-top:10px}.cdz-dis{margin:0;text-align:center;font-weight:800;font-size:1.12rem}
+.cdz-et{position:absolute;left:10px;top:10px;z-index:3;display:flex;align-items:center;gap:6px;margin:0;padding:5px 14px 6px 9px;border-radius:999px;background:#fff;color:#13251B;box-shadow:0 4px 0 rgba(19,37,27,.2)}.cdz-et svg{width:25px;height:25px;color:#E5A100}.cdz-et b{font-family:var(--f-display);font-size:1.2rem;line-height:1.15;white-space:nowrap}
+.cdz-secret{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:2px solid var(--fam);background:var(--surface,#fff);color:var(--ink,#13251B)}.cdz-secret>div{flex:1 1 auto;min-width:0}
+.cdz-secret b{display:block;font-family:var(--f-display);font-size:1.12rem;line-height:1.2;margin-top:3px}.cdz-secret p{margin:2px 0 0;font-size:1rem;line-height:1.35}.cdz-secret .cl{flex:0 0 48px;width:48px;height:48px;padding:0;display:grid;place-items:center}.cdz-secret .cl svg{width:24px;height:24px}
+.cdz-pill{display:inline-block;padding:1px 10px 2px;border-radius:999px;background:var(--fam);color:#fff;font-weight:800;font-size:.84rem}
+:root[data-theme="dark"] .cdz-pill,:root[data-theme="dark"] .cdz-f{color:#13251B}
+.cdz-bas .v324-go{font-family:var(--f-display);font-weight:800;font-size:1.25rem}
+.cdz-demain{margin:0;text-align:center;font-size:1rem;line-height:1.35}
+@media (min-width:700px){.cdz-zeze{left:20%}.cdz-scene.fete .cdz-pose{right:22%}.cdz-place{right:calc(22% + var(--wf)/2)}}
+@media (prefers-reduced-motion:no-preference){
+.cdz-scene{transition:height .55s ease}.cdz-voile{transition:opacity .6s ease-out}.cdz-halo{transition:opacity .3s;animation:cdzhalo 1.9s ease-in-out infinite}@keyframes cdzhalo{0%,100%{transform:scale(.93)}50%{transform:scale(1.07)}}
+.cdz-pose{transition:width .5s ease,right .5s ease,bottom .5s ease}.cdz-scene.fete .cdz-zeze{animation:cdzentre .55s cubic-bezier(.2,1.1,.5,1) both}@keyframes cdzentre{from{transform:translateX(-170%)}to{transform:none}}
+.cdz-mot{animation:cdzmot 1.1s ease-in-out infinite}@keyframes cdzmot{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
+.cdz-boite{animation:cdzattend 2.4s .6s ease-in-out infinite}@keyframes cdzattend{0%,66%,100%{transform:none}73%{transform:rotate(-4deg) scale(1.02)}80%{transform:rotate(4deg) scale(1.03)}87%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
+.cdz-boite.gonfle{animation:cdzgonfle .4s ease-in both}@keyframes cdzgonfle{0%{transform:none}45%{transform:scale(1.1,.84)}60%{transform:scale(1.14,.88) rotate(-3deg)}80%{transform:scale(1.18,.94) rotate(3deg)}100%{transform:scale(1.24,1.02)}}
+.cdz-boite.ouvre{animation:cdzouvre .5s ease-out}@keyframes cdzouvre{0%{transform:scale(1.24,.9)}45%{transform:scale(.92,1.1)}100%{transform:none}}
+.cdz-boite.ouvre .cdz-c{visibility:visible;animation:cdzvole .95s cubic-bezier(.15,.65,.45,1) both}@keyframes cdzvole{0%{transform:none}65%{opacity:1}100%{transform:translate(70%,-190%) rotate(80deg);opacity:0}}
+.cdz-lueur.vif{animation:cdzlueur .9s ease-out both}@keyframes cdzlueur{0%{opacity:0;transform:scale(.3)}16%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+.cdz-carte{animation:cdzcarte .75s cubic-bezier(.25,1.35,.5,1) both;transform-origin:50% 100%}@keyframes cdzcarte{from{transform:translateY(60px) scale(.1) rotate(-25deg);opacity:0}40%{opacity:1}to{transform:rotate(-3deg)}}
+.cdz-et{animation:zgPop .3s ease both}.cdz-bas.la{animation:zgPop .3s ease both}}`))}catch(e){}
+
 /* ── g1-parcours-cine ── */
 /* ===== critique 42 · groupe 1 : chemin du jour et Ciné ===== */
 /* étapes du chemin qui restent (séance + 2 étapes) */
@@ -20764,7 +20866,7 @@ function g1RdvWeekend(){try{const ds=today(),dow=pYmd(ds).getDay(),d1=srAddDays(
  if(dow===6){const t=g1LeconDu(srAddDays(ds,2));return t?`Demain, c’est dimanche : repos ! On se retrouve lundi avec « ${t} ».`:'Demain, c’est dimanche : repos ! On se retrouve lundi.'}
  return ''}catch(e){return ''}}
 /* F11 · fin de la ligne « Séance réussie (…) » de l'accueil */
-function g1HeroSuite(dow){try{const P=v312PathSteps();if(!v312All(P)){const n=g1Reste(P);if(n>0)return `Encore ${n} étape${n>1?'s':''} et ta récompense !`}}catch(e){}
+function g1HeroSuite(dow){try{const P=v312PathSteps();if(!v312All(P)){const n=g1Reste(P);if(n>0)return `Encore ${n} étape${n>1?'s':''} et ton cadeau !`}}catch(e){}
  if(dow===5)return curClasse()==='CM2'?'Demain samedi : ton mini-CEPE t’attend.':'Ta série continue lundi.';
  if(dow===6)return 'On se retrouve lundi.';
  return 'Reviens demain pour ta série.'}
@@ -22117,7 +22219,7 @@ function v44Dc(x,y){if(typeof x==='string'&&typeof y==='string'){if(x===y)return
 /* D5 · Ciné : les félicitations s'accordent au féminin pour une fille */
 function g45Fem(s){try{if(!s||curGenre()!=='F')return s;return String(s).replace(/\bun champion\b/g,'une championne').replace(/\bchampion\b/g,'championne')}catch(e){return s}}
 /* A5 · fin de la ligne « Séance réussie (…) » : même règle que la bulle de Zézé (g1Rdv) — mercredi, week-end et vacances ne cassent pas la série */
-g1HeroSuite=function(dow){try{const P=v312PathSteps();if(!v312All(P)){const n=g1Reste(P);if(n>0)return `Encore ${n} étape${n>1?'s':''} et ta récompense !`}}catch(e){}
+g1HeroSuite=function(dow){try{const P=v312PathSteps();if(!v312All(P)){const n=g1Reste(P);if(n>0)return `Encore ${n} étape${n>1?'s':''} et ton cadeau !`}}catch(e){}
  try{const ds=today(),d1=srAddDays(ds,1);
   if(!isNoSchool(d1))return 'Reviens demain pour ta série.';
   const nd=nextSchoolDay(ds),gap=Math.round((pYmd(nd)-pYmd(ds))/864e5);
