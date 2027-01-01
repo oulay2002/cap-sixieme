@@ -23,6 +23,9 @@
  *  après l'attente de son tour, Blob est relu. Limite qui reste : deux instances différentes qui reçoivent la même phrase neuve
  *  au même moment peuvent encore la créer chacune une fois (au plus une création par instance) ; un verrou Blob par clé l'éviterait.
  *  Une création qui n'a pas lieu (limite du mois, compteur indisponible, échec d'ElevenLabs) rend sa place par IP (critique 47 C6).
+ *  Les empreintes d'adresse IP ne servent que pendant leur heure : une fiche par heure (les empreintes sont dedans, jamais dans
+ *  son nom, que Vercel écrit dans ses journaux). Chaque fiche part seule (ttlDays: 1, le plus court chez Vercel),
+ *  et au plus une fois par heure une création efface les fiches des heures passées (menageIp, en production seulement).
  * La réponse est mise en cache par le CDN (même phrase = même adresse).
  */
 const crypto = require("crypto");
@@ -110,8 +113,9 @@ async function verrou(cle, fn) {
 
 /* compteur gardé dans Blob, changé par écriture conditionnelle (ETag) : lire → décider → écrire si personne n'a écrit entre-temps.
    change(valeur) renvoie la nouvelle valeur, ou null pour refuser. Résultat : { ok:true, v } ; { ok:false, refus:true } ; { ok:false } (Blob indisponible).
+   plus : options d'écriture en plus (ttlDays pour les empreintes ; une réécriture sans ttlDays annulerait la suppression automatique).
    Sans ETag (ancienne version de Blob) : écriture simple, juste dans l'instance grâce au verrou. */
-function compteurBlob(blob, path, vide, change) {
+function compteurBlob(blob, path, vide, change, plus) {
   return verrou(path, async () => {
     for (let essai = 0; essai < 10; essai++) {
       let v = vide(), etag = null, absent = false;
@@ -129,7 +133,7 @@ function compteurBlob(blob, path, vide, change) {
       const n = change(v);
       if (n === null) return { ok: false, refus: true, v };
       try {
-        const opt = { access: "private", addRandomSuffix: false, contentType: "application/json" };
+        const opt = Object.assign({ access: "private", addRandomSuffix: false, contentType: "application/json" }, plus);
         if (absent) opt.allowOverwrite = false;
         else if (etag) opt.ifMatch = etag;
         else opt.allowOverwrite = true;
@@ -144,6 +148,33 @@ function compteurBlob(blob, path, vide, change) {
     }
     return { ok: false };
   });
+}
+
+/* empreintes d'adresse IP : gardées le moins longtemps possible */
+const IP_GARDE = { ttlDays: 1 };
+const IP_FICHE = /^voix\/_ip\/(\d{4}-\d\d-\d\dT\d\d)(?:\/[0-9a-f]+)?\.json$/; // ancien rangement compris : une fiche par empreinte
+let menageHeure = "";
+/* efface les empreintes des heures passées (l'heure d'avant est gardée : une création commencée juste avant l'heure peut encore rendre sa place).
+   Jamais en aperçu : les aperçus partagent le même Blob. Une panne ici ne bloque jamais la voix. */
+async function menageIp(blob, env, hour) {
+  if (env.VERCEL_ENV !== "production" || menageHeure === hour) return;
+  menageHeure = hour;
+  const avant = new Date(Date.parse(hour + ":00:00Z") - 36e5).toISOString().slice(0, 13);
+  try {
+    const abortSignal = AbortSignal.timeout(4000);
+    const vieux = [];
+    let cursor;
+    for (let page = 0; page < 5; page++) { // la liste d'abord, l'effacement ensuite : rien n'est sauté entre deux pages
+      const l = await blob.list({ prefix: "voix/_ip/", limit: 1000, cursor, abortSignal });
+      for (const b of l.blobs) { const m = IP_FICHE.exec(b.pathname); if (m && m[1] < avant) vieux.push(b.pathname); }
+      if (!l.hasMore) break;
+      cursor = l.cursor;
+    }
+    for (let i = 0; i < vieux.length; i += 500) await blob.del(vieux.slice(i, i + 500), { abortSignal });
+    if (vieux.length) console.log(`voix : ${vieux.length} ancienne(s) fiche(s) d'empreintes effacée(s)`);
+  } catch (e) {
+    console.warn("voix : ménage des empreintes remis à plus tard");
+  }
 }
 
 function capOf(env) {
@@ -245,6 +276,7 @@ async function creer(req, env, t, key, path, API_KEY, VOICE) {
 
   const blob = require("@vercel/blob");
   if (!(await prendreTour())) { rendreIp(); return echec(503, "occupe"); }
+  let menage = null;
   try {
     /* C5 · pendant l'attente de son tour, une autre instance a peut-être déjà créé la phrase : on relit Blob */
     try {
@@ -254,11 +286,13 @@ async function creer(req, env, t, key, path, API_KEY, VOICE) {
       /* toujours absente */
     }
     // 2 bis. réservation dans Blob (toutes les instances), avant l'appel à ElevenLabs
-    const ipPath = `voix/_ip/${hour}/${ipKey}.json`;
-    const ipR = await compteurBlob(blob, ipPath, () => ({ n: 0 }), (v) => ((+v.n || 0) >= ipCap ? null : { n: (+v.n || 0) + 1 }));
+    const ipPath = `voix/_ip/${hour}.json`;
+    const ipPlace = (d) => (v) => { const n = +(v.h || {})[ipKey] || 0; return d > 0 && n >= ipCap ? null : { h: Object.assign({}, v.h, { [ipKey]: Math.max(0, n + d) }) }; };
+    const ipR = await compteurBlob(blob, ipPath, () => ({ h: {} }), ipPlace(1), IP_GARDE);
+    menage = menageIp(blob, env, hour); // pendant la création, sans la retarder
     if (!ipR.ok) { rendreIp(); return ipR.refus ? echec(429, "ip") : echec(503, "compteur"); }
     /* critique 47 C6 · une création qui n'a pas lieu (limite du mois, compteur indisponible, échec d'ElevenLabs) rend sa place par IP */
-    const rendreIpBlob = () => compteurBlob(blob, ipPath, () => ({ n: 0 }), (v) => ({ n: Math.max(0, (+v.n || 0) - 1) })).catch(() => null);
+    const rendreIpBlob = () => compteurBlob(blob, ipPath, () => ({ h: {} }), ipPlace(-1), IP_GARDE).catch(() => null);
     const rendreIpTout = async () => { rendreIp(); await rendreIpBlob(); };
 
     // 2. Limite du mois : les caractères sont réservés dans Blob avant l'appel à ElevenLabs
@@ -303,6 +337,7 @@ async function creer(req, env, t, key, path, API_KEY, VOICE) {
     return { buf };
   } finally {
     rendreTour();
+    await menage;
   }
 }
 
