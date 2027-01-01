@@ -3015,6 +3015,21 @@ test("169. Le cadeau de Zézé : un seul toucher, les étoiles enregistrées ava
   /* le cadeau s'ouvre sans Internet */
   const H = sw.slice(sw.indexOf("const HOME_IMG"), sw.indexOf("]", sw.indexOf("const HOME_IMG"))); for (const x of ["ouvert", "couvercle"]) assert(H.includes(`"./images_cadeau/cadeau_${x}.webp"`) && b.includes(`./images_cadeau/cadeau_${x}.webp`) && fs.existsSync(path.join(ROOT, `images_cadeau/cadeau_${x}.webp`)), "image du cadeau absente de l'installation : " + x);
 });
+test("171. Cadre de mise à jour : sur l'accueil seulement, jamais pendant une activité, et seulement si la nouvelle version est entière (v478)", () => {
+  const i = js.indexOf("/* ── v478-maj ── */"), k = js.indexOf("try{document.head.append(h('style',{id:'v478maj'}", i); assert(i > 0 && k > i, "bloc du cadre introuvable"); const b = js.slice(i, k);
+  /* quand peut-il venir ? */
+  const libre = (o = {}) => { const S = Object.assign({ route: "aujourdhui", todayTab: "jour", _rendered: true }, o.S); return new Function("S", "document", "ecranBusy", "needOnboard", "ecranLast", b + ";return majLibre()")(S, { visibilityState: o.vue || "visible", querySelector: () => o.fenetre || null, activeElement: { tagName: o.champ || "BODY" } }, () => !!o.film, () => !!o.accueil, Date.now() - (o.doigt || 5000)); };
+  assert.strictEqual(libre(), true, "sur l'accueil, au calme");
+  for (const [n, o] of Object.entries({ quiz: { S: { quiz: {} } }, resultat: { S: { result: {} } }, redaction: { S: { redacOpen: true } }, parent: { S: { route: "parent" } }, maitre: { S: { route: "maitre" } }, cine: { S: { todayTab: "cine" } }, demarrage: { S: { booting: true } }, chargement: { S: { _rendered: false } }, film: { film: 1 }, "premier écran": { accueil: 1 }, "jeu ou fenêtre": { fenetre: {} }, "champ en cours": { champ: "INPUT" }, "écran caché": { vue: "hidden" }, "doigt sur l'écran": { doigt: 200 } })) assert.strictEqual(libre(o), false, "le cadre couperait : " + n);
+  /* les mêmes boutons que demandé, et « Plus tard » tient jusqu'au lendemain */
+  assert(b.includes("'Plus tard'") && b.includes("'Mettre à jour'") && b.includes("S.majTard=today()") && b.includes("S.majTard===today()"), "Plus tard");
+  assert(b.includes("if(await majEntiere()&&majLibre())majCadre()"), "copie entière vérifiée, puis l'écran relu");
+  assert(js.includes("S.updateReady=true;majGuette();") && js.includes("h('button',{class:'btn',onclick:majLance},'Mettre à jour')"), "le cadre guette ; la carte de l'accueil reste");
+  assert(/G5_MODAL_IDS=\[[^\]]*'majOv'\]/.test(js) && js.includes("||!!document.getElementById('majOv')||") && js.includes("document.querySelector('#majOv [data-close]')"), "focus, Échap et retour du téléphone");
+  /* page, app.js ou boot.js absent : pas de cadre */
+  promesses.push((async () => { const essai = (absent) => new Function("caches", "navigator", "g45VerNum", "MessageChannel", "setTimeout", b + ";return majEntiere()")({ open: async (n) => { assert.strictEqual(n, "cap6-offline-v999"); return { match: async (u) => (absent && u.includes(absent) ? undefined : {}) }; } }, { serviceWorker: { controller: { postMessage: (m, [p]) => p.f({ data: { v: "cap6-offline-v999" } }) } } }, (s) => +/v(\d+)/.exec(s)[1], function () { const q = this; this.port1 = {}; this.port2 = { f: (e) => q.port1.onmessage(e) }; }, () => 0);
+    assert.strictEqual(await essai(), true, "version entière"); for (const f of ["index.html", "app.js?v=999", "boot.js?v=999"]) assert.strictEqual(await essai(f), false, "cadre montré sans " + f); })());
+});
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
