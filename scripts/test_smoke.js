@@ -925,7 +925,7 @@ test("57. v311 : fonds d'écran lisibles (plus de bande blanche, voile sombre su
 });
 
 test("58. v312 : accueil épuré (chemin du jour sous le prénom, Zézé en bulle, étoiles dans le coin)", () => {
-  for (const tok of ["function v312PathSteps(", "Ton chemin du jour", "v312-stars", "v312-zz", "Les 3 étapes faites = +50 étoiles"]) assert(html.includes(tok), "manque " + tok);
+  for (const tok of ["function v312PathSteps(", "Ton chemin du jour", "v312-stars", "v312-zz", "Les 3 étapes faites = ton cadeau"]) assert(html.includes(tok), "manque " + tok);
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   assert(versionSW(sw) >= 312, "sw.js doit passer en v312");
 });
@@ -1974,7 +1974,7 @@ test("119. Le code de transfert emporte les calculs suivis (tables, plantation) 
   const i = js.indexOf("/* ── v423-c55c ──"); assert(i > 0, "bloc c55c absent"); const B = js.slice(i, js.indexOf("try{ccApplyStored()}", i));
   for (const x of ["d.tb=tb", "z?c49Pack(d):encodeUtf8B64(d)", "LS.set(TB_KEY(),cur)", "Math.max(+f.n||0,n)", "d.awv===1"]) assert(B.includes(x), "transfert des tables : " + x);
   const R = new RegExp(B.match(/C55_TB=\/(.*?)\/;/)[1]); assert(R.test("7x8") && R.test("10x10") && !R.test("1x5") && !R.test("__proto__"), "clés de tables filtrées");
-  assert(js.includes("!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ta récompense : ton bonus est déjà fait ✓'"), "accueil : bonus déjà fait");
+  assert(js.includes("!ceP&&reste[1]===2&&g45BonusBest()>=3?'Puis ton cadeau : ton bonus est déjà fait ✓'"), "accueil : bonus déjà fait");
 });
 test("120. Plantation et awalé : additions au CE1 avant la leçon, record juste, message qui ne dépasse pas, à deux chacun revoit ses erreurs (v427)", () => {
   const i = js.indexOf("function plMax(cl){"), k = js.indexOf("function openDefiTables(){", i); let sem = 3, garde = false;
@@ -2422,7 +2422,7 @@ test("140. critique 57 : les trois nouveaux jeux (code de transfert, leçons ouv
   /* C2 · rien de ces deux jeux dans l'installation ni dans le pack ; plafonds de poids */
   const H = nu("HOME_IMG"), G = nu("GESTES_IMG"), C = nu("COFFRE_IMG");
   assert(![...H, ...nu("IMAGE_ASSETS"), ...nu("CORE_ASSETS")].some((u) => /images_(gestes|coffre)\//.test(u)), "images d'un jeu absent de certaines classes téléchargées d'office");
-  assert(mo(H) < 5.2, "HOME_IMG dépasse 5,2 Mo à l'installation : " + mo(H).toFixed(2)); assert(mo(G) < 1.3, "images_gestes : " + mo(G).toFixed(2) + " Mo"); assert(mo(C) < 0.7, "images_coffre : " + mo(C).toFixed(2) + " Mo");
+  assert(mo(H) < 5.26, "HOME_IMG dépasse 5,26 Mo à l'installation (5,2 + le cadeau du jour, 64 Ko, v476) : " + mo(H).toFixed(2)); assert(mo(G) < 1.3, "images_gestes : " + mo(G).toFixed(2) + " Mo"); assert(mo(C) < 0.7, "images_coffre : " + mo(C).toFixed(2) + " Mo");
   for (const [d, l] of [["images_gestes", G], ["images_coffre", C]]) assert(fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.webp$/.test(f)).every((f) => l.includes(`./${d}/${f}`)), "image oubliée dans sw.js : " + d);
   {
     const ph = [...js.match(/const CDT_PH=\{([^\n]*)\};/)[1].matchAll(/([hg]_[a-z_]+):\[/g)].map((m) => m[1]);
@@ -2996,6 +2996,24 @@ test("167. L'application s'ouvre sur un navigateur ancien (Chrome 67 à 85), et 
   let r = joue({ vieux: 1 }); assert(/trop ancien/.test(r.texte) && /Mets à jour Chrome/.test(r.texte) && /Chrome 65/.test(r.texte) && /Android 8\.0\.0/.test(r.texte) && !r.va, "trop ancien : dit tout de suite, sans télécharger la page de secours");
   r = joue({}); assert(!r.texte && /cap-sixieme\.html/.test(r.va), "premier échec : page de secours"); r = joue({ page: "/cap-sixieme.html", err: { target: { tagName: "SCRIPT" } } }); assert(/Reconnecte-toi/.test(r.texte) && !r.va, "code non reçu : pas de boucle, message sur la connexion");
   r = joue({ page: "/cap-sixieme.html", err: { message: "Uncaught TypeError: x" } }); assert(/n’a pas pu s’ouvrir/.test(r.texte) && /TypeError: x/.test(r.texte), "autre erreur : montrée à l'écran");
+});
+test("169. Le cadeau de Zézé : un seul toucher, les étoiles enregistrées avant la fête, une vraie carte de l'album, et rien ne se perd (v476)", () => {
+  const i = js.indexOf("/* ── v476-cadeau ── */"), k = js.indexOf("/* les paillettes : elles jaillissent", i); assert(i > 0 && k > i, "bloc du cadeau introuvable"); const b = js.slice(i, k);
+  /* la carte montrée : celle du jour, sinon une ancienne qui change chaque jour, jamais une carte pas encore gagnée */
+  const A = Array.from({ length: 32 }, (_, n) => ({ n: "c" + n, f: "Culture" })), f = b.slice(b.indexOf("function cadeauCarte(){"), b.indexOf("function cadeauOuvre("));
+  const carte = (n, S, ds = "2027-01-04") => new Function("ALBUM", "S", "today", "albumBrut", "stats", "albumOrder", "albumExam", "pYmd", f + ";return cadeauCarte()")(A, Object.assign({ jours: [], entr: [] }, S), () => ds, () => n, () => ({ sessions: n }), () => A.map((_, q) => 31 - q), (e) => e.lecon === "EXAM", (d) => Date.parse(d));
+  const jour = { jours: [{ date: "2027-01-04", fini: true }] };
+  assert.strictEqual(carte(0, jour), null, "aucune carte gagnée : les étoiles seules"); let c = carte(7, jour); assert(c.neuve && c.a.n === "c25" && c.n === 7, "la carte gagnée aujourd'hui");
+  assert(carte(7, { entr: [{ date: "2027-01-04", lecon: "EXAM" }] }).neuve, "un sujet CEPE réussi donne aussi sa carte"); c = carte(40, jour); assert(!c.neuve && c.n === 32, "album complet : une ancienne carte");
+  for (const n of [1, 2, 5, 31]) for (let d = 4; d < 29; d++) { const x = carte(n, {}, "2027-01-" + String(d).padStart(2, "0")); assert(!x.neuve && +x.a.n.slice(1) > 31 - n, "une carte pas encore gagnée est montrée"); }
+  assert(new Set([4, 5, 6, 7, 8].map((d) => carte(32, {}, "2027-01-0" + d).a.n)).size === 5, "une carte différente chaque jour");
+  /* un toucher, un seul gain ; d'abord l'enregistrement, ensuite l'éclatement */
+  assert(b.includes("boite.onclick=()=>{if(etat==='ferme')ouvre()}") && b.includes("async function ouvre(){etat='attend'"), "les touchers suivants ne donnent rien de plus");
+  const o = b.slice(b.indexOf("async function ouvre(){"), b.indexOf("function eclate(C){")); assert(o.indexOf("await Store.put(") > 0 && o.indexOf("await Store.put(") < o.indexOf("eclate(C)") && o.includes("questsState().chest||"), "étoiles enregistrées d'abord"); assert(o.includes("if(!ok){etat='ferme'"), "pas d'étoiles enregistrées : le cadeau reste fermé, et le dit");
+  assert.strictEqual(js.split("lecon:'COFFRE_JOUR'").length, 2, "un seul endroit donne le cadeau du jour"); assert(!/Math\.random/.test(b), "pas de tirage au sort dans ce que l'enfant gagne");
+  assert(b.includes("if(!calme){const r=boite") && b.includes("calme?0:1750"), "animations réduites : tout est là tout de suite, sans paillettes");
+  /* le cadeau s'ouvre sans Internet */
+  const H = sw.slice(sw.indexOf("const HOME_IMG"), sw.indexOf("]", sw.indexOf("const HOME_IMG"))); for (const x of ["ouvert", "couvercle"]) assert(H.includes(`"./images_cadeau/cadeau_${x}.webp"`) && b.includes(`./images_cadeau/cadeau_${x}.webp`) && fs.existsSync(path.join(ROOT, `images_cadeau/cadeau_${x}.webp`)), "image du cadeau absente de l'installation : " + x);
 });
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
