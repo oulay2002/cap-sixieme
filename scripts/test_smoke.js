@@ -3068,6 +3068,42 @@ test("174. Mentions légales : responsable, destinataires, durées, droits, et j
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", "Compte facultatif", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x); assert(!/sans(<[^>]+>| )*compte\b/i.test(p) && !p.includes("aucune donnée n’est partagée avec des tiers"), "privacy.html : le compte parent existe, ne pas écrire « sans compte »");
   const b = fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8"); assert(b.includes('process.env.VERCEL_ENV === "production"') && b.includes('includes("[À COMPLÉTER")'), "la mise en ligne doit refuser un champ vide");
 });
+test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la limite par heure marche toujours", () => {
+  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); assert((p.match(/effacée automatiquement, au plus tard environ 3 jours après/g) || []).length === 2 && !p.includes("sa durée de conservation n’est pas fixée"), "privacy.html : durée de l'empreinte");
+  const fichier = path.join(ROOT, "api", "voix.js"), code = fs.readFileSync(fichier, "utf8");
+  const H = (d) => new Date(Date.now() - d * 36e5).toISOString().slice(0, 13);
+  /* faux Blob de Vercel : écriture conditionnelle, liste, suppression ; faux ElevenLabs */
+  const neuf = (env, o = {}) => {
+    const M = new Map(), puts = [], dels = []; let e = 0, sons = 0;
+    const blob = {
+      get: async (c) => { const x = M.get(c); return x ? { statusCode: 200, stream: new Response(x.b).body, blob: { etag: x.e } } : null; },
+      put: async (c, b, opt) => { const x = M.get(c); if (x && opt.allowOverwrite === false) throw new Error("already exists"); if (opt.ifMatch && (!x || x.e !== opt.ifMatch)) throw new Error("precondition failed"); M.set(c, { b, e: "e" + ++e }); puts.push([c, opt]); },
+      list: async (q) => { if (o.panne) throw new Error("panne"); const L = [...M.keys()].filter((c) => c.startsWith(q.prefix)).sort(), i = +q.cursor || 0, n = o.page || q.limit; return { blobs: L.slice(i, i + n).map((pathname) => ({ pathname })), hasMore: i + n < L.length, cursor: String(i + n) }; },
+      del: async (L) => { for (const c of L) { M.delete(c); dels.push(c); } }
+    };
+    for (const c of o.avant || []) M.set(c, { b: "{}", e: "e" + ++e });
+    const m = { exports: {} };
+    new Function("module", "exports", "require", "process", "fetch", "console", code)(m, m.exports, (n) => (n === "@vercel/blob" ? blob : require(n)), { env: Object.assign({ ELEVENLABS_API_KEY: "x", ELEVENLABS_VOICE_ZEZE: "v", BLOB_READ_WRITE_TOKEN: "b" }, env) }, async () => { sons++; return o.tts ? new Response("", { status: o.tts }) : new Response(Buffer.alloc(900)); }, { log() {}, warn() {} });
+    const dire = async (t, ip) => { const r = { setHeader() {}, end(x) { this.corps = x; } }; await m.exports({ method: "GET", url: "/api/voix?t=" + encodeURIComponent(t), headers: { "x-cap6-voix": "1", "x-real-ip": ip } }, r); return r.statusCode; };
+    return { M, puts, dels, dire, sons: () => sons };
+  };
+  const vieux = [`voix/_ip/${H(200)}/${"a".repeat(24)}.json`, `voix/_ip/${H(30)}/${"b".repeat(24)}.json`, `voix/_ip/${H(3)}.json`], gardes = [`voix/_ip/${H(1)}.json`, "voix/_usage/2026-12.json", "voix/ab/ab.mp3", "voix/_ip/autre.txt"];
+  promesses.push((async () => {
+    const A = neuf({ VERCEL_ENV: "production", VOIX_IP_HOUR: "2" }, { avant: vieux.concat(gardes), page: 2 });
+    assert.deepStrictEqual([await A.dire("Le chat dort.", "1.1.1.1"), await A.dire("Le chien mange.", "1.1.1.1"), await A.dire("Le singe saute.", "1.1.1.1"), await A.dire("Le singe saute.", "2.2.2.2"), await A.dire("Le chat dort.", "1.1.1.1")], [200, 200, 429, 200, 200], "limite par adresse, autre adresse servie, phrase déjà créée servie");
+    assert.strictEqual(A.sons(), 3); for (const c of gardes) assert(A.M.has(c), "à garder : " + c);
+    for (const c of vieux) assert(!A.M.has(c), "à effacer : " + c);
+    const ip = A.puts.filter(([c]) => c.startsWith("voix/_ip/")), reste = A.puts.filter(([c]) => !c.startsWith("voix/_ip/"));
+    assert(ip.length === 3 && ip.every(([c, q]) => q.ttlDays === 1 && /^voix\/_ip\/[\dT-]{13}\.json$/.test(c)), "chaque écriture d'empreinte part seule, sans empreinte dans le nom"); assert(reste.length === 6 && reste.every(([, q]) => q.ttlDays === undefined), "sons et compteur du mois gardés");
+    /* deux instances : la limite tient aussi par Blob */
+    const B = neuf({ VERCEL_ENV: "production", VOIX_IP_HOUR: "1" }); await B.dire("Le chat dort.", "1.1.1.1"); const C = neuf({ VERCEL_ENV: "production", VOIX_IP_HOUR: "1" }); for (const [k, x] of B.M) if (k.includes("_ip")) C.M.set(k, x);
+    assert.strictEqual(await C.dire("Le chien mange.", "1.1.1.1"), 429, "limite partagée entre instances");
+    /* un aperçu n'efface rien ; une panne du ménage ne coupe pas la voix ; un échec d'ElevenLabs rend la place */
+    const D = neuf({ VERCEL_ENV: "preview" }, { avant: vieux }); assert.strictEqual(await D.dire("Le chat dort.", "1.1.1.1"), 200); assert(D.dels.length === 0 && vieux.every((c) => D.M.has(c)), "aperçu : rien effacé");
+    const E = neuf({ VERCEL_ENV: "production" }, { avant: vieux, panne: 1 }); assert.strictEqual(await E.dire("Le chat dort.", "1.1.1.1"), 200);
+    const F = neuf({ VERCEL_ENV: "production" }, { tts: 500 }); assert.strictEqual(await F.dire("Le chat dort.", "1.1.1.1"), 503); const fi = F.puts.filter(([c]) => c.startsWith("voix/_ip/")); assert(fi.length === 2 && fi.every(([, q]) => q.ttlDays === 1) && Object.values(JSON.parse(fi[1][0] && F.M.get(fi[1][0]).b).h).join() === "0", "place rendue, suppression automatique gardée");
+  })());
+});
 Promise.all(promesses).then(testsMaj).then(testsGarde).then(() => {
   passed += 4;
   if (process.env.VERBOSE) console.log("146. Mise à jour vérifiée\n160. Téléphone presque plein\n148. Réseau faible : la version gardée s'ouvre");
