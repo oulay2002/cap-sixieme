@@ -1669,7 +1669,8 @@ test("107. critique 51 : chaque image citée par la page est gardée pour le hor
   const aLaVisite = [
     /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
     /^\.\/images_accueil\/(matin[234]|recre|soir)\.webp$/, /* scènes du moment de la journée : sinon la page reprend matin1 */
-    /^\.\/images_quiz\/(zeze_danse|zeze_encourage)\.webp$/ /* films de Zézé dans le quiz : secours = une vue fixe gardée (zeze_repos, zeze_bras) */
+    /^\.\/images_quiz\/(zeze_danse|zeze_encourage|zeze_foret)\.webp$/ /* films de Zézé dans le quiz : secours = une vue fixe gardée (zeze_repos, zeze_bras) */
+    , /^\.\/images_dash\/(?!couverture|banco_loin|sol_|ligne_)[a-z_]+\.webp$/ /* v488 · obstacles et plantes de la course en forêt (0,5 Mo) : gardés à la première partie ; sans eux, le fond, le chemin et Zézé sont là, et un panier remplace l'obstacle */
     /* critique 52 C1 : les lieux (ecole, kong, nimba…) ne sont plus excusés : Zézé Dash, le panier du bonus et le Jeu des paires s'en servent comme décor */
   ];
   const excuse = (u) => aLaVisite.some((r) => r.test(u));
@@ -1694,7 +1695,7 @@ test("107. critique 51 : chaque image citée par la page est gardée pour le hor
     const u = "./" + m[1] + ext; if (!garde.has(u) && !excuse(u)) manque.push(u);
   }
   assert(nus >= 10, "chemins sans extension introuvables (" + nus + ") : le contrôle ne voit plus les décors des jeux");
-  for (const k of ["ZD_LIEUX", "BP_LIEUX"]) { const l = js.match(new RegExp("const " + k + "=\\[[^\\n]*\\];")); assert(l, k + " introuvable"); for (const x of l[0].matchAll(/im:'([^']+)'/g)) assert(garde.has("./" + x[1] + ".webp"), k + " : décor non gardé hors ligne : " + x[1]); }
+  for (const k of ["BP_LIEUX"]) { const l = js.match(new RegExp("const " + k + "=\\[[^\\n]*\\];")); assert(l, k + " introuvable"); for (const x of l[0].matchAll(/im:'([^']+)'/g)) assert(garde.has("./" + x[1] + ".webp"), k + " : décor non gardé hors ligne : " + x[1]); }
   { const a = js.indexOf("const JP_LIEUX=["), l = js.slice(a, js.indexOf("];", a)); assert(a > 0, "JP_LIEUX introuvable"); for (const x of l.matchAll(/{id:'([a-z_]+)'/g)) assert(garde.has("./images_quiz/" + x[1] + ".webp"), "Jeu des paires : décor non gardé hors ligne : " + x[1]); }
   assert(composes >= 6, "chemins composés introuvables (" + composes + ") : le contrôle ne voit plus les images des jeux");
   for (const u of ["./images_voyage/carte.webp", "./images_voyage/masque.webp", "./images_marche/client_maman.webp", "./images_quiz/marche.webp"]) assert(garde.has(u), "image des jeux non gardée : " + u);
@@ -2912,19 +2913,27 @@ test("162. Jeu de l'oie : pierres espacées, chaque pion au milieu de la sienne,
       assert(xo > -5 && xo < W + 5, "l'oie reste à l'écran"); /* vue 0 : le tour de Zézé ; vue 1, on suit l'oie, il peut être trop près de nous */ if (q === 0) assert(xz > 0 && xz < W, `Zézé reste à l'écran : ${z + 1}, ${z + e + 1}, vue ${q}, ${xz}`); }
     for (let n = 1; n < 29; n++) for (const d of [0, 1]) { const R = G.met(n, n, d, d); assert(R.o[d] === 0 && Math.abs(R.o[1 - d]) > 1, "celui qui arrive prend la pierre, l'autre est à côté"); const x = place(d ? zz : oo)[0]; assert(x > 0 && x < W, "l'autre reste à l'écran, pierre " + (n + 1)); } }
 });
-test("161. Zézé Dash : la course se voit de côté, un obstacle par question, le départ à la première et l'arrivée à la dernière (v468)", () => {
-  const a = js.indexOf("const ZD_LIEUX=["), b = js.indexOf("const ZD_PAR=2"), c = js.indexOf("\n", b), i = js.indexOf(" /* le monde se mesure en Zézé (ZH)"), k = js.indexOf(" /* mode : depart = il arrive par la gauche", i); assert(a > 0 && c > a && i > c && k > i, "bloc introuvable");
-  const css = {}, el = (t, at, ...ch) => { const e = { t, a: at || {}, c: ch, style: { setProperty: (x, v) => { css[x] = v; } }, append: (x) => e.c.push(x), replaceChildren: () => { e.c = []; } }; return e; };
+test("161. Zézé Dash : deux forêts traversées de côté, un obstacle par question, chacun franchi à sa façon, le départ à la première et l'arrivée à la dernière (v488)", () => {
+  const a = js.indexOf("const ZD_LIEUX=["), b = js.indexOf("const ZD_PAR="), c = js.indexOf("\n", b), i = js.indexOf(" /* le monde se mesure en Zézé (ZH)"), k = js.indexOf(" /* ce qui est loin de l'écran n'est pas dessiné */", i); assert(a > 0 && c > a && i > c && k > i, "bloc introuvable");
+  const css = {}, el = (t, at, ...ch) => { const e = { t, a: at || {}, c: ch.filter(Boolean), style: { setProperty: (x, v) => { css[x] = v; } }, append: (x) => e.c.push(x), replaceChildren: () => { e.c = []; }, querySelector: () => ({}) }; return e; };
   for (const w of [320, 360, 768, 1440]) {
-    const O = new Function("h", "calme", "SOL", "innerHeight", "ov", "cour", "sols", "objets", "arbres", "monde", "net", "lieu", "decor", "anime", js.slice(a, c) + js.slice(i, k) + ";construit();return{obs,choses,ZH,D,ZD_NB,ZD_LIEUX,ZD_OBST}")(el, () => true, () => 206, 740, { clientWidth: w, style: el().style }, { offsetHeight: 185 }, ...[1, 2, 3, 4, 5].map(() => el("div")), 0, () => {}, () => Promise.resolve());
+    const S = [1, 2, 3, 4, 5, 6].map(() => el("div"));
+    const O = new Function("h", "SOL", "innerHeight", "ov", "cour", "loins", "milieux", "sols", "objets", "arbres", "devant", "va", js.slice(a, c) + js.slice(i, k) + ";construit();return{obs,choses,ZH,D,ZD_NB,ZD_LIEUX,ZD_OBST}")(el, () => 206, 740, { clientWidth: w, style: el().style }, { offsetHeight: 185 }, ...S, () => {});
     const z = O.ZH(), zx = parseFloat(css["--zx"]); assert(O.ZD_NB === 10 && O.obs.length === 10 && O.obs.every((o) => o.dit), "dix questions, dix obstacles");
+    assert.strictEqual(new Set(O.obs.map((o) => o.n)).size, 10, "dix obstacles différents"); assert.deepStrictEqual([...new Set(O.obs.map((o) => o.o.f))].sort(), ["baisse", "boue", "long", "saut"], "quatre façons de passer");
     const X = (e) => parseFloat(e.style.left), dans = (x, q) => { const s = zx + x - q * O.D(); return s > 0 && s < w; };
-    O.obs.forEach((o, q) => { assert(dans(X(o.e), q) && X(o.e) - q * O.D() > z * .8, `l'obstacle ${q + 1} est devant Zézé, dans l'écran de ${w} px`); });
-    const P = O.choses.filter((o) => /zd-porte/.test(o.e.a.class || "")), nom = (o) => o.e.c[1].c[0]; assert.strictEqual(P.map(nom).join(" "), "DÉPART ARRIVÉE", "les deux planches"); assert(dans(X(P[0].e), 0), "le départ se voit à la première question"); assert(dans(X(P[1].e), 9) && !dans(X(P[1].e), 0), "l'arrivée se voit à la dernière question");
-    const L = O.choses.filter((o) => /ligne_/.test(o.e.a.src || "")).map((o) => X(o.e)); assert(L.length === 2 && L[1] - 9 * O.D() > z && L[1] - 9 * O.D() < z * 2, "la ligne d'arrivée est juste après le dernier obstacle : le saut la franchit");
-    const S = O.choses.filter((o) => /zd-terre/.test(o.e.a.class || "")); let x = -w; for (const o of S) { assert(Math.abs(X(o.e) - x) < 1, "le sol n'a pas de trou"); x = X(o.e) + parseFloat(/width:([\d.]+)px/.exec(o.e.a.style)[1]) - 80; } assert(x >= 10 * O.D(), "le sol va jusqu'au bout"); }
-  assert(js.includes("await bouge(X+z*2,760,'linear')") && js.includes("zeze('saut')"), "le monde avance pendant le saut"); assert(html.includes(".zd-film{position:absolute;inset:0;background:url('./images_quiz/zeze_cote.webp') 0 0/500% 100% no-repeat}") && html.includes(".zd-z.va .zd-film{animation:zdFilm"), "quatre vues de course et le saut");
-  assert(!js.includes("zeze_course") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_course.webp")), "l'ancienne course de face n'est plus livrée");
+    O.obs.forEach((o, q) => { const x = X(o.e); assert(dans(x - o.o.l * z * .4, q) && x - q * O.D() > z * .8, `l'obstacle ${q + 1} est devant Zézé, dans l'écran de ${w} px`); assert(2 * o.o.x * z < O.D() * .6, "il reste de la place pour courir après l'obstacle"); assert(2 * o.o.x - o.o.x > o.o.l + .3, "il retombe après l'obstacle, pas dessus"); });
+    const P = O.choses.filter((o) => /zd-porte/.test(o.e.a.class || "")), nom = (o) => o.e.c[1].c[0]; assert.strictEqual(P.map(nom).join("|"), "forêt de Taï|DÉPART|ARRIVÉE", "les trois planches"); assert(dans(X(P[1].e), 0), "le départ se voit à la première question"); assert(dans(X(P[2].e), 9) && !dans(X(P[2].e), 0), "l'arrivée se voit à la dernière question");
+    assert(X(P[0].e) > 4 * O.D() + z * 3 && X(P[0].e) < 5 * O.D() - z * 2, "la pancarte de Taï est entre la cinquième et la sixième question");
+    const L = O.choses.filter((o) => /ligne_/.test(o.e.a.src || "")).map((o) => X(o.e)), fin = O.obs[9].o; assert(L.length === 1 && L[0] - 9 * O.D() > (fin.x + fin.l) * z && L[0] - 9 * O.D() < fin.x * 2 * z, "la ligne d'arrivée est juste après le dernier obstacle : le saut la franchit");
+    const T = O.choses.filter((o) => /zd-terre/.test(o.e.a.class || "")); let x = -w; for (const o of T) { assert(Math.abs(X(o.e) - x) < 1, "le sol n'a pas de trou"); x = X(o.e) + parseFloat(/width:([\d.]+)px/.exec(o.e.a.style)[1]) - 80; } assert(T.length === 2 && x >= 10 * O.D(), "le sol va jusqu'au bout"); }
+  const d = js.slice(js.indexOf("function openDashCourse(){"), js.indexOf("if(DASH_COURSE)openZezeDash=openDashCourse"));
+  for (const x of ["if(calme())await new Promise(r=>setTimeout(r,650));else await franchit(o)", "const av=await heurte(o)", "if(calme()||!cour.animate)return;", "tire=zdTirage()"]) assert(d.includes(x), "absent : " + x);
+  /* les vues de Zézé : 10 de course, 6 baissé, et la tête suivie à chacune */
+  const F = new Function(js.slice(js.indexOf("const ZD_TETE="), js.indexOf("function zdCote(")) + ";return{ZD_SUIT,ZD_FILMS}")(); assert(F.ZD_SUIT.length === 16 && ["zdCourt", "zdBas", "zdSuitC", "zdSuitB"].every((n) => F.ZD_FILMS.includes("@keyframes " + n + "{0%{")), "les vues de Zézé");
+  /* poids : tout le jeu, et la part gardée d'office */
+  const ko = (f) => fs.statSync(path.join(ROOT, f)).size / 1024, D = fs.readdirSync(path.join(ROOT, "images_dash")).map((f) => "images_dash/" + f); assert(D.reduce((n, f) => n + ko(f), ko("images_quiz/zeze_foret.webp")) < 1000, "les images de la course restent sous 1 Mo");
+  assert(!js.includes("zeze_cote") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_cote.webp")), "l'ancienne course n'est plus livrée");
 });
 test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hissent, sans ralentir l'heure de pointe (v469)", () => {
   const i = js.indexOf("const GB_PAS="), k = js.indexOf("function openGbaka(){", i); assert(i > 0 && k > i, "les jambes du gbaka sont introuvables");
@@ -3088,6 +3097,11 @@ test("174. Mentions légales : responsable, destinataires, durées, droits, et j
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", "Compte facultatif", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x); assert(!/sans(<[^>]+>| )*compte\b/i.test(p) && !p.includes("aucune donnée n’est partagée avec des tiers"), "privacy.html : le compte parent existe, ne pas écrire « sans compte »");
   const b = fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8"); assert(b.includes('process.env.VERCEL_ENV === "production"') && b.includes('includes("[À COMPLÉTER")'), "la mise en ligne doit refuser un champ vide");
 });
+test("179. Page légale : le temps par jour est annoncé, avec la durée que le code applique", () => {
+  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); assert(p.includes('id="temps-par-jour"') && p.includes('href="#temps-par-jour"') && (p.match(/temps par jour/gi) || []).length >= 5, "privacy.html : temps par jour");
+  const n = /while\(keys\.length>(\d+)\)delete L\[keys\.shift\(\)\];LS\.set\(ecranK\('ecran'\),L\)/.exec(js); assert(n && (p.match(new RegExp(n[1] + " derniers jours d’utilisation", "g")) || []).length === 2, "la durée écrite doit être celle du code");
+  const e = /const EFF_APPAREIL=(\/.+?\/);/.exec(js); assert(e && !new Function("return " + e[1])().test("cap6:ecran"), "« Effacer » un enfant doit effacer aussi son temps par jour");
+});
 test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la limite par heure marche toujours", () => {
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); assert((p.match(/effacée automatiquement, au plus tard environ 3 jours après/g) || []).length === 2 && !p.includes("sa durée de conservation n’est pas fixée"), "privacy.html : durée de l'empreinte");
   const fichier = path.join(ROOT, "api", "voix.js"), code = fs.readFileSync(fichier, "utf8");
@@ -3124,7 +3138,7 @@ test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la li
     const F = neuf({ VERCEL_ENV: "production" }, { tts: 500 }); assert.strictEqual(await F.dire("Le chat dort.", "1.1.1.1"), 503); const fi = F.puts.filter(([c]) => c.startsWith("voix/_ip/")); assert(fi.length === 2 && fi.every(([, q]) => q.ttlDays === 1) && Object.values(JSON.parse(fi[1][0] && F.M.get(fi[1][0]).b).h).join() === "0", "place rendue, suppression automatique gardée");
   })());
 });
-test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v487)", () => {
+test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v489)", () => {
   const i = js.indexOf("const TB_R=["), k = js.indexOf("/* le dessin d'une ligne", i), a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a); assert(i > 0 && k > i && b > a, "bloc du tableau introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), net = (t) => t.replace(/[\u00a0 ](?=\d{3}(?!\d))/g, "").replace(/\u00a0/g, " ");
   const M = new Function("nf", js.slice(i, k) + js.slice(a, b) + "return{mzNiveau,mzTirage,mzAide,mzBloc,tbAdd,tbSub,tbMul,tbDiv}")(nf);
