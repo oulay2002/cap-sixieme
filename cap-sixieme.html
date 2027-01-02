@@ -19565,7 +19565,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v480'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v481'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -24338,6 +24338,94 @@ function c50Hors(p,q){try{const s=C50N(p),qp=C50N(q&&q.p),ch=Array.isArray(q&&q.
  {const _qs50=qSpeakText;qSpeakText=function(q){try{if(q&&/_{3,}|»/.test(String(q.p||'')))return _qs50.call(this,Object.assign({},q,{p:c50Voix(String(q.p))}))}catch(e){}return _qs50.apply(this,arguments)}}
  {const _ct50a=cleanForTTS;cleanForTTS=function(t){return _ct50a.call(this,c50Voix(t))}}
 }
+/* ===== v481 · Le tableau d'aide (demande de Jean Paul, 2/01/2027 : Merveille bloquée au Marché) =====
+   L'enfant touche « Aide-moi », dit quelle étape le bloque, et Zézé l'explique au tableau blanc, ligne par ligne, sur UN AUTRE exemple : la réponse de l'exercice n'est jamais donnée.
+   « J'ai compris ! » ramène à l'exercice, tel qu'il était. Fait pour resservir dans les autres jeux de calcul : tbOuvre(ov,{etapes,conseil,auto,lire,fin}) ne connaît pas le Marché.
+   Une étape = {k, t (titre), ex (l'exemple), lignes:[{t (phrase), f (dessin)}], fin (résultat de l'exemple), toi (ce que l'enfant doit faire)}.
+   tbAdd, tbSub, tbMul, tbDiv, tbPct, tbPose écrivent les lignes selon la méthode de la classe (soustraction : casser une dizaine au CE1 et au CE2, +10 en haut et +1 en bas au CM1 et au CM2). */
+const TB_R=['unités','dizaines','centaines','milliers','dizaines de mille'],TB_UN=['une unité','une dizaine','une centaine','un millier','une dizaine de mille'];
+const tbCh=n=>String(n).split('').reverse().map(Number),tbMaj=s=>s[0].toUpperCase()+s.slice(1),tbPoseOp='Je pose l’opération, les unités sous les unités. ';
+/* les colonnes de zéros du début tiennent en une seule ligne */
+function tbZero(L,s,debut){let k=0;while(k<L.length-1&&L[k].z)k++;if(k<2)return L;return[{t:debut+TB_R.slice(0,k).map(r=>`${tbMaj(r)} : ${s} = 0.`).join(' ')+` J’écris ${k===2?'deux':'trois'} zéros.`,f:L[k-1].f}].concat(L.slice(k))}
+function tbAdd(a,b){const A=tbCh(a),B=tbCh(b),n=Math.max(A.length,B.length),L=[],R=[],ret={};let r=0;
+ for(let i=0;i<n;i++){const x=A[i],y=B[i],v=(x||0)+(y||0)+r,der=i===n-1,seul=x==null?y:x;
+  let t=`${tbMaj(TB_R[i])} : `+(x!=null&&y!=null?`${x} + ${y}${r?' + 1 de retenue':''} = ${v}.`:r?`${seul} + 1 de retenue = ${v}.`:`je recopie le ${seul}.`);
+  R[i]=v%10;if(der&&v>9)R[i+1]=1;t+=x==null!==(y==null)&&!r?'':der||v<10?` J’écris ${v}.`:` J’écris ${v%10} et je retiens 1.`;r=v>9?1:0;if(r&&!der)ret[i+1]=1;
+  L.push({t:(i?'':tbPoseOp)+t,f:{t:'op',s:'+',h:A,b:B,r:R.slice(),note:Object.assign({},ret),cur:i},z:x===0&&y===0})}
+ return tbZero(L,'0 + 0',tbPoseOp)}
+function tbMul(p,q){const A=tbCh(p),L=[],R=[],ret={};let r=0;
+ A.forEach((x,i)=>{const v=q*x+r,der=i===A.length-1;let t=`${tbMaj(TB_R[i])} : ${q} × ${x} = ${q*x}${r?`, plus ${r} de retenue = ${v}`:''}.`;
+  R[i]=v%10;if(der&&v>9)R[i+1]=Math.floor(v/10);t+=der||v<10?` J’écris ${v}.`:` J’écris ${v%10} et je retiens ${Math.floor(v/10)}.`;r=Math.floor(v/10);if(r&&!der)ret[i+1]=r;
+  L.push({t:(i?'':'Je pose la multiplication. ')+t,f:{t:'op',s:'×',h:A,b:[q],r:R.slice(),note:Object.assign({},ret),cur:i},z:x===0})});
+ return tbZero(L,`${q} × 0`,'Je pose la multiplication. ')}
+function tbSub(a,b,casser){const A=tbCh(a),B=tbCh(b),T=A.slice(),L=[],R=[],note={},dix={},plus={},long=String(a-b).length;let r=0;
+ for(let i=0;i<A.length;i++){let t=`${tbMaj(TB_R[i])} : `,x=T[i],y=B[i],d;
+  if(casser){if(x!==A[i])t+=`le ${A[i]} est devenu ${x}. `;
+   if(x<(y||0)){let j=i+1;while(T[j]===0)j++;t+=`${x} est plus petit que ${y}. Je casse ${TB_UN[j]} : le ${T[j]} devient ${T[j]-1}, `;T[j]--;note[j]=T[j];for(let q=j-1;q>i;q--){t+='le 0 devient 9, ';T[q]=note[q]=9}x=T[i]=note[i]=x+10;t+=`et le ${x-10} devient ${x}. `}
+   d=x-(y||0)}
+  else{const yy=(y||0)+r;if(r){t+=y==null?'en bas, il y a 1 de retenue. ':`en bas, ${y} + 1 de retenue = ${yy}. `}
+   if(x<yy){t+=`${x} est plus petit que ${yy} : j’ajoute 10 en haut. `;dix[i]=1;x+=10;plus[i+1]=1;r=1}else r=0;
+   d=x-yy;y=y==null&&!yy?null:yy}
+  t+=y==null?(t.endsWith('. ')?'I':'i')+'l n’y a rien à enlever.':`${x} − ${y} = ${d}.`;if(i<long){R[i]=d;t+=` J’écris ${d}${r?' et je retiens 1 en bas':''}.`}else t+=' Il ne reste rien.';
+  L.push({t:(i?'':tbPoseOp)+t,f:{t:'op',s:'−',h:A,b:B,r:R.slice(),note:Object.assign({},note),barre:1,dix:Object.assign({},dix),plus:Object.assign({},plus),cur:i},z:A[i]===0&&B[i]===0})}
+ return tbZero(L,'0 − 0',tbPoseOp)}
+/* division posée à un chiffre, qui tombe juste */
+function tbDiv(a,n){const D=String(a).split('').map(Number),L=[],et=[];let i=0,c=D[0],q='',t='Je pose la division. ';
+ if(c<n&&D.length>1){i=1;c=c*10+D[1];t+=`${D[0]} est plus petit que ${n}, je prends ${c}. `}else t+=`Je prends le ${c}. `;
+ for(;;){const k=Math.floor(c/n),re=c-k*n;if(!c&&i&&!D.slice(i).some(x=>x)){const m=D.length-i;q+='0'.repeat(m);et.push(['0',D.length-1]);L.push({t:m>1?`J’abaisse les zéros : en 0, il y a 0 fois ${n}. J’écris ${m===2?'deux':'trois'} zéros.`:`J’abaisse le 0 : en 0, il y a 0 fois ${n}. J’écris 0.`,f:{t:'div',a:D,n,q,et:et.slice()}});return L}
+  q+=k;t+=`En ${c}, combien de fois ${n} ? ${k} fois, car ${k} × ${n} = ${k*n}. Il reste ${re}.`;
+  const der=i===D.length-1;et.push([der?String(re):String(re)+D[i+1],der?i:i+1]);L.push({t,f:{t:'div',a:D,n,q,et:et.slice()}});if(der)return L;i++;c=re*10+D[i];t=`J’abaisse le ${D[i]} : cela fait ${c}. `}}
+function tbPct(p,r){const a=`${nf(p)} × ${r} = ${nf(p*r)}`,b=`${nf(p*r)} ÷ 100 = ${nf(p*r/100)}`;
+ return[{t:`${r} %, cela veut dire : sur chaque 100 F, on enlève ${r} F.`,f:{t:'txt',l:[`${nf(p)} × ${r} ÷ 100`]}},{t:`Je multiplie le prix par ${r} : ${a}.`,f:{t:'txt',l:[a]}},{t:`Je divise par 100, donc j’enlève deux zéros : ${b}.`,f:{t:'txt',l:[a,b]}}]}
+/* poser une somme, la plus grande pièce d'abord ; G = false : on compte seulement, sans parler de la plus grande */
+function tbPose(n,P,G){let s=0;const nom=v=>v>=1000?'le billet':'la pièce';return P.map((v,i)=>{const av=s;s+=v;return{t:i?`Il manque ${nf(n-av)} F : j’ajoute ${nf(v)} F. ${nf(av)} + ${nf(v)} = ${nf(s)}.${s===n?' C’est juste !':''}`:G?`Je cherche la plus grande valeur qui ne dépasse pas ${nf(n)} F : c’est ${nom(v)} de ${nf(v)} F.`:`Je pose d’abord ${nom(v)} de ${nf(v)} F.`,f:{t:'arg',n,L:P.slice(0,i+1)}}})}
+/* le dessin d'une ligne : opération posée, division, calcul écrit, pièces */
+function tbFig(f){if(!f)return null;const td=(x,c)=>h('td',{class:c||null},x);
+ if(f.t==='op'){const n=Math.max(f.h.length,f.b.length,f.r.length),C=Array.from({length:n},(_,k)=>n-1-k),cl=(i,c)=>(c||'')+(i===f.cur?' cur':'')+(i===3?' mil':'');
+  const no=f.note||{};return h('table',{class:'tb-op'},h('tr',{class:'no'},td(''),...C.map(i=>td(no[i]!=null?String(no[i]):'',cl(i)))),
+   h('tr',{class:'ha'},td(''),...C.map(i=>td([f.dix&&f.dix[i]?h('small',null,'1'):null,f.h[i]==null?'':f.barre&&no[i]!=null?h('s',null,String(f.h[i])):String(f.h[i])],cl(i)))),
+   h('tr',{class:'ba'},td(f.s,'si'),...C.map(i=>td([f.plus&&f.plus[i]?h('small',null,'+1'):null,f.b[i]==null?'':String(f.b[i])],cl(i)))),
+   h('tr',{class:'re'},td(''),...C.map(i=>td(f.r[i]==null?'':String(f.r[i]),cl(i)))))}
+ if(f.t==='div'){const n=f.a.length,li=(s,fin,c)=>h('tr',{class:c||null},...f.a.map((_,i)=>{const k=i-(fin-s.length+1);return td(k>=0&&k<s.length?s[k]:'')}));
+  return h('div',{class:'tb-div'},h('table',null,li(f.a.join(''),n-1),...f.et.map(([s,e])=>li(s,e,'et'))),h('div',null,h('b',null,String(f.n)),h('span',null,f.q)))}
+ if(f.t==='arg')return h('div',{class:'tb-arg'},h('div',null,...f.L.map(v=>h('img',{src:mzArg(v),alt:'',class:v>=1000?'bi':'pi'}))),h('b',null,`${nf(f.L.reduce((a,v)=>a+v,0))} F`));
+ return h('div',{class:'tb-txt'},...f.l.map(x=>h('p',null,x)))}
+function tbOuvre(ov,o){if(ov.querySelector('.tb-voile'))return;const E=o.etapes,q=ov.querySelector('[data-close]'),dit=(t,ms)=>{try{o.auto&&o.auto(t,ms)}catch(e){}};let lu='';
+ const tit=h('h2',{tabindex:'-1'}),blanc=h('div',{class:'tb-blanc'}),act=h('div',{class:'tb-act'});
+ const bt=(c,t,f)=>h('button',{type:'button',class:c,onclick:()=>{playSfx('tap');f()}},t);
+ const ferme=e=>{ov.removeEventListener('click',garde,true);autres.forEach(x=>{x.inert=false});voile.remove();setTimeout(backGuard,0);try{S.tts&&S.tts.stop&&S.tts.stop().catch(()=>{})}catch(err){}if(o.fin)o.fin(e||null)};
+ /* le bouton Retour du téléphone et Échap ferment le tableau, pas le jeu */
+ const garde=e=>{if(e.target===q){e.stopPropagation();e.preventDefault();ferme()}};
+ const choix=()=>{tit.textContent='Qu’est-ce qui te bloque ?';lu='Qu’est-ce qui te bloque ? '+E.map((e,i)=>`${i+1}. ${e.t}.`).join(' ');
+  blanc.replaceChildren(h('p',{class:'tb-ex'},'Voici le chemin. Touche l’étape difficile.'),h('div',{class:'tb-choix'},...E.map((e,i)=>h('button',{type:'button',class:e.k===o.conseil?'ici':null,onclick:()=>{playSfx('tap');montre(e)}},h('i',null,String(i+1)),h('span',null,e.t,e.k===o.conseil?h('em',null,'Zézé pense que c’est ici'):null)))));
+  act.replaceChildren(bt('cl','Revenir au jeu',()=>ferme()));blanc.scrollTop=0;tit.focus({preventScroll:true});dit(lu,250)};
+ const montre=e=>{tit.textContent=e.t;let n=0;const fig=h('div',{class:'tb-fig','aria-hidden':'true'}),L=h('div',{class:'tb-l','aria-live':'polite'});blanc.replaceChildren(h('p',{class:'tb-ex'},e.ex),fig,L);blanc.scrollTop=0;
+  const suite=()=>{const l=e.lignes[n++],fini=n===e.lignes.length;[...L.children].forEach(x=>x.classList.add('vu'));L.append(h('p',null,l.t));const d=tbFig(l.f);if(d)fig.replaceChildren(d);lu=(n===1?e.ex+' ':'')+l.t;
+   if(fini){L.append(h('p',{class:'tb-fin'},'✔ '+e.fin));blanc.append(h('p',{class:'tb-toi'},h('b',null,'À toi maintenant'),e.toi));lu+=` ${e.fin} À toi maintenant : ${e.toi}`}
+   act.replaceChildren(...(fini?[bt('cl','↻ Revoir',()=>montre(e)),E.length>1?bt('cl','Autre étape',choix):null,bt('go','J’ai compris !',()=>ferme(e))]:[bt('go','Suite ›',suite)]).filter(Boolean));
+   (act.querySelector('.go')).focus({preventScroll:true});if(n>1)blanc.scrollTop=blanc.scrollHeight;dit(lu,n===1?250:0)};suite()};
+ const voile=h('div',{class:'tb-voile'},h('style',null,TB_CSS),h('section',{class:'tb',role:'dialog','aria-modal':'true','aria-label':'Le tableau de Zézé'},h('div',{class:'tb-tete'},v353Zeze('calme',false),tit,h('button',{type:'button',class:'cl','aria-label':'Écouter l’explication',onclick:()=>o.lire&&o.lire(lu)},'🔊'),h('button',{type:'button',class:'cl','aria-label':'Fermer le tableau',onclick:()=>{playSfx('tap');ferme()}},'✕')),blanc,act));
+ const autres=[...ov.children].filter(x=>x.tagName!=='STYLE'&&!x.hasAttribute('aria-live')&&!x.inert);autres.forEach(x=>{x.inert=true});ov.addEventListener('click',garde,true);ov.append(voile);
+ const direct=E.length===1?E[0]:null;if(direct)montre(direct);else choix()}
+const TB_CSS=`
+ .tb-voile{position:fixed;inset:0;z-index:20;background:rgba(25,16,6,.55);display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+ .tb{width:100%;max-width:600px;height:100%;max-height:760px;box-sizing:border-box;display:flex;flex-direction:column;background:#FDFEFE;color:#17202A;border:9px solid #B9C1C9;border-radius:16px;box-shadow:inset 0 0 0 2px #8B959F,0 12px 34px rgba(20,10,0,.45);overflow:hidden}
+ .tb-tete{display:flex;align-items:center;gap:8px;padding:6px 8px 4px 4px;border-bottom:2px solid #DCE2E7}.tb-tete .v353{width:46px;height:56px;margin:0}.tb-tete h2{flex:1;min-width:0;margin:0;font-size:1.16rem;line-height:1.2;color:#17202A;outline:0}
+ .tb .cl{min-width:44px;min-height:44px;margin:0!important;padding:4px 11px;border-radius:13px;background:#EEF2F5;color:#17202A;border:1px solid #C5CDD4;font-weight:800}
+ .tb-blanc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;font-size:1.08rem;line-height:1.38}.tb-blanc p{margin:0 0 7px}
+ .tb-ex{font-weight:800;color:#5B3A0A;background:#FFF3D6;border-radius:10px;padding:7px 10px}
+ .tb-choix{display:flex;flex-direction:column;gap:9px;margin-top:10px}.tb-choix button{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:8px 12px;text-align:left;background:#fff;color:#17202A;border:2px solid #9AA9B6;border-radius:14px;font-size:1.08rem;font-weight:800;line-height:1.22}
+ .tb-choix i{flex:none;font-style:normal;width:32px;height:32px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center}.tb-choix .ici{border-color:#C96F0C;background:#FFF6E6}.tb-choix .ici i{background:#A8480A}.tb-choix em{display:block;font-style:normal;font-size:.86rem;color:#A8480A}
+ .tb-fig{display:flex;justify-content:center;margin:6px 0 10px;min-height:60px;align-items:center;font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif}
+ .tb-op,.tb-div table{border-collapse:collapse;font-size:1.75rem;line-height:1.12;font-weight:700;font-variant-numeric:tabular-nums}.tb-op td{width:1.35em;text-align:center;padding:0;color:#1D4ED8}.tb-op td.mil{padding-right:.28em}.tb-op .no td{font-size:1rem;height:1.15em;line-height:1.15;color:#B42318;font-weight:800}.tb-op .cur{background:#FFF0B8}.tb-op .re td{border-top:3px solid #17202A;color:#0B6B43;height:1.15em}.tb-op .re td:first-child{border-top:0}.tb-op .si{color:#17202A}.tb-op small{font-size:.58em;color:#B42318;vertical-align:.55em;margin-right:1px}.tb-op s{color:#7C8894;text-decoration-color:#B42318;text-decoration-thickness:3px}
+ .tb-div{display:flex}.tb-div td{width:.8em;text-align:center;padding:0;color:#1D4ED8}.tb-div .et td{color:#A8480A}.tb-div>div{border-left:3px solid #17202A;margin-left:6px;font-size:1.75rem;line-height:1.12;font-weight:700}.tb-div>div>*{display:block;padding:0 12px;min-height:1.12em}.tb-div>div b{border-bottom:3px solid #17202A;color:#1D4ED8}.tb-div>div span{color:#0B6B43}
+ .tb-arg{text-align:center}.tb-arg>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}.tb-arg .pi{width:50px;height:50px;border-radius:50%;object-fit:cover}.tb-arg .bi{width:96px;border-radius:4px}.tb-arg>b{font-size:1.5rem;color:#0B6B43}
+ .tb-txt p{margin:0!important;font-size:1.45rem;font-weight:700;color:#1D4ED8;text-align:center}
+ .tb-l p{font-weight:700}.tb-l p.vu{color:#55626E;font-weight:400}.tb-l .tb-fin{color:#0B6B43;font-weight:800}
+ .tb-toi{background:#E2F4E8;border:2px solid #1A9356;border-radius:12px;padding:8px 11px;font-weight:800;font-size:1.14rem}.tb-toi b{display:block;font-size:.86rem;color:#0B6B43}
+ .tb-act{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-top:2px solid #DCE2E7;background:#F3F6F8}.tb-act .go{flex:1 1 150px;min-height:50px;font-size:1.12rem;margin:0}.tb-act .cl{flex:1 1 auto}
+ @media (max-height:600px){.tb-op,.tb-div table,.tb-div>div{font-size:1.45rem}.tb-tete .v353{width:36px;height:44px}}
+ @media (prefers-reduced-motion:no-preference){.tb{animation:zgPop .25s both}.tb-l p:last-child,.tb-toi{animation:zgPop .25s both}}`;
 /* ===== v391 · Le Marché de Zézé (demande de Jean Paul, 25/12 : « Refaire le Marché ») =====
    Un seul jeu à la place des deux jeux du marché (« Jeu du marché » et « Marché d’Adjamé ») : le marché remplit l'écran, Zézé tient l'étal,
    un client arrive, dit ce qu'il veut, et l'enfant pose de vraies pièces et de vrais billets. Les montants suivent les leçons déjà vues.
@@ -24410,6 +24498,40 @@ function mzTirage(N,f){const n5=Math.min(5,N.suite.length);let E=null;const neuf
  const garde=(e,a)=>{e.vus.add(a.cle);a.L.forEach(l=>{e.prix[l.id]=e.prix[l.id]||l.prix});e.av=a.but};
  let tete=null,mieux=-1;for(let essai=0;essai<25&&mieux<n5;essai++){const e=neuf(),T=[];let ok=0;for(let i=0;i<n5;i++){let a=un(e,i);const bon=!!a&&!e.vus.has(a.cle);if(!a)a=mzAchat(N,'p1',f,e.prix)||mzAchat(N,'p1',f);if(bon)ok++;garde(e,a);T.push(a)}if(ok>mieux){mieux=ok;tete=T;E=e}}
  return i=>{if(i<n5&&tete)return tete[i];const a=un(E,i)||mzAchat(N,'p1',f,E.prix)||mzAchat(N,'p1',f);garde(E,a);return a}}
+/* v481 · les étapes d'un achat du Marché, pour le tableau d'aide. Chaque exemple a la même difficulté que l'achat (mêmes zéros, mêmes retenues si possible) mais d'autres nombres et un autre article */
+function mzAide(ach,N,cl){const F=n=>nf(n)+'\u00A0F',[A,B]=ach.L,x=ach.extra||{},petit=cl==='CE1'||cl==='CE2',E=[],ids=Object.keys(MZ_ART),pris=ach.L.map(l=>l.id),vus=ach.L.map(l=>l.prix);
+ const forme=n=>String(n).replace(/[1-9]/g,'1'),nz=n=>forme(n).replace(/0/g,'').length,ecart=(a,b)=>(forme(a)===forme(b)?0:4)+15*Math.abs(nz(a)-nz(b)),mieux=(L,note)=>{let m=null,b=1e9;for(const e of L){const v=note(e);if(v<b){b=v;m=e}}return m};
+ const prix=[...new Set([].concat(...ids.map(i=>MZ_ART[i].x)))].filter(v=>v<=N.max&&!vus.includes(v));
+ const art=p=>{const L=ids.filter(i=>MZ_ART[i].x.includes(p));return MZ_ART[L.find(i=>!pris.includes(i))||L[0]]},seul=a=>a.s.replace(/^(une?) /,(m,u)=>`${u} seul${u==='une'?'e':''} `),lun=a=>/^une /.test(a.s)?'l’une':'l’un';
+ const les=l=>`${l.q} ${l.a.p}`,retM=(p,q)=>tbCh(p).slice(0,-1).some(d=>d*q>9);
+ const mul=(q,p,t,toi)=>{const deux=cl==='CE2'&&q===2,L=[];for(const p2 of prix)for(const q2 of deux?[2]:[2,3,4])if(q2*p2<=N.max&&q2*p2!==q*p&&q2*p2!==ach.but&&q2*p2!==ach.total)L.push([q2,p2]);
+  const [q2,p2]=mieux(L,([a,b])=>Math.abs(b-p)/50+ecart(b,p)+(retM(b,a)===retM(p,q)?0:10)+(a===q&&!deux?1:0))||[2,100],a=art(p2)||MZ_ART.mangue;
+  E.push({k:'mul',t,ex:`Un exemple : ${q2} ${a.p} à ${F(p2)} ${lun(a)}.`,lignes:deux?tbAdd(p2,p2).map((l,i)=>i?l:{t:`2 fois ${nf(p2)}, c’est ${nf(p2)} + ${nf(p2)}. `+l.t,f:l.f}):tbMul(p2,q2),fin:`Les ${q2} ${a.p} coûtent ${F(q2*p2)}.`,toi})};
+ const add=(a,b,toi)=>{const sans=!!N.sansRet,ret=mzRetenue(a,b),L=[];for(const g of a%100===0&&b%100===0?[100]:[50,25]){for(let u=Math.max(g,a-400);u<N.max&&u<=a+400;u+=g)for(let v=Math.max(g,b-400);u+v<=N.max&&v<=b+400;v+=g)if(u+v!==a+b&&u+v!==ach.but&&!(sans&&mzRetenue(u,v)))L.push([u,v]);if(L.length)break}
+  if(!L.length)for(let u=10;u<N.max;u+=10)for(let v=10;u+v<=N.max;v+=10)if(u+v!==a+b&&!mzRetenue(u,v))L.push([u,v]);
+  const [u,v]=mieux(L,([c,d])=>(Math.abs(c-a)+Math.abs(d-b))/50+(c===a?4:0)+(d===b?4:0)+(c===d?6:0)+ecart(c,a)+ecart(d,b)+(mzRetenue(c,d)===ret?0:15));
+  E.push({k:'add',t:'Le prix de tous les achats',ex:`Un exemple : un achat à ${F(u)} et un achat à ${F(v)}.`,lignes:tbAdd(u,v),fin:`En tout, cela fait ${F(u+v)}.`,toi})};
+ const emp=(a,b)=>{const A=tbCh(a);return tbCh(b).some((y,i)=>y>A[i])};
+ const rend=(d,t,toi)=>{const L=[],g=N.sansEmp?100:t%100?25:100;for(const d2 of [...new Set([d,...N.don,500])])for(const p of [g,10])for(let u=p;u<d2;u+=p)if(!(d2===d&&u===t)&&d2-u!==ach.but&&!(N.sansEmp&&(u%100||d2%100)))L.push([d2,u,p]);
+  const [d2,u]=mieux(L,([a,b,p])=>Math.abs(b-t)/50+(a===d?0:30)+ecart(b,t)+(emp(a,b)===emp(d,t)?0:12)+(p===10?12:0));
+  E.push({k:'rend',t:'La monnaie à rendre',ex:`Un exemple : les achats font ${F(u)}. Le client donne ${F(d2)}.`,lignes:tbSub(d2,u,petit),fin:`Je rends ${F(d2-u)}.`,toi})};
+ if(x.rem){const r=x.rem,L=[];for(let p=200;p<=1500;p+=50)if(p!==A.prix&&p*r/100%5===0&&p-p*r/100!==ach.total)L.push(p);const p=mieux(L,v=>Math.abs(v-A.prix)/50+ecart(v,A.prix)),m=p*r/100;
+  E.push({k:'pct',t:`La remise de ${r} %`,ex:`Un exemple : une remise de ${r} % sur un prix de ${F(p)}.`,lignes:tbPct(p,r),fin:`La remise est de ${F(m)}.`,toi:`${nf(A.prix)} × ${r} ÷ 100 = ?`});
+  E.push({k:'reste',t:'Le prix après la remise',ex:`Un exemple : le prix est ${F(p)}, la remise est de ${F(m)}.`,lignes:tbSub(p,m,petit),fin:`Il reste à payer ${F(p-m)}.`,toi:`${F(A.prix)} − la remise = ?`})}
+ else if(x.lot){const L=[];for(const p of [50,100,150,200,250,300,350,400,450,500])for(const n of [2,3,4])if(p!==A.prix&&p*n!==x.lotPrix&&art(p)&&!pris.includes(ids.find(i=>MZ_ART[i]===art(p))))L.push([p,n]);const [p,n]=mieux(L,([a,b])=>Math.abs(a-A.prix)/50+(b===x.lot?0:1)+ecart(a,A.prix)/3),a=art(p);
+  E.push({k:'part',t:`Le prix d’${seul(A.a)}`,ex:`Un exemple : ${n} ${a.p} coûtent ${F(n*p)}. Combien coûte ${seul(a)} ?`,lignes:tbDiv(n*p,n),fin:`${tbMaj(seul(a))} coûte ${F(p)}.`,toi:`${F(x.lotPrix)} partagés en ${x.lot} = ?`});
+  mul(A.q,A.prix,`Le prix de ${les(A)}`,`${A.q} × le prix d’${seul(A.a)} = ?`)}
+ else{if(A.q>1)mul(A.q,A.prix,`Le prix des ${les(A)}`,cl==='CE2'&&A.q===2?`2 fois ${F(A.prix)} = ?`:`${A.q} × ${F(A.prix)} = ?`);if(B)add(A.q*A.prix,B.prix,A.q>1?`Le prix des ${les(A)} + ${F(B.prix)} = ?`:`${F(A.prix)} + ${F(B.prix)} = ?`)}
+ if(ach.don)rend(ach.don,ach.total,B||A.q>1?`${F(ach.don)} − le prix des achats = ?`:`${F(ach.don)} − ${F(A.prix)} = ?`);
+ /* poser l'argent : deux à quatre pièces dans l'exemple ; sous 100 F (début du CE1), on compte seulement les pièces */
+ {let n,P;const G=N.max>100;if(!G){n=ach.but===100||ach.but===25||ach.but===50?75:100;P=n===75?[50,25]:[50,25,25]}
+  else{const L=[],but=Math.max(2,Math.min(4,ach.pieces.length));for(let m=25;m<=N.max;m+=25){const q=mzPieces(m,N.caisse);if(q&&m!==ach.but&&m!==ach.total&&m!==ach.don&&q.length<5)L.push([m,q])}[n,P]=mieux(L,([m,q])=>Math.abs(m-ach.but)/50+Math.abs(q.length-but)*30)}
+  const un=!ach.don&&!B&&A.q===1&&!x.rem&&!x.lot,bi=N.caisse.some(v=>v>=1000);E.push({k:'pose',t:bi?'Poser les pièces et les billets':'Poser les pièces',ex:`Un exemple : je veux poser ${F(n)}.`,lignes:tbPose(n,P,G),fin:`J’ai posé ${F(n)}.`,toi:un?'Lis le prix sur l’étiquette, puis pose ce prix.':ach.don?'Pose la monnaie à rendre, puis vérifie la somme.':'Pose le prix à payer, puis vérifie la somme.'})}
+ return E}
+/* l'étape qui bloque sans doute, d'après la somme fausse que l'enfant a posée (il a payé un seul article, oublié le deuxième achat, rendu le prix…) ; null si on ne sait pas */
+function mzBloc(ach,s){if(!s)return null;const [A,B]=ach.L,x=ach.extra||{},d=ach.don,vu=(...L)=>L.some(v=>v>0&&(s===v||(d&&s===d-v)));
+ if(x.rem)return s===A.prix||s===A.prix-x.rem?'pct':s===A.prix-ach.total?'reste':null;if(x.lot)return s===x.lotPrix?'part':s===A.prix?'mul':null;
+ if(d&&(s===ach.total||s===d))return'rend';if(A.q>1&&vu(A.prix,B?A.prix+B.prix:0))return'mul';if(B&&vu(A.q*A.prix,B.prix))return'add';return null}
 function mzOuvert(){const cl=curClasse();const o={};try{if(cl==='CM1')o.pro=o.rem=c49aOuverte('CM1_M2',cl);else if(!['CE1','CE2'].includes(cl)){const V=seen(MATHS,plan(today()).m).map(l=>l.id);o.pro=V.includes('M4');o.rem=V.includes('M16')}}catch(e){}return mzNiveau(cl,c1Sem(today()),o)}
 
 const mzCotes=()=>[['ban','bananier_plantain'],['jar','jarres'],['pou','poules']].map(([c,n])=>h('img',{class:'mz-cote '+c,src:`./images_marche/${n}.webp`,alt:'',draggable:'false',onerror:e=>e.currentTarget.remove()}));
@@ -24442,13 +24564,13 @@ function openMarcheUnique(){
     comme dans Le grand voyage : voix du téléphone (noApi), donc aucune nouvelle phrase demandée au service de voix ; ms laisse finir le petit mot enregistré de Zézé */
  const auto=(t,ms)=>{if(!petit||!t)return;let ok=false;try{ok=autoListenOn()&&!isMuted()&&!!S.tts}catch(e){}if(!ok)return;const go=()=>{try{const r=say(String(t).replace(/[«»]/g,'').replace(/gbofloto/gi,'bofloto'),.9,1,{noApi:true});if(r&&r.catch)r.catch(()=>{})}catch(e){}};if(ms)plusTard(go,ms);else go()};
  /* état */
- let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,left0=60,indice='',apres='',finT=0,garde=false;
+ let tirer,ordre,i,ach,cli,plateau,essais,phase,servis,reps,etoiles,serie,t0,chrono=false,reste=60,tic=null,left0=60,indice='',apres='',finT=0,garde=false,dernier=0;
  const stopTic=()=>{if(tic){clearInterval(tic);tic=null}};
  ov._stop=()=>{stopTic();rien();clearTimeout(zMin);try{if(voix)voix.stop()}catch(e){}try{if(S.tts&&S.tts.stop)S.tts.stop().catch(()=>{})}catch(e){}};
  /* critique 51 B2 : une heure de fin fixée au début du défi ; le chrono n'est jamais arrêté ni relancé entre deux clients */
  const startTic=()=>{stopTic();tic=setInterval(()=>{if(!ov.isConnected){stopTic();return}reste=Math.max(0,Math.ceil((finT-Date.now())/1000));const p=bar.querySelector('.mz-chrono');if(p)p.textContent=`⏱️ ${reste} s`;if(reste<=0)finir()},250)};
  const somme=()=>plateau.reduce((a,v)=>a+v,0),F=n=>nf(n)+'\u00A0F';
- const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;indice=apres='';phase='jeu';if(chrono&&!tic)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne());auto(phrase()+' '+consigne(),450)};
+ const nouveau=()=>{ach=tirer(i);cli=ordre[i%ordre.length];plateau=[];essais=0;dernier=0;indice=apres='';phase='jeu';if(chrono&&!tic)startTic();scene(true);zeze('calme');live(phrase()+' '+consigne());auto(phrase()+' '+consigne(),450)};
  const partie=c=>{rien();stopTic();chrono=!!c;reste=60;finT=Date.now()+60000;garde=false;tirer=mzTirage(N);ordre=MZ_CLIENTS.slice().sort(()=>Math.random()-.5);i=0;servis=0;serie=0;etoiles=0;reps=[];t0=Date.now();try{left0=mzUne()?(mzPaye()?0:10):gameStarsLeft()}catch(e){left0=60}zz.classList.remove('fete');nouveau()};
  const INTRO=['Bonjour Zézé ! Je voudrais','Bonjour ! Il me faut','Zézé, donne-moi','Je prends','Je voudrais'];
  const phrase=()=>{const s=ach.extra&&ach.extra.lot?`${nf(ach.extra.lot)} ${ach.L[0].a.p} coûtent ${F(ach.extra.lotPrix)}. Je veux ${ach.L[0].q}\u00A0${ach.L[0].a.p}. Combien je dois\u00A0payer ?`:`${ach.dire.length>22?['Bonjour ! Je voudrais','Il me faut','Je voudrais'][i%3]:INTRO[i%INTRO.length]} ${ach.dire.replace(/(^| )(\d+|une?) /g,'$1$2\u00A0')}.`;return s+(ach.don?` Voici ${F(ach.don)}.`:'')};
@@ -24484,11 +24606,13 @@ function openMarcheUnique(){
  const fixe=()=>{const n=zBas.offsetHeight;if(n)zBas.style.minHeight=n+'px'};
  const caisse=()=>{const s=somme(),b=v=>h('button',{type:'button',class:v>=1000?'mz-bb':'mz-bp','aria-label':`${v>=1000?'Billet':'Pièce'} de ${F(v)}`,onclick:e=>pose(v,e)},argent(v),h('span',{'aria-hidden':'true'},nf(v)));
   const pi=N.caisse.filter(v=>v<1000),bi=N.caisse.filter(v=>v>=1000),foc=document.activeElement&&zBas.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
-  zBas.replaceChildren(h('p',{class:'mz-dit'+(indice?' indice':'')},indice||consigne()),plat(plateau,F(s),true),
+  zBas.replaceChildren(h('div',{class:'mz-ligne'},chrono?null:h('button',{type:'button',class:'mz-aide'+(essais?' vif':''),onclick:secours},'🙋 Aide-moi'),h('p',{class:'mz-dit'+(indice?' indice':'')},indice||consigne())),plat(plateau,F(s),true),
    h('div',{class:'mz-caisse'},h('div',{class:'mz-pieces'},...pi.map(b)),bi.length?h('div',{class:'mz-billets'},...bi.map(b)):null),
    h('div',{class:'mz-act'},h('button',{type:'button',class:'cl mz-eff','aria-label':'Effacer : enlever la dernière pièce ou le dernier billet',disabled:!plateau.length||null,onclick:()=>retire(plateau.length-1)},'Effacer'),
     h('button',{type:'button',class:'go',disabled:!s||null,onclick:valide},ach.don?'Rendre la monnaie':'Donner')));
   if(foc){const f=[...zBas.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===foc&&!x.disabled);if(f)f.focus({preventScroll:true})}};
+ /* v481 · « Aide-moi » (demande de Jean Paul, 2/01/2027) : le tableau explique l'étape qui bloque sur un autre exemple, puis l'enfant revient à son achat, pièces comprises. Aucune étoile perdue, aucune réponse donnée */
+ const secours=()=>{if(phase!=='jeu'||chrono)return;playSfx('tap');try{if(voix)voix.stop()}catch(e){}tbOuvre(ov,{etapes:mzAide(ach,N,cl),conseil:mzBloc(ach,dernier),auto,lire,fin:e=>{if(phase!=='jeu')return;if(e){indice=apres='À toi : '+e.toi;zeze('calme')}caisse();const b=zBas.querySelector(e?'.mz-bp':'.mz-aide');if(b)b.focus({preventScroll:true});if(e){live(indice);auto(indice,300)}}})};
  /* le client prend ce qu'il a demandé, et rien d'autre : le bon nombre de chaque article vole vers lui, un par un */
  const sert=()=>{let t=calme()?0:250;const vers=zCli.getBoundingClientRect();ach.L.forEach((l,n)=>{const pile=zEtal.children[n]&&zEtal.children[n].querySelector('.mz-img');if(!pile)return;
    mzPrend(pile,l.id,l.q).forEach(([im,k])=>{const part=()=>{const a=im.getBoundingClientRect();mzReste(im,l.id,k+1);if(calme()||!a.width)return;
@@ -24503,7 +24627,7 @@ function openMarcheUnique(){
    haut();zCli.classList.remove('entre');zCli.classList.add('content');sert();zBulle.replaceChildren(h('b',null,cli.nom),gForm('Merci, champion ! C’est juste.','Merci, championne ! C’est juste.','Merci beaucoup ! C’est juste.'));zBulle.classList.add('ok');
    const b=suite();zBas.replaceChildren(h('p',{class:'mz-dit ok'},'✅ '+explique()),plat(plateau,F(s)),h('div',{class:'mz-act'},b));b.focus({preventScroll:true});live('Bravo ! '+explique());
    if(chrono)plusTard(()=>{if(phase==='ok')b.click()},1500);return}
-  essais++;playSfx('bad');zeze('courage');zCli.classList.remove('entre');
+  essais++;dernier=s;playSfx('bad');zeze('courage');zCli.classList.remove('entre');
   /* achat par lot : Zézé aide en deux étapes (le prix d'un seul, puis le prix de tous), sans donner la réponse ; ensuite seulement on compte ensemble */
   const lot=ach.extra&&ach.extra.lot;
   if(essais<(lot?3:2)&&!chrono){parle('pasgrave');const aide=lot?(essais<2?`D’abord, trouve le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')} : partage ${F(ach.extra.lotPrix)} en ${lot}.`:`Ensuite, paie ${ach.dire} : ${ach.L[0].q} fois le prix d’${ach.L[0].a.s.replace(/^(une?) /,'$1 seul'+(/^une /.test(ach.L[0].a.s)?'e':'')+' ')}.`):ach.don?`Les achats font ${F(ach.total)} : compte jusqu’à ${F(ach.don)}.`:ach.indice[0].toUpperCase()+ach.indice.slice(1);/* c53a · « c’est trop » : Zézé rend les pièces, l’enfant recommence ; « pas assez » : on garde le plateau et on dit d’ajouter */if(s>ach.but)plateau=[];indice=`${F(s)}, ${s>ach.but?'c’est trop\u202F: je te rends les pièces, recommence.':'ce n’est pas assez\u202F: ajoute encore '+(N.caisse.some(v=>v>=1000)?'de l’argent':'des pièces')+'.'} ${aide}`;caisse();apres=aide;const d=zBas.querySelector('.mz-dit');if(d&&!calme())d.classList.add('bouge');live(indice);auto(indice,1100);return}
@@ -24582,6 +24706,7 @@ function openMarcheUnique(){
  .mz-prix{background:#FFF3C4;color:#3B1F0B;border:2px solid #B8752A;border-radius:7px;padding:0 9px;font-weight:900;font-size:1.06rem;line-height:1.35;white-space:nowrap}.mz-prix em{font-style:normal;background:#B42318;color:#fff;border-radius:5px;padding:0 6px;margin-left:7px}
  .mz-bas{position:relative;z-index:2;flex:0 0 auto;background:var(--surface,#fff);color:var(--ink,#13251B);padding:8px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;box-shadow:0 -3px 10px rgba(40,25,10,.25);box-sizing:border-box}
  .mz-dit{margin:0;font-weight:900;font-size:1.06rem;line-height:1.28;text-align:center}.mz-dit.indice{color:#A8480A}.mz-dit.ok{color:#0B6B43}:root[data-theme="dark"] .mz-dit.indice{color:#FDBA74}:root[data-theme="dark"] .mz-dit.ok{color:#86EFAC}
+ .mz-ligne{display:flow-root}#marcheOv .mz-aide{float:right;margin:0 0 2px 9px;min-height:44px;padding:4px 12px;border:2px solid #1C76AE;border-radius:14px;background:#E3F1FA;color:#0B3B5E;font-weight:900;font-size:1rem;white-space:nowrap}#marcheOv .mz-aide.vif{background:#E8800F;border-color:#A8480A;color:#1E1306}
  .mz-plateau{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 12px;border-radius:14px;background:rgba(232,128,15,.13);border:2px dashed #C96F0C}.mz-pose{flex:1;display:flex;flex-wrap:wrap;gap:2px 3px;align-items:center}.mz-vide{flex:1;font-weight:700;opacity:.85}.mz-somme{font-size:1.35rem;font-weight:900;white-space:nowrap}
  #marcheOv .mz-jeton{padding:0;border:0;background:none;min-height:0;min-width:0;display:block}.mz-jeton .mz-piece{width:34px}.mz-jeton .mz-billet{width:60px}.mz-pose:has(>:nth-child(7)) .mz-piece{width:27px}.mz-pose:has(>:nth-child(7)) .mz-billet{width:46px}
  .mz-caisse{display:flex;flex-direction:column;gap:6px}.mz-pieces,.mz-billets{display:flex;justify-content:center;gap:clamp(6px,2.6vw,16px)}
