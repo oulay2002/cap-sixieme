@@ -3138,7 +3138,7 @@ test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la li
     const F = neuf({ VERCEL_ENV: "production" }, { tts: 500 }); assert.strictEqual(await F.dire("Le chat dort.", "1.1.1.1"), 503); const fi = F.puts.filter(([c]) => c.startsWith("voix/_ip/")); assert(fi.length === 2 && fi.every(([, q]) => q.ttlDays === 1) && Object.values(JSON.parse(fi[1][0] && F.M.get(fi[1][0]).b).h).join() === "0", "place rendue, suppression automatique gardée");
   })());
 });
-test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v489)", () => {
+test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v490)", () => {
   const i = js.indexOf("const TB_R=["), k = js.indexOf("/* le dessin d'une ligne", i), a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a); assert(i > 0 && k > i && b > a, "bloc du tableau introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), net = (t) => t.replace(/[\u00a0 ](?=\d{3}(?!\d))/g, "").replace(/\u00a0/g, " ");
   const M = new Function("nf", js.slice(i, k) + js.slice(a, b) + "return{mzNiveau,mzTirage,mzAide,mzBloc,tbAdd,tbSub,tbMul,tbDiv}")(nf);
@@ -3154,7 +3154,7 @@ test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, ja
       const x = t(n), ou = `${cl} semaine ${sem} : ${x.cle}`, E = M.mzAide(x, N, cl), res = { mul: x.L[0].q * x.L[0].prix, add: x.total, rend: x.but, part: x.L[0].prix, reste: x.total, pose: x.but };
       assert(E.length && E[E.length - 1].k === "pose" && (!x.don || E.some((e) => e.k === "rend")) && (x.L[0].q < 2 || E.some((e) => e.k === "mul")), "étape oubliée " + ou);
       for (const e of E) { const T = [e.ex, ...e.lignes.map((l) => l.t), e.fin, e.toi]; T.forEach((s) => { juste(s, ou); assert(!/undefined|NaN|null/.test(s), s + ou); });
-        assert(+(net(e.fin).match(/(\d+) F/) || [])[1] !== res[e.k], "l'exemple donne la réponse " + e.k + " " + ou); assert(e.lignes.length < 6, "trop long " + ou);
+        assert(+(net(e.fin).match(/(\d+) F/) || [])[1] !== res[e.k], "l'exemple donne la réponse " + e.k + " " + ou); const m = [...net(e.ex + " " + e.fin).matchAll(/(\d+) F/g)].map((v) => +v[1]); assert(!m.includes(x.but), "l'exemple montre la somme à donner " + e.k + " " + ou); if (e.k === "rend") assert(!x.L.some((l) => l.prix === m[0]), "l'exemple de monnaie reprend un prix de l'étal " + ou); assert(e.lignes.length < 6, "trop long " + ou);
         assert(!e.lignes.some((l) => (ce ? /10 en haut/ : /casse/).test(l.t)), "méthode d'une autre classe " + ou); if (N.sansRet && e.k === "add") assert(!e.lignes.some((l) => /retien/.test(l.t)), "retenue avant la leçon " + ou); if (N.sansEmp && e.k === "rend") assert(!e.lignes.some((l) => /casse/.test(l.t)), "emprunt avant la leçon " + ou); }
       if (x.don) assert.strictEqual(M.mzBloc(x, x.total), "rend", "prix posé au lieu de la monnaie " + ou); else if (x.L[0].q > 1 && !x.extra && x.L[0].prix !== x.total) assert(["mul", "add"].includes(M.mzBloc(x, x.L[0].prix)), "un seul article payé " + ou);
     }
