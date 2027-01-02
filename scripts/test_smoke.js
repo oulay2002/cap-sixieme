@@ -3030,6 +3030,26 @@ test("171. Cadre de mise à jour : sur l'accueil seulement, jamais pendant une a
   promesses.push((async () => { const essai = (absent) => new Function("caches", "navigator", "g45VerNum", "MessageChannel", "setTimeout", b + ";return majEntiere()")({ open: async (n) => { assert.strictEqual(n, "cap6-offline-v999"); return { match: async (u) => (absent && u.includes(absent) ? undefined : {}) }; } }, { serviceWorker: { controller: { postMessage: (m, [p]) => p.f({ data: { v: "cap6-offline-v999" } }) } } }, (s) => +/v(\d+)/.exec(s)[1], function () { const q = this; this.port1 = {}; this.port2 = { f: (e) => q.port1.onmessage(e) }; }, () => 0);
     assert.strictEqual(await essai(), true, "version entière"); for (const f of ["index.html", "app.js?v=999", "boot.js?v=999"]) assert.strictEqual(await essai(f), false, "cadre montré sans " + f); })());
 });
+test("178. Temps par jour : 45 minutes au départ, la fenêtre passe devant les jeux, l'enfant ne s'ajoute plus de temps seul (v483)", () => {
+  const i = js.indexOf("const ECRAN_DEF="), k = js.indexOf("function ecranOverlay(kind){", i), f = js.indexOf("function ecranCard(){", k); assert(i > 0 && k > i && f > k, "bloc du temps par jour introuvable");
+  const b = js.slice(i, k), ov = js.slice(k, f), carte = js.slice(f, js.indexOf("/* ===== Rappels doux", f));
+  assert(b.startsWith("const ECRAN_DEF={max:45,"), "45 minutes au départ");
+  const z = (c) => +(new RegExp("\\" + c + "\\{[^}]*z-index:(\\d+)").exec(html) || [])[1]; assert(z(".ecran-ov") > z(".gameOv") && z(".ecran-ov") < 10050, "devant les jeux, derrière la demande du code parent");
+  assert(!/aucun code parent configuré/.test(js) && ov.includes("aCode()?parentGate(") && ov.includes("await parentGate('Ensuite, vous choisirez votre code parent.'") && ov.includes("&&await codeFenetre("), "jamais de temps en plus sans un adulte");
+  assert.strictEqual((ov.match(/if\(!await parent\(/g) || []).length, 2, "les deux boutons du parent passent par la même porte");
+  assert(js.includes("'ecranOv','majOv'];") && carte.includes("ecran-carte") && js.includes("w.querySelector(':scope>section.card');if(ref)ref.after(c)"), "clavier tenu dans la fenêtre ; carte en haut de l'Espace Parent");
+  /* le déroulé : limite, exercice fini, jeu, cadeau, lendemain */
+  const monde = (S0, o = {}) => { const S = Object.assign({ loaded: { size: 1 }, route: "aujourdhui", todayTab: "jour" }, S0), W = { S, jeu: null, min: 0, t: 1e12, cb: null, vues: [], dits: [] }, LS = { get: (x) => (x === "cap6:ecranCfg" ? o.cfg : x === "cap6:ecran" ? { J: W.min * 60 } : null), set() {} };
+    const D = { visibilityState: "visible", addEventListener() {}, getElementById: () => null, querySelectorAll: (q) => (q === ".gameOv" && W.jeu ? [W.jeu] : []), querySelector: () => null };
+    W.voir = new Function("S", "W", "LS", "document", "Date", "KID", "COLS", "today", "needOnboard", "isCineVideoActive", "cbSeqGet", "toast", "ecranOverlay", b + ";return ()=>{ecranOvOn=false;const n=W.vues.length;ecranCheck();return W.vues.length>n?W.vues[n]:''}")(S, W, LS, D, Object.assign(function () { return { getHours: () => 12, getMinutes: () => 0 }; }, { now: () => W.t }), "", [1], () => "J", () => false, () => false, () => W.cb, (x) => W.dits.push(x), (x) => W.vues.push(x)); return W; };
+  const M = 60000; let w = monde({}); w.min = 44; assert.strictEqual(w.voir(), ""); w.min = 45; assert.strictEqual(w.voir(), "max", "accueil : la fenêtre vient");
+  w = monde({}, { cfg: { max: 60 } }); w.min = 50; assert.strictEqual(w.voir(), "", "le choix déjà fait par un parent est gardé"); w = monde({}, { cfg: { max: 0 } }); w.min = 500; assert.strictEqual(w.voir(), "", "pas de limite");
+  w = monde({ quiz: { mode: "jour" } }); w.min = 45; assert.strictEqual(w.voir(), ""); assert.strictEqual(w.dits.length, 1, "prévenu une fois"); w.t += 60 * M; assert.strictEqual(w.voir(), "", "l'exercice ouvert se finit"); w.S.result = {}; assert.strictEqual(w.voir(), "", "le résultat se lit"); w.S.result = null; w.S.quiz = { mode: "entr" }; assert.strictEqual(w.voir(), "max", "pas de nouvel exercice"); assert.strictEqual(w.dits.length, 1);
+  w = monde({}); w.jeu = { id: "marcheOv" }; w.min = 45; assert.strictEqual(w.voir(), ""); w.t += 4 * M; assert.strictEqual(w.voir(), ""); w.t += 2 * M; assert.strictEqual(w.voir(), "max", "un jeu : 5 minutes au plus");
+  w = monde({}); w.jeu = { id: "marcheOv" }; w.min = 45; w.voir(); w.jeu = { id: "oieView" }; assert.strictEqual(w.voir(), "max", "pas d'autre jeu"); w = monde({ quiz: {} }); w.min = 45; w.voir(); w.S.result = {}; w.voir(); w.jeu = { id: "cadeauOv" }; assert.strictEqual(w.voir(), "", "le cadeau de la journée finie s'ouvre");
+  w = monde({ route: "parent", parentOk: true }); w.min = 90; assert.strictEqual(w.voir(), "", "jamais devant le parent"); w.S.parentOk = false; assert.strictEqual(w.voir(), "max");
+  w = monde({ quiz: { cbSeq: 1 } }); w.cb = { i: 0, ids: [1, 2] }; w.min = 45; w.voir(); w.S.quiz = null; w.cb = { i: 1, ids: [1, 2], pauseEnd: w.t + 10 * M }; assert.strictEqual(w.voir(), "", "repos du CEPE blanc"); w.S.quiz = { cbSeq: 1 }; assert.strictEqual(w.voir(), "", "épreuve suivante"); w.S.quiz = null; w.t += 21 * M; assert.strictEqual(w.voir(), "max");
+});
 test("172. Effacer les données d'un enfant : tout ce qui est à lui, rien de ce qui est aux autres (v480)", () => {
   const i = js.indexOf("/* ── v480-efface ── */"), k = js.indexOf("function effFige(){", i); assert(i > 0 && k > i, "bloc de l'effacement introuvable");
   const Y = "emp1abcd2", F = "emq9zzz01", O = "emn5orph7";
@@ -3104,7 +3124,7 @@ test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la li
     const F = neuf({ VERCEL_ENV: "production" }, { tts: 500 }); assert.strictEqual(await F.dire("Le chat dort.", "1.1.1.1"), 503); const fi = F.puts.filter(([c]) => c.startsWith("voix/_ip/")); assert(fi.length === 2 && fi.every(([, q]) => q.ttlDays === 1) && Object.values(JSON.parse(fi[1][0] && F.M.get(fi[1][0]).b).h).join() === "0", "place rendue, suppression automatique gardée");
   })());
 });
-test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v481)", () => {
+test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v484)", () => {
   const i = js.indexOf("const TB_R=["), k = js.indexOf("/* le dessin d'une ligne", i), a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a); assert(i > 0 && k > i && b > a, "bloc du tableau introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), net = (t) => t.replace(/[\u00a0 ](?=\d{3}(?!\d))/g, "").replace(/\u00a0/g, " ");
   const M = new Function("nf", js.slice(i, k) + js.slice(a, b) + "return{mzNiveau,mzTirage,mzAide,mzBloc,tbAdd,tbSub,tbMul,tbDiv}")(nf);

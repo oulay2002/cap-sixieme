@@ -533,9 +533,9 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .kid-badge{position:absolute;top:6px;right:8px;font-size:.75rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#13251B;background:color-mix(in srgb,var(--kc,var(--orange)) 55%,#000);color:#FFF}
 @media (max-width:460px){.kid-grid{gap:8px}.kid-tile{padding:22px 10px 10px;gap:8px}.kid-ico{width:38px;height:38px;font-size:1.35rem}}
 @media (prefers-reduced-motion:reduce){.card.hero::before,.mascot-box,.hero-cta.glow,.zeze-hint,.zz-ear-l,.zz-ear-r,.zz-trunk,.zeze,.zeze.hop,.zeze.hug{animation:none}}
-.ecran-ov{position:fixed;inset:0;z-index:9998;background:rgba(10,40,28,.72);display:grid;place-items:center;padding:16px;overflow:auto}
+.ecran-ov{position:fixed;inset:0;z-index:10045;background:rgba(10,40,28,.72);display:grid;place-items:center;padding:16px;overflow:auto}
 .ecran-box{background:var(--surface);color:var(--ink);border-radius:22px;max-width:460px;width:100%;padding:22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.ecran-box p{margin:0}.ecran-tips{text-align:left;margin:4px 0;padding-left:18px;line-height:1.7}.ecran-count{font:800 2.4rem var(--f-display,inherit);color:var(--green)}
+.ecran-box p{margin:0}.ecran-parent{width:100%;margin-top:8px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.ecran-tips{text-align:left;margin:4px 0;padding-left:18px;line-height:1.7}.ecran-count{font:800 2.4rem var(--f-display,inherit);color:var(--green)}
 .ecran-bars{display:flex;gap:8px;align-items:flex-end;height:120px;margin:8px 0 12px}.ecran-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px;font-size:.72rem}.ecran-bar i{display:block;width:70%;border-radius:6px 6px 0 0;min-height:2px}.ecran-bar small{color:var(--muted)}
 .cl-ov{position:fixed;inset:0;z-index:9999;background:var(--bg,#f7f7f2);color:var(--ink);overflow:auto;padding:16px clamp(16px,3vw,40px);display:flex;flex-direction:column;gap:12px}
 .cl-body{max-width:1200px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -4404,8 +4404,10 @@ function openDiplomeSemaine(w){const old=document.getElementById('diplomeView');
 {const _vp2=viewProgress;viewProgress=function(){const w=_vp2();try{w.insertBefore(honneurCard(),w.children[1]||null)}catch(e){}return w}}
 {const _db4=dashboard;dashboard=function(wrap){const w=_db4(wrap);try{w.append(backupCard())}catch(e){}return w}}
 /* ===== Garde-fous de temps d’écran : pause du cerveau, limite par jour, heure du coucher (réglables dans l’Espace Parent) ===== */
-/* Seul le temps actif compte (écran visible + interaction dans la dernière minute et demie). Jamais d’interruption pendant une activité en cours ; le mode classe n’est pas compté. */
-const ECRAN_DEF={max:60,pause:25,soir:''};
+/* Seul le temps actif compte (écran visible + interaction dans la dernière minute et demie, ou film en cours) ; ni le mode classe ni l’espace des adultes ne sont comptés.
+   v483 · au bout du temps, l’enfant finit l’exercice déjà ouvert (un jeu : 5 minutes au plus), puis rien de nouveau ne s’ouvre. Avant, la fenêtre s’ouvrait DERRIÈRE le jeu
+   et, sans code parent, l’enfant pouvait s’ajouter 15 minutes tout seul, autant de fois qu’il voulait. */
+const ECRAN_DEF={max:45,pause:25,soir:''};
 const ecranK=n=>'cap6:'+n+(KID?'-'+KID:'');
 function ecranCfg(){return Object.assign({},ECRAN_DEF,LS.get('cap6:ecranCfg')||{})}
 function ecranLog(){return LS.get(ecranK('ecran'))||{}}
@@ -4414,46 +4416,79 @@ function ecranBonus(){return (LS.get(ecranK('ecranBonus'))||{})[today()]||0}
 let ecranLast=Date.now(),ecranRun=0,ecranIdle=0,ecranOvOn=false;
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,()=>{ecranLast=Date.now()},{passive:true,capture:true}));
 function ecranBusy(){try{return !!(S.quiz||S.redacOpen||isCineVideoActive())}catch(e){return false}}
-function ecranTick(){try{if(typeof CL!=='undefined'&&CL)return;const actif=document.visibilityState==='visible'&&Date.now()-ecranLast<90000;
+/* le parent (ou l’enseignant) est dans son espace : ni temps compté, ni fenêtre */
+function ecranAdulte(){return S.route==='maitre'||(S.route==='parent'&&!!(S.parentOk||S.adultOk))}
+function ecranFilm(){const v=document.querySelector('.cine-stage video');return !!(v&&!v.paused&&!v.ended)}
+function ecranTick(){try{if(typeof CL!=='undefined'&&CL)return;const actif=document.visibilityState==='visible'&&!ecranAdulte()&&(Date.now()-ecranLast<90000||ecranFilm());
  if(actif){const L=ecranLog(),d=today();L[d]=(L[d]||0)+15;const keys=Object.keys(L).sort();while(keys.length>30)delete L[keys.shift()];LS.set(ecranK('ecran'),L);ecranRun+=15;ecranIdle=0}
  else{ecranIdle+=15;if(ecranIdle>=300)ecranRun=0}
  ecranCheck()}catch(e){}}
 function ecranSoirPasse(){const c=ecranCfg();if(!c.soir)return false;const [hh,mm]=c.soir.split(':').map(Number);const n=new Date();return n.getHours()>hh||(n.getHours()===hh&&n.getMinutes()>=mm)||n.getHours()<5}
-function ecranCheck(){if(ecranOvOn||ecranBusy()||!S||S.booting)return;const c=ecranCfg();
- if(ecranSoirPasse()&&LS.get(ecranK('ecranSoirOk'))!==today()){ecranOverlay('soir');return}
- if(c.max&&ecranMin()>=c.max+ecranBonus()){ecranOverlay('max');return}
- if(c.pause&&ecranRun>=c.pause*60){ecranOverlay('pause')}}
-function ecranOverlay(kind){ecranOvOn=true;const c=ecranCfg();const st=(()=>{try{return zezeStade(stats())}catch(e){return ZEZE_STADES[0]}})();
+function ecranPlein(c){if(ecranSoirPasse()&&LS.get(ecranK('ecranSoirOk'))!==today())return 'soir';return c.max&&ecranMin()>=c.max+ecranBonus()?'max':''}
+/* ecranGrace : ce qui était ouvert quand le temps s’est terminé (en mémoire seulement, rien de plus n’est gardé sur le téléphone) */
+let ecranGrace=null,ecranOvFin=null;const ECRAN_JEU=5*60000,ECRAN_FILM=10*60000;
+function ecranDevoir(){const so=document.getElementById('soView');if(so)return so;if(S.route!=='aujourdhui')return null;if(S.result)return S.result;if(S.quiz)return S.quiz;if(S.redacOpen)return 'redac';return S.todayTab==='cine'&&S.cineEp?'cine:'+S.cineEp:null}
+function ecranJeu(){return [...document.querySelectorAll('.gameOv')].pop()||null}
+/* séance « CEPE blanc » (4 épreuves à la suite) commencée avant la fin du temps : on la laisse finir, avec ses 10 minutes de repos entre deux épreuves */
+function ecranCepe(){const q=typeof cbSeqGet==='function'?cbSeqGet():null;return q&&q.i<q.ids.length?q:null}
+function ecranPermis(){const g=ecranGrace,n=Date.now(),d=ecranDevoir(),j=ecranJeu(),cb=g.cepe?ecranCepe():null;
+ let ok=!!d&&d===g.devoir&&(typeof d!=='string'||d==='redac'||n-g.t<ECRAN_FILM);
+ if(!ok&&d&&d===S.result&&g.devoir&&g.devoir===g.quiz)ok=true; /* le résultat de l’exercice fini se lit tranquillement */
+ if(!ok&&cb)ok=d?!!(d===S.quiz&&d.cbSeq)||d===S.result:S.route==='aujourdhui'&&!!cb.pauseEnd&&n<cb.pauseEnd+10*60000;
+ if(ok&&d){g.devoir=d;if(d===S.quiz)g.quiz=d;g.fin=n}
+ if(!j)return ok;
+ if(ok&&d&&d!==S.result)return true; /* une fiche d’aide ouverte depuis l’exercice */
+ if(j===g.jeu)return n-g.t<ECRAN_JEU;
+ if(/^(cadeauOv|v324FinOv)$/.test(j.id))return n-Math.max(g.t,g.fin||0)<ECRAN_JEU; /* le cadeau d’une journée finie */
+ return false}
+function ecranCheck(){if(!S||S.booting||(typeof CL!=='undefined'&&CL)||S.loaded.size<COLS.length||needOnboard())return;const c=ecranCfg(),k=ecranPlein(c);
+ if(ecranOvOn){if(!k&&ecranOvFin){ecranOvFin();ecranGrace=null}return} /* le lendemain matin, la fenêtre s’en va toute seule */
+ if(ecranAdulte()||document.querySelector('#g5GateOv,#micOv,#effOv,#majOv,#capConfirmOv,#capPromptOv'))return;
+ if(!k){ecranGrace=null;if(c.pause&&ecranRun>=c.pause*60&&!ecranBusy()&&!ecranJeu())ecranOverlay('pause');return}
+ if(!ecranGrace||ecranGrace.kid!==KID){const d=ecranDevoir(),j=ecranJeu();ecranGrace={kid:KID,t:Date.now(),devoir:d,quiz:d&&d===S.quiz?d:null,jeu:j,cepe:!!ecranCepe()};
+  if(j||d)try{toast(j&&!d?'⏰ Ton temps du jour est fini : termine ce que tu as commencé, il te reste 5 minutes.':'⏰ Ton temps du jour est fini : termine ce que tu as commencé.')}catch(e){}}
+ if(!ecranPermis())ecranOverlay(k)}
+/* avant la fenêtre : fermer les jeux (leur partie s’enregistre comme avec « Quitter »), la voix et le film ; un exercice tout juste ouvert est rangé, sa place est gardée */
+function ecranRange(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}
+ document.querySelectorAll('.gameOv').forEach(o=>{try{if(o._stop)o._stop()}catch(e){}o.remove()});
+ try{S.cineAuto=false;cineStopAudio()}catch(e){}document.querySelectorAll('.cine-stage video').forEach(v=>{try{v.pause()}catch(e){}});
+ const Q=S.quiz;if(Q&&!S.result&&(Q.mode==='jour'||isExamDraft(Q)||!Q.res.length)){try{saveDraft()}catch(e){}S.quiz=null}
+ try{render()}catch(e){}}
+function ecranOverlay(kind){ecranOvOn=true;const c=ecranCfg();if(kind!=='pause')ecranRange();const st=(()=>{try{return zezeStade(stats())}catch(e){return ZEZE_STADES[0]}})();
  const ov=h('div',{id:'ecranOv',class:'ecran-ov',role:'dialog','aria-modal':'true'});const box=h('div',{class:'ecran-box'});ov.append(box);
  let iv=null;
- const close=()=>{if(iv){clearInterval(iv);iv=null}ecranOvOn=false;ov.remove()};
- const pinZone=(onOk,lab)=>{const hasPin=S.profil&&S.profil.pin;const z=h('div',{style:'margin-top:10px'});
-  if(!hasPin){z.append(h('button',{class:'btn ghost small',onclick:()=>{onOk();close()}},lab+' (aucun code parent configuré)'));return z}
-  const inp=h('input',{type:'password',inputmode:'numeric',maxlength:4,placeholder:'Code parent',style:'width:130px;text-align:center','aria-label':'Code parent'});const err=h('span',{class:'small',style:'color:var(--bad-ink);margin-left:6px'});
-  z.append(h('details',null,h('summary',{class:'small'},'🔑 Pour un parent : '+lab),h('div',{class:'row',style:'gap:6px;align-items:center;margin-top:6px'},inp,h('button',{class:'btn small',onclick:async()=>{if(pinLk('cap6:pin')){err.textContent='Trois essais ratés : patientez une minute.';inp.value='';return}if(await verifyPin(S.profil.salt,inp.value,S.profil.pin)){pinGood('cap6:pin');upgradePinIfNeeded('parent',inp.value);onOk();close()}else{err.textContent=pinBad('cap6:pin')?'Trois essais ratés : patientez une minute.':'Code incorrect.';inp.value=''}}},'Valider'),err)));return z};
+ const close=()=>{if(iv){clearInterval(iv);iv=null}ecranOvOn=false;ecranOvFin=null;ov.remove()};if(kind!=='pause')ecranOvFin=close;
+ /* réservé au parent : son code ; sans code, le calcul puis le choix du code, comme pour le micro */
+ const parent=async(lab,ttl)=>aCode()?parentGate('Entrez votre code parent.',ttl,lab):await parentGate('Ensuite, vous choisirez votre code parent.',ttl,'Continuer')&&await codeFenetre('Enregistrer mon code','Annuler');
+ const pinZone=(onOk,lab)=>h('div',{class:'ecran-parent'},h('p',{class:'small muted'},'🔑 Pour un parent'),h('div',{class:'row',style:'gap:8px;justify-content:center;flex-wrap:wrap'},
+  h('button',{type:'button',class:'btn ghost small',onclick:async()=>{if(!await parent(lab,'⏱️ '+lab))return;onOk();close();render()}},lab),
+  h('button',{type:'button',class:'btn ghost small',onclick:async()=>{if(!await parent('Ouvrir','⏱️ Régler le temps par jour'))return;close();S.parentOk=true;S.adultOk=true;go('parent');setTimeout(()=>{const e=document.getElementById('ecranCarte');if(e)e.scrollIntoView({block:'start'})},60)}},'Régler le temps')));
+ /* téléphone partagé : le frère ou la sœur a son propre temps */
+ const autres=()=>{let L=[];try{L=kidsTous().filter(k=>k.id!==(KID||''))}catch(e){}return L.length?h('div',{class:'row',style:'gap:8px;justify-content:center;flex-wrap:wrap'},h('span',{class:'small'},'C’est le tour de :'),L.map(k=>h('button',{type:'button',class:'btn ghost small',onclick:()=>kidSwitch(k.id)},onbMaj(k.prenom)))):null};
  const zz=h('div',{html:zezeSVG(96,st.acc,kind==='pause')});
  if(kind==='pause'){let left=120;const t=h('div',{class:'ecran-count'},'2:00');const go=h('button',{class:'btn',disabled:true,onclick:()=>{ecranRun=0;close()}},'Je reprends');
   box.append(zz,h('h2',null,'🧠 Pause du cerveau !'),h('p',null,`Tu travailles depuis ${c.pause} minutes, bravo ${prenom()} ! Ton cerveau retient mieux après une petite pause.`),
    h('ul',{class:'ecran-tips'},h('li',null,'🧍 Lève-toi et étire les bras vers le ciel'),h('li',null,'💧 Bois un verre d’eau'),h('li',null,'👀 Regarde au loin, par la fenêtre, pendant 20 secondes')),t,go);
   iv=setInterval(()=>{left--;t.textContent=`${Math.floor(Math.max(0,left)/60)}:${String(Math.max(0,left)%60).padStart(2,'0')}`;if(left<=0){clearInterval(iv);iv=null;go.disabled=false;t.textContent='C’est reparti !';try{playSfx('good')}catch(e){}}},1000)}
- else if(kind==='max'){box.append(zz,h('h2',null,'🌙 C’est tout pour aujourd’hui !'),h('p',null,`Tu as travaillé ${ecranMin()} minutes aujourd’hui. Super ! Maintenant, ton cerveau range tout ce que tu as appris : va jouer dehors, aider à la maison ou lire un livre.`),
+ else if(kind==='max'){box.append(zz,h('h2',null,'🌙 C’est tout pour aujourd’hui !'),h('p',null,`Tu as passé ${ecranMin()} minutes sur Cap Sixième aujourd’hui. Bravo ! Maintenant, ton cerveau range tout ce que tu as appris : va jouer dehors, aider à la maison ou lire un livre.`),
    h('p',{style:'font-weight:700'},'À demain ! Je t’attends avec la suite du feuilleton 📖'),
-   pinZone(()=>{const B=LS.get(ecranK('ecranBonus'))||{};B[today()]=(B[today()]||0)+15;LS.set(ecranK('ecranBonus'),B)},'ajouter 15 minutes'))}
+   autres(),pinZone(()=>LS.set(ecranK('ecranBonus'),{[today()]:Math.max(ecranBonus(),ecranMin()-c.max)+15})/* 15 vraies minutes, même si l’exercice fini a dépassé la limite */,'Ajouter 15 minutes'))}
  else{box.append(zz,h('h2',null,'😴 Il est tard…'),h('p',null,`Il est plus de ${c.soir.replace(':00',' h').replace(':30',' h 30')}. Zézé est allé se coucher, et toi aussi tu as besoin de dormir pour bien apprendre.`),h('p',{style:'font-weight:700'},'À demain matin ! ☀️'),
-   pinZone(()=>LS.set(ecranK('ecranSoirOk'),today()),'autoriser ce soir'))}
+   pinZone(()=>LS.set(ecranK('ecranSoirOk'),today()),'Autoriser ce soir'))}
  document.body.append(ov)}
-setInterval(ecranTick,15000);setTimeout(()=>{try{ecranCheck()}catch(e){}},4000);
-function ecranCard(){const c=ecranCfg();const msg=h('span',{class:'small muted'});const L=ecranLog();const days=[...Array(7)].map((_,i)=>{const d=pYmd(today());d.setDate(d.getDate()-6+i);return ymd(d)});
+setInterval(ecranTick,15000);setInterval(()=>{if(document.visibilityState==='visible')try{ecranCheck()}catch(e){}},1000);
+function ecranCard(){const c=ecranCfg();const L=ecranLog();const days=[...Array(7)].map((_,i)=>{const d=pYmd(today());d.setDate(d.getDate()-6+i);return ymd(d)});
  const mx=Math.max(c.max||60,...days.map(d=>Math.round((L[d]||0)/60)),1);
- const set=(k,v)=>{const n=Object.assign({},LS.get('cap6:ecranCfg')||{},{[k]:v});LS.set('cap6:ecranCfg',n);msg.textContent='Réglage enregistré.';render()};
- const sel=(lab,k,opts)=>h('div',{class:'field'},h('label',null,lab),h('select',{onchange:e=>set(k,k==='soir'?e.target.value:+e.target.value)},opts.map(([v,l])=>h('option',{value:v,selected:String(c[k])===String(v)||null},l))));
- return h('section',{class:'card'},h('h3',null,'⏱️ Temps d’écran'),
-  h('p',{class:'small muted'},`Aujourd’hui : ${ecranMin()} min${ecranBonus()?` (dont ${ecranBonus()} min ajoutées par un parent)`:''}. Seul le temps où l’enfant utilise vraiment l’application est compté. Les pauses et limites n’interrompent jamais une activité en cours.`),
+ const set=(k,v)=>{const n=Object.assign({},LS.get('cap6:ecranCfg')||{},{[k]:v});LS.set('cap6:ecranCfg',n);toast('Réglage enregistré.');render()};
+ const sel=(lab,k,opts)=>h('div',{class:'field'},h('label',{for:'ecran_'+k},lab),h('select',{id:'ecran_'+k,onchange:e=>set(k,k==='soir'?e.target.value:+e.target.value)},opts.map(([v,l])=>h('option',{value:v,selected:String(c[k])===String(v)||null},l))));
+ return h('section',{class:'card ecran-carte',id:'ecranCarte'},h('h3',null,'⏱️ Temps par jour'),
+  h('p',{class:'small muted'},`Aujourd’hui : ${ecranMin()} min${ecranBonus()?` (dont ${ecranBonus()} min ajoutées par un parent)`:''}. Seul le temps où l’enfant utilise vraiment l’application est compté, leçons et jeux ensemble.`),
+  h('p',{class:'small'},'Au bout du temps, votre enfant finit l’exercice déjà ouvert (un jeu ou un atelier : 5 minutes au plus), puis l’application s’arrête jusqu’au lendemain. Vous seul pouvez ajouter 15 minutes, avec votre code parent.'),
   h('div',{class:'ecran-bars'},days.map(d=>{const m=Math.round((L[d]||0)/60);return h('div',{class:'ecran-bar',title:`${shortDate(d)} : ${m} min`},h('i',{style:`height:${Math.max(2,m/mx*100)}%;background:${c.max&&m>c.max?'var(--orange)':'var(--green)'}`}),h('span',null,`${m}`),h('small',null,['Di','Lu','Ma','Me','Je','Ve','Sa'][pYmd(d).getDay()]))})),
   h('div',{class:'grid2'},sel('Limite par jour','max',[[20,'20 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'1 heure'],[90,'1 h 30'],[0,'Pas de limite']]),
    sel('Pause du cerveau après','pause',[[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes'],[0,'Jamais']]),
-   sel('Pas d’utilisation après','soir',[['','Aucune heure limite'],['20:00','20 h'],['20:30','20 h 30'],['21:00','21 h'],['22:00','22 h']])),msg)}
-{const _db5=dashboard;dashboard=function(wrap){const w=_db5(wrap);try{w.append(ecranCard())}catch(e){}return w}}
+   sel('Pas d’utilisation après','soir',[['','Aucune heure limite'],['20:00','20 h'],['20:30','20 h 30'],['21:00','21 h'],['22:00','22 h']])),h('p',{class:'small muted',style:'margin:6px 0 0'},'Ces réglages valent pour tous les enfants de ce téléphone. Chaque enfant a son propre temps.'))}
+/* la carte est posée en haut de l’Espace Parent : voir « v483-temps » */
 /* ===== Rappels doux à l’heure choisie par le parent : agenda du téléphone (fiable, sans serveur) + notification quand l’app est ouverte ===== */
 /* Un seul rappel par jour, jamais après 19 h 30, et pas de notification si la séance du jour est déjà faite. Aucune donnée personnelle dans le texte. */
 const RAPPEL_HEURES=['07:00','12:30','13:00','15:00','16:00','16:30','17:00','17:30','18:00','18:30','19:00','19:30'];
@@ -19565,7 +19600,7 @@ async function cloudSignOut(){
 }
 function cloudDeviceLabel(){try{const ua=navigator.userAgent||'';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iPhone/iPad':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Appareil';const br=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Web';return (os+' · '+br).slice(0,80)}catch(e){return 'Appareil'}}
 /* code=1 : la version écrite dans ce code (l'adresse du script peut annoncer une version plus récente que le fichier reçu) */
-function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v481'}catch(e){return 'v311'}}
+function cloudAppVersion(code){try{const m=(code!==1&&document.querySelector('script[src*="app.js?v="]')||{}).src||'';const v=m.match(/v=(\d+)/);return v?'v'+v[1]:'v484'}catch(e){return 'v311'}}
 function cloudBuildSummary(){
  const out=[];
  try{const mp=S.mainProfil||S.profil;if(mp&&mp.prenom){const mj=LS.get('cap6:jours')||{};out.push({prenom:String(mp.prenom).slice(0,30),classe:String(mp.classe||'').slice(0,10),sessions:Object.values(mj).filter(j=>j&&j.fini).length})}
@@ -21235,7 +21270,7 @@ function g5GiveFocus(){const c=document.querySelector('.v348-give');if(!c)return
 
 /* F44 · fenêtres plein écran (fiches imprimables, bilans, diplômes, confirmations, avatar, mode classe) :
    rôle dialog, focus dedans, Tab qui reste dedans, Échap qui ferme, page dessous inerte, focus rendu au bouton d’origine */
-const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv','effOv','majOv'];
+const G5_MODAL_IDS=['bulletinView','bilanPrint','diplomeView','rapportView','weeklyErrView','ficheMaitreView','classePrintView','aserPrintOverlay','aserProgPrint','planHebdoPrint','aserEvoPrint','tableauMaitreOv','prepPnapasOverlay','aserGrpPrint','dipView','diplomePrintOv','bilanPrintOv','classeOv','avSheet','capConfirmOv','capPromptOv','g5GateOv','ficheView','micOv','effOv','ecranOv','majOv'];
 const G5_OWN_ESC=['capConfirmOv','capPromptOv','classeOv','avSheet','g5GateOv','ficheView'];
 const g5Stack=[];const g5Inert=new Set();
 function g5Top(){for(let i=g5Stack.length-1;i>=0;i--){if(g5Stack[i].ov.isConnected)return g5Stack[i]}return null}
@@ -23756,7 +23791,7 @@ async function codeSave(v){const salt=genSalt(),pin=await hashPin(salt,v),d={sal
  let ok=true;try{ok=(Store.mode==='db'?await Store.put('config','profil',Object.assign({},S.profil||{},d)):await Store.patch('config','profil',d))!==false}catch(e){ok=false}
  S.profil=Object.assign({},S.profil||{},d);if(S.mainProfil)Object.assign(S.mainProfil,d);else if(!KID)S.mainProfil=S.profil;if(ok)S.codeMem=null;return ok}
 /* un parent choisit son code sans quitter l'exercice ; rend true quand le code est enregistré */
-function codeFenetre(lab){return new Promise(res=>{const old=document.getElementById('micOv');if(old)old.remove();
+function codeFenetre(lab,non){return new Promise(res=>{const old=document.getElementById('micOv');if(old)old.remove();
  const err=h('p',{class:'small',role:'alert',style:'color:var(--bad-ink,#B42318);min-height:1.4em;margin:6px 0 0'});let envoi=false;
  const champ=id=>{const i=h('input',{id,type:'password',inputmode:'numeric',autocomplete:'off',maxlength:4,placeholder:'4 chiffres',style:'font-size:1.3rem;padding:8px 10px;width:100%;border-radius:10px;border:2px solid var(--line,#ccc)'});i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,4);err.textContent='';if(i===a&&a.value.length===4)b.focus()};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};return i};
  let a=null,b=null;a=champ('codeA');b=champ('codeB');
@@ -23767,7 +23802,7 @@ function codeFenetre(lab){return new Promise(res=>{const old=document.getElement
   h('div',{class:'card',style:'max-width:400px;width:100%;background:var(--surface,#fff);color:var(--ink,#111);padding:18px;border-radius:16px'},h('h3',{id:'micOvT',style:'margin:0 0 6px'},'🔐 Parent : choisissez votre code'),
    h('p',{class:'small',style:'margin:0 0 6px'},'4 chiffres que votre enfant ne devinera pas. Ce code ouvre aussi l’Espace Parent. Notez-le : en cas d’oubli, il faut attendre 24 heures.'),
    fld('Votre code parent','codeA',a),fld('Le même code, encore une fois','codeB',b),err,
-   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:ok},lab),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},'Continuer sans micro'))));
+   h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap'},h('button',{type:'button',class:'btn',style:'min-height:44px',onclick:ok},lab),h('button',{type:'button',class:'btn ghost',style:'min-height:44px','data-close':'1',onclick:()=>fin(false)},non||'Continuer sans micro'))));
  document.body.appendChild(ov);setTimeout(()=>{try{a.focus()}catch(e){}},30)})}
 /* l'enfant touche le micro : d'abord l'explication, lue en entier (le clavier du téléphone cacherait le texte), ensuite le code du parent ; sans code, le parent fait le calcul, puis choisit son code là (demande de Jean Paul, 28/12, 17 h 08) */
 async function micAccord(){if(micOk())return true;
@@ -23789,6 +23824,11 @@ function micCard(){const dem=micDemande(),choix=v=>{playSfx('tap');micSet(v);toa
   h('p',{class:'small',style:'margin:6px 0 0'},h('a',{href:'./privacy.html',target:'_blank',rel:'noopener'},'En savoir plus sur la confidentialité')))}
 {const _dMic=dashboard;dashboard=function(wrap){const w=_dMic.apply(this,arguments);
  try{if(w&&w.querySelector&&!w.querySelector('.mic-carte')){const v=micDemande()?null:w.querySelector('.c48-voix');if(v)v.before(micCard());else w.insertBefore(micCard(),w.children[1]||null)}}catch(e){}return w}}
+
+/* ── v483-temps ── */
+/* la limite par jour se voit sans chercher : en haut de l’Espace Parent (avant, elle était repliée dans « Suivi détaillé et autres outils ») */
+{const _dTps=dashboard;dashboard=function(wrap){const w=_dTps.apply(this,arguments);
+ try{if(w&&w.querySelector&&!w.querySelector('.ecran-carte')){const c=ecranCard(),ref=w.querySelector(':scope>section.card');if(ref)ref.after(c);else w.append(c)}}catch(e){}return w}}
 
 /* ── v480-efface, suite ── */
 /* la carte « Effacer les données » vient après celle du comptage */
@@ -24338,7 +24378,7 @@ function c50Hors(p,q){try{const s=C50N(p),qp=C50N(q&&q.p),ch=Array.isArray(q&&q.
  {const _qs50=qSpeakText;qSpeakText=function(q){try{if(q&&/_{3,}|»/.test(String(q.p||'')))return _qs50.call(this,Object.assign({},q,{p:c50Voix(String(q.p))}))}catch(e){}return _qs50.apply(this,arguments)}}
  {const _ct50a=cleanForTTS;cleanForTTS=function(t){return _ct50a.call(this,c50Voix(t))}}
 }
-/* ===== v481 · Le tableau d'aide (demande de Jean Paul, 2/01/2027 : Merveille bloquée au Marché) =====
+/* ===== v484 · Le tableau d'aide (demande de Jean Paul, 2/01/2027 : Merveille bloquée au Marché) =====
    L'enfant touche « Aide-moi », dit quelle étape le bloque, et Zézé l'explique au tableau blanc, ligne par ligne, sur UN AUTRE exemple : la réponse de l'exercice n'est jamais donnée.
    « J'ai compris ! » ramène à l'exercice, tel qu'il était. Fait pour resservir dans les autres jeux de calcul : tbOuvre(ov,{etapes,conseil,auto,lire,fin}) ne connaît pas le Marché.
    Une étape = {k, t (titre), ex (l'exemple), lignes:[{t (phrase), f (dessin)}], fin (résultat de l'exemple), toi (ce que l'enfant doit faire)}.
@@ -24498,7 +24538,7 @@ function mzTirage(N,f){const n5=Math.min(5,N.suite.length);let E=null;const neuf
  const garde=(e,a)=>{e.vus.add(a.cle);a.L.forEach(l=>{e.prix[l.id]=e.prix[l.id]||l.prix});e.av=a.but};
  let tete=null,mieux=-1;for(let essai=0;essai<25&&mieux<n5;essai++){const e=neuf(),T=[];let ok=0;for(let i=0;i<n5;i++){let a=un(e,i);const bon=!!a&&!e.vus.has(a.cle);if(!a)a=mzAchat(N,'p1',f,e.prix)||mzAchat(N,'p1',f);if(bon)ok++;garde(e,a);T.push(a)}if(ok>mieux){mieux=ok;tete=T;E=e}}
  return i=>{if(i<n5&&tete)return tete[i];const a=un(E,i)||mzAchat(N,'p1',f,E.prix)||mzAchat(N,'p1',f);garde(E,a);return a}}
-/* v481 · les étapes d'un achat du Marché, pour le tableau d'aide. Chaque exemple a la même difficulté que l'achat (mêmes zéros, mêmes retenues si possible) mais d'autres nombres et un autre article */
+/* v484 · les étapes d'un achat du Marché, pour le tableau d'aide. Chaque exemple a la même difficulté que l'achat (mêmes zéros, mêmes retenues si possible) mais d'autres nombres et un autre article */
 function mzAide(ach,N,cl){const F=n=>nf(n)+'\u00A0F',[A,B]=ach.L,x=ach.extra||{},petit=cl==='CE1'||cl==='CE2',E=[],ids=Object.keys(MZ_ART),pris=ach.L.map(l=>l.id),vus=ach.L.map(l=>l.prix);
  const forme=n=>String(n).replace(/[1-9]/g,'1'),nz=n=>forme(n).replace(/0/g,'').length,ecart=(a,b)=>(forme(a)===forme(b)?0:4)+15*Math.abs(nz(a)-nz(b)),mieux=(L,note)=>{let m=null,b=1e9;for(const e of L){const v=note(e);if(v<b){b=v;m=e}}return m};
  const prix=[...new Set([].concat(...ids.map(i=>MZ_ART[i].x)))].filter(v=>v<=N.max&&!vus.includes(v));
@@ -24611,7 +24651,7 @@ function openMarcheUnique(){
    h('div',{class:'mz-act'},h('button',{type:'button',class:'cl mz-eff','aria-label':'Effacer : enlever la dernière pièce ou le dernier billet',disabled:!plateau.length||null,onclick:()=>retire(plateau.length-1)},'Effacer'),
     h('button',{type:'button',class:'go',disabled:!s||null,onclick:valide},ach.don?'Rendre la monnaie':'Donner')));
   if(foc){const f=[...zBas.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===foc&&!x.disabled);if(f)f.focus({preventScroll:true})}};
- /* v481 · « Aide-moi » (demande de Jean Paul, 2/01/2027) : le tableau explique l'étape qui bloque sur un autre exemple, puis l'enfant revient à son achat, pièces comprises. Aucune étoile perdue, aucune réponse donnée */
+ /* v484 · « Aide-moi » (demande de Jean Paul, 2/01/2027) : le tableau explique l'étape qui bloque sur un autre exemple, puis l'enfant revient à son achat, pièces comprises. Aucune étoile perdue, aucune réponse donnée */
  const secours=()=>{if(phase!=='jeu'||chrono)return;playSfx('tap');try{if(voix)voix.stop()}catch(e){}tbOuvre(ov,{etapes:mzAide(ach,N,cl),conseil:mzBloc(ach,dernier),auto,lire,fin:e=>{if(phase!=='jeu')return;if(e){indice=apres='À toi : '+e.toi;zeze('calme')}caisse();const b=zBas.querySelector(e?'.mz-bp':'.mz-aide');if(b)b.focus({preventScroll:true});if(e){live(indice);auto(indice,300)}}})};
  /* le client prend ce qu'il a demandé, et rien d'autre : le bon nombre de chaque article vole vers lui, un par un */
  const sert=()=>{let t=calme()?0:250;const vers=zCli.getBoundingClientRect();ach.L.forEach((l,n)=>{const pile=zEtal.children[n]&&zEtal.children[n].querySelector('.mz-img');if(!pile)return;
