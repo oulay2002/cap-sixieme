@@ -1670,7 +1670,7 @@ test("107. critique 51 : chaque image citée par la page est gardée pour le hor
     /^\.\/images_cine\/ep\d\d_[a-z_]+_s\d+\.jpg$/, /* scènes des films : non gardées à l'installation (choix accepté) */
     /^\.\/images_accueil\/(matin[234]|recre|soir)\.webp$/, /* scènes du moment de la journée : sinon la page reprend matin1 */
     /^\.\/images_quiz\/(zeze_danse|zeze_encourage|zeze_foret)\.webp$/ /* films de Zézé dans le quiz : secours = une vue fixe gardée (zeze_repos, zeze_bras) */
-    , /^\.\/images_dash\/(?!couverture|banco_loin|sol_|ligne_)[a-z_]+\.webp$/ /* v488 · obstacles et plantes de la course en forêt (0,5 Mo) : gardés à la première partie ; sans eux, le fond, le chemin et Zézé sont là, et un panier remplace l'obstacle */
+    , /^\.\/images_dash\/(?!couverture|banco_loin|sol_|trait_)[a-z_]+\.webp$/ /* v488 · obstacles et plantes de la course en forêt (0,5 Mo) : gardés à la première partie ; sans eux, le fond, le chemin et Zézé sont là, et un panier remplace l'obstacle */
     /* critique 52 C1 : les lieux (ecole, kong, nimba…) ne sont plus excusés : Zézé Dash, le panier du bonus et le Jeu des paires s'en servent comme décor */
   ];
   const excuse = (u) => aLaVisite.some((r) => r.test(u));
@@ -2926,7 +2926,7 @@ test("161. Zézé Dash : deux forêts traversées de côté, l'obstacle, le dép
     /* tout ce qui n'est pas un morceau de chemin descend jusqu'au bas de l'écran (sol = 206, Zézé = 185) et monte jusqu'à l'herbe : on ne passe pas à côté */
     const im = (e) => e.c.flatMap((x) => (x && x.t === "img" ? [x.a] : [])), st = (a, k) => parseFloat(new RegExp("(?:^|;)" + k + ":(-?[\\d.]+)px").exec(a.style)[1]), barre = (a) => st(a, "bottom") <= -206 && st(a, "bottom") + st(a, "height") >= z * .29;
     for (const o of O.obs) if (!o.o.sol) assert(im(o.e).some(barre), "l'obstacle ne barre pas toute la route : " + o.n);
-    for (const [p, n] of [[O.part, "depart"], [O.but, "arrivee"]]) { assert(p.length === 2 && im(p[0]).filter(barre).map((a) => a.src).join("|") === `./images_dash/ligne_${n}.webp|./images_dash/porte_${n}.webp`, "le portique et sa ligne traversent la route : " + n); assert(/clip-path/.test(im(p[1])[0].style), "le poteau de devant passe devant Zézé"); }
+    for (const [p, n] of [[O.part, "depart"], [O.but, "arrivee"]]) { assert(p.length === 2 && im(p[0]).filter(barre).map((a) => a.src).join("|") === `./images_dash/trait_${n}.webp|./images_dash/porte_${n}.webp`, "le portique et sa ligne traversent la route : " + n); assert(/clip-path/.test(im(p[1])[0].style), "le poteau de devant passe devant Zézé"); }
     const bord = (p) => X(p[0]) + O.ZD_IM.porte[0] * z + z * .15; assert(dans(bord(O.part), 0) || w < 400, "le départ se voit à la première question"); assert(dans(bord(O.but), 9) && !dans(bord(O.but), 0), "l'arrivée se voit à la dernière question"); assert(X(O.but[0]) - 9 * O.D() > (O.obs[9].o.x + O.obs[9].o.l) * z, "l'arrivée est après le dernier obstacle");
     const L = O.obs[1], S7 = O.obs[6]; assert(L.n === "lianes" && L.av && im(L.av).length === 2, "des lianes passent devant Zézé"); assert(S7.n === "singe" && im(S7.e).some((a) => /barriere/.test(a.src)) && im(S7.e).some((a) => /singe/.test(a.src)), "le singe garde la barrière de la question 7");
     const T = O.choses.filter((o) => /zd-terre/.test(o.e.a.class || "")); let x = -w; for (const o of T) { assert(Math.abs(X(o.e) - x) < 1, "le sol n'a pas de trou"); x = X(o.e) + parseFloat(/width:([\d.]+)px/.exec(o.e.a.style)[1]) - 80; } assert(T.length === 2 && x >= 10 * O.D(), "le sol va jusqu'au bout"); }
@@ -2936,6 +2936,8 @@ test("161. Zézé Dash : deux forêts traversées de côté, l'obstacle, le dép
   const F = new Function(js.slice(js.indexOf("const ZD_TETE="), js.indexOf("function zdCote(")) + ";return{ZD_SUIT,ZD_FILMS}")(); assert(F.ZD_SUIT.length === 16 && ["zdCourt", "zdBas", "zdSuitC", "zdSuitB"].every((n) => F.ZD_FILMS.includes("@keyframes " + n + "{0%{")), "les vues de Zézé");
   /* poids : tout le jeu, et la part gardée d'office */
   const ko = (f) => fs.statSync(path.join(ROOT, f)).size / 1024, D = fs.readdirSync(path.join(ROOT, "images_dash")).map((f) => "images_dash/" + f); assert(D.reduce((n, f) => n + ko(f), ko("images_quiz/zeze_foret.webp")) < 1024, "les images de la course restent sous 1 Mo");
+  /* v492 : un dessin refait prend un nom neuf, sinon les téléphones gardent l'ancien */
+  for (const n of ["tronc", "rochers", "racines", "termitiere", "fourmis", "lianes", "ligne_arrivee"]) assert(!fs.existsSync(path.join(ROOT, `images_dash/${n}.webp`)), "ancien nom déjà gardé dans les téléphones : " + n);
   assert(!js.includes("zeze_cote") && !fs.existsSync(path.join(ROOT, "images_quiz/zeze_cote.webp")), "l'ancienne course n'est plus livrée");
 });
 test("163. Gbaka : les passagers marchent, posent le pied sur la marche et se hissent, sans ralentir l'heure de pointe (v469)", () => {
