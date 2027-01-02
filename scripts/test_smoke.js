@@ -3124,7 +3124,7 @@ test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la li
     const F = neuf({ VERCEL_ENV: "production" }, { tts: 500 }); assert.strictEqual(await F.dire("Le chat dort.", "1.1.1.1"), 503); const fi = F.puts.filter(([c]) => c.startsWith("voix/_ip/")); assert(fi.length === 2 && fi.every(([, q]) => q.ttlDays === 1) && Object.values(JSON.parse(fi[1][0] && F.M.get(fi[1][0]).b).h).join() === "0", "place rendue, suppression automatique gardée");
   })());
 });
-test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v485)", () => {
+test("176. Tableau d'aide du Marché : calculs justes, méthode de la classe, jamais la réponse de l'exercice (v486)", () => {
   const i = js.indexOf("const TB_R=["), k = js.indexOf("/* le dessin d'une ligne", i), a = js.indexOf("const MZ_CLIENTS=["), b = js.indexOf("function mzOuvert()", a); assert(i > 0 && k > i && b > a, "bloc du tableau introuvable");
   const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " "), net = (t) => t.replace(/[\u00a0 ](?=\d{3}(?!\d))/g, "").replace(/\u00a0/g, " ");
   const M = new Function("nf", js.slice(i, k) + js.slice(a, b) + "return{mzNiveau,mzTirage,mzAide,mzBloc,tbAdd,tbSub,tbMul,tbDiv}")(nf);
