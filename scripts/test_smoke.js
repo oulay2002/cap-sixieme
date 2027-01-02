@@ -3088,6 +3088,11 @@ test("174. Mentions légales : responsable, destinataires, durées, droits, et j
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); for (const x of ['id="mentions"', "responsable des données", "ARTCI", "2013-450", "serveurs en Irlande", "Union européenne", "aux États-Unis", "Compte facultatif", 'id="droits"']) assert(p.includes(x), "privacy.html : " + x); assert(!/sans(<[^>]+>| )*compte\b/i.test(p) && !p.includes("aucune donnée n’est partagée avec des tiers"), "privacy.html : le compte parent existe, ne pas écrire « sans compte »");
   const b = fs.readFileSync(path.join(ROOT, "scripts/build.js"), "utf8"); assert(b.includes('process.env.VERCEL_ENV === "production"') && b.includes('includes("[À COMPLÉTER")'), "la mise en ligne doit refuser un champ vide");
 });
+test("179. Page légale : le temps par jour est annoncé, avec la durée que le code applique", () => {
+  const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); assert(p.includes('id="temps-par-jour"') && p.includes('href="#temps-par-jour"') && (p.match(/temps par jour/gi) || []).length >= 5, "privacy.html : temps par jour");
+  const n = /while\(keys\.length>(\d+)\)delete L\[keys\.shift\(\)\];LS\.set\(ecranK\('ecran'\),L\)/.exec(js); assert(n && (p.match(new RegExp(n[1] + " derniers jours d’utilisation", "g")) || []).length === 2, "la durée écrite doit être celle du code");
+  const e = /const EFF_APPAREIL=(\/.+?\/);/.exec(js); assert(e && !new Function("return " + e[1])().test("cap6:ecran"), "« Effacer » un enfant doit effacer aussi son temps par jour");
+});
 test("175. Voix de Zézé : l'empreinte de l'adresse IP s'efface seule, et la limite par heure marche toujours", () => {
   const p = fs.readFileSync(path.join(ROOT, "privacy.html"), "utf8"); assert((p.match(/effacée automatiquement, au plus tard environ 3 jours après/g) || []).length === 2 && !p.includes("sa durée de conservation n’est pas fixée"), "privacy.html : durée de l'empreinte");
   const fichier = path.join(ROOT, "api", "voix.js"), code = fs.readFileSync(fichier, "utf8");
